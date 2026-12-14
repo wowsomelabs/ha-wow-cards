@@ -1,0 +1,16 @@
+{
+  "alarm-wow-card.js": 7,
+  "climate-wow-card.js": 19,
+  "consumption-wow-card.js": 12,
+  "control-wow-card.js": 17,
+  "cover-wow-card.js": 19,
+  "door-wow-card.js": 13,
+  "energy-wow-card.js": 28,
+  "light-wow-card.js": 23,
+  "person-wow-card.js": 12,
+  "radar-wow-card.js": 22,
+  "temperature-wow-card.js": 19,
+  "weather-wow-card.js": 20,
+  "wow-cards.js": 0,
+  "wow-migrator-card.js": 14
+}

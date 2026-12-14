@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Preguntas y ayuda
+    url: https://github.com/YOUR_GITHUB_USER/ha-wow-cards/discussions
+    about: Para dudas de configuración, mejor en Discussions.
+  - name: Problema de seguridad
+    url: https://github.com/YOUR_GITHUB_USER/ha-wow-cards/security/advisories/new
+    about: No lo publiques en un issue. Avísanos en privado.

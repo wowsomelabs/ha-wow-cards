@@ -1,0 +1,57 @@
+name: Algo no funciona
+description: Una tarjeta falla, se ve mal o hace algo raro.
+labels: [bug]
+body:
+  - type: dropdown
+    id: card
+    attributes:
+      label: Tarjeta
+      options: [energy, battery, energy-flow, battery-health, consumption, climate, weather, temperature, light, scene, cover, cover-group, door, alarm, control, control-button, person, radar, migrator, Varias / no sé]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa y qué esperabas
+      placeholder: "Al tocar la tarjeta no se abre la pantalla completa…"
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: YAML de la tarjeta
+      description: Editar tarjeta → Mostrar el editor de código. Quita datos personales si los hay.
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de WOW Cards
+      description: Aparece en la consola del navegador (F12) como «WOW CARDS vX.Y.Z».
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Versión de Home Assistant
+      placeholder: "2026.12.1"
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Dónde lo ves
+      placeholder: "Chrome en Windows / app de iOS / tablet Android con Fully Kiosk…"
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Tema
+      options: [Oscuro, Claro, Los dos]
+  - type: textarea
+    id: console
+    attributes:
+      label: Errores en la consola (opcional)
+      render: text

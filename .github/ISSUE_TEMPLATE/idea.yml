@@ -1,0 +1,15 @@
+name: Idea o tarjeta nueva
+description: Algo que haría las WOW Cards más útiles.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué te gustaría resolver?
+      description: Cuéntanos la situación, no solo la solución.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te lo imaginas

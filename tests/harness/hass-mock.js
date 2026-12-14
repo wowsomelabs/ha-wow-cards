@@ -1,0 +1,101 @@
+/*
+ * Home Assistant simulado para las pruebas.
+ *
+ * makeHass({ name, dark, lang }) devuelve un objeto `hass` con entidades de todos los
+ * dominios que usan las WOW Cards. `name` es el nombre que llevan TODAS las entidades:
+ * en las pruebas de seguridad es un intento de inyección.
+ */
+export const ATTACKS = {
+  plain: () => "Salón",
+  // Etiqueta HTML en el nombre: si se pinta con innerHTML sin escapar, se ejecuta.
+  tag: (card) => `Sal<img src=x onerror="hit('${card}')">ón`,
+  // Comillas en el nombre: si va a un atributo sin escapar, se cuela un atributo nuevo.
+  attr: (card) => `Sal" tabindex="0" autofocus onfocus="hit('${card}')" x="`,
+  // Lo mismo con comilla simple (atributos escritos con '...').
+  attr1: (card) => `Sal' tabindex='0' autofocus onfocus='hit("${card}")' x='`,
+};
+
+export function makeHass({ name = "Salón", dark = true, lang = "es" } = {}) {
+  const now = new Date().toISOString();
+  const st = (id, state, attrs = {}) => [id, { entity_id: id, state: String(state), attributes: { friendly_name: name, ...attrs }, last_changed: now, last_updated: now, context: { id: "x" } }];
+  const states = Object.fromEntries([
+    st("sensor.p", 500, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.total", 900, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.grid_out", 120, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.batt_p", -300, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.soc", 60, { unit_of_measurement: "%", device_class: "battery", state_class: "measurement" }),
+    st("sensor.soh", 97, { unit_of_measurement: "%", state_class: "measurement" }),
+    st("sensor.t", 21.5, { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" }),
+    st("sensor.h", 48, { unit_of_measurement: "%", device_class: "humidity", state_class: "measurement" }),
+    st("climate.c", "heat", { current_temperature: 20, temperature: 22, hvac_modes: ["off", "heat"], hvac_action: "heating", min_temp: 7, max_temp: 30, supported_features: 385 }),
+    st("light.l", "on", { brightness: 200, color_mode: "brightness", supported_color_modes: ["brightness"] }),
+    st("scene.s", "2024-01-01T00:00:00+00:00", { entity_id: ["light.l"] }),
+    st("cover.v", "open", { current_position: 100, supported_features: 15, device_class: "shade" }),
+    st("cover.w", "closed", { current_position: 0, supported_features: 15, device_class: "shutter" }),
+    st("binary_sensor.d", "on", { device_class: "door" }),
+    st("binary_sensor.win", "off", { device_class: "window" }),
+    st("switch.s", "on"),
+    st("script.x", "off"),
+    st("timer.tm", "idle", { duration: "0:05:00" }),
+    st("alarm_control_panel.a", "disarmed", { code_format: "number", code_arm_required: false, supported_features: 63 }),
+    st("person.p", "home", { source: "device_tracker.p", latitude: 41, longitude: 0.6 }),
+    st("device_tracker.p", "home", { source_type: "gps", latitude: 41, longitude: 0.6, gps_accuracy: 10 }),
+    st("zone.home", "1", { latitude: 41, longitude: 0.6, radius: 100 }),
+    st("weather.w", "sunny", { temperature: 20, humidity: 50, wind_speed: 10, pressure: 1015, temperature_unit: "°C", wind_speed_unit: "km/h", pressure_unit: "hPa" }),
+    st("sun.sun", "above_horizon", { next_rising: now, next_setting: now, elevation: 30, azimuth: 180 }),
+  ]);
+  const callWS = async (m) => {
+    if (m.type === "history/history_during_period") {
+      const o = {};
+      (m.entity_ids || []).forEach((id) => (o[id] = [{ s: states[id]?.state || "0", lu: Date.now() / 1000 - 3600 }]));
+      return o;
+    }
+    if (m.type === "lovelace/dashboards/list") return [];
+    if (m.type === "lovelace/config") return { views: [] };
+    if (m.type === "frontend/get_user_data") return { value: null };
+    return {};
+  };
+  return {
+    states,
+    themes: { darkMode: dark, theme: "default", themes: {} },
+    selectedTheme: null,
+    locale: { language: lang, number_format: "language", time_format: "24" },
+    language: lang,
+    config: { currency: "EUR", unit_system: { temperature: "°C", length: "km", wind_speed: "km/h" }, time_zone: "Europe/Madrid", latitude: 41, longitude: 0.6, version: "2026.12.0", components: [] },
+    user: { id: "u1", name: "Test", is_admin: true },
+    callWS,
+    callApi: async () => ({}),
+    callService: async () => {},
+    connection: { subscribeMessage: async () => () => {}, subscribeEvents: async () => () => {} },
+    entities: {},
+    areas: {},
+    devices: {},
+    formatEntityState: (s) => s.state,
+    formatEntityAttributeValue: (s, a) => String(s.attributes[a] ?? ""),
+    formatEntityAttributeName: (s, a) => a,
+    localize: (k) => k,
+  };
+}
+
+/* Configuración mínima de cada tarjeta para pintarse con el Home Assistant simulado. */
+export const CONFIGS = {
+  "energy-wow-card": { entity: "sensor.p" },
+  "battery-wow-card": { entity: "sensor.soc", power_entity: "sensor.batt_p" },
+  "energy-flow-wow-card": { solar_entity: "sensor.p", grid_buy_entity: "sensor.total", grid_sell_entity: "sensor.grid_out", battery_power_entity: "sensor.batt_p", battery_soc_entity: "sensor.soc" },
+  "battery-health-wow-card": { soh_entity: "sensor.soh", soc_entity: "sensor.soc" },
+  "consumption-wow-card": { total_entity: "sensor.total" },
+  "climate-wow-card": { entity: "climate.c" },
+  "weather-wow-card": { entity: "weather.w" },
+  "temperature-wow-card": { entity: "sensor.t" },
+  "light-wow-card": { entity: "light.l" },
+  "scene-wow-card": { entity: "scene.s" },
+  "cover-wow-card": { entity: "cover.v" },
+  "cover-wow-group-card": { entities: ["cover.v", "cover.w"] },
+  "door-wow-card": { entity: "binary_sensor.d", control_entity: "switch.s" },
+  "alarm-wow-card": { entity: "alarm_control_panel.a" },
+  "control-wow-card": { entities: ["switch.s", "script.x"] },
+  "control-wow-button": { entity: "switch.s" },
+  "person-wow-card": { entities: ["person.p"] },
+  "radar-wow-card": { preset: "doors" },
+  "wow-migrator-card": {},
+};

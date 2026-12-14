@@ -1,0 +1,85 @@
+# Se ejecuta en cada pull request y en cada cambio en main.
+# Si algo de esto falla, el cambio no se puede fusionar (actívalo en Settings → Branches).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Compilación, estilo, seguridad y peso
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Compilar
+        run: npm run build
+      - name: Estilo y trinquete de seguridad (no puede aumentar el HTML sin escapar)
+        run: npm run lint
+      - name: Presupuesto de peso
+        run: npm run size
+      - name: Dependencias sin vulnerabilidades conocidas
+        run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  pruebas:
+    name: Pruebas en navegador (${{ matrix.project }})
+    needs: calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [loader, render, security, performance]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Playwright · ${{ matrix.project }}
+        run: npx playwright test --project=${{ matrix.project }}
+      - name: Informe (capturas en claro y oscuro, trazas de los fallos)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: informe-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 14
+
+  hacs:
+    name: Validación HACS / Marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Necesita el repositorio público en GitHub con descripción y temas.
+    if: github.event_name != 'workflow_call'
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: plugin

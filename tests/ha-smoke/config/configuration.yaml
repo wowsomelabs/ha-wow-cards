@@ -1,0 +1,132 @@
+# Home Assistant de pruebas para la prueba nocturna (solo en GitHub Actions).
+# Entidades de todos los tipos que usan las WOW Cards, sin hardware.
+default_config:
+
+homeassistant:
+  name: WOW pruebas
+  time_zone: Europe/Madrid
+  country: ES
+  latitude: 41.6
+  longitude: 0.6
+  unit_system: metric
+  currency: EUR
+
+demo:
+
+input_boolean:
+  calefaccion:
+    name: Calefacción
+  lampara:
+    name: Lámpara
+  rele_puerta:
+    name: Relé puerta
+
+input_number:
+  persiana:
+    name: Persiana
+    min: 0
+    max: 100
+    step: 1
+
+alarm_control_panel:
+  - platform: manual
+    name: Casa
+    code_arm_required: false
+
+climate:
+  - platform: generic_thermostat
+    name: Salón
+    heater: input_boolean.calefaccion
+    target_sensor: sensor.temperatura_salon
+
+person:
+  - name: Ana
+    id: ana
+
+scene:
+  - name: Lectura
+    entities:
+      light.lampara_salon: "on"
+
+script:
+  pulsar:
+    alias: Pulsar
+    sequence:
+      - delay: 1
+
+timer:
+  horno:
+    name: Horno
+    duration: "00:05:00"
+
+template:
+  - sensor:
+      - name: Potencia solar
+        unique_id: wow_solar
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ 2300 }}"
+      - name: Consumo casa
+        unique_id: wow_consumo
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ 900 }}"
+      - name: Batería SOC
+        unique_id: wow_soc
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ 64 }}"
+      - name: Batería potencia
+        unique_id: wow_batt_p
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ 400 }}"
+      - name: Temperatura salón
+        unique_id: wow_temp
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ 21.4 }}"
+  - binary_sensor:
+      - name: Puerta garaje
+        unique_id: wow_puerta
+        device_class: garage_door
+        state: "{{ is_state('input_boolean.rele_puerta', 'on') }}"
+  - light:
+      - name: Lámpara salón
+        unique_id: wow_lampara
+        state: "{{ is_state('input_boolean.lampara', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.lampara
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.lampara
+  - cover:
+      - name: Persiana despacho
+        unique_id: wow_persiana
+        position: "{{ states('input_number.persiana') | int(0) }}"
+        open_cover:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.persiana
+            data:
+              value: 100
+        close_cover:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.persiana
+            data:
+              value: 0
+        set_cover_position:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.persiana
+            data:
+              value: "{{ position }}"

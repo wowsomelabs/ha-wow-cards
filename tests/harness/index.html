@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>WOW Cards · banco de pruebas</title>
+  <style>
+    body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #111; }
+    body.light { background: #f5f5f5; }
+    #slot { width: 460px; }
+  </style>
+</head>
+<body>
+  <div id="slot"></div>
+  <script>
+    /* Partes de Home Assistant que algunas tarjetas usan y no son nuestras. */
+    customElements.define("ha-form", class extends HTMLElement {});
+    customElements.define("ha-card", class extends HTMLElement {});
+    customElements.define("ha-icon", class extends HTMLElement {});
+    window.__x = [];
+    window.hit = (n) => window.__x.push(n);
+    window.__errors = [];
+    addEventListener("error", (e) => window.__errors.push(String(e.message || e.error)));
+    addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason?.message || e.reason)));
+  </script>
+  <script type="module">
+    /*
+     * ?c=<tarjeta>  &m=plain|tag|attr|attr1  &theme=dark|light  &open=1 (toca la tarjeta)
+     * Carga el CARGADOR publicado (dist/wow-cards.js), igual que Home Assistant, y pide la
+     * tarjeta con customElements.whenDefined(): así se prueba también la carga bajo demanda.
+     */
+    import { makeHass, ATTACKS, CONFIGS } from "./hass-mock.js";
+    const q = new URLSearchParams(location.search);
+    const card = q.get("c");
+    const mode = q.get("m") || "plain";
+    const dark = (q.get("theme") || "dark") === "dark";
+    document.body.classList.toggle("light", !dark);
+    await import("/dist/wow-cards.js");
+    if (!card) { window.__ready = true; } else {
+      await customElements.whenDefined(card);
+      const hass = makeHass({ name: ATTACKS[mode](card), dark });
+      const el = document.createElement(card);
+      try { el.setConfig({ type: "custom:" + card, ...CONFIGS[card] }); } catch (e) { window.__errors.push("setConfig: " + e.message); }
+      document.getElementById("slot").appendChild(el);
+      el.hass = hass;
+      window.__card = el;
+      await new Promise((r) => setTimeout(r, 300));
+      el.hass = { ...hass };
+      window.storm = () => {
+        let i = 0;
+        window.__st = setInterval(() => {
+          i++;
+          const states = { ...hass.states, "sensor.unrelated": { entity_id: "sensor.unrelated", state: String(i), attributes: {}, last_changed: "", last_updated: "" } };
+          el.hass = { ...hass, states };
+        }, 100);
+      };
+      window.__ready = true;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "ha-wow-cards",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Animated dashboard cards for Home Assistant that react to what your home is doing.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR_GITHUB_USER/ha-wow-cards.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "lint": "eslint . && node scripts/security-ratchet.mjs",
+    "lint:fix": "eslint . --fix",
+    "size": "node scripts/check-size.mjs",
+    "test": "playwright test",
+    "test:security": "playwright test --project=security",
+    "test:perf": "playwright test --project=performance",
+    "check": "npm run build && npm run lint && npm run size && npm test",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-no-unsanitized": "4.1.5",
+    "globals": "17.15.0"
+  }
+}

@@ -1,0 +1,65 @@
+# Versión beta para el grupo de pruebas.
+#
+# Actions → Beta → Run workflow → versión (p. ej. 1.1.0-beta.1).
+# Crea una «pre-release» en GitHub. En Home Assistant solo la reciben quienes activen el
+# interruptor «Pre-release» del repositorio (Ajustes → Dispositivos y servicios →
+# Marketplace → WOW Cards). El resto sigue en la versión estable.
+# main no se toca: dist/ de la beta vive solo en su etiqueta.
+name: Beta
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión beta, por ejemplo 1.1.0-beta.1"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Comprobar el formato de la versión
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || { echo "Usa el formato 1.2.3-beta.4"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: WOW_VERSION="$VERSION" npm run build
+      - run: npm run lint
+      - run: npx playwright test
+      - name: Etiqueta con dist/ (fuera de main)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach
+          git add -A -f dist
+          git commit -m "chore: beta v$VERSION"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+      - run: cd dist && zip -9 -r "../wow-cards-v${VERSION}.zip" . -x manifest.json
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.js
+            wow-cards-*.zip
+      - name: Crear la pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "wow-cards-v${VERSION}.zip" --prerelease --verify-tag \
+            --title "v$VERSION (beta)" --generate-notes

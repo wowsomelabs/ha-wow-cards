@@ -1,0 +1,15 @@
+{
+  "energy": 63,
+  "consumption": 40,
+  "climate": 29,
+  "weather": 41,
+  "temperature": 25,
+  "light": 40,
+  "cover": 32,
+  "door": 28,
+  "alarm": 19,
+  "control": 30,
+  "person": 22,
+  "radar": 47,
+  "migrator": 24
+}

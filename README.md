@@ -1,0 +1,431 @@
+<p align="center">
+  <img src="docs/images/hero.gif" alt="WOW Cards for Home Assistant" width="100%">
+</p>
+
+<h1 align="center">WOW Cards for Home Assistant</h1>
+
+<p align="center">
+  19 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=YOUR_GITHUB_USER&repository=ha-wow-cards&category=plugin"><img src="https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg?style=for-the-badge" alt="Marketplace"></a>
+  <a href="https://github.com/YOUR_GITHUB_USER/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/YOUR_GITHUB_USER/ha-wow-cards?style=for-the-badge" alt="Release"></a>
+  <a href="https://github.com/YOUR_GITHUB_USER/ha-wow-cards/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/ha-wow-cards/ci.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/YOUR_GITHUB_USER/ha-wow-cards"><img src="https://img.shields.io/ossf-scorecard/github.com/YOUR_GITHUB_USER/ha-wow-cards?style=for-the-badge&label=security" alt="OpenSSF Scorecard"></a>
+</p>
+
+---
+
+## Why WOW Cards
+
+- **Alive, not static.** Glow, particles, liquids and drawings follow the real value: the blind on the card moves at the real blind's speed, the lamp shines with the bulb's real colour.
+- **Tap for the full story.** Cards open a fullscreen view with history (hours to weeks), a plain-language summary and touch-friendly charts.
+- **Visual editor for everything.** *Edit dashboard → Add card → search "WOW"*. YAML works too.
+- **Only what you use is downloaded.** One tiny loader (≈1.5 KB) knows every card; each dashboard downloads only the cards it shows.
+- **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
+- **Light and dark themes**, following Home Assistant.
+
+> **Language:** most cards speak Spanish today. Radar and Consumption already speak English, Catalan, German, Dutch and Simplified Chinese too, and the rest are on the way. [Vote or help here](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/issues).
+
+## The cards
+
+| | Card | What it shows |
+|---|---|---|
+| <img src="docs/images/energy.gif" width="200"> | [`energy-wow-card`](#energy-wow-card) | Live power (solar, consumption, battery, grid) with glow, particles, 24 h chart and today's kWh |
+| <img src="docs/images/battery.gif" width="200"> | [`battery-wow-card`](#battery-wow-card) | Battery level as animated liquid, charge/discharge power and time to full or empty |
+| <img src="docs/images/flow.gif" width="200"> | [`energy-flow-wow-card`](#energy-flow-wow-card) | Animated flow between sun, grid, home and battery, with what you pay and save |
+| <img src="docs/images/health.gif" width="200"> | [`battery-health-wow-card`](#battery-health-wow-card) | State of health, cycles, cell balance, temperatures and BMS alarms |
+| <img src="docs/images/consumption.gif" width="200"> | [`consumption-wow-card`](#consumption-wow-card) | What is using power right now: devices sorted live, share of the total, cost and an "unmeasured" row |
+| <img src="docs/images/weather.gif" width="200"> | [`weather-wow-card`](#weather-wow-card) | A living sky, hourly and weekly forecast, and 9 detail panels |
+| <img src="docs/images/climate.gif" width="200"> | [`climate-wow-card`](#climate-wow-card) | Thermostats and water heaters: compact or dial layout, modes and history |
+| <img src="docs/images/temperature.gif" width="200"> | [`temperature-wow-card`](#temperature-wow-card) | The card's colour *is* the temperature, on the right scale for a room, the outdoors, water or a heating circuit |
+| <img src="docs/images/light.gif" width="200"> | [`light-wow-card`](#light-wow-card) | 19 lamp drawings that light up with the bulb's real colour; slide sideways to dim |
+| <img src="docs/images/scene.gif" width="200"> | [`scene-wow-card`](#scene-wow-card) | Scenes shown with their lights' colours; knows whether the scene is still on |
+| <img src="docs/images/cover.gif" width="200"> | [`cover-wow-card`](#cover-wow-card) | Shutters, blinds, venetians, curtains and awnings: drag on the drawing and it travels at its real speed |
+| <img src="docs/images/cover-group.gif" width="200"> | [`cover-wow-group-card`](#cover-wow-group-card) | Every window of a room in one facade; drag one and they all move |
+| <img src="docs/images/door.gif" width="200"> | [`door-wow-card`](#door-wow-card) | Doors, gates and barriers (9 types) whose drawing really opens, with an open-too-long alert |
+| <img src="docs/images/alarm.gif" width="200"> | [`alarm-wow-card`](#alarm-wow-card) | Any alarm panel: countdown around the shield, all Alarmo areas, keypad only when needed |
+| <img src="docs/images/control.gif" width="200"> | [`control-wow-card`](#control-wow-card) | Switches, buttons, scripts and timers that drain live to zero |
+| <img src="docs/images/control-button.gif" width="200"> | [`control-wow-button`](#control-wow-button) | One switch, button, script or timer as a whole card |
+| <img src="docs/images/person.gif" width="200"> | [`person-wow-card`](#person-wow-card) | Who is home: a ring that closes on arrival and opens with distance |
+| <img src="docs/images/radar.gif" width="200"> | [`radar-wow-card`](#radar-wow-card) | What is happening now: open doors and windows, presence, leaks or lights on, in a live list |
+| <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
+
+## Installation
+
+### Home Assistant Marketplace (recommended)
+
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=YOUR_GITHUB_USER&repository=ha-wow-cards&category=plugin)
+
+1. Click the button. On Home Assistant 2026.11 or newer it opens **Settings → Marketplace**; on older versions it opens HACS.
+   Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/YOUR_GITHUB_USER/ha-wow-cards` (type *Dashboard*).
+2. **Install**, then reload the browser.
+
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 19 cards.
+
+### Manual
+
+1. Download `wow-cards-vX.Y.Z.zip` from the [latest release](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/releases/latest) and unzip **all** the files into `/config/www/wow-cards/`.
+2. **Settings → Dashboards → ⋮ → Resources → Add resource**: `/local/wow-cards/wow-cards.js`, type *JavaScript module*.
+3. Reload. In the companion app: *App settings → Debugging → Reset frontend cache*.
+
+File names change with every release, so you never need `?v=` tricks to beat the cache.
+
+### Staying up to date
+
+Home Assistant shows new versions in **Settings → Updates**, with the release notes. Updates are not installed on their own. If you want them to be, this automation installs WOW Cards updates every night at 4:00:
+
+```yaml
+alias: Update WOW Cards
+triggers:
+  - trigger: time
+    at: "04:00:00"
+conditions:
+  - condition: state
+    entity_id: update.wow_cards_update   # check the exact id in Settings → Updates
+    state: "on"
+actions:
+  - action: update.install
+    target:
+      entity_id: update.wow_cards_update
+```
+
+**Want new cards before everyone else?** Turn on the repository's *Pre-release* switch (Settings → Devices & services → Marketplace → WOW Cards; the switch entity is disabled by default, so enable it first). You'll get the betas. Turn it off to go back to stable.
+
+## Quick start
+
+Replace the entities with yours, or use the visual editor.
+
+```yaml
+type: custom:energy-wow-card
+entity: sensor.solar_power
+```
+
+```yaml
+type: custom:weather-wow-card
+entity: weather.home
+```
+
+```yaml
+type: custom:light-wow-card
+entity: light.living_room
+```
+
+Already have a dashboard full of cards? Add `type: custom:wow-migrator-card` to any dashboard, tap **Find cards in my dashboards** and it shows each of your cards next to its WOW replacement before changing anything.
+
+## Card reference
+
+Every option is also in the visual editor. Options shared by most cards: `theme` (`auto`, `light`, `dark`) and `animations` (`false` turns animations off; *reduce motion* is always respected).
+
+### energy-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Power sensor in W or kW |
+| `name` | entity name | Title |
+| `kind` | auto | `solar`, `consumption`, `charge`, `discharge`, `grid_buy`, `grid_sell`, `generic` (guessed from the name) |
+| `color` | by kind | Custom colour (#hex) |
+| `invert` | `false` | Flip the sign |
+| `energy_entity` | – | Daily kWh sensor for "Today" (otherwise integrated from midnight) |
+| `idle_threshold` | `10` | W below which the card rests |
+| `max` | 24 h peak | Max power for the ring |
+| `hours_to_show` | `24` | Hours in the mini chart |
+| `default_range` | `24h` | `6h`, `24h`, `7d`, `30d` |
+| `tap_action` | `history` | `history`, `more-info`, `none` |
+
+7 and 30 day ranges use long-term statistics (`state_class: measurement`).
+
+### battery-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | State of charge in % |
+| `power_entity` | – | One signed power sensor (+ charging) |
+| `power_invert` | `false` | If your sensor uses + for discharging |
+| `charge_entity` / `discharge_entity` | – | Separate charge and discharge power |
+| `capacity_kwh` | – | Usable capacity, for a better time estimate |
+| `reserve` | `0` | Minimum % used to compute "empty at" |
+| `idle_threshold` | `20` | W to consider idle |
+
+### energy-flow-wow-card
+
+| Option | Description |
+|---|---|
+| `solar_entity` | Solar production |
+| `grid_buy_entity` / `grid_sell_entity` | Grid import and export, or `grid_entity` signed (+ import) with `grid_invert` |
+| `battery_power_entity` | Signed battery power (+ charging), or `battery_charge_entity` / `battery_discharge_entity` |
+| `battery_soc_entity` | Battery % (fills the battery node) |
+| `home_entity` | Home consumption (otherwise calculated) |
+| `max_power` | Scale for dot speed, default 6000 W |
+| `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
+
+The tariff you set here (fixed price, 3 periods or a price sensor) is shared with the other energy cards. Tap any node to open its history.
+
+### battery-health-wow-card
+
+Needs at least one of `soh_entity`, `cell_voltage_min_entity` / `cell_voltage_max_entity`, `cell_temp_max_entity` or `cell_entities`. Main extras: `chemistry` (`lfp` or `nmc`), `soc_entity`, `cycles_entity`, cell temperature min/max and their IDs, pack `voltage_entity` and `current_entity`, capacity, charged/discharged energy, BMS limits (CCL, DCL, CVL), module counts and `alarm_entities`. Thresholds: `delta_warn` 30 / `delta_alert` 60 mV, `temp_warn` 38 / `temp_alert` 45 °C, `cold_warn` 8 / `cold_alert` 0 °C, `soh_warn` 85 / `soh_alert` 70 %. `compact: true` gives a 6 × 2 version. Layout per device: `layout_phone`, `layout_tablet`, `layout_desktop`.
+
+### consumption-wow-card
+
+Without a list it finds every power sensor (W or kW) by itself and leaves out solar, grid, battery, inverter and total sensors.
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | automatic | Power sensors; each one a string or `{entity, name, icon, color}` |
+| `threshold` | `10` | Only devices using **more** than this (W) are shown |
+| `max_items` | `8` | Visible rows; the rest go under "See N more" |
+| `total_entity` | – | Whole-home consumption: big number, share and "Rest of the home" |
+| `unmonitored` | `true` | "Unmeasured" row (total minus your plugs; needs `total_entity`). The card can create a helper sensor for it with one tap |
+| `exclude` | – | Entities, prefixes or wildcards to hide (`sensor.victron_`, `"*_total*"`) |
+| `name` | localised | Title |
+| `clean_names` | `true` | Cleans names ("plug", "Power", repeated words) |
+| `show_details` / `show_bar` / `show_cost` | `true` | On-time and today's kWh / share bar / money on the card |
+| `tariff` | from the energy flow card | `inherit`, `fixed`, `2.0td` or `sensor`, with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
+| `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
+| `currency` | Home Assistant's | ISO code or symbol |
+| `tap_action` | `history` | `history`, `more-info`, `none` |
+| `default_range` | `24h` | `6h`, `24h`, `7d`, `30d` |
+
+### weather-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Weather entity |
+| `name` | "Tiempo" | Header text |
+| `sun_entity` | `sun.sun` | Day/night and sunrise/sunset |
+| `uv_entity` | – | Your own UV sensor |
+| `visibility_entity` | – | Visibility sensor (replaces the estimated fog risk) |
+| `default_page` | `now` | `now`, `hourly`, `daily` |
+| `autoplay` | `0` | Seconds between pages (0 = off) |
+| `show_tabs` | `true` | Show the page tabs |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+
+### climate-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | `climate.*` or `water_heater.*` |
+| `layout` | `auto` | `auto`, `compact` (6 × 2) or `dial` (6 × 4); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
+| `humidity_entity` | – | Humidity sensor if the thermostat has none |
+| `heating_entity` | – | Water heater "heating" sensor (otherwise inferred) |
+| `on_mode` | – | Mode used by the power button, e.g. `heat_cool` |
+| `min_temp` / `max_temp` / `step` | from device | Dial scale |
+| `dial_drag` | `false` | Drag the dial on the dashboard (always on in fullscreen) |
+| `show_power` | `true` | Power button |
+| `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+
+### temperature-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Temperature sensor |
+| `name` | entity name | Title |
+| `kind` | `auto` | `room` (14–30°), `outdoor` (−5–40°), `water` (20–65°) or `flow` (15–55°); guessed from the name |
+| `icon_style` | `auto` | `thermo`, `room`, `outdoor`, `tank`, `floor`, `radiator`, `pipe`, `circuit`, `pool`, `fridge` |
+| `humidity_entity` | – | Humidity sensor |
+| `layout` | `auto` | `row` (1 row), `compact` (2 rows) or `big` (3 rows) |
+| `min` / `max` | by kind | Colour scale |
+| `decimals` | `1` | Decimals shown |
+| `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+
+°F sensors are shown in °F.
+
+### light-wow-card
+
+Works with `light.*`, and with `switch.*` / `input_boolean.*` that drive a light. Tap toggles, slide sideways to dim (it doesn't fight page scrolling), hold or right-click for fullscreen (brightness, white, colour, scenes, effects and the last 24 h).
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | `light.*`, `switch.*` or `input_boolean.*` |
+| `name` | entity name | Text on the card |
+| `light_type` | `auto` | 19 drawings: `bombilla`, `grupo`, `plafon`, `ojo_buey`, `foco`, `arana`, `colgante`, `ventilador`, `panel`, `lampara_pie`, `lampara_mesa`, `flexo`, `aplique`, `escalera`, `tira`, `proyector`, `farola`, `guirnalda`, `piscina` (guessed from the name) |
+| `layout` | `auto` | `mini` (3 × 2), `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4), `wide` (12 × 2); per device with `layout_mobile` / `layout_tablet` / `layout_desktop` |
+| `tap_action` | `toggle` | `toggle`, `fullscreen`, `more-info`, `none` |
+| `hold_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `color` | `auto` | Drawing colour for lights without colour: `calida`, `neutra`, `fria`, `ambar`, `roja`, `verde`, `azul`, `morada`, `rosa`, `cian` or `#hex` |
+| `icon` | – | An `mdi:` icon instead of the drawing |
+| `scenes` | – | `{ name, brightness, color_temp }`, `{ name, brightness, color }` or `scene.xxx` |
+| `scene_entities` | – | Home Assistant scenes |
+| `default_scenes` / `show_scenes` | `true` | Built-in scenes / scenes on the card (`tile`, `wide`) |
+| `transition` | – | Seconds to change |
+| `live_drag` | `true` | The light follows your finger while dragging (sends every 350 ms). Turn off if your Zigbee network struggles |
+
+### scene-wow-card
+
+One scene (`entity`) or a room's mood picker (`entities`, two or more). Each lamp of the scene shows the colour and brightness it will get; tap and they light up one after another. The card says **On** while the scene is still in place, and stops saying it as soon as someone changes a light.
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | – | One `scene.*` |
+| `entities` | – | Several scenes: mood picker. Each one can be `{ entity, name, lights }` |
+| `lights` | automatic | The scene's lights, if it can't find them (Hue, Zigbee2MQTT…) |
+| `name` | scene name | Title |
+| `layout` | `auto` | One scene only: `mini`, `compact`, `row`, `tile`, `wide`; per device too |
+| `tap_action` | `activate` | `activate`, `more-info`, `none` |
+| `hold_action` | `more-info` | `more-info`, `activate`, `none` |
+| `transition` | `1` | Seconds the lights take; `0` for none |
+
+### cover-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | `cover.*` |
+| `cover_type` | `auto` | `persiana` (roller shutter), `estor` (roller blind), `veneciana` (venetian, with tilt), `cortina` (curtain), `toldo` (awning) |
+| `opening` | `center` | Curtains only: `center`, `left` or `right` |
+| `layout` | `auto` | `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4) or `wide` (12 × 2) |
+| `tap_action` | `fullscreen` | Tap outside the drawing: `fullscreen`, `toggle`, `more-info`, `none` |
+| `show_buttons` | `true` | Up, stop and down buttons |
+| `fabric_color` | by type | Fabric colour (#hex) |
+| `invert_position` | `false` | For motors that report 100 % when closed |
+| `travel_time` | `20` | Seconds end to end, until the card learns the real speed |
+| `sun_entity` | `sun.sun` | Day and night sky in the drawing |
+| `default_range` | `24h` | `24h` or `7d` |
+
+Drag on the drawing to set the position (sent on release). Venetians: drag sideways to tilt. Snaps to 0 %, 100 % and your usual positions.
+
+### cover-wow-group-card
+
+`entities` (left to right; each item can be an object with any `cover-wow-card` option), `name` (default: the words all names share), `layout` (`auto`, `split`, `stacked`), `linked` (`true`: start with *Together* on), `show_buttons`, `travel_time`. Tap a window to open its fullscreen view.
+
+### door-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | `binary_sensor.*` (on = open) or `cover.*` |
+| `door_type` | `auto` | `basculante` (tilt-up garage), `seccional` (sectional garage), `enrollable` (roller shutter), `corredera` (sliding gate), `batiente` (double swing gate), `peatonal` (pedestrian gate), `peatonal_ext` (pedestrian gate in the outer wall), `entrada` (front door), `barrera` (parking barrier) |
+| `control_entity` | – | What moves it: `switch`, `button`, `input_button`, `script`, `cover`, `lock`, `input_boolean` or `automation`. Not needed when `entity` is a cover |
+| `confirm` | `open` | Hold to confirm: `open`, `always` or `never` |
+| `warn_after` | `10` | Minutes open before the card turns red; `0` turns it off |
+| `invert` | `false` | For sensors that are on when closed |
+| `travel_time` | `15` | Seconds the door takes to move (animation) |
+| `tap_action` | `toggle` | `toggle` (hold to open, tap to close), `fullscreen`, `more-info`, `none` |
+| `double_tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `layout` | `auto` | `compact` (6 × 2), `tile` (6 × 3), `row` (6 × 1) or `wide` (12 × 2) |
+| `show_button` | `true` | Action label |
+| `default_range` | `24h` | `24h` or `7d` |
+
+### alarm-wow-card
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | `alarm_control_panel.*` |
+| `layout` | `medium` | `compact` (6 × 1), `small` (6 × 2), `medium` (6 × 3) or `full` (6 × 8) |
+| `name` | auto | Title |
+| `areas` | auto | Other alarm panels in the same card; detected when `entity` is the Alarmo master |
+| `show_areas` | `true` | `false` hides the areas |
+| `modes` | supported | Any of `away`, `home`, `night`, `vacation`, `custom` |
+| `default_mode` | `away` | Mode armed by the compact card's quick button |
+| `sensors` | – | Door and window `binary_sensor`s to warn about before arming |
+| `exit_delay` / `entry_delay` | – | Countdown seconds if your alarm doesn't report them (Alarmo does) |
+
+Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
+
+### control-wow-card
+
+Switches (`input_boolean`, `switch`, `light`, `fan`, `automation`, `siren`, `humidifier`), buttons (`button`, `input_button`, `scene`), scripts, timers and timestamp sensors in one list. Tap: the action. Double tap or right-click: a fullscreen panel with statistics. Hold: Home Assistant's more-info.
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | required | Entities, or objects with the row options below |
+| `title` | – | Title; with a title, the header shows the next timer to finish |
+| `double_tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` (`none` makes taps respond instantly) |
+| `default_range` | `24h` | `24h` or `7d` in the statistics panel |
+
+Row options: `entity`, `name`, `icon`, `color` (`blue`, `green`, `yellow`, `amber`, `red`, `pink`, `teal` or `#hex`), `confirm` (`auto`, `never`, `on`, `always`), `duration` (for timers, e.g. `"0:05:00"`). Rows whose name mentions alarm, police, fire, smoke, leaks, panic or sirens turn red and ask you to hold to activate.
+
+### control-wow-button
+
+One control as a whole card: `entity`, `layout` (`auto`, `button`, `row`, `wide`) plus the row options of `control-wow-card`.
+
+### person-wow-card
+
+With no options it shows everyone.
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | all | `person.*` list; each one a string or `{entity, name, image, battery_entity}` |
+| `title` | `Personas` | Title; `""` removes it |
+| `layout` | `auto` | `auto`, `list` or `bubbles` |
+| `tap_action` | `details` | `details` (fullscreen day), `more-info`, `none` |
+| `show_summary` / `show_distance` / `show_battery` | `true` | Header summary / distance from home / low phone battery warning |
+| `battery_warn` | `20` | % below which it warns (not while charging) |
+| `just_minutes` | `10` | Minutes "Just arrived" is shown; `0` turns it off |
+| `default_range` | `24h` | `24h` or `7d` |
+
+### radar-wow-card
+
+Finds the sensors by their type: no lists to maintain. When nothing is active it folds into one calm line ("All closed since 17:31").
+
+| Option | Default | Description |
+|---|---|---|
+| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo) or `custom` |
+| `name` | by preset | Title |
+| `entities` | automatic | Your own list (string or `{entity, name, icon}`); required for `custom` |
+| `exclude` / `exclude_prefix` | – | Entities (wildcards allowed) / name or id prefixes to hide |
+| `area` | – | Only one area (`area_id`) |
+| `warn_after` | `10` doors, `30` windows | Minutes open before turning red; `0` = no warning |
+| `active_states` | on, open, detected, home… | Active states for `custom` |
+| `undo_seconds` | `5` | Lights: seconds to undo turning one off |
+| `max_items` | `6` | Visible rows |
+| `show_unavailable` | `true` (doors, windows, leaks) | Show offline sensors in grey |
+| `hide_when_empty` | `false` | Hide the card when nothing is active |
+| `invert` | `false` | For sensors that are on at rest |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### wow-migrator-card
+
+```yaml
+type: custom:wow-migrator-card
+```
+
+Scans every dashboard (including cards inside stacks, grids, sections, conditionals and custom containers), shows your current card and its WOW replacement side by side with live data, and only changes what you tick. Before writing anything it saves a full copy of each dashboard in your Home Assistant user data; **Undo** restores it exactly. YAML dashboards get a *Copy YAML* button instead. Needs an administrator to save.
+
+| Option | Default | Description |
+|---|---|---|
+| `title` | WOW Migrator | Title |
+| `group_by` | `dashboard` | `dashboard` or `view` |
+| `dashboards` | all | Only these dashboards (`lovelace` is the main one) |
+| `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumo`, `radar`… |
+| `size` | `full` | `full` (12 columns) or `half` (6) |
+| `max_height` | `0` | Max list height in px (0 = no limit) |
+
+## Quality you can check
+
+Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
+
+- **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
+- **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
+- **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
+- **Real Home Assistant.** Every night all 19 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
+- **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R YOUR_GITHUB_USER/ha-wow-cards`.
+
+Known issues that are being worked on are listed openly in [`tests/known-issues.json`](tests/known-issues.json).
+
+## Troubleshooting
+
+- **"Custom element doesn't exist" right after updating:** reload the page. In the companion app: *App settings → Debugging → Reset frontend cache*.
+- **A card says it couldn't load:** same as above; it happens when the browser keeps an old copy during an update.
+- **You manage dashboard resources in YAML:** the Marketplace can't add the resource for you. Add `/local/community/ha-wow-cards/wow-cards.js` (type `module`) yourself.
+- **A card inside an unusual custom container doesn't appear:** use `wow-cards-all.js` as the resource instead of `wow-cards.js`. It loads every card up front.
+
+## Support the project
+
+WOW Cards are free and will stay free. If they made your dashboard better:
+
+- ⭐ **Star the repo.** It helps other people find it.
+- ☕ **[Buy me a coffee on Ko-fi](https://ko-fi.com/YOUR_KOFI_USER)**, one-off.
+- ❤️ **[Become a GitHub Sponsor](https://github.com/sponsors/YOUR_GITHUB_USER)**, monthly.
+
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

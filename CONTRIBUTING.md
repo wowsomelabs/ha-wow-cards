@@ -1,0 +1,49 @@
+# Contributing
+
+Thanks for helping. A few minutes of setup and you're ready.
+
+## Setup
+
+```bash
+npm ci
+npx playwright install chromium
+npm run check      # build + lint + size + all tests
+```
+
+`npm run serve` serves the test page at http://localhost:8767/tests/harness/index.html?c=door-wow-card&theme=light
+(change `c` to any card, `theme` to `dark` or `light`).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/cards/*.js` | One file per card family. Plain JavaScript, no dependencies |
+| `src/cards.config.mjs` | Which file defines which cards, and what each needs to load first. **Add new cards here** |
+| `src/loader/wow-cards.js` | The tiny loader every dashboard downloads |
+| `scripts/` | Build, size budget, security ratchet, test server |
+| `tests/` | Playwright tests (loader, render, security, performance) and the real Home Assistant smoke test |
+| `dist/` | Build output. **Never edit by hand**: the release workflow builds and commits it |
+
+## Rules every card follows
+
+1. **Escape by default.** Anything from Home Assistant or the user's config (names, states, attributes, ids) goes in with `textContent`, or escaped before `innerHTML` **and in attributes**. The security ratchet fails if HTML-from-data grows.
+2. **Battery budget.** At rest a card uses ≤ 3 ms of CPU per second in CI, with no infinite decorative animations. Animate only `transform` and `opacity`.
+3. **Clean lifecycle.** Pause off-screen and on hidden tabs, clear timers in `disconnectedCallback`, respect *reduce motion*.
+4. **Redraw only when your own entities change.**
+5. **Never patch another card from the inside.**
+6. **Friendly errors.** No uncaught exception reaches the console in normal use.
+7. **Light and dark theme**, and keyboard accessible.
+
+## Commits and releases
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) in PR titles:
+`feat: …` (new feature, minor release), `fix: …` (bug fix, patch release), `perf: …`, `docs: …`, `chore: …`.
+`fix(security): …` for security fixes. Add `!` (`feat!: …`) for breaking changes.
+
+Release Please turns them into a release PR with the changelog. Merging it publishes the release.
+
+## Known issues
+
+`tests/known-issues.json` lists tests that fail today because of a known, tracked problem. They don't block CI.
+When you fix one, its test starts passing and Playwright reports it as "expected to fail but passed": remove it
+from the list in the same PR. That way a fixed problem can never come back.
