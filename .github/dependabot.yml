@@ -1,4 +1,4 @@
-# Actualizaciones de dependencias y de las acciones de GitHub, una vez por semana y agrupadas.
+# Weekly, grouped updates for npm dependencies and GitHub Actions.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,7 +7,7 @@ updates:
       interval: weekly
       day: monday
     groups:
-      desarrollo:
+      npm-dependencies:
         patterns: ["*"]
     commit-message:
       prefix: chore
@@ -17,7 +17,7 @@ updates:
       interval: weekly
       day: monday
     groups:
-      acciones:
+      github-actions:
         patterns: ["*"]
     commit-message:
       prefix: ci

@@ -1,12 +1,15 @@
 /*
- * Consumption WOW Card para Home Assistant
- *   custom:consumption-wow-card  ¿Quién está gastando ahora? Lista viva de aparatos por encima de un umbral:
- *   se ordena sola, barra de reparto del total, cuánto lleva encendido cada uno y sus kWh de hoy.
- * Al tocar un aparato: el historial a pantalla completa de energy-wow-card (si está cargado; si no, «Más información»).
+ * Consumption WOW Card for Home Assistant
+ *   custom:consumption-wow-card
+ *
+ * Live list of the appliances drawing more than a power threshold, kept sorted, with a
+ * share-of-total bar, how long each one has been on and today's kWh. Tapping an
+ * appliance opens the energy-wow-card fullscreen history if that card is loaded,
+ * otherwise Home Assistant's more-info dialog.
  *
  * type: custom:consumption-wow-card
  * threshold: 10          # W
- * # entities: [...]      # opcional: sin lista encuentra solos los sensores de potencia
+ * # entities: [...]      # optional: power sensors are auto-discovered when omitted
  */
 const CWC_VERSION = "1.6.1";
 
@@ -38,27 +41,27 @@ function cDur(ms, T) {
 }
 
 /* =====================================================================
- * WOW i18n v1 · núcleo común a todas las WOW Cards
- *   Se copia igual en cada archivo. Se crea una sola vez (globalThis.__wowI18n), así que
- *   no choca al unir todas las tarjetas en wow-cards.js. Cada archivo lo usa con su propio alias.
- *   Idioma: el de Home Assistant (o `language` en la tarjeta); si no lo tenemos, inglés.
- *   Moneda: la de Home Assistant (Ajustes → Sistema → General) o `currency` (código ISO o símbolo).
+ * WOW i18n v1 · shared core for all WOW Cards
+ *   Duplicated verbatim in each file and created only once (globalThis.__wowI18n), so it
+ *   does not clash when all cards are bundled into wow-cards.js. Each file uses its own alias.
+ *   Language: Home Assistant's (or the card's `language`); falls back to English.
+ *   Currency: Home Assistant's (Settings > System > General) or `currency` (ISO code or symbol).
  * ===================================================================== */
 const CW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
   const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
   const NAMES = { es: "Español", en: "English", ca: "Català", de: "Deutsch", nl: "Nederlands", "zh-Hans": "简体中文" };
   const PR = {}, NF = {};
   const SYM = { "€": "EUR", "$": "USD", "us$": "USD", "£": "GBP", "¥": "CNY", "元": "CNY", "rmb": "CNY", "chf": "CHF", "fr": "CHF", "kr": "SEK", "zł": "PLN", "r$": "BRL", "₹": "INR" };
-  /* Idioma de los textos */
+  /* UI string language */
   const lang = (hass, cfg) => {
     const raw = String((cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || (typeof navigator !== "undefined" ? navigator.language : "")) || "en").toLowerCase();
     if (raw.startsWith("zh")) return "zh-Hans";
     const b = raw.split(/[-_]/)[0];
     return LANGS.includes(b) ? b : "en";
   };
-  /* Idioma de números y fechas: el de HA tal cual, aunque no tengamos textos en ese idioma */
+  /* Number and date locale: HA's as-is, even when there are no UI strings for that language */
   const fmtLang = (hass, cfg) => (cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || "en");
-  /* Traducir: dict[idioma][clave], con {variables} y plurales { one, other } (Intl.PluralRules) */
+  /* Translate: dict[lang][key], with {variables} and plural forms { one, other } (Intl.PluralRules) */
   const t = (dict, lg, key, vars) => {
     let s = dict[lg]?.[key] ?? dict.en?.[key] ?? dict.es?.[key] ?? key;
     if (s && typeof s === "object") {
@@ -75,7 +78,7 @@ const CW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
     if (c && SYM[c.toLowerCase()]) return SYM[c.toLowerCase()];
     return String(hass?.config?.currency || "EUR").toUpperCase();
   };
-  /* Importe con el formato de cada país (0,64 € · €0.64 · ¥64). extra = decimales de más (precios por kWh) */
+  /* Locale-aware amount (0,64 € · €0.64 · ¥64). extra = additional decimals (per-kWh prices) */
   const money = (v, lg, cur = "EUR", extra = 0) => {
     if (v === null || v === undefined || isNaN(v)) return "–";
     const k = `${lg}|${cur}|${extra}`;
@@ -88,14 +91,14 @@ const CW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
     }
     return f.format(v);
   };
-  /* Lo más pequeño que se escribe con esa moneda (0,01 € · ¥1) */
+  /* Smallest displayable amount in the currency (0.01 EUR · 1 JPY) */
   const minUnit = (lg, cur) => { try { return Math.pow(10, -new Intl.NumberFormat(lg, { style: "currency", currency: cur }).resolvedOptions().maximumFractionDigits); } catch (e) { return 0.01; } };
-  /* Símbolo para unidades del editor (€/kWh, $/kWh) */
+  /* Currency symbol for editor units (€/kWh, $/kWh) */
   const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
   return { v: 1, LANGS, NAMES, lang, fmtLang, t, currency, money, minUnit, curSym };
 })());
 
-/* ---------- Textos de la tarjeta de consumo (es · en · ca · de · nl · zh-Hans) ---------- */
+/* ---------- Consumption card strings (es · en · ca · de · nl · zh-Hans) ---------- */
 const CW_I18N = {
   es: {
     default_name: "Consumo ahora",
@@ -470,17 +473,17 @@ const CW_I18N = {
     card_desc: "正在用电的电器：实时排序、总量占比、各自已开启多久、今天的数据以及费用。",
   },
 };
-/* Nombres del sensor «sin medir» en todos los idiomas (para reconocerlo aunque se cambie de idioma) */
+/* Unmonitored-sensor names in every language, so it is still recognized after a language change */
 const CW_UM_NAMES = CW_WI.LANGS.map((l) => CW_I18N[l].um_sensor);
 const CW_UM_IDS = ["sensor.consumo_sin_medir", "sensor.unmeasured_consumption", "sensor.consum_sense_mesurar", "sensor.nicht_gemessener_verbrauch", "sensor.niet_gemeten_verbruik", "sensor.wei_ji_liang_yong_dian"];
 
 
-/* Colores fijos por aparato: la fila, su icono y su trozo de barra comparten color */
+/* Stable per-appliance colors: the row, its icon and its bar segment share one color */
 const CW_PAL = ["#FFB020", "#38BDF8", "#4ADE80", "#FB7185", "#2DD4BF", "#F97316", "#A78BFA", "#FACC15", "#60A5FA", "#F472B6"];
 const cap = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
 const cRgb = (hex) => { const h = hex.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)).join(","); };
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const CW_ICONS = {
   plug: '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5.5"/>',
   bulb: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
@@ -499,7 +502,7 @@ const CW_ICONS = {
   leaf: '<path d="M5 19c0-8 5-13.5 14-14-.5 9-6 14-14 14z"/><path d="M5 19c3-4 6-6.5 9-8"/>',
 };
 const CW_RULES = [
-  /* palabras en es · en · ca · de · nl · zh */
+  /* keywords in es · en · ca · de · nl · zh */
   [/aerotermia|bomba de calor|bomba de calor|heat ?pump|caldera|boiler|w[äa]rmepumpe|warmtepomp|heizung|cv.?ketel|热泵|锅炉/i, "heatpump"],
   [/\ba\/?c\b|aire|clima|split|aircon|acondicionado|condicionat|klima|airco|空调/i, "ac"],
   [/nevera|frigo|fridge|congelador|freezer|refrigerador|frigor[ií]fic|k[üu]hlschrank|gefrier|koelkast|vriezer|冰箱|冰柜/i, "fridge"],
@@ -515,7 +518,7 @@ const CW_RULES = [
 const cwIconKey = (txt) => (CW_RULES.find(([re]) => re.test(txt)) || [0, "plug"])[1];
 const cwSvg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${CW_ICONS[k] || CW_ICONS.plug}</svg>`;
 
-/* Nombres limpios: «enchufe acc dormitorio enchufe AC dormitorio Potencia» → «AC dormitorio» */
+/* Clean names: "plug ac bedroom plug AC bedroom Power" -> "AC bedroom" */
 const CW_PREFIX = ["smart plug", "enchufe", "plug", "toma", "socket", "sonoff", "shelly", "tasmota", "endoll", "steckdose", "zwischenstecker", "stekker", "stopcontact"];
 function cwClean(raw) {
   let s = String(raw || "").replace(/_+/g, " ").trim();
@@ -531,8 +534,8 @@ function cwClean(raw) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : String(raw || "");
 }
 
-/* Exclusiones: entidad exacta, prefijo («sensor.victron_», «victron», «Enchufe tele») o comodín («*_total*»).
-   cwWhy dice por qué se oculta una entidad: { by: "id" } o { by: "pat", p: "texto" }. */
+/* Exclusions: exact entity, prefix ("sensor.victron_", "victron", "TV plug") or wildcard ("*_total*").
+   cwWhy reports why an entity is hidden: { by: "id" } or { by: "pat", p: "pattern" }. */
 const cwListOf = (v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((x) => String(typeof x === "object" && x ? x.entity || "" : x).trim()).filter(Boolean);
 function cwWhy(hass, exclude, id) {
   const ex = cwListOf(exclude), lid = id.toLowerCase();
@@ -550,7 +553,7 @@ function cwWhy(hass, exclude, id) {
 }
 function cwExcluder(list, hass) { return cwListOf(list).length ? (id) => !!cwWhy(hass, list, id) : () => false; }
 const cwIsPower = (st) => { const u = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return (u === "w" || u === "kw") && (!st.attributes.device_class || st.attributes.device_class === "power"); };
-/* Todo lo que la tarjeta vigilaría sin exclusiones (lo comparten tarjeta y editor) */
+/* Everything the card would track before exclusions (shared by card and editor) */
 const CW_SKIP = /solar|\bsun\b|\bpv\b|fotov|grid|\bred\b|import|export|bater|battery|inver|total|\bcasa\b|house|\bhome\b|hogar|whole|\bmains?\b|victron|phase|\bfase|consumption|\bload\b|consumo (total|casa|general|vivienda)|sin.?medir|no.?monitoriz|unmonitored|unmeasured|sense.?mesurar|nicht.?gemessen|niet.?gemeten|wei_ji_liang|batter|zonne|photovolt|\bnetz|xarxa|\bhaus\b|\bhuis\b|gesamt|totaal|太阳能|光伏|电网|电池|总用电|未计量/i;
 function cwAll(hass, c) {
   const s = hass?.states || {};
@@ -564,8 +567,8 @@ function cwAll(hass, c) {
   return { ids, skipped };
 }
 
-/* ---------- Precio de la luz: el mismo que publica el Río de energía (energy-wow-card.js) ----------
-   Formato compartido: { tariff: fixed | 2.0td | sensor, buy_price, buy_price_entity, price_peak, price_flat, price_valley, currency } */
+/* ---------- Electricity price: same source as the energy flow card (energy-wow-card.js) ----------
+   Shared format: { tariff: fixed | 2.0td | sensor, buy_price, buy_price_entity, price_peak, price_flat, price_valley, currency } */
 const CW_HOLI = ["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"];
 function cwTd(t) {
   const d = new Date(t), wd = d.getDay(), h = d.getHours();
@@ -585,7 +588,7 @@ function cwOwnPrice(c) {
   return has ? p : null;
 }
 function cwShared() { if (window.__wowPrice) return window.__wowPrice; try { return JSON.parse(localStorage.getItem("wow-energy-price") || "null"); } catch (e) { return null; } }
-/* show_cost solo oculta los euros en la tarjeta: la vista ampliada de cada aparato los muestra siempre */
+/* show_cost only hides amounts on the card; the per-appliance detail view always shows them */
 function cwPriceCfg(c) {
   const own = cwOwnPrice(c);
   if (own) return { ...own, src: "own" };
@@ -596,7 +599,7 @@ const cwTariffTxt = (p, lang, T, cur) => {
   const f = (v) => (cOk(v) ? CW_WI.money(Number(v), lang, cur, 1) : "–");
   return p.tariff === "2.0td" ? T("tf_td", { a: f(p.price_peak), b: f(p.price_flat), c: f(p.price_valley) }) : p.tariff === "sensor" ? T("tf_sensor", { e: p.buy_price_entity || "–" }) : T("tf_fixed", { p: f(p.buy_price) });
 };
-/* Importe: con la moneda de HA y el formato de cada país; lo que no llega a la unidad mínima, «< 0,01 €» */
+/* Amount in HA's currency and locale; values below the smallest unit render as "< 0,01 €" */
 function cMoney(v, lang, cur = "EUR") {
   if (v === null || v === undefined || isNaN(v)) return "–";
   const u = CW_WI.minUnit(lang, cur);
@@ -604,8 +607,8 @@ function cMoney(v, lang, cur = "EUR") {
   return CW_WI.money(v, lang, cur);
 }
 
-/* ---------- «Sin medir»: consumo de la casa que no mide ningún enchufe ----------
-   Se calcula en vivo (total − enchufes). Para tener historial se guarda en un ayudante de plantilla de HA. */
+/* ---------- Unmonitored: household consumption not measured by any plug ----------
+   Computed live (total - plugs). Stored in an HA template helper so it has history. */
 const CW_UM_HEX = "#94A3B8";
 function cwUmFind(hass, c) {
   const s = hass?.states || {};
@@ -639,13 +642,13 @@ async function cwUmEntry(hass) {
   const r = await hass.callWS({ type: "config_entries/get", domain: "template" });
   return (r || []).find((e) => CW_UM_NAMES.includes(e.title)) || null;
 }
-/* Lee la plantilla guardada abriendo y cerrando su ventana de opciones */
+/* Reads the stored template by opening and then aborting its options flow */
 async function cwUmRead(hass, entryId) {
   const r = await hass.callApi("POST", "config/config_entries/options/flow", { handler: entryId });
   try {
     const f = (r.data_schema || []).find((x) => x.name === "state");
     return f?.description?.suggested_value ?? f?.default ?? null;
-  } finally { try { await hass.callApi("DELETE", `config/config_entries/options/flow/${r.flow_id}`); } catch (e) { /* ya cerrada */ } }
+  } finally { try { await hass.callApi("DELETE", `config/config_entries/options/flow/${r.flow_id}`); } catch (e) { /* already closed */ } }
 }
 async function cwUmUpdate(hass, entryId, tpl, T) {
   const r = await hass.callApi("POST", "config/config_entries/options/flow", { handler: entryId });
@@ -671,7 +674,7 @@ async function cwHistory(hass, ids, t0, t1) {
 }
 
 /* =====================================================================
- * Estilos
+ * Styles
  * ===================================================================== */
 const CWC_CSS = `
 :host{display:block;height:100%;--fg:255,255,255}
@@ -685,7 +688,7 @@ ha-card.on{border-color:rgba(var(--rgb),.22)}
 .wrap{padding:14px 16px 10px}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 ha-icon{--mdc-icon-size:20px;display:flex}
-/* cabecera */
+/* header */
 .hd{display:flex;align-items:center;gap:12px;min-width:0}
 .hb{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(var(--rgb),.16);color:rgb(var(--rgb));transition:background .8s,color .8s}
 .on .hb .ico{animation:pulse 2.4s ease-in-out infinite;transform-origin:center}
@@ -709,12 +712,12 @@ ha-icon{--mdc-icon-size:20px;display:flex}
 .rvw{display:flex;flex-direction:column;align-items:flex-end}
 .re{font-size:11.5px;opacity:.62;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .re:empty{display:none}
-/* barra de reparto */
+/* share bar */
 .mix{display:flex;gap:2px;height:8px;margin:14px 0 4px;border-radius:5px;overflow:hidden;background:rgba(var(--fg),.06)}
 .mix i{display:block;height:100%;flex:none;background:rgb(var(--c));transition:width .7s cubic-bezier(.3,1.1,.4,1),opacity .25s}
 .mix i.rest{background:rgba(var(--fg),.16)}
 .mix.hl i:not(.on){opacity:.22}
-/* filas */
+/* rows */
 .rows{position:relative;margin-top:6px}
 .row{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:8px 10px;margin:0 -10px;border-radius:14px;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,transform .15s;overflow:hidden}
 .row:hover{background:rgba(var(--fg),.05)}
@@ -751,7 +754,7 @@ ha-icon{--mdc-icon-size:20px;display:flex}
 .more{all:unset;box-sizing:border-box;display:none;cursor:pointer;width:calc(100% + 20px);margin:2px -10px 0;padding:9px 10px;border-radius:12px;font-size:13px;font-weight:500;opacity:.72;text-align:center;transition:background .2s,opacity .2s}
 .more:hover{background:rgba(var(--fg),.05);opacity:1}
 .more:focus-visible{box-shadow:inset 0 0 0 2px rgba(var(--fg),.35)}
-/* vacío */
+/* empty state */
 .emp{display:none;align-items:center;gap:12px;padding:16px 0 8px}
 .emp .eb{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;background:rgba(74,222,128,.14);color:#4ADE80}
 :host([wow-light]) .emp .eb{color:#15803d}
@@ -766,7 +769,7 @@ ha-icon{--mdc-icon-size:20px;display:flex}
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class ConsumptionWowCard extends HTMLElement {
   constructor() {
@@ -786,11 +789,11 @@ class ConsumptionWowCard extends HTMLElement {
   getCardSize() { return 2 + Math.min(this._ord.length || 1, Number(this._config?.max_items) || 8); }
   getGridOptions() { return { columns: 12, min_columns: 4 }; }
   getLayoutOptions() { return { grid_columns: 4 }; }
-  /* _lang: formato de números y fechas · _tl: idioma de los textos · _t(): traducir */
+  /* _lang: number/date locale · _tl: UI string language · _t(): translate */
   get _lang() { return CW_WI.fmtLang(this._hass, this._config); }
   get _tl() { return CW_WI.lang(this._hass, this._config); }
   _t(k, v) { return CW_WI.t(CW_I18N, this._tl, k, v); }
-  /* Moneda: la de la tarjeta, la de la tarifa compartida o la de Home Assistant */
+  /* Currency: the card's, the shared tariff's or Home Assistant's, in that order */
   get _curCode() { return CW_WI.currency(this._hass, { currency: this._config.currency || this._pc?.currency }); }
   get _thr() { return Math.max(0, Number(this._config.threshold) || 0); }
   get _anim() { return this._config.animations !== false && !cReduce(); }
@@ -816,7 +819,7 @@ class ConsumptionWowCard extends HTMLElement {
     this._theme();
     const pid = this._priceId();
     if (pid && this._ppts && old && old.states[pid] !== h.states[pid]) { const v = cNum(h.states[pid]?.state); if (v !== null) this._ppts.push([Date.now(), v * cPriceF(h.states[pid])]); }
-    /* Home Assistant cambia de idioma o de moneda sin recargar: se redibuja al momento */
+    /* Home Assistant can change language or currency without a reload: re-render immediately */
     const lk = `${this._tl}|${this._lang}|${this._curCode}`, relang = lk !== this._lk;
     this._lk = lk;
     if (!old || !this._done || relang || this._ids().some((id) => old.states[id] !== h.states[id])) this._update();
@@ -836,7 +839,7 @@ class ConsumptionWowCard extends HTMLElement {
     this.toggleAttribute("wow-light", !dark);
   }
 
-  /* ---------- entidades ---------- */
+  /* ---------- entities ---------- */
   _list() {
     const c = this._config, s = this._hass?.states || {}, now = Date.now();
     if (this._cands && now - this._candAt < 60e3) return this._cands;
@@ -846,14 +849,14 @@ class ConsumptionWowCard extends HTMLElement {
     this._candAt = now;
     return this._cands;
   }
-  /* Los enchufes que cuenta la tarjeta (sin los ocultos): «Sin medir» es exactamente el resto que se ve */
+  /* Plugs counted by the card (excluding hidden ones); unmonitored is exactly the visible remainder */
   _measured() { return this._list().map((e) => e.entity).filter((id) => id !== this._config.total_entity && id !== this._umId); }
   _ids() {
     const c = this._config, um = c.unmonitored !== false && c.total_entity ? cwUmFind(this._hass, c) || c.unmonitored_entity || "sensor.consumo_sin_medir" : null;
     return [...this._list().map((e) => e.entity), c.total_entity, this._priceId(), um].filter(Boolean);
   }
 
-  /* ---------- precio ---------- */
+  /* ---------- price ---------- */
   get _pc() { return cwPriceCfg(this._config); }
   get _showCost() { return this._config.show_cost !== false && !!this._pc; }
   _priceId() { const p = this._pc; return p && p.tariff === "sensor" && p.buy_price_entity ? p.buy_price_entity : null; }
@@ -869,7 +872,7 @@ class ConsumptionWowCard extends HTMLElement {
     this._ppLoading = false;
     this._subs(); this._update();
   }
-  /* €/kWh en el instante t (como el Río de energía) */
+  /* Price per kWh at time t (same logic as the energy flow card) */
   _pxAt(t) {
     const p = this._pc;
     if (!p) return null;
@@ -881,7 +884,7 @@ class ConsumptionWowCard extends HTMLElement {
     }
     return cOk(p.buy_price) ? Number(p.buy_price) : null;
   }
-  /* Precio por tramos entre a y ahora: [[desde, €/kWh], ...] */
+  /* Price periods between a and now: [[from, price per kWh], ...] */
   _steps(a, now) {
     const p = this._pc;
     if (!p) return [];
@@ -893,7 +896,7 @@ class ConsumptionWowCard extends HTMLElement {
     }
     return [[a, this._pxAt(now)]];
   }
-  /* Lo que ha costado hoy un aparato: cada tramo de energía a su precio */
+  /* Today's cost for an appliance: each energy segment at its own price */
   _cost(id) {
     const pts = this._pts[id];
     if (!pts || !pts.length || !this._pc) return null;
@@ -915,7 +918,7 @@ class ConsumptionWowCard extends HTMLElement {
     }
     return ok ? eur : null;
   }
-  /* Tramo de ahora y cuándo cambia */
+  /* Current tariff period and when it changes */
   _tramo() {
     const p = this._pc, now = Date.now(), px = this._pxAt(now);
     if (!p || px === null || p.tariff === "fixed") return null;
@@ -956,7 +959,7 @@ class ConsumptionWowCard extends HTMLElement {
     return this._cmap.get(id);
   }
 
-  /* ---------- historial (cuánto lleva encendido, kWh de hoy) ---------- */
+  /* ---------- history (time on, today's kWh) ---------- */
   _need(ids) {
     ids.forEach((id) => { if (!this._pts[id] && !this._q.has(id) && !this._loading?.has(id)) this._q.add(id); });
     if (this._q.size && !this._qT) this._qT = setTimeout(() => this._pull([...this._q]), 350);
@@ -1031,7 +1034,7 @@ class ConsumptionWowCard extends HTMLElement {
     this._rowsEl.forEach((el, id) => { if (!el.classList.contains("out")) { const t = this._subText(id); if (el._sub !== t) { el._sub = t; el.querySelector(".rs").textContent = t; } } });
   }
 
-  /* ---------- orden estable: solo cambia de puesto si la diferencia es clara ---------- */
+  /* ---------- stable ordering: rows only swap when the difference is significant ---------- */
   _order(items) {
     const map = new Map(items.map((x) => [x.id, x]));
     const list = this._ord.filter((id) => map.has(id)).map((id) => map.get(id));
@@ -1043,7 +1046,7 @@ class ConsumptionWowCard extends HTMLElement {
     return list;
   }
 
-  /* ---------- construcción ---------- */
+  /* ---------- rendering ---------- */
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>${CWC_CSS}</style>
@@ -1093,7 +1096,7 @@ class ConsumptionWowCard extends HTMLElement {
       this._live(id, v);
       if (v > thr) items.push({ id, v });
     });
-    // «Sin medir»: total de la casa − todos los enchufes (también los que están por debajo del umbral)
+    // unmonitored: household total - all plugs (including those below the threshold)
     let um = null;
     this._umId = null;
     if (c.unmonitored !== false && c.total_entity) {
@@ -1117,7 +1120,7 @@ class ConsumptionWowCard extends HTMLElement {
     const sum = list.reduce((a, x) => a + x.v, 0);
     const tot = c.total_entity ? this._val(c.total_entity) : null;
 
-    // cabecera
+    // header
     const top = list[0];
     const topRgb = top ? cRgb(this._color(top.id)) : "74,222,128";
     this._card.style.setProperty("--rgb", topRgb);
@@ -1134,7 +1137,7 @@ class ConsumptionWowCard extends HTMLElement {
     else if (tot !== null && tot > 0) sb = T("share", { devs: T("devices", { n }), sum: cPs(sumDev, lang), pct: cFn(cClamp((sumDev / tot) * 100, 0, 100), 0, lang) });
     else sb = T("devices_on", { n });
     e.sb.textContent = sb;
-    // lo que cuesta ahora y tramo
+    // current cost and tariff period
     const pc = this._showCost ? this._pc : null, cur = this._curCode, pxNow = pc ? this._pxAt(Date.now()) : null;
     this._px = pxNow; this._cur = cur;
     const rate = pxNow !== null && big > 0 ? (big / 1000) * pxNow : null;
@@ -1159,7 +1162,7 @@ class ConsumptionWowCard extends HTMLElement {
     if (e.tl._h !== tl) { e.tl._h = tl; e.tl.innerHTML = tl; }
     if (this._priceId() && !this._ppts) this._pullPrice();
 
-    // barra de reparto
+    // share bar
     const base = Math.max(tot ?? 0, sum, 1);
     const segs = vis.map((x) => ({ id: x.id, w: x.v / base, c: cRgb(this._color(x.id)), t: `${this._name(x.id)}: ${cPs(x.v, lang)}` }));
     if (hid.length) { const hv = hid.reduce((a, x) => a + x.v, 0); segs.push({ id: "__more", w: hv / base, rest: true, t: T("seg_more", { n: hid.length, w: cPs(hv, lang) }) }); }
@@ -1179,16 +1182,16 @@ class ConsumptionWowCard extends HTMLElement {
       else el.style.width = w;
     });
 
-    // filas
+    // rows
     this._rows(vis, list[0]?.v || 1);
 
-    // ver más
+    // show more
     e.more.style.display = showAll && !this._exp ? "none" : "block";
     if (this._exp && list.length <= max + 1) e.more.style.display = "none";
     if (hid.length) e.more.textContent = T("more_n", { n: hid.length, w: cPs(hid.reduce((a, x) => a + x.v, 0), lang) });
     else if (this._exp) e.more.textContent = T("less");
 
-    // vacío y errores
+    // empty and error states
     const empt = !list.length;
     e.emp.style.display = empt ? "flex" : "none";
     if (empt) {
@@ -1221,7 +1224,7 @@ class ConsumptionWowCard extends HTMLElement {
     const first = new Map();
     if (anim) host.querySelectorAll(".row").forEach((r) => first.set(r, r.getBoundingClientRect().top));
     const want = new Set(vis.map((x) => x.id));
-    // salen
+    // removed rows
     this._rowsEl.forEach((el, id) => {
       if (want.has(id) || el.classList.contains("out")) return;
       el.classList.add("out");
@@ -1230,7 +1233,7 @@ class ConsumptionWowCard extends HTMLElement {
       const h = el.offsetHeight;
       el.animate([{ height: `${h}px`, opacity: 1 }, { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px" }], { duration: 260, easing: "cubic-bezier(.4,0,.2,1)" }).onfinish = () => el.remove();
     });
-    // entran y se actualizan
+    // added and updated rows
     const desired = vis.map((x, i) => {
       let el = this._rowsEl.get(x.id), fresh = false;
       if (!el) { el = this._rowEl(x.id); this._rowsEl.set(x.id, el); fresh = true; }
@@ -1260,7 +1263,7 @@ class ConsumptionWowCard extends HTMLElement {
       if (el !== ref) host.insertBefore(el, ref || null);
       else ref = ref.nextSibling;
     });
-    // FLIP: las filas que cambian de puesto se deslizan en vez de saltar
+    // FLIP: rows that change position slide instead of jumping
     if (anim) {
       host.querySelectorAll(".row").forEach((el) => {
         if (el._fresh) {
@@ -1278,8 +1281,8 @@ class ConsumptionWowCard extends HTMLElement {
     this._done2 = true;
   }
 
-  /* ---------- al tocar ---------- */
-  /* Fila «Sin medir» sin sensor: ofrece crearlo para tener ficha e historial */
+  /* ---------- tap handling ---------- */
+  /* Unmonitored row without a sensor: offer to create one for a detail view and history */
   _askUm(el) {
     let a = el.querySelector(".ask");
     if (a) { a.remove(); return; }
@@ -1337,11 +1340,11 @@ class ConsumptionWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const CW_DEF = { threshold: 10, max_items: 8, clean_names: true, show_bar: true, show_details: true, tap_action: "history", animations: true, theme: "auto", show_cost: true, tariff: "inherit", unmonitored: true, language: "auto" };
 const CW_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-/* Formulario del editor, en el idioma de la tarjeta */
+/* Editor form, in the card's language */
 function CW_SCHEMA_F(c, T, sym) {
   const P = (n) => ({ name: n, selector: { number: { min: 0, max: 1000, step: 0.001, mode: "box", unit_of_measurement: `${sym}/kWh` } } });
   const tf = c.tariff || "inherit", days = (n) => T("o_days", { n });
@@ -1379,7 +1382,7 @@ function CW_SCHEMA_F(c, T, sym) {
 }
 const CW_HELP_KEYS = ["entities", "total_entity", "clean_names", "max_items", "threshold"];
 
-/* Fichas del editor: las mismas que la tarjeta de radar */
+/* Editor chips: same as the radar card */
 const CW_ED_CSS = `
 :host{display:block}
 .wl{margin-top:18px}
@@ -1452,7 +1455,7 @@ class ConsumptionWowEditor extends HTMLElement {
     });
     this.appendChild(this._pick);
   }
-  /* Estado del sensor «sin medir» */
+  /* Unmonitored sensor status */
   _umOver() {
     const c = this._config, s = this._hass.states, val = (id) => { const v = cNum(s[id]?.state), f = cUnit(s[id]?.attributes?.unit_of_measurement) ?? 1; return v === null ? null : Math.max(0, v * f); };
     const tot = val(c.total_entity);
@@ -1539,7 +1542,7 @@ class ConsumptionWowEditor extends HTMLElement {
     const which = own ? T("cost_own", { t: cwTariffTxt(own, lang, T, cur) }) : c.tariff && c.tariff !== "inherit" ? T("cost_fill") : sh && sh.tariff ? T("cost_shared", { t: cwTariffTxt(sh, lang, T, cur) }) : T("cost_none");
     return `${T(c.show_cost === false ? "cost_hidden" : "cost_shown")} ${which}`;
   }
-  /* Ayuda en vivo: qué sensores quedan ocultos con los prefijos escritos */
+  /* Live hint: which sensors the entered prefixes hide */
   _exHelp() {
     const T = (k, v) => this._t(k, v);
     const pats = (this._config?.exclude || []).filter((x) => !this._hass.states[x]);
@@ -1603,7 +1606,7 @@ class ConsumptionWowEditor extends HTMLElement {
 }
 async function cwEditor() {
   if (!customElements.get("ha-form")) {
-    try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+    try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
   }
   return document.createElement("consumption-wow-editor");
 }

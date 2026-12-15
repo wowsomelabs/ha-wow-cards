@@ -1,5 +1,5 @@
-# OpenSSF Scorecard: nota pública de buenas prácticas de seguridad del repositorio
-# (ramas protegidas, acciones fijadas, revisiones...). Da confianza a quien instala.
+# OpenSSF Scorecard: public assessment of the repository's security practices
+# (branch protection, pinned actions, reviews…), published for users to verify.
 name: Scorecard
 
 on:
@@ -11,7 +11,7 @@ on:
 permissions: read-all
 
 jobs:
-  analisis:
+  analysis:
     runs-on: ubuntu-latest
     permissions:
       security-events: write

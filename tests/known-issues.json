@@ -1,12 +1,12 @@
 {
-  "security:attr:energy-wow-card": "S1 · un nombre con comillas ejecuta código en la pantalla completa (aria-label sin escapar). Fase 0 del plan.",
-  "security:attr:battery-wow-card": "S1 · misma pantalla completa que energy-wow-card. Fase 0 del plan.",
-  "perf:climate-wow-card": "B1 · ~134 ms/s en reposo calentando: brasas con brillo y punto que late con box-shadow.",
-  "perf:temperature-wow-card": "B2 · ~41 ms/s en reposo: el «ping» del punto no se para nunca. Fase 0 del plan.",
-  "perf:energy-flow-wow-card": "B3 · ~34 ms/s en reposo: líneas punteadas animadas con stroke-dashoffset.",
-  "perf:battery-wow-card": "B5 (nuevo) · ~156 ms/s en reposo con la batería descargando: el líquido animado es caro.",
-  "perf:battery-health-wow-card": "B6 (nuevo) · ~122 ms/s en reposo.",
-  "perf:cover-wow-group-card": "H2 (nuevo) · ~14 ms/s cuando cambia una entidad que no es suya: se redibuja sin necesidad.",
-  "render:dark:control-wow-button": "R1 (nuevo) · ResizeObserver en bucle (avisa en la consola): el tamaño se recalcula y vuelve a disparar el observador.",
-  "render:light:control-wow-button": "R1 (nuevo) · mismo bucle de ResizeObserver en tema claro."
+  "security:attr:energy-wow-card": "S1 · a name containing quotes executes code in the fullscreen view (unescaped aria-label).",
+  "security:attr:battery-wow-card": "S1 · same fullscreen view as energy-wow-card.",
+  "perf:climate-wow-card": "B1 · ~134 ms/s idle while heating: glowing embers and a pulsing dot animated with box-shadow.",
+  "perf:temperature-wow-card": "B2 · ~41 ms/s idle: the dot ping animation never stops.",
+  "perf:energy-flow-wow-card": "B3 · ~34 ms/s idle: dashed lines animated with stroke-dashoffset.",
+  "perf:battery-wow-card": "B5 · ~156 ms/s idle while discharging: the animated liquid is expensive.",
+  "perf:battery-health-wow-card": "B6 · ~122 ms/s idle.",
+  "perf:cover-wow-group-card": "H2 · ~14 ms/s when an unrelated entity changes: unnecessary re-render.",
+  "render:dark:control-wow-button": "R1 · ResizeObserver loop (console warning): resizing retriggers the observer.",
+  "render:light:control-wow-button": "R1 · same ResizeObserver loop in the light theme."
 }

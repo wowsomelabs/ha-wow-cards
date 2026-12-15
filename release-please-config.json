@@ -10,19 +10,19 @@
       "changelog-sections": [
         {
           "type": "feat",
-          "section": "Novedades"
+          "section": "Features"
         },
         {
           "type": "fix",
-          "section": "Arreglos"
+          "section": "Bug fixes"
         },
         {
           "type": "perf",
-          "section": "Más rápido y menos batería"
+          "section": "Performance"
         },
         {
           "type": "docs",
-          "section": "Documentación"
+          "section": "Documentation"
         },
         {
           "type": "chore",

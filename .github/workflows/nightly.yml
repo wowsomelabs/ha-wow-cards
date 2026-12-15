@@ -1,7 +1,7 @@
-# Cada noche: las WOW Cards dentro de un Home Assistant de verdad, en la versión estable
-# y en la beta. Así nos enteramos de que una versión nueva de HA rompe algo ANTES que
-# los usuarios. Si falla, GitHub avisa por correo a quien mantiene el repositorio.
-name: Nightly · Home Assistant real
+# Nightly smoke test of every card inside a real Home Assistant instance, on both the stable
+# and beta releases, so that breaking frontend changes are caught before users hit them.
+# GitHub notifies the maintainer by email when it fails.
+name: Nightly · Real Home Assistant
 
 on:
   schedule:
@@ -31,21 +31,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - name: Arrancar Home Assistant ${{ matrix.ha }}
+      - name: Start Home Assistant ${{ matrix.ha }}
         run: |
           mkdir -p ha-config/www
           cp tests/ha-smoke/config/configuration.yaml ha-config/
           cp dist/*.js ha-config/www/
           docker run -d --name ha -p 8123:8123 -v "$PWD/ha-config:/config" \
             -e TZ=Europe/Madrid ghcr.io/home-assistant/home-assistant:${{ matrix.ha }}
-      - name: Prueba de humo
+      - name: Smoke test
         run: node tests/ha-smoke/smoke.mjs
-      - name: Registro de Home Assistant
+      - name: Home Assistant log
         if: failure()
         run: docker logs ha | tail -200
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: captura-ha-${{ matrix.ha }}
+          name: ha-screenshot-${{ matrix.ha }}
           path: ha-smoke.png
           retention-days: 7

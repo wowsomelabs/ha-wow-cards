@@ -1,15 +1,15 @@
 /*
- * Compila la colección en dist/:
- *   wow-cards.js            el cargador (el único recurso que se añade a Home Assistant)
- *   wow-cards-all.js        alternativa que carga todo de golpe
- *   wow-<id>.<hash>.js      un archivo por familia de tarjetas, minificado
- *   manifest.json           qué hay en cada archivo (lo usan las pruebas y el control de peso)
+ * Builds the collection into dist/:
+ *   wow-cards.js            the loader (the only resource added to Home Assistant)
+ *   wow-cards-all.js        alternative entry point that loads every card eagerly
+ *   wow-<id>.<hash>.js      one minified bundle per card family
+ *   manifest.json           bundle contents (used by the tests and the size budget)
  *
- * Los nombres llevan la huella del contenido: si un archivo cambia, cambia su nombre,
- * así que ningún navegador ni la app se queda con una versión vieja en caché.
+ * Bundle names include a content hash, so a changed file always gets a new URL and no browser
+ * or companion app keeps a stale cached copy.
  *
- * Uso: node scripts/build.mjs          (compila)
- *      node scripts/build.mjs --check  (compila en memoria y falla si dist/ no coincide)
+ * Usage: node scripts/build.mjs          (build)
+ *        node scripts/build.mjs --check  (build in memory and fail if dist/ differs)
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -35,7 +35,7 @@ for (const c of CARDS) {
     loader: "js",
     format: "esm",
     minify: true,
-    keepNames: true, // algunas tarjetas usan el nombre de sus clases
+    keepNames: true, // some cards rely on their class names at runtime
     target: "es2020",
     legalComments: "none",
     charset: "utf8",
@@ -57,7 +57,7 @@ const loaderSrc = readFileSync(join(ROOT, "src/loader/wow-cards.js"), "utf8")
   .replace("const MANIFEST = __WOW_MANIFEST__;", "const MANIFEST = " + JSON.stringify({ docs: manifest.docs, chunks: Object.fromEntries(Object.entries(chunks).map(([k, v]) => [k, { file: v.file, tags: v.tags, deps: v.deps }])), cards: manifest.cards }) + ";");
 const loader = (await transform(loaderSrc, { loader: "js", format: "esm", minify: true, target: "es2020", legalComments: "inline" })).code;
 out.set("wow-cards.js", `/* WOW Cards ${VERSION} · ${REPO || "ha-wow-cards"} · MIT */\n${loader}`);
-out.set("wow-cards-all.js", `/* WOW Cards ${VERSION} · carga todas las tarjetas de golpe · MIT */\nimport "./wow-cards.js";\nawait globalThis.__wowLoader.loadAll();\n`);
+out.set("wow-cards-all.js", `/* WOW Cards ${VERSION} · eager loader for every card · MIT */\nimport "./wow-cards.js";\nawait globalThis.__wowLoader.loadAll();\n`);
 out.set("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 
 if (CHECK) {
@@ -66,18 +66,18 @@ if (CHECK) {
   const stale = want.filter((f) => !have.includes(f) || readFileSync(join(DIST, f), "utf8") !== out.get(f));
   const extra = have.filter((f) => !out.has(f));
   if (stale.length || extra.length) {
-    console.error("dist/ no coincide con el código fuente.");
-    if (stale.length) console.error("  Distintos o que faltan:", stale.join(", "));
-    if (extra.length) console.error("  Sobran:", extra.join(", "));
-    console.error("Ejecuta `npm run build` y sube dist/.");
+    console.error("dist/ does not match the source.");
+    if (stale.length) console.error("  Changed or missing:", stale.join(", "));
+    if (extra.length) console.error("  Unexpected:", extra.join(", "));
+    console.error("Run `npm run build` and commit dist/.");
     process.exit(1);
   }
-  console.log(`dist/ al día (v${VERSION}).`);
+  console.log(`dist/ is up to date (v${VERSION}).`);
 } else {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
   for (const [f, s] of out) writeFileSync(join(DIST, f), s);
   const kb = (s) => (Buffer.byteLength(s) / 1024).toFixed(0).padStart(5) + " KB";
   for (const [f, s] of out) console.log(kb(s), f);
-  console.log(`WOW Cards v${VERSION}: ${CARDS.length} archivos, ${manifest.cards.length} tarjetas.`);
+  console.log(`WOW Cards v${VERSION}: ${CARDS.length} bundles, ${manifest.cards.length} cards.`);
 }

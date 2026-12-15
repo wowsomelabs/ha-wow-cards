@@ -1,18 +1,19 @@
 /*
- * Mapa de la colección: qué archivo define cada tarjeta y qué necesita antes.
+ * Collection manifest: which file defines each card and what it must load first.
  *
- * - file:  archivo en src/cards/
- * - tags:  elementos que el panel puede pedir (tarjetas y sus partes internas)
- * - deps:  archivos que deben cargarse ANTES. Hoy: energy aporta el tema claro, el
- *          formato por dispositivo y el editor a climate/weather, y la pantalla
- *          completa a consumption; radar toma prestadas las vistas de door y light;
- *          el migrador necesita todas. Con el núcleo wow-core, la mayoría desaparecen.
- * - cards: entradas del selector de tarjetas de Home Assistant (se muestran aunque
- *          el archivo aún no se haya cargado; al cargarse, el propio archivo las
- *          actualiza, por ejemplo con la descripción traducida).
+ * - file:  source file in src/cards/
+ * - tags:  custom elements a dashboard may request (cards and their internal parts)
+ * - deps:  chunks that must be loaded BEFORE this one. Currently: energy provides
+ *          the light theme, per-device layout and editor to climate/weather, and
+ *          the fullscreen view to consumption; radar reuses the door and light
+ *          dialogs; the migrator needs all of them. Most of these go away once a
+ *          shared wow-core module exists.
+ * - cards: entries for the Home Assistant card picker. They are listed before the
+ *          file is loaded; once loaded, the file re-registers them (for example
+ *          with a translated description).
  *
- * Al añadir una tarjeta nueva: añádela aquí, y el build, el cargador y las
- * pruebas la recogen solos.
+ * New cards only need to be added here; the build, the loader and the tests
+ * pick them up automatically.
  */
 export const CARDS = [
   {
@@ -21,10 +22,10 @@ export const CARDS = [
     tags: ["energy-wow-card", "battery-wow-card", "energy-flow-wow-card", "battery-health-wow-card", "energy-wow-dialog", "energy-wow-editor"],
     deps: [],
     cards: [
-      { type: "energy-wow-card", name: "Energy WOW Card", description: "Potencia viva con brillo, partículas y gráfico de 24 h. Al tocar: historial a pantalla completa." },
-      { type: "battery-wow-card", name: "Battery WOW Card", description: "Batería con nivel líquido animado, estado y autonomía. Al tocar: historial a pantalla completa." },
-      { type: "energy-flow-wow-card", name: "Energy Flow WOW Card", description: "Río de energía: de dónde viene y adónde va, cuánto pagas y cuánto ahorras." },
-      { type: "battery-health-wow-card", name: "Battery Health WOW Card", description: "Salud de la batería: SOH, ciclos, equilibrio de celdas, temperaturas y corriente, con avisos." },
+      { type: "energy-wow-card", name: "Energy WOW Card", description: "Live power with glow, particles and a 24 h chart. Tap for fullscreen history." },
+      { type: "battery-wow-card", name: "Battery WOW Card", description: "Battery with an animated liquid level, status and estimated runtime. Tap for fullscreen history." },
+      { type: "energy-flow-wow-card", name: "Energy Flow WOW Card", description: "Energy flow: where power comes from, where it goes, what it costs and what it saves." },
+      { type: "battery-health-wow-card", name: "Battery Health WOW Card", description: "Battery health: SOH, cycles, cell balance, temperatures and current, with warnings." },
     ],
   },
   {
@@ -32,28 +33,28 @@ export const CARDS = [
     file: "consumption-wow-card.js",
     tags: ["consumption-wow-card", "consumption-wow-editor"],
     deps: ["energy"],
-    cards: [{ type: "consumption-wow-card", name: "Consumption WOW Card", description: "Quién está gastando ahora: aparatos ordenados en vivo, reparto del total, cuánto lleva encendido cada uno, lo de hoy y lo que cuesta." }],
+    cards: [{ type: "consumption-wow-card", name: "Consumption WOW Card", description: "What is using power right now: devices ranked live, share of the total, runtime, today's usage and cost." }],
   },
   {
     id: "climate",
     file: "climate-wow-card.js",
     tags: ["climate-wow-card", "climate-wow-dialog", "climate-wow-editor"],
     deps: ["energy"],
-    cards: [{ type: "climate-wow-card", name: "Climate WOW Card", description: "Termostato y agua caliente con dial, modos y historial a pantalla completa." }],
+    cards: [{ type: "climate-wow-card", name: "Climate WOW Card", description: "Thermostat and hot water with a dial, modes and fullscreen history." }],
   },
   {
     id: "weather",
     file: "weather-wow-card.js",
     tags: ["weather-wow-card", "weather-wow-card-editor", "weather-wow-dialog"],
     deps: ["energy"],
-    cards: [{ type: "weather-wow-card", name: "Weather WOW Card", description: "Tiempo animado con escena viva. Diseño automático o de 2, 3 o 4 filas por dispositivo, y pantalla completa con 9 paneles." }],
+    cards: [{ type: "weather-wow-card", name: "Weather WOW Card", description: "Animated weather with a live scene. Automatic or 2, 3 or 4-row layouts per device, and a fullscreen view with 9 panels." }],
   },
   {
     id: "temperature",
     file: "temperature-wow-card.js",
     tags: ["temperature-wow-card", "temperature-wow-dialog", "temperature-wow-editor"],
     deps: [],
-    cards: [{ type: "temperature-wow-card", name: "Temperature WOW Card", description: "Sensor de temperatura con color por grados, tendencia, mínima y máxima del día e historial a pantalla completa." }],
+    cards: [{ type: "temperature-wow-card", name: "Temperature WOW Card", description: "Temperature sensor coloured by degree, with trend, daily min/max and fullscreen history." }],
   },
   {
     id: "light",
@@ -61,8 +62,8 @@ export const CARDS = [
     tags: ["light-wow-card", "light-wow-dialog", "light-wow-editor", "scene-wow-card", "scene-wow-editor"],
     deps: [],
     cards: [
-      { type: "light-wow-card", name: "Light WOW Card", description: "Luces que se encienden de verdad en el dibujo, con su color y su brillo. Desliza de lado para regular y mantén pulsado para color y escenas." },
-      { type: "scene-wow-card", name: "Scene WOW Card", description: "Escenas con los colores de sus luces: se encienden en cascada al tocarla y la tarjeta sabe si sigue puesta. Con varias, selector de ambientes de la habitación." },
+      { type: "light-wow-card", name: "Light WOW Card", description: "Lights that glow in the illustration with their real colour and brightness. Swipe to dim, long-press for colour and scenes." },
+      { type: "scene-wow-card", name: "Scene WOW Card", description: "Scenes shown in the colours of their lights, which cascade on when tapped; the card knows whether the scene is still active. With several, a room mood selector." },
     ],
   },
   {
@@ -71,8 +72,8 @@ export const CARDS = [
     tags: ["cover-wow-card", "cover-wow-dialog", "cover-wow-editor", "cover-wow-group-card", "cover-wow-group-editor"],
     deps: [],
     cards: [
-      { type: "cover-wow-card", name: "Cover WOW Card", description: "Persianas, estores, venecianas, cortinas y toldos: arrastra en el dibujo y la ventana viaja a su velocidad real." },
-      { type: "cover-wow-group-card", name: "Cover WOW Group", description: "Todas las persianas, estores o cortinas de una habitación en una fachada. Con «Juntas», arrastras una y se mueven todas." },
+      { type: "cover-wow-card", name: "Cover WOW Card", description: "Roller shutters, blinds, venetians, curtains and awnings: drag the illustration and it moves at its real speed." },
+      { type: "cover-wow-group-card", name: "Cover WOW Group", description: "Every shutter, blind or curtain in a room on one facade. In linked mode, dragging one moves them all." },
     ],
   },
   {
@@ -80,14 +81,14 @@ export const CARDS = [
     file: "door-wow-card.js",
     tags: ["door-wow-card", "door-wow-dialog", "door-wow-editor"],
     deps: [],
-    cards: [{ type: "door-wow-card", name: "Door WOW Card", description: "Puertas, portones y barreras que se abren de verdad en el dibujo, con aviso si se quedan abiertas e historial." }],
+    cards: [{ type: "door-wow-card", name: "Door WOW Card", description: "Doors, gates and barriers that open in the illustration, with left-open warnings and history." }],
   },
   {
     id: "alarm",
     file: "alarm-wow-card.js",
     tags: ["alarm-wow-card", "alarm-wow-dialog", "alarm-wow-editor"],
     deps: [],
-    cards: [{ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarma con cuenta atrás en el escudo, todas las áreas en una tarjeta y teclado solo cuando hace falta. Compacta, baja, mediana y completa." }],
+    cards: [{ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes." }],
   },
   {
     id: "control",
@@ -95,8 +96,8 @@ export const CARDS = [
     tags: ["control-wow-card", "control-wow-dialog", "control-wow-editor", "control-wow-button", "control-wow-button-editor"],
     deps: [],
     cards: [
-      { type: "control-wow-card", name: "Control WOW Card", description: "Interruptores, botones, scripts y temporizadores que se vacían en directo hasta llegar a cero." },
-      { type: "control-wow-button", name: "Control WOW Button", description: "Un interruptor, botón, script o temporizador a tamaño completo: botón grande, fila o ancho." },
+      { type: "control-wow-card", name: "Control WOW Card", description: "Switches, buttons, scripts and timers that drain live down to zero." },
+      { type: "control-wow-button", name: "Control WOW Button", description: "A single switch, button, script or timer at full size: large button, row or wide." },
     ],
   },
   {
@@ -104,24 +105,24 @@ export const CARDS = [
     file: "person-wow-card.js",
     tags: ["person-wow-card", "person-wow-dialog", "person-wow-editor"],
     deps: [],
-    cards: [{ type: "person-wow-card", name: "Person WOW Card", description: "Quién está en casa de un vistazo: un anillo que se cierra al llegar y se abre con la distancia, con el día de cada persona." }],
+    cards: [{ type: "person-wow-card", name: "Person WOW Card", description: "Who is home at a glance: a ring that closes on arrival and opens with distance, plus each person's day." }],
   },
   {
     id: "radar",
     file: "radar-wow-card.js",
     tags: ["radar-wow-card", "radar-wow-dialog", "radar-wow-editor"],
-    // Al tocar una puerta o una luz abre la pantalla completa de Door WOW o Light WOW,
-    // solo si ya están cargadas (customElements.get). Las traemos con ella.
+    // Tapping a door or light opens the Door WOW or Light WOW dialog, but only if
+    // that element is already defined (customElements.get), so both are preloaded.
     deps: ["door", "light"],
-    cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "Lo que está pasando ahora en casa: puertas y ventanas abiertas, presencia, fugas o luces encendidas, en una lista viva." }],
+    cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "What is happening at home right now: open doors and windows, presence, leaks or lights on, in a live list." }],
   },
   {
     id: "migrator",
     file: "wow-migrator-card.js",
     tags: ["wow-migrator-card", "wow-migrator-editor"],
-    // Necesita TODAS las tarjetas definidas: si no, las marca como «falta instalar».
-    // Es una herramienta de uso puntual, así que el peso extra no importa.
+    // Requires every card to be defined; otherwise it reports them as not installed.
+    // It is a one-off tool, so the extra download size is acceptable.
     deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar"],
-    cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Cambia las tarjetas de tus paneles por tarjetas WOW, con vista previa, copia y deshacer.", preview: false }],
+    cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
 ];

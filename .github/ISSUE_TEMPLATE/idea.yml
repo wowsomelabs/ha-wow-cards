@@ -1,15 +1,15 @@
-name: Idea o tarjeta nueva
-description: Algo que haría las WOW Cards más útiles.
+name: Feature request or new card
+description: Something that would make WOW Cards more useful.
 labels: [idea]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: ¿Qué te gustaría resolver?
-      description: Cuéntanos la situación, no solo la solución.
+      label: What problem would it solve?
+      description: Describe the situation, not only the solution.
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Cómo te lo imaginas
+      label: How do you picture it?

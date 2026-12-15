@@ -1,22 +1,25 @@
 /*
- * Cover WOW Card para Home Assistant
- *   custom:cover-wow-card   persianas, estores, venecianas, cortinas y toldos (cover.*)
- * La ventana es el mando: arrastra la persiana en el dibujo y suelta. Una línea fantasma marca adónde va,
- * la persiana viaja a su velocidad real (la aprende sola) y te dice cuánto le falta.
- * Venecianas: arrastra de lado para girar las lamas. Cortinas: arrastra en horizontal.
- * Posiciones habituales aprendidas del historial, imán en 0 %, 100 % y en tus favoritas.
- * Formatos: compacto (6 x 2), fila (6 x 1), tarjeta (6 x 4) y ancho (12 x 2). Con layout: auto se adapta.
- * Al tocar la tarjeta: pantalla completa con mando grande, historial (24 h y 7 días) y costumbres.
+ * Cover WOW Card for Home Assistant
+ *   custom:cover-wow-card         shutters, blinds, venetian blinds, curtains and awnings (cover.*)
+ *   custom:cover-wow-group-card   several covers drawn as one facade
+ *
+ * The window illustration is the control: dragging the cover sets a target, shown as a
+ * ghost line, and the drawing then travels at the cover's real speed (learned from past
+ * runs) with the remaining time. Venetian blinds tilt with a sideways drag; curtains
+ * drag horizontally. Usual positions are learned from history and act as snap points
+ * alongside 0 % and 100 %. Supported cover_type values: persiana, estor, veneciana,
+ * cortina and toldo. Layouts: compact, row, tile and wide; layout: auto adapts. Tapping
+ * opens a fullscreen dialog with a large control, history (24 h / 7 days) and habits.
  *
  * type: custom:cover-wow-card
- * entity: cover.persiana_despacho
+ * entity: cover.office_shutter
  * cover_type: persiana
  *
- * Grupo (custom:cover-wow-group-card): varias ventanas en una fachada. Con «Juntas» activado,
- * arrastras una y se mueven todas; una sola línea fantasma cruza todas las ventanas.
+ * The group card shows several windows on one facade. With linked mode on (linked: true,
+ * toggled in the UI), dragging one moves them all and a single ghost line spans every window.
  *
  * type: custom:cover-wow-group-card
- * entities: [cover.estor_izquierdo, cover.estor_derecho]
+ * entities: [cover.left_blind, cover.right_blind]
  */
 (() => {
 const CWC_VERSION = "1.2.1";
@@ -29,10 +32,10 @@ const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* sin vibración */ } };
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration unsupported */ } };
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
 };
 function fDur(ms) {
   const m = Math.max(0, Math.round(ms / MIN));
@@ -54,16 +57,16 @@ function fAgo(ms) {
 const capFirst = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
 const fMinOfDay = (m) => { const r = Math.round(m / 5) * 5; return `${Math.floor(r / 60) % 24}:${String(r % 60).padStart(2, "0")}`; };
 
-/* Propiedades registradas para que el dibujo se pueda animar: --o abierto real, --g destino, --t lamas */
-["--o", "--g", "--t"].forEach((n) => { try { window.CSS.registerProperty({ name: n, syntax: "<number>", inherits: true, initialValue: n === "--t" ? "1" : "0" }); } catch (e) { /* ya registrada */ } });
+/* Registered properties so the illustration can animate: --o actual opening, --g target, --t slat tilt */
+["--o", "--g", "--t"].forEach((n) => { try { window.CSS.registerProperty({ name: n, syntax: "<number>", inherits: true, initialValue: n === "--t" ? "1" : "0" }); } catch (e) { /* already registered */ } });
 
-/* ---------- colores ---------- */
+/* ---------- colors ---------- */
 const RGB = { open: "251,191,36", closed: "129,140,248", moving: "56,189,248", off: "148,163,184" };
 const C2 = { open: "#F97316", closed: "#6366F1", moving: "#6366F1", off: "#475569" };
 const BAD = ["unavailable", "unknown"];
 const F = { OPEN: 1, CLOSE: 2, SET: 4, STOP: 8, TOPEN: 16, TCLOSE: 32, TSTOP: 64, TSET: 128 };
 
-/* ---------- tipos ---------- */
+/* ---------- cover types ---------- */
 const TYPES = {
   persiana: { label: "Persiana", hint: "Exterior, de lamas que se enrollan en un cajón", on: "Subida", off: "Bajada", ing: ["Subiendo…", "Bajando…"], a: { open: "Subir", close: "Bajar" }, v: ["subir", "bajar"], pr: "la", fab: "#b4bcc8", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
   estor: { label: "Estor", hint: "Tela enrollable por dentro de la ventana", on: "Subido", off: "Bajado", ing: ["Subiendo…", "Bajando…"], a: { open: "Subir", close: "Bajar" }, v: ["subir", "bajar"], pr: "lo", fab: "#d8cbb2", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
@@ -88,7 +91,7 @@ function guessType(st, id, name) {
   return "persiana";
 }
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const IC = {
   up: '<path d="M12 19V5.5M6.5 11 12 5.5 17.5 11"/>',
   down: '<path d="M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5"/>',
@@ -102,7 +105,7 @@ const IC = {
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
 /* =====================================================================
- * Dibujo de la ventana (viewBox 100). --o = abierto real (0-1), --g = destino, --t = giro de lamas
+ * Window illustration (viewBox 100). --o = actual opening (0-1), --g = target, --t = slat tilt
  * ===================================================================== */
 const GEO = {
   win: { x: 21, y: 15, w: 58, h: 60 },
@@ -160,7 +163,7 @@ function winSvg(type, u, opening = "center") {
         + `<rect class="box" x="9" y="${A.top - 6}" width="82" height="6.5" rx="2.2"/>`;
       return wrap(type, u, defs, body);
     }
-    default: { // persiana
+    default: { // persiana (roller shutter)
       let sl = "";
       for (let y = G.y + 3.8; y < Y2 - 3; y += 3.8) sl += `M${G.x} ${f1(y)}h${G.w}`;
       body = vert(`<rect class="fb" x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/><path class="sl" d="${sl}"/><rect class="bar" x="${G.x}" y="${Y2 - 3}" width="${G.w}" height="3" rx="1"/>`);
@@ -173,7 +176,7 @@ function winSvg(type, u, opening = "center") {
 function wrap(type, u, defs, body) {
   return `<svg class="win t-${type}" viewBox="0 0 100 100" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
 }
-/* De un punto del dibujo a % abierto */
+/* Maps a point on the illustration to % open */
 function valueAt(type, opening, x, y) {
   if (type === "toldo") return clamp((y - GEO.aw.top - 3) / GEO.aw.len, 0, 1);
   if (type === "cortina") {
@@ -257,7 +260,7 @@ function isDark(hass, cfg) {
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return true; }
 }
 
-/* ---------- historial (con posición) ---------- */
+/* ---------- history (with position) ---------- */
 async function fetchRows(hass, id, t0, t1, inv) {
   const r = await hass.callWS({
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
@@ -274,7 +277,7 @@ async function fetchRows(hass, id, t0, t1, inv) {
     return { t, s, p };
   }).filter((x) => !isNaN(x.t)).sort((a, b) => a.t - b.t);
 }
-/* Tramos de reposo, movimientos y costumbres */
+/* Idle spans, movements and habits */
 function analyze(rows, t0, t1) {
   const segs = [];
   rows.forEach((r, i) => {
@@ -303,7 +306,7 @@ function habits(rows, now) {
   const med = (arr) => { if (arr.length < 3) return null; const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
   const closeAt = med(A.moves.filter((m) => m.to <= 5 && m.from > 5).map((m) => mod(m.t)));
   const openAt = med(A.moves.filter((m) => m.to >= 95 && m.from < 95).map((m) => mod(m.t)));
-  // posiciones habituales: tramos de más de 5 min entre 5 % y 95 %
+  // usual positions: spans longer than 5 min between 5 % and 95 %
   const acc = {};
   A.rests.forEach((s) => { if (s.b - s.a < 5 * MIN || s.p <= 4 || s.p >= 96) return; const k = Math.round(s.p / 5) * 5; acc[k] = (acc[k] || 0) + (s.b - s.a); });
   const favs = [];
@@ -312,7 +315,7 @@ function habits(rows, now) {
 }
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -359,17 +362,17 @@ ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
 .k-moving .stl .ico{animation:bob 1s ease-in-out infinite}
-/* compacto */
+/* compact */
 .l-compact .name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .l-compact .art{height:min(110px,calc(100cqh - 20px))}
-/* fila */
+/* row */
 .l-row .fg{padding:6px 8px;gap:10px}
 .l-row .art{height:calc(100cqh - 12px)}
 .l-row .main{flex-direction:row;align-items:center;gap:8px;padding:0}
 .l-row .txt{flex:1}
 .l-row .b{width:36px;height:36px;flex:none;border-radius:50%}
 .l-row:not(.mv) .b.stop,.l-row.mv .b.open,.l-row.mv .b.close{display:none}
-/* tarjeta vertical */
+/* tile (vertical) */
 .l-tile .fg{flex-direction:column;justify-content:center;text-align:center;gap:clamp(6px,3cqmin,16px);padding:clamp(10px,5cqmin,24px)}
 .l-tile .art{height:clamp(60px,min(50cqh,70cqw),320px)}
 .l-tile .main{align-self:stretch;flex:none;gap:clamp(8px,3cqmin,14px);align-items:center}
@@ -379,7 +382,7 @@ ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
 .l-tile .ctl{width:100%;max-width:280px}
 .l-tile .b{height:clamp(34px,10cqmin,46px)}
 @container (min-height:330px){.l-tile .extra{display:block}}
-/* ancho */
+/* wide */
 .l-wide .fg{gap:clamp(12px,3cqw,24px);padding:12px 16px 12px 14px}
 .l-wide .art{height:calc(100cqh - 24px)}
 .l-wide .main{flex-direction:row;align-items:center;gap:14px}
@@ -388,7 +391,7 @@ ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
 .l-wide .ctl{flex-direction:column;width:clamp(44px,9cqw,54px);height:100%;justify-content:center}
 .l-wide .b{flex:1;max-height:46px}
 @container (max-width:200px){.l-compact .eta{display:none}.l-compact .ctl{gap:4px}.l-compact .b{height:30px;border-radius:9px}}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06));--acc:color-mix(in srgb,rgb(var(--rgb)) 70%,#000)}
 ha-card.lt.k-moving{border-color:rgba(var(--rgb),.45)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f2f4f8 100%)}
@@ -409,7 +412,7 @@ ha-card.lt.k-moving{border-color:rgba(var(--rgb),.45)}
 @keyframes nudge{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
 ${WIN_CSS}${INK_CSS}`;
 
-/* ---------- gesto sobre el dibujo (tarjeta y pantalla completa) ---------- */
+/* ---------- drag gesture on the illustration (card and fullscreen dialog) ---------- */
 function bindArt(art, card, svgOf) {
   let s = null;
   const pt = (e) => {
@@ -426,7 +429,7 @@ function bindArt(art, card, svgOf) {
     if (!S.ctlOk) return;
     s = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false, axis: null, w: art.clientWidth || 100, t0: S.tiltV ?? 100 };
     card._inner(true);
-    try { art.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ }
+    try { art.setPointerCapture(e.pointerId); } catch (x) { /* pointer capture unavailable */ }
   });
   art.addEventListener("pointermove", (e) => {
     if (!s || e.pointerId !== s.id) return;
@@ -453,7 +456,7 @@ function bindArt(art, card, svgOf) {
   art.addEventListener("pointercancel", end(false));
   art.addEventListener("click", (e) => e.stopPropagation());
   art.addEventListener("contextmenu", (e) => e.preventDefault());
-  // teclado: flechas mueven el destino, se envía al dejar de pulsar
+  // keyboard: arrow keys move the target, which is sent on key release
   art.addEventListener("keydown", (e) => {
     const S = card.state();
     if (!S.ctlOk) return;
@@ -477,7 +480,7 @@ function bindArt(art, card, svgOf) {
 }
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class CoverWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++CWC_UID; this._visible = true; }
@@ -525,7 +528,7 @@ class CoverWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     this._tick = setInterval(() => { if (!document.hidden && this._visible) this._update(); }, 30e3);
     this._refT = setInterval(() => { if (!document.hidden) this._fetch(); }, 30 * MIN);
     if (this._card) this._observe();
@@ -534,7 +537,7 @@ class CoverWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     clearInterval(this._tick); clearInterval(this._refT); clearInterval(this._mvT); this._mvT = null; clearTimeout(this._refT2); clearTimeout(this._msgT);
     if (this._dlg) this._dlg.close(true);
   }
@@ -613,7 +616,7 @@ class CoverWowCard extends HTMLElement {
   }
   get _spd() { return this._speed || 100 / clamp(num(this._config.travel_time) ?? 20, 2, 180); }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   state() {
     const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type(), T = TYPES[type];
     const name = c.name ?? capFirst(st?.attributes?.friendly_name ?? id), lang = this._lang, day = this._day();
@@ -630,7 +633,7 @@ class CoverWowCard extends HTMLElement {
     if (this._tiltT) { if ((tilt !== null && Math.abs(tilt - this._tiltT.v) <= 3) || now - this._tiltT.at > 12000) this._tiltT = null; }
     const tiltV = this._tiltDrag ?? this._tiltT?.v ?? tilt ?? 100;
     const moving = st.state === "opening" ? "opening" : st.state === "closing" ? "closing" : null;
-    // orden pendiente
+    // pending command
     let tg = this._target;
     if (tg) {
       const lu = Date.parse(st.last_updated) || 0;
@@ -657,7 +660,7 @@ class CoverWowCard extends HTMLElement {
       since: Date.parse(st.last_changed) || now, ctlOk: !unavail, pending: !!tg,
     };
   }
-  /* Aprende la velocidad real con cada recorrido largo */
+  /* Learns the real travel speed from every long run */
   _track() {
     const S = this.state(), now = Date.now();
     if (S.missing) return;
@@ -691,7 +694,7 @@ class CoverWowCard extends HTMLElement {
       if (r && r.catch) r.catch((e) => { console.warn("cover-wow-card", e); this._target = null; this._msg("No se ha podido enviar la orden. Inténtalo de nuevo.", "err", 6000); });
     } catch (e) { console.warn("cover-wow-card", e); this._target = null; this._msg("No se ha podido enviar la orden.", "err", 6000); }
   }
-  /* Lleva la persiana a un % abierto */
+  /* Moves the cover to a given % open */
   setPos(p) {
     const S = this.state();
     if (!S.ctlOk) return;
@@ -725,7 +728,7 @@ class CoverWowCard extends HTMLElement {
     if (a === "stop") {
       this._target = null;
       this._call("stop_cover");
-      // la persiana se queda donde iba: congela el dibujo en la posición estimada
+      // the cover stops where it was: freeze the illustration at the estimated position
       this._freeze = { o: S.est, at: Date.now() };
       this._update(); this._dlg?.refresh();
       return;
@@ -739,7 +742,7 @@ class CoverWowCard extends HTMLElement {
     if (S.dir && S.feat & F.STOP) this.cmd("stop");
     else this.setPos(S.pos > 0 ? 0 : 100);
   }
-  /* ---------- arrastre ---------- */
+  /* ---------- dragging ---------- */
   _dragStart(axis) {
     this._drag = { axis, v: null, tick: null, mag: null };
     this._art(true);
@@ -777,7 +780,7 @@ class CoverWowCard extends HTMLElement {
   }
   _art(on) { this._card?.classList.toggle("drag", on); this._dlg?.dragging(on); }
 
-  /* Dibuja el estado en un svg: viaja a velocidad real hacia el destino */
+  /* Renders the state into an SVG, travelling towards the target at real speed */
   paint(svg, S) {
     if (!svg) return;
     svg.classList.toggle("day", !!S.day);
@@ -855,7 +858,7 @@ class CoverWowCard extends HTMLElement {
     e.eta.className = `eta ${et.cls}`;
     e.extra.textContent = this._extraText(S);
     e.bub.textContent = dv != null ? `${dv} %` : this._tiltDrag != null ? `Lamas ${this._tiltDrag} %` : "";
-    // botones
+    // buttons
     const showB = c.show_buttons !== false;
     e.ctl.style.display = showB ? "" : "none";
     if (showB) {
@@ -875,7 +878,7 @@ class CoverWowCard extends HTMLElement {
         b.title = lab[a];
       });
     }
-    // dibujo como deslizador
+    // illustration acts as a slider
     const art = e.art;
     art.classList.toggle("ax-x", T.axis === "x");
     art.classList.toggle("ro", !S.ctlOk);
@@ -924,7 +927,7 @@ class CoverWowCard extends HTMLElement {
 const tiltWord = (v) => (v <= 15 ? "cerradas" : v >= 85 ? "abiertas" : "entreabiertas");
 
 /* =====================================================================
- * Pantalla completa
+ * Fullscreen dialog
  * ===================================================================== */
 const RANGES = { "24h": { label: "24 horas", long: "las últimas 24 horas" }, "7d": { label: "7 días", long: "los últimos 7 días" } };
 const DLG_CSS = `
@@ -1018,7 +1021,7 @@ const DLG_CSS = `
 .btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:rgba(255,255,255,.16)}.btn:focus-visible{box-shadow:0 0 0 2px #fff}
 .btn .ico{width:15px;height:15px}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a;--acc:color-mix(in srgb,rgb(var(--rgb)) 70%,#000)}
 .ov.lt .aur i{opacity:.18}.ov.lt.k-closed .aur i{opacity:.1}.ov.lt.k-off .aur i{opacity:.05}
 .lt .x{background:rgba(15,23,42,.06)}.lt .x:hover{background:rgba(15,23,42,.1)}
@@ -1154,7 +1157,7 @@ class CoverWowDialog extends HTMLElement {
     if (S.dir && !et.cls) sub = `${S.goal === 100 ? `Hasta ${T.on.toLowerCase()}` : S.goal === 0 ? `Hasta ${T.off.toLowerCase()}` : `Hasta el ${S.goal} %`}${S.eta !== null ? ` · ${S.eta < 1 ? "llegando" : `faltan ≈ ${Math.ceil(S.eta)} s`}` : ""}`;
     e.hsub.textContent = sub;
     e.hsub.className = `hsub ${et.cls}`;
-    // botones grandes
+    // large buttons
     const order = T.order.join();
     if (order !== this._ordK) { this._ordK = order; T.order.forEach((a) => e.hctl.appendChild(e.hb[a])); }
     const lab = { open: T.a.open, close: T.a.close, stop: "Parar" };
@@ -1169,7 +1172,7 @@ class CoverWowDialog extends HTMLElement {
       b.classList.toggle("live", a === "stop" && !!S.dir);
       b.setAttribute("aria-label", `${lab[a]} ${S.name}`);
     });
-    // posiciones: extremos + habituales
+    // positions: endpoints plus usual ones
     const favs = card._hab?.favs || [];
     const pts = S.canPos ? [0, ...(favs.length ? favs : [25, 50, 75].slice(0, 2)), 100] : [0, 100];
     const pk = `${pts.join()}|${favs.join()}|${S.canPos}`;
@@ -1186,7 +1189,7 @@ class CoverWowDialog extends HTMLElement {
     art.setAttribute("aria-valuenow", String(S.pos));
     art.setAttribute("aria-valuetext", S.label);
     art.setAttribute("aria-label", `${S.name}. Arrastra o usa las flechas para moverla`);
-    // historial nuevo cuando el padre lo recarga
+    // new history when the parent card reloads it
     if (card._fetchedAt !== this._fa) { this._fa = card._fetchedAt; if (this._loaded) this._render(true); }
   }
   setRange(k, first) {
@@ -1260,7 +1263,7 @@ class CoverWowDialog extends HTMLElement {
     const u = `c${this._uid}`;
     let s = `<defs><linearGradient id="ga${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${RGB.open})" stop-opacity=".55"/><stop offset="1" stop-color="rgb(${RGB.open})" stop-opacity=".04"/></linearGradient><pattern id="hz${u}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="rgba(${RGB.off},.6)" stroke-width="1.5"/></pattern></defs>`;
     [0, 50, 100].forEach((p) => { s += `<line x1="${padL}" x2="${W - padR}" y1="${f1(Y(p))}" y2="${f1(Y(p))}" stroke="rgba(${INK},.08)"/><text class="ax" x="${padL - 6}" y="${f1(Y(p) + 3.5)}" text-anchor="end">${p}%</text>`; });
-    // separadores de día o de horas
+    // day or hour separators
     if (week) {
       for (let d = startOfDay(t0); d < t1; d += DAY) { const x = X(d); if (x >= padL) s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${top}" y2="${top + ph}" stroke="rgba(${INK},.1)"/>`; const xm = X(Math.min(d + DAY / 2, t1 - HR)); s += `<text class="ax" x="${f1(xm)}" y="${H - 6}" text-anchor="middle">${startOfDay(d) === startOfDay(t1) ? "Hoy" : fWd(d, lang)}</text>`; }
     } else {
@@ -1270,7 +1273,7 @@ class CoverWowDialog extends HTMLElement {
       for (; t < t1 - 40 * MIN; t += 3 * HR) { const x = X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${f1(x)}" y="${H - 6}" text-anchor="middle">${new Date(t).getHours()}h</text>`; }
       s += `<text class="ax" x="${W - padR}" y="${H - 6}" text-anchor="end">ahora</text>`;
     }
-    // escalón de posición
+    // stepped position line
     let d = "", area = "";
     A.segs.forEach((g) => {
       if (g.k === "off") { s += `<rect x="${f1(X(g.a))}" y="${top}" width="${f1(Math.max(1, X(g.b) - X(g.a)))}" height="${ph}" fill="url(#hz${u})"/>`; d += ""; return; }
@@ -1298,7 +1301,7 @@ class CoverWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const E_LABELS = {
@@ -1342,7 +1345,7 @@ class CoverWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._pick) {
       this._pick = document.createElement("div");
@@ -1408,11 +1411,11 @@ if (!customElements.get("cover-wow-card")) {
 }
 
 /* =====================================================================
- * Grupo: varias ventanas en una fachada. «Juntas» mueve todas con un solo gesto
+ * Group: several windows on one facade. Linked mode moves them all with one gesture
  * ===================================================================== */
 IC.link = '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>';
 IC.unlink = '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4 4l16 16"/>';
-/* Quita las palabras que comparten todos los nombres: «Estor izquierdo despacho» → «Estor izquierdo» */
+/* Strips words common to all names: "Office left blind" -> "Left blind" */
 function shortNames(names) {
   const words = names.map((n) => String(n).split(/\s+/).filter(Boolean));
   if (names.length < 2) return { names: names.map(capFirst), common: "" };
@@ -1458,7 +1461,7 @@ const G_CSS = `
 .wp.go{color:rgb(var(--gc))}
 .w .ob{right:0;bottom:2px}
 .w.k-off .ob{display:grid}
-/* formato dividido: ventanas a la izquierda, lo más grandes posible; texto y mandos a la derecha */
+/* split layout: windows on the left, as large as possible; text and controls on the right */
 .g-split .gw-in{flex-direction:row;gap:clamp(10px,3cqw,22px);padding:12px 12px 12px 8px}
 .g-split .row{order:0;margin-top:0;align-items:center;min-width:0}
 .g-split .hd{order:1;flex-direction:column;align-items:stretch;justify-content:space-between;width:clamp(112px,30cqw,220px);gap:8px;padding:2px 0}
@@ -1499,7 +1502,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._linkKey = key;
     const saved = store.get(key);
     this._linked = typeof saved === "boolean" ? saved : this._config.linked !== false;
-    // un motor por ventana: la lógica es la de cover-wow-card, sin su dibujo
+    // one engine per window: cover-wow-card logic without its illustration
     this._E.forEach((e) => { e._onChange = null; clearInterval(e._mvT); });
     this._E = list.map((x) => {
       const e = document.createElement("cover-wow-card");
@@ -1526,14 +1529,14 @@ class CoverWowGroupCard extends HTMLElement {
     this._schedule();
   }
   connectedCallback() {
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     this._tick = setInterval(() => { if (!document.hidden) this._update(); }, 30e3);
     this._refT = setInterval(() => { if (!document.hidden) this._E.forEach((e) => e._fetch()); }, 30 * MIN);
     if (this._card) this._observe();
   }
   disconnectedCallback() {
     this._ro?.disconnect();
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     clearInterval(this._tick); clearInterval(this._refT); clearTimeout(this._hT);
     this._E.forEach((e) => { clearInterval(e._mvT); e._mvT = null; e._dlg?.close(true); });
   }
@@ -1592,7 +1595,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._theme();
     this._observe();
   }
-  /* Lo que bindArt necesita, apuntando a una ventana o, en modo «Juntas», a todas */
+  /* Adapter for bindArt targeting one window or, in linked mode, all of them */
   _proxy(i) {
     const g = this, E = () => g._E[i];
     return {
@@ -1629,7 +1632,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._ro = new ResizeObserver(() => this._size());
     this._ro.observe(this._card);
   }
-  /* Elige el formato y las filas que dan las ventanas más grandes */
+  /* Picks the layout and row count that yield the largest windows */
   _size() {
     const row = this._el.row, n = this._list.length, card = this._card;
     const cw = card.clientWidth, ch = card.clientHeight;
@@ -1673,7 +1676,7 @@ class CoverWowGroupCard extends HTMLElement {
       row.style.setProperty("--rt", `${a.top - r0.top + a.height * 0.1}px`);
     });
   }
-  /* Columna de mandos: oculta lo que no cabe entero (botones, resumen, «Juntas») para que nada quede cortado */
+  /* Controls column: hides whatever does not fit entirely (buttons, summary, link toggle) so nothing is clipped */
   _fit() {
     const hd = this._el?.hd;
     if (!hd) return;
@@ -1690,13 +1693,13 @@ class CoverWowGroupCard extends HTMLElement {
     const n = SS.length, ok = SS.filter((S) => !S.unavail);
     const names = shortNames(SS.map((S) => S.name));
     e.name.textContent = c.name || names.common || "Ventanas";
-    // color y brillo según la luz que entra en conjunto
+    // color and brightness based on the combined incoming light
     const avg = ok.length ? ok.reduce((a, S) => a + S.pos, 0) / ok.length : 0;
     const moving = SS.filter((S) => S.dir), kind = !ok.length ? "off" : moving.length ? "moving" : avg <= 1 ? "closed" : "open";
     card.style.setProperty("--rgb", RGB[kind]);
     card.style.setProperty("--k", kind === "open" ? (0.12 + (avg / 100) * 0.45).toFixed(2) : { closed: ".1", moving: ".45", off: ".04" }[kind]);
     ["closed", "open", "moving", "off"].forEach((k) => card.classList.toggle(`k-${k}`, k === kind));
-    // ventanas
+    // windows
     SS.forEach((S, i) => {
       const w = e.w[i], en = this._E[i];
       const sk = `${S.type}|${en._opening}|${en._config.fabric_color || ""}`;
@@ -1717,7 +1720,7 @@ class CoverWowGroupCard extends HTMLElement {
       art.setAttribute("aria-label", `${S.name}. Arrastra para moverla${this._linked ? " (se mueven todas juntas)" : ""}. Intro: detalles`);
       art.title = S.ctlOk ? `${names.names[i]} · arrastra para moverla${this._linked ? " (y las demás)" : ""} · toca para ver detalles` : `${names.names[i]} · sin conexión`;
     });
-    // resumen
+    // summary
     let sum = "", cls = "";
     const err = this._E.find((en) => en._m && Date.now() < en._m.until && en._m.kind === "err");
     const dragE = this._dragI != null ? this._E[this._dragI] : null;
@@ -1738,14 +1741,14 @@ class CoverWowGroupCard extends HTMLElement {
     e.sum.className = `sum ${cls}`;
     const fk = `${e.name.textContent}|${sum}|${c.show_buttons !== false}|${this._list.length > 1}`;
     if (fk !== this._fk) { this._fk = fk; requestAnimationFrame(() => this._fit()); }
-    // enlace
+    // link toggle
     e.lk.setAttribute("aria-pressed", String(this._linked));
     const lkH = `${ico(this._linked ? "link" : "unlink")}<span>${this._linked ? "Juntas" : "Separadas"}</span>`;
     if (lkH !== this._lkH) { this._lkH = lkH; e.lk.innerHTML = lkH; }
     e.lk.title = this._linked ? "Arrastrar una ventana mueve todas. Toca para moverlas por separado" : "Cada ventana se mueve sola. Toca para moverlas todas juntas";
     e.lk.style.display = n > 1 ? "" : "none";
     e.row.classList.toggle("linked", this._linked && n > 1);
-    // botones de grupo
+    // group buttons
     const showB = c.show_buttons !== false;
     e.ctl.style.display = showB ? "" : "none";
     if (showB) {
@@ -1769,7 +1772,7 @@ class CoverWowGroupCard extends HTMLElement {
   }
 }
 
-/* Editor del grupo */
+/* Group editor */
 const GE_LABELS = { entities: "Ventanas", name: "Nombre", layout: "Formato", linked: "Empezar con «Juntas» activado", show_buttons: "Botones para todas", travel_time: "Lo que tardan de punta a punta", theme: "Tema", animations: "Animaciones" };
 const GE_HELP = {
   name: "Vacío: la palabra que comparten todas, por ejemplo «Despacho».",
@@ -1783,7 +1786,7 @@ class CoverWowGroupEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
@@ -1792,7 +1795,7 @@ class CoverWowGroupEditor extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
-        // conserva las opciones de cada ventana (tipo, color…) que vengan del YAML
+        // keep per-window options (type, color, etc.) coming from YAML
         const prev = (this._config.entities || []).map((x) => (typeof x === "string" ? { entity: x } : x));
         v.entities = (v.entities || []).map((id) => { const p = prev.find((x) => x.entity === id); return p && Object.keys(p).length > 1 ? p : id; });
         ["name", "travel_time"].forEach((k) => { if (v[k] === "" || v[k] === undefined) delete v[k]; });

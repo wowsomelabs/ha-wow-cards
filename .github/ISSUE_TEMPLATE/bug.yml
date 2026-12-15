@@ -1,57 +1,57 @@
-name: Algo no funciona
-description: Una tarjeta falla, se ve mal o hace algo raro.
+name: Bug report
+description: A card fails, renders incorrectly or behaves unexpectedly.
 labels: [bug]
 body:
   - type: dropdown
     id: card
     attributes:
-      label: Tarjeta
-      options: [energy, battery, energy-flow, battery-health, consumption, climate, weather, temperature, light, scene, cover, cover-group, door, alarm, control, control-button, person, radar, migrator, Varias / no sé]
+      label: Card
+      options: [energy, battery, energy-flow, battery-health, consumption, climate, weather, temperature, light, scene, cover, cover-group, door, alarm, control, control-button, person, radar, migrator, Several / not sure]
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: Qué pasa y qué esperabas
-      placeholder: "Al tocar la tarjeta no se abre la pantalla completa…"
+      label: What happens and what did you expect?
+      placeholder: "Tapping the card does not open the fullscreen view…"
     validations:
       required: true
   - type: textarea
     id: yaml
     attributes:
-      label: YAML de la tarjeta
-      description: Editar tarjeta → Mostrar el editor de código. Quita datos personales si los hay.
+      label: Card YAML
+      description: Edit card → Show code editor. Remove any personal data.
       render: yaml
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Versión de WOW Cards
-      description: Aparece en la consola del navegador (F12) como «WOW CARDS vX.Y.Z».
+      label: WOW Cards version
+      description: Printed in the browser console (F12) as "WOW CARDS vX.Y.Z".
     validations:
       required: true
   - type: input
     id: ha
     attributes:
-      label: Versión de Home Assistant
+      label: Home Assistant version
       placeholder: "2026.12.1"
     validations:
       required: true
   - type: input
     id: where
     attributes:
-      label: Dónde lo ves
-      placeholder: "Chrome en Windows / app de iOS / tablet Android con Fully Kiosk…"
+      label: Device and browser
+      placeholder: "Chrome on Windows / iOS companion app / Android tablet with Fully Kiosk…"
     validations:
       required: true
   - type: dropdown
     id: theme
     attributes:
-      label: Tema
-      options: [Oscuro, Claro, Los dos]
+      label: Theme
+      options: [Dark, Light, Both]
   - type: textarea
     id: console
     attributes:
-      label: Errores en la consola (opcional)
+      label: Browser console errors (optional)
       render: text

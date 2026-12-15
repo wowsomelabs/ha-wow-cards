@@ -2,13 +2,12 @@ import { test, expect } from "@playwright/test";
 import { ALL_CARDS, openCard, known } from "./helpers.js";
 
 /*
- * Batería: CPU de la página medida con el protocolo de Chrome.
- *   reposo   nada cambia durante 5 s                                  → como mucho 3 ms de CPU por segundo
- *   tormenta 10 actualizaciones/s de una entidad AJENA a la tarjeta  → como mucho 5 ms/s
- * (Una tarjeta bien hecha no hace nada si no cambia nada suyo.)
- * El objetivo del plan de endurecimiento es 2 y 3 ms/s; aquí hay algo de margen porque
- * las máquinas de GitHub son compartidas y miden con ruido, y la propia «tormenta» del
- * banco de pruebas gasta ~1,5 ms/s. Se pueden ajustar con WOW_IDLE_MS y WOW_STORM_MS.
+ * Battery: page CPU time measured through the Chrome DevTools Protocol.
+ *   idle   nothing changes for 5 s                                → at most 3 ms of CPU per second
+ *   storm  10 updates/s of an entity the card does not use        → at most 5 ms/s
+ * A well-behaved card does no work unless its own inputs change.
+ * The target is 2 and 3 ms/s; the limits leave headroom because shared CI runners are noisy and
+ * the harness storm itself costs ~1.5 ms/s. Override with WOW_IDLE_MS and WOW_STORM_MS.
  */
 const IDLE = Number(process.env.WOW_IDLE_MS || 3);
 const STORM = Number(process.env.WOW_STORM_MS || 5);
@@ -24,19 +23,19 @@ async function cpu(page, cdp, during) {
 }
 
 for (const { type } of ALL_CARDS) {
-  test(`${type} · CPU en reposo y en tormenta`, async ({ page }, info) => {
+  test(`${type} · CPU idle and storm`, async ({ page }, info) => {
     known(test, `perf:${type}`);
     await page.setViewportSize({ width: 520, height: 760 });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Performance.enable");
     await openCard(page, { card: type });
-    await page.waitForTimeout(2500); // deja terminar las animaciones de entrada
+    await page.waitForTimeout(2500); // let entry animations finish
 
     const idle = await cpu(page, cdp);
     const storm = await cpu(page, cdp, () => page.evaluate(() => window.storm()));
-    info.annotations.push({ type: "cpu", description: `reposo ${idle.toFixed(1)} ms/s · tormenta ${storm.toFixed(1)} ms/s` });
-    console.log(`CPU ${type.padEnd(26)} reposo ${idle.toFixed(1).padStart(6)} ms/s   tormenta ${storm.toFixed(1).padStart(6)} ms/s`);
-    expect.soft(idle, `reposo ${idle.toFixed(1)} ms/s (tope ${IDLE})`).toBeLessThanOrEqual(IDLE);
-    expect.soft(storm, `tormenta ${storm.toFixed(1)} ms/s (tope ${STORM})`).toBeLessThanOrEqual(STORM);
+    info.annotations.push({ type: "cpu", description: `idle ${idle.toFixed(1)} ms/s · storm ${storm.toFixed(1)} ms/s` });
+    console.log(`CPU ${type.padEnd(26)} idle ${idle.toFixed(1).padStart(6)} ms/s   storm ${storm.toFixed(1).padStart(6)} ms/s`);
+    expect.soft(idle, `idle ${idle.toFixed(1)} ms/s (max ${IDLE})`).toBeLessThanOrEqual(IDLE);
+    expect.soft(storm, `storm ${storm.toFixed(1)} ms/s (max ${STORM})`).toBeLessThanOrEqual(STORM);
   });
 }

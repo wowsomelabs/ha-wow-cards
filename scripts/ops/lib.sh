@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Utilidades comunes de las recetas.
+# Shared helpers for the maintenance scripts in scripts/ops (sourced, not executed).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-# shellcheck disable=SC2034  # los colores se usan en los scripts que cargan este archivo
+# shellcheck disable=SC2034  # colours are used by the scripts that source this file
 if [[ -t 1 ]]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; D=$'\e[2m'; N=$'\e[0m'; else B=''; G=''; Y=''; R=''; D=''; N=''; fi
 ok()   { echo "${G}✓${N} $*"; }
 warn() { echo "${Y}!${N} $*"; }
@@ -11,18 +11,18 @@ err()  { echo "${R}✗${N} $*" >&2; }
 step() { echo; echo "${B}$*${N}"; }
 die()  { err "$*"; exit 1; }
 
-# Pregunta sí/no. Con YES=1 contesta que sí sin preguntar (para Claude o para CI).
+# Yes/no prompt. YES=1 answers yes non-interactively (automation and CI).
 confirm() {
   [[ "${YES:-}" == 1 ]] && return 0
-  read -r -p "$* [s/N] " a; [[ "$a" =~ ^[sSyY] ]]
+  read -r -p "$* [y/N] " a; [[ "$a" =~ ^[yY] ]]
 }
 
 need_gh() {
-  command -v gh >/dev/null || die "Falta gh (GitHub CLI): https://cli.github.com"
-  gh auth status >/dev/null 2>&1 || die "gh no tiene sesión. Ejecuta: gh auth login"
+  command -v gh >/dev/null || die "GitHub CLI (gh) is required: https://cli.github.com"
+  gh auth status >/dev/null 2>&1 || die "gh is not authenticated. Run: gh auth login"
 }
 
-# owner/repo a partir del remoto origin, o del package.json si aún no hay remoto.
+# owner/repo from the origin remote, falling back to package.json before a remote exists.
 repo_slug() {
   local url
   url=$(git remote get-url origin 2>/dev/null || node -p "require('./package.json').repository.url")

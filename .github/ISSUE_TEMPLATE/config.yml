@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Preguntas y ayuda
+  - name: Questions and help
     url: https://github.com/wowsomelabs/ha-wow-cards/discussions
-    about: Para dudas de configuración, mejor en Discussions.
-  - name: Problema de seguridad
+    about: Configuration questions are best asked in Discussions.
+  - name: Security vulnerability
     url: https://github.com/wowsomelabs/ha-wow-cards/security/advisories/new
-    about: No lo publiques en un issue. Avísanos en privado.
+    about: Please do not open a public issue. Report it privately.

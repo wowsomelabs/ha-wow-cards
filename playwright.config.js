@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /*
- * Las pruebas se hacen sobre dist/ (lo que se publica), no sobre el código fuente.
- * Ejecuta `npm run build` antes; en CI lo hace la pipeline.
+ * Tests run against dist/ (what is published), not the source files.
+ * Run `npm run build` first; CI does it automatically.
  */
 export default defineConfig({
   testDir: "tests",
@@ -25,7 +25,7 @@ export default defineConfig({
     { name: "loader", testMatch: /loader\.spec\.js/ },
     { name: "render", testMatch: /render\.spec\.js/ },
     { name: "security", testMatch: /security\.spec\.js/ },
-    // CPU: de una en una, para que las medidas no se pisen.
+    // CPU measurements run serially so that they do not interfere with each other.
     { name: "performance", testMatch: /performance\.spec\.js/, fullyParallel: false, workers: 1 },
   ],
 });

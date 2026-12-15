@@ -1,10 +1,13 @@
 /*
- * Alarm WOW Card para Home Assistant
- *   custom:alarm-wow-card   cualquier alarm_control_panel.* (Alarmo, Manual, Verisure, Ajax, Risco, Paradox, Envisalink...)
- * Formatos: compacta (6 x 1), baja (6 x 2), mediana (6 x 3) y completa (6 x 8).
- * - Al armar, el anillo se vacía con la cuenta atrás de salida (o de entrada) y los segundos van dentro del escudo.
- * - Con Alarmo master, las demás áreas aparecen solas como pestañas: toda la casa en una tarjeta.
- * - El teclado solo aparece si la alarma pide código. Errores de código, sensores abiertos y "Armar igualmente".
+ * Alarm WOW Card for Home Assistant
+ *   custom:alarm-wow-card   (also defines alarm-wow-dialog and alarm-wow-editor)
+ *
+ * Controls any alarm_control_panel entity (Alarmo, Manual, Verisure, Ajax, Risco,
+ * Paradox, Envisalink, ...). Layouts: compact (6x1), small (6x2), medium (6x3) and
+ * full (6x8). While arming, the ring drains with the exit (or entry) delay and the
+ * remaining seconds are shown inside the shield. With an Alarmo master entity, the
+ * other areas are shown as tabs. The keypad is only shown when the panel requires a
+ * code; invalid codes, open sensors and "arm anyway" are handled.
  *
  * type: custom:alarm-wow-card
  * entity: alarm_control_panel.alarmo_master
@@ -15,7 +18,7 @@ const AWC_VERSION = "1.2.0";
 
 const MIN = 60e3;
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
-const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* sin vibración */ } };
+const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibration not supported */ } };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 function fAgo(ms) {
@@ -35,11 +38,11 @@ function joinNames(a) {
   return `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}`;
 }
 
-/* ---------- colores por estado ---------- */
+/* ---------- colours by state ---------- */
 const RGB = { off: "148,163,184", armed: "52,211,153", arming: "251,191,36", pending: "251,146,60", triggered: "239,68,68", disarming: "56,189,248", na: "100,116,139" };
 const GLOW = { off: ".06", armed: ".2", arming: ".45", pending: ".7", triggered: ".95", disarming: ".3", na: ".02" };
 
-/* ---------- modos ---------- */
+/* ---------- modes ---------- */
 const MODES = {
   away: { st: "armed_away", svc: "alarm_arm_away", f: 2, l: "Ausente", ic: "away", alarmo: "away" },
   home: { st: "armed_home", svc: "alarm_arm_home", f: 1, l: "En casa", ic: "home", alarmo: "home" },
@@ -50,7 +53,7 @@ const MODES = {
 const MODE_OF = Object.fromEntries(Object.entries(MODES).map(([k, v]) => [v.st, k]));
 const isAlarmo = (st) => !!st && "arm_mode" in (st.attributes || {}) && "next_state" in (st.attributes || {});
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (24px viewBox) ---------- */
 const SH = "M12 3 5 5.8v5.4c0 4.4 3 8.2 7 9.8 4-1.6 7-5.4 7-9.8V5.8z";
 const IC = {
   shield: `<path d="${SH}"/>`,
@@ -83,7 +86,7 @@ function isDark(hass, cfg) {
 }
 
 /* =====================================================================
- * Estilos
+ * Styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -108,7 +111,7 @@ button{font:inherit}
 .lab{color:var(--acc);font-weight:600;transition:color .5s}
 .sub{color:var(--mut);font-variant-numeric:tabular-nums}
 
-/* ----- anillo ----- */
+/* ----- ring ----- */
 .ring{--rs:64px;--rw:6;position:relative;flex:none;width:var(--rs);height:var(--rs);display:grid;place-items:center;color:var(--acc);transition:color .5s}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .ring .trk{fill:rgba(var(--rgb),.12);stroke:rgba(var(--rgb),.22);stroke-width:var(--rw);transition:fill .5s,stroke .5s}
@@ -128,7 +131,7 @@ button{font:inherit}
 .ring.seal .core{animation:seal .7s cubic-bezier(.2,.9,.3,1.4)}
 .ring.seal::after{content:"";position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 0 rgba(var(--rgb),.55);animation:sealr .8s ease-out forwards}
 
-/* ----- compacta ----- */
+/* ----- compact ----- */
 .cmp{display:flex;align-items:center;gap:12px;height:100%;min-height:56px;padding:8px 9px 8px 10px;box-sizing:border-box;cursor:pointer;outline:none}
 .cmp .ring{--rs:40px;--rw:7}
 .cmp .txt{flex:1;min-width:0}
@@ -151,7 +154,7 @@ button{font:inherit}
 .lab.err{color:rgb(${RGB.triggered})}.lt .lab.err{color:color-mix(in srgb,rgb(${RGB.triggered}) 80%,#000)}
 .lab.warn{color:rgb(${RGB.pending})}.lt .lab.warn{color:color-mix(in srgb,rgb(${RGB.pending}) 70%,#000)}
 
-/* ----- mediana ----- */
+/* ----- medium ----- */
 .med{display:flex;flex-direction:column;gap:12px;padding:14px;box-sizing:border-box;height:100%}
 .hd{display:flex;align-items:center;gap:14px;cursor:pointer;min-width:0;border-radius:14px;outline:none}
 .hd .txt{flex:1;min-width:0}
@@ -166,7 +169,7 @@ button{font:inherit}
 .am i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));flex:none}
 .am small{color:var(--mut);font-size:11.5px;font-weight:400}
 
-/* ----- baja (6 x 2) ----- */
+/* ----- small (6x2) ----- */
 .sml{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px 11px;box-sizing:border-box;height:100%;min-height:116px}
 .sml .hd{gap:12px}
 .sml .ring{--rs:44px;--rw:7}
@@ -183,7 +186,7 @@ button{font:inherit}
 @container (max-width:420px){.sml .many .m:not(.on)>span{display:none}.sml .many .m.on{flex:2.4 1 0}}
 @container (max-width:300px){.sml .many .m>span{display:none}.sml .many .m.on{flex:1 1 0}}
 
-/* ----- botones de modo ----- */
+/* ----- mode buttons ----- */
 .modes{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--chip)}
 .m{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 2px 8px;border-radius:12px;font-size:12px;font-weight:500;color:inherit;transition:background .25s,color .25s,transform .15s,box-shadow .25s}
 .m>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -196,7 +199,7 @@ button{font:inherit}
 .m.nudge{animation:nudge .35s ease-in-out}
 @container (max-width:330px){.m{font-size:11px}.m .ico{width:18px;height:18px}}
 
-/* ----- avisos y botones grandes ----- */
+/* ----- notices and large buttons ----- */
 .msg{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(var(--mc),.13);font-size:13px;line-height:1.4;animation:fadein .25s}
 .msg>.ico{color:rgb(var(--mc));width:18px;height:18px}
 .msg span{flex:1;min-width:0}
@@ -209,7 +212,7 @@ button{font:inherit}
 .cta.ghost{background:var(--chip2);color:inherit;box-shadow:none}
 .med .cta{max-width:none;height:46px;font-size:15px}
 
-/* ----- completa ----- */
+/* ----- full ----- */
 .full{display:flex;flex-direction:column;gap:14px;padding:14px 16px 16px;box-sizing:border-box;min-height:440px;height:100%}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .full .name{font-size:15.5px}
@@ -238,7 +241,7 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 .foot{margin-top:auto;text-align:center;font-size:12px;color:var(--mut)}
 .full .grow{flex:1}
 
-/* ----- teclado ----- */
+/* ----- keypad ----- */
 .kp{position:absolute;inset:0;z-index:5;background:var(--cardbg);display:flex;flex-direction:column;padding:12px 16px 18px;box-sizing:border-box;gap:6px;animation:kpin .26s cubic-bezier(.2,.8,.2,1)}
 .kp.out{animation:kpout .18s ease-in forwards}
 .kp-h{display:flex;align-items:center;gap:6px}
@@ -266,7 +269,7 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 .key.ok:disabled{opacity:.3;cursor:default}
 .key.ok.busy .ico{animation:pulse .9s ease-in-out infinite}
 
-/* ----- estados de rendimiento y accesibilidad ----- */
+/* ----- performance and accessibility states ----- */
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}.ring.spin>svg{animation:none !important}}
@@ -288,7 +291,7 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class AlarmWowCard extends HTMLElement {
   constructor() { super(); this._ready = {}; this._kind = {}; this._visible = true; }
@@ -335,7 +338,7 @@ class AlarmWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._render(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     this._onKey = (e) => this._key(e);
     document.addEventListener("keydown", this._onKey);
     this._slow = setInterval(() => { if (!document.hidden && this._visible) this._render(); }, 30e3);
@@ -346,10 +349,10 @@ class AlarmWowCard extends HTMLElement {
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
     document.removeEventListener("keydown", this._onKey);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._slow); clearInterval(this._fast); this._fast = null;
     clearTimeout(this._pendT); clearTimeout(this._msgT);
-    this._unsubs?.forEach((u) => { try { u(); } catch (e) { /* ya cerrado */ } });
+    this._unsubs?.forEach((u) => { try { u(); } catch (e) { /* already closed */ } });
     this._unsubs = null; this._subd = false;
     if (this._dlg) this._dlg.close(true);
   }
@@ -383,7 +386,7 @@ class AlarmWowCard extends HTMLElement {
     this._theme();
   }
 
-  /* ---------- datos ---------- */
+  /* ---------- data ---------- */
   _areas() {
     const c = this._config, h = this._hass;
     if (!c || c.show_areas === false) return [];
@@ -425,7 +428,7 @@ class AlarmWowCard extends HTMLElement {
     const f = num(a.supported_features);
     let modes = Object.keys(MODES).filter((k) => (f === null ? ["away", "home", "night"].includes(k) : f & MODES[k].f));
     if (Array.isArray(c.modes) && c.modes.length) modes = c.modes.filter((k) => MODES[k]);
-    // sin lista elegida, el modo activo siempre se ve (el master de Alarmo solo anuncia los comunes a todas las áreas)
+    // Without an explicit list, always include the active mode: the Alarmo master only advertises modes common to all areas.
     else [mode, MODE_OF[a.next_state], MODE_OF[a.arm_mode]].forEach((k) => { if (k && !modes.includes(k)) modes.push(k); });
     modes.sort((x, y) => Object.keys(MODES).indexOf(x) - Object.keys(MODES).indexOf(y));
     const since = Date.parse(st.last_changed) || now;
@@ -485,7 +488,7 @@ class AlarmWowCard extends HTMLElement {
     this._render();
   }
 
-  /* ---------- acciones ---------- */
+  /* ---------- actions ---------- */
   async run(id, action, code, opts = {}) {
     const I = this.info(id);
     if (I.missing || I.na || !this._hass) return false;
@@ -615,7 +618,7 @@ class AlarmWowCard extends HTMLElement {
     }
   }
 
-  /* ---------- teclado ---------- */
+  /* ---------- keypad ---------- */
   openKp(id, action) {
     if (this._lay !== "full") { this._openDlg(id, { id, action }); return; }
     const I = this.info(id);
@@ -690,7 +693,7 @@ class AlarmWowCard extends HTMLElement {
     if (e.key === "Escape" && this._config?._dlg) this.dispatchEvent(new CustomEvent("awc-close", { bubbles: true, composed: true }));
   }
 
-  /* ---------- Alarmo: preparada para armar y fallos (solo administradores) ---------- */
+  /* ---------- Alarmo: ready-to-arm and arm-failure events (admin users only) ---------- */
   async _subscribe() {
     this._subd = true;
     const h = this._hass, conn = h?.connection;
@@ -715,10 +718,10 @@ class AlarmWowCard extends HTMLElement {
       }, "alarmo_failed_to_arm");
       this._unsubs = [u1, u2];
       if (!this.isConnected) { this._unsubs.forEach((u) => u()); this._unsubs = null; this._subd = false; }
-    } catch (e) { /* sin permisos: no pasa nada */ }
+    } catch (e) { /* not permitted: ignore */ }
   }
 
-  /* ---------- dibujo ---------- */
+  /* ---------- rendering ---------- */
   _ring(I) {
     const spin = (I.kind === "arming" && !I.cd) || I.kind === "disarming";
     let core;
@@ -751,7 +754,7 @@ class AlarmWowCard extends HTMLElement {
     const dots = this._areasList.map((id) => { const A = this.info(id); return `<i style="--c:${RGB[A.kind]}" title="${esc(A.name)}: ${esc(A.short)}"></i>`; }).join("");
     const ln = m ? `<span class="lab ${m.kind}">${esc(m.text)}</span>` : `<span class="lab">${esc(I.label)}</span>`;
     const busy = this._pend?.id === I.id;
-    // desarmada y con varios modos elegidos: un botón por modo (hasta 3)
+    // Disarmed with several modes configured: one button per mode (up to 3).
     const chosen = Array.isArray(this._config.modes) && this._config.modes.length > 1;
     if (q && q.a !== "disarm" && chosen && I.modes.length > 1) {
       const def = this._defMode(I), list = [def, ...I.modes.filter((k) => k !== def)].slice(0, 3)
@@ -828,7 +831,7 @@ ${urgent ? "" : this._modesH(I)}
       this._html = html;
       if (foc) this._el.main.querySelector(`[data-a="${foc}"]`)?.focus({ preventScroll: true });
     }
-    // sello: cuando termina de armarse
+    // Seal animation shown when arming completes.
     const prev = this._kind[I.id];
     this._kind[I.id] = I.kind;
     if (prev && prev !== "armed" && I.kind === "armed") {
@@ -864,7 +867,7 @@ ${urgent ? "" : this._modesH(I)}
 }
 
 /* =====================================================================
- * Ventana (la vista completa sobre el panel, desde la compacta o la mediana)
+ * Dialog: full view opened from the compact or medium layouts
  * ===================================================================== */
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
@@ -910,7 +913,7 @@ class AlarmWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const SEL = (opts, multiple) => ({ select: { mode: multiple ? "list" : "dropdown", multiple: !!multiple, options: opts.map(([value, label]) => ({ value, label })) } });
 const E_SCHEMA = [
@@ -976,7 +979,7 @@ class AlarmWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     if (!this._pick) {
       this._pick = document.createElement("div");

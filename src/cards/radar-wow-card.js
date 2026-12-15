@@ -1,13 +1,15 @@
 /*
- * Radar WOW Card para Home Assistant
- *   custom:radar-wow-card   lo que está pasando ahora en casa, en una lista viva
- * Modos: puertas, ventanas, presencia, fugas de agua, luces encendidas y personalizado.
- * Para consumos usa consumption-wow-card (iconos por aparato, reparto e historial).
- * Encuentra los sensores sola por su tipo (device_class). Puedes elegirlos o excluirlos en el editor.
- * Cuando no hay nada activo, la tarjeta se recoge en una línea tranquila: «Todo cerrado desde las 17:31».
- * Las filas entran y salen con animación, los nombres se limpian solos y se muestra la estancia.
+ * Radar WOW Card for Home Assistant
+ *   custom:radar-wow-card   live list of what is currently active in the home
  *
- * Habla español, inglés, catalán, alemán, neerlandés y chino (el idioma de Home Assistant, o `language`).
+ * Presets: open doors, open windows, presence, water leaks, lights on, and custom.
+ * Power consumption is covered by consumption-wow-card instead. Sensors are discovered
+ * by device_class and can be picked or excluded in the editor. With nothing active, the
+ * card collapses to a single summary line (e.g. "All closed since 17:31"). Rows animate
+ * in and out, entity names are cleaned up and the area is shown.
+ *
+ * UI languages: Spanish, English, Catalan, German, Dutch and Chinese (Home Assistant's
+ * language, or `language`).
  *
  * type: custom:radar-wow-card
  * preset: doors        # doors | windows | presence | leaks | lights | custom
@@ -21,8 +23,8 @@ const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* sin vibración */ } };
-/* Duraciones y fechas: las frases salen del diccionario (T = traductor ya ligado al idioma) */
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration unsupported */ } };
+/* Durations and dates: phrases come from the dictionary (T = translator bound to the language) */
 function fDur(ms, T) {
   const m = Math.max(0, Math.round(ms / MIN));
   if (m < 1) return T("dur_now");
@@ -52,27 +54,27 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const withArea = (area, txt) => (area ? `${area} · ${txt}` : txt);
 
 /* =====================================================================
- * WOW i18n v1 · núcleo común a todas las WOW Cards
- *   Se copia igual en cada archivo. Se crea una sola vez (globalThis.__wowI18n), así que
- *   no choca al unir todas las tarjetas en wow-cards.js. Cada archivo lo usa con su propio alias.
- *   Idioma: el de Home Assistant (o `language` en la tarjeta); si no lo tenemos, inglés.
- *   Moneda: la de Home Assistant (Ajustes → Sistema → General) o `currency` (código ISO o símbolo).
+ * WOW i18n v1 · shared core for all WOW Cards
+ *   Duplicated verbatim in each file and created only once (globalThis.__wowI18n), so it
+ *   does not clash when all cards are bundled into wow-cards.js. Each file uses its own alias.
+ *   Language: Home Assistant's (or the card's `language`); falls back to English.
+ *   Currency: Home Assistant's (Settings > System > General) or `currency` (ISO code or symbol).
  * ===================================================================== */
 const RW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
   const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
   const NAMES = { es: "Español", en: "English", ca: "Català", de: "Deutsch", nl: "Nederlands", "zh-Hans": "简体中文" };
   const PR = {}, NF = {};
   const SYM = { "€": "EUR", "$": "USD", "us$": "USD", "£": "GBP", "¥": "CNY", "元": "CNY", "rmb": "CNY", "chf": "CHF", "fr": "CHF", "kr": "SEK", "zł": "PLN", "r$": "BRL", "₹": "INR" };
-  /* Idioma de los textos */
+  /* UI string language */
   const lang = (hass, cfg) => {
     const raw = String((cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || (typeof navigator !== "undefined" ? navigator.language : "")) || "en").toLowerCase();
     if (raw.startsWith("zh")) return "zh-Hans";
     const b = raw.split(/[-_]/)[0];
     return LANGS.includes(b) ? b : "en";
   };
-  /* Idioma de números y fechas: el de HA tal cual, aunque no tengamos textos en ese idioma */
+  /* Number and date locale: HA's as-is, even when there are no UI strings for that language */
   const fmtLang = (hass, cfg) => (cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || "en");
-  /* Traducir: dict[idioma][clave], con {variables} y plurales { one, other } (Intl.PluralRules) */
+  /* Translate: dict[lang][key], with {variables} and plural forms { one, other } (Intl.PluralRules) */
   const t = (dict, lg, key, vars) => {
     let s = dict[lg]?.[key] ?? dict.en?.[key] ?? dict.es?.[key] ?? key;
     if (s && typeof s === "object") {
@@ -89,7 +91,7 @@ const RW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
     if (c && SYM[c.toLowerCase()]) return SYM[c.toLowerCase()];
     return String(hass?.config?.currency || "EUR").toUpperCase();
   };
-  /* Importe con el formato de cada país (0,64 € · €0.64 · ¥64). extra = decimales de más (precios por kWh) */
+  /* Locale-aware amount (0,64 € · €0.64 · ¥64). extra = additional decimals (per-kWh prices) */
   const money = (v, lg, cur = "EUR", extra = 0) => {
     if (v === null || v === undefined || isNaN(v)) return "–";
     const k = `${lg}|${cur}|${extra}`;
@@ -102,15 +104,15 @@ const RW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
     }
     return f.format(v);
   };
-  /* Lo más pequeño que se escribe con esa moneda (0,01 € · ¥1) */
+  /* Smallest displayable amount in the currency (0.01 EUR · 1 JPY) */
   const minUnit = (lg, cur) => { try { return Math.pow(10, -new Intl.NumberFormat(lg, { style: "currency", currency: cur }).resolvedOptions().maximumFractionDigits); } catch (e) { return 0.01; } };
-  /* Símbolo para unidades del editor (€/kWh, $/kWh) */
+  /* Currency symbol for editor units (€/kWh, $/kWh) */
   const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
   return { v: 1, LANGS, NAMES, lang, fmtLang, t, currency, money, minUnit, curSym };
 })());
 
 /* =====================================================================
- * Textos de Radar WOW en los 6 idiomas (mismas claves en todos)
+ * Radar WOW strings in 6 languages (same keys in every language)
  * ===================================================================== */
 const RW_I18N = {
   es: {
@@ -534,15 +536,15 @@ const RW_I18N = {
     o_fs: "WOW 详情页", o_mi: "HA 详细信息", o_none: "无", o_theme_auto: "自动（跟随 Home Assistant）", o_light: "浅色", o_dark: "深色", o_lang_auto: "自动（跟随 Home Assistant）",
   },
 };
-/* En chino, un espacio entre caracteres chinos y letras latinas o números (nombres de HA, horas) */
+/* Chinese: insert a space between CJK characters and Latin letters or digits (HA names, times) */
 const zhSpace = (s) => String(s).replace(/([\u4e00-\u9fff])([A-Za-z0-9\u00c0-\u024f])/g, "$1 $2").replace(/([A-Za-z0-9\u00c0-\u024f%])([\u4e00-\u9fff])/g, "$1 $2");
 const rwT = (lg, k, v) => { const s = RW_WI.t(RW_I18N, lg, k, v); return lg === "zh-Hans" && typeof s === "string" ? zhSpace(s) : s; };
 
-/* ---------- colores ---------- */
+/* ---------- colors ---------- */
 const GREEN = "52,211,153", SLATE = "148,163,184", RED = "239,68,68";
 const BAD = ["unavailable", "unknown"];
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const IC = {
   door: '<path d="M6 21V4.6A1.6 1.6 0 0 1 7.6 3h8.8A1.6 1.6 0 0 1 18 4.6V21"/><path d="M3.5 21h17"/><circle class="f" cx="14.6" cy="12.4" r="1.1"/>',
   door_open: '<path d="M3.5 21h17"/><path d="M6 21V4h8.5"/><path d="M14.5 3 19 4.8v14.6L14.5 21z"/><circle class="f" cx="16.1" cy="12.3" r="1"/>',
@@ -572,10 +574,10 @@ const IC = {
   chev: '<path d="m6 9 6 6 6-6"/>',
 };
 const ico = (k, cls = "ico") => (String(k).startsWith("mdi:") || String(k).includes(":") && !IC[k]
-  ? `<ha-icon class="${cls} hai" icon="${String(k).replace(/"/g, "")}"></ha-icon>` // icono elegido por ti en Home Assistant
+  ? `<ha-icon class="${cls} hai" icon="${String(k).replace(/"/g, "")}"></ha-icon>` // icon configured in Home Assistant
   : `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`);
 
-/* ---------- modos ---------- */
+/* ---------- presets ---------- */
 const dcOf = (st) => st?.attributes?.device_class || "";
 const isBin = (id) => id.startsWith("binary_sensor.");
 const PRESETS = {
@@ -607,7 +609,7 @@ const PRESETS = {
     icon: "bulb", onIcon: "bulb", rgb: "250,204,21", emptyIcon: "moon", emptyRgb: SLATE,
     warn: 0, unav: false, sort: "recent",
     filter: [{ domain: "light" }],
-    match: (id, st) => id.startsWith("light.") && !Array.isArray(st?.attributes?.entity_id), // sin grupos: no cuentan doble
+    match: (id, st) => id.startsWith("light.") && !Array.isArray(st?.attributes?.entity_id), // skip light groups to avoid double counting
   },
   custom: {
     icon: "dot", onIcon: "dot", rgb: "251,146,60", emptyIcon: "check", emptyRgb: GREEN,
@@ -617,8 +619,8 @@ const PRESETS = {
 };
 const DEF_ACTIVE = ["on", "open", "opening", "detected", "home", "playing", "unlocked", "wet", "problem"];
 
-/* ---------- luces: tipo por el nombre y color real ---------- */
-const LIGHT_RULES = [ // es · en · ca · de · nl · zh (el texto llega sin tildes ni mayúsculas)
+/* ---------- lights: type from the name, and actual color ---------- */
+const LIGHT_RULES = [ // es · en · ca · de · nl · zh (input is lowercased and accent-stripped)
   [/\btira|strip|\bled\b|ambilight|retroilumin|zocalo|neon|leiste|lichtband|streifen|ledstrip|灯带|灯条/, "strip"],
   [/\bfoco|spot|downlight|ojo de buey|empotrad|halogen|carril|\bfocus|encastat|einbau|strahler|inbouw|射灯|筒灯/, "spot"],
   [/de pie|\bpie\b|floor|lampadario|pedestal|de peu|stehlampe|stehleuchte|staande|vloerlamp|落地灯/, "floor"],
@@ -628,7 +630,7 @@ const LIGHT_RULES = [ // es · en · ca · de · nl · zh (el texto llega sin ti
   [/jardin|exterior|terraza|porche|fachada|farol|garden|outdoor|patio|piscina|balcon|barbacoa|terrassa|garten|aussen|terrasse|balkon|tuin|buiten|veranda|花园|户外|阳台|庭院/, "outdoor"],
 ];
 const lightType = (txt) => (LIGHT_RULES.find(([re]) => re.test(txt)) || [0, "bulb"])[1];
-function k2rgb(k) { // temperatura de color (K) a RGB aproximado
+function k2rgb(k) { // color temperature (K) to approximate RGB
   const t = clamp(k, 1000, 12000) / 100;
   const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332);
   const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755);
@@ -639,7 +641,7 @@ function hs2rgb(h, s) {
   const f = (n) => { const k = (n + h / 60) % 6; return 1 - (s / 100) * Math.max(0, Math.min(k, 4 - k, 1)); };
   return [f(5), f(3), f(1)].map((v) => Math.round(v * 255));
 }
-/* Color con el que luce ahora. Los blancos muy pálidos se tiñen un poco para que se distingan cálido de frío */
+/* Current light color. Very pale whites get a slight tint so warm and cool white are distinguishable */
 function lightRgb(a) {
   let c = Array.isArray(a?.rgb_color) ? a.rgb_color : null;
   if (!c && Array.isArray(a?.hs_color)) c = hs2rgb(a.hs_color[0], a.hs_color[1]);
@@ -647,7 +649,7 @@ function lightRgb(a) {
   if (!c && num(a?.color_temp)) c = k2rgb(1e6 / num(a.color_temp));
   if (!c) return null;
   const mx = Math.max(...c), mn = Math.min(...c);
-  if (mx - mn < 40) { // blanco: cálido por debajo de 4500 K, frío por encima
+  if (mx - mn < 40) { // white: warm below 4500 K, cool above
     const k = num(a?.color_temp_kelvin) || (num(a?.color_temp) ? 1e6 / num(a.color_temp) : null);
     const warm = k ? k < 4500 : c[0] - c[2] > 25;
     c = warm ? [255, 206, 140] : [170, 210, 255];
@@ -656,7 +658,7 @@ function lightRgb(a) {
   return c.join(",");
 }
 
-/* ---------- nombres limpios ---------- */
+/* ---------- name cleanup ---------- */
 const TAIL = new RegExp("\\s+(" + [
   "puerta|ventana|contacto|apertura|ocupaci[oó]n|presencia|movimiento|potencia|consumo|fuga|agua|humedad|sensor|estado", // es
   "door|window|contact|opening|occupancy|presence|motion|power|leak|water|moisture|state|status", // en
@@ -664,21 +666,21 @@ const TAIL = new RegExp("\\s+(" + [
   "t[üu]r|tuer|fenster|kontakt|[öo]ffnung|belegung|anwesenheit|bewegung|leistung|leck|wasser|feuchtigkeit|zustand", // de
   "deur|raam|contact|bezetting|aanwezigheid|beweging|vermogen|lek|vocht|toestand", // nl
 ].join("|") + ")$", "iu");
-const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率)$/u; // zh: sin espacio delante
+const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率)$/u; // zh: no leading space
 function cleanName(raw, preset) {
   let s = String(raw || "").replace(/\s+/g, " ").trim();
   for (let i = 0; i < 2; i++) { const t = s.replace(TAIL, "").replace(TAIL_ZH, "").trim(); if (t && t !== s) s = t; }
-  const w = s.split(" "); // «enchufe acc dormitorio enchufe AC dormitorio» → «enchufe AC dormitorio»
+  const w = s.split(" "); // "plug ac bedroom plug AC bedroom" -> "plug AC bedroom"
   if (w.length >= 4 && w.length % 2 === 0) {
     const a = w.slice(0, w.length / 2).join(" "), b = w.slice(w.length / 2).join(" ");
     const A = a.toLowerCase().split(" "), B = b.toLowerCase().split(" ");
     if (a.toLowerCase() === b.toLowerCase() || (A[0] === B[0] && A[A.length - 1] === B[B.length - 1])) s = b;
   }
-  if (s.length > 3 && s === s.toUpperCase() && /\p{Lu}{4}/u.test(s)) s = s.toLowerCase(); // «LAVAVAJILLAS» → «Lavavajillas»
+  if (s.length > 3 && s === s.toUpperCase() && /\p{Lu}{4}/u.test(s)) s = s.toLowerCase(); // "DISHWASHER" -> "Dishwasher"
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/* ---------- qué entidades vigila (lo comparten tarjeta y editor) ---------- */
+/* ---------- tracked entities (shared by card and editor) ---------- */
 const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
 const listOf = (v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((x) => String(x).trim()).filter(Boolean);
 const hiddenEnt = (h, id) => { const r = h.entities?.[id]; return !!(r && (r.hidden || r.hidden_by || r.entity_category)); };
@@ -686,8 +688,8 @@ function areaIdOf(h, id) {
   const e = h.entities?.[id];
   return e?.area_id || (e?.device_id ? h.devices?.[e.device_id]?.area_id : null) || null;
 }
-/* Una entidad queda fuera si su id está en «exclude» o si su nombre o su id empiezan por un texto de
-   «exclude_prefix». Sin tildes ni mayúsculas, y con * como comodín: «lava*», «*nevera*». */
+/* An entity is excluded if its id is in `exclude`, or if its name or id starts with an entry in
+   `exclude_prefix`. Matching ignores case and accents; * is a wildcard: "wash*", "*fridge*". */
 function whyExcluded(h, c, id) {
   const ex = listOf(c.exclude);
   if (ex.includes(id)) return { by: "id" };
@@ -726,7 +728,7 @@ function isDark(hass, cfg) {
 const reduceMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 /* =====================================================================
- * Estilos
+ * Styles
  * ===================================================================== */
 const CSS = `
 :host{display:block}
@@ -765,7 +767,7 @@ ha-card.hot{border-color:rgba(var(--rgb),.32)}
 .hb .ico{width:16px;height:16px;stroke-width:2.2}
 .hb.busy{opacity:.55;pointer-events:none}
 .hb span{white-space:nowrap}
-/* tarjeta estrecha: el botón de la cabecera se queda en icono y las filas de luces sin el % (ya lo dice la barra) */
+/* narrow card: header button collapses to an icon and light rows drop the % (the bar already shows it) */
 @container (max-width:320px){
   .in{padding:10px 8px 6px}
   .hd{gap:10px}
@@ -822,7 +824,7 @@ ha-card.hot{border-color:rgba(var(--rgb),.32)}
 .more[hidden]{display:none}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06));--acc:color-mix(in srgb,rgb(var(--rgb)) 70%,#000)}
 ha-card.lt.hot{border-color:rgba(var(--rgb),.42)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f3f5f9 100%)}
@@ -847,7 +849,7 @@ ha-card.lt.hot{border-color:rgba(var(--rgb),.42)}
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class RadarWowCard extends HTMLElement {
   constructor() { super(); this._rowsEl = new Map(); this._visible = true; this._first = true; this._T = (k, v) => this._t(k, v); }
@@ -874,10 +876,10 @@ class RadarWowCard extends HTMLElement {
     const old = this._hass;
     this._hass = h;
     if (!this._card) return;
-    if (this._proxy) { try { this._proxy.hass = h; } catch (e) { /* tarjeta prestada con error */ } }
+    if (this._proxy) { try { this._proxy.hass = h; } catch (e) { /* borrowed card threw */ } }
     if (this._dlg && (!old || old.states[this._dlg._id] !== h.states[this._dlg._id])) this._dlg.refresh();
     this._theme();
-    // Home Assistant cambia de idioma sin recargar: si cambia, se redibuja aunque no cambie ningún estado
+    // Home Assistant can switch language without a reload: re-render even if no state changed
     const ik = `${this._tl}|${this._lang}`;
     if (ik !== this._ik) {
       const first = !this._ik;
@@ -895,13 +897,13 @@ class RadarWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     this._tick = setInterval(() => { if (!document.hidden && this._visible) this._update(); }, 20e3);
   }
   disconnectedCallback() {
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     clearInterval(this._tick); clearTimeout(this._graceT);
     this._dlg?.close(true);
   }
@@ -913,8 +915,8 @@ class RadarWowCard extends HTMLElement {
     this._dark = dark;
     this._card.classList.toggle("lt", !dark);
   }
-  get _lang() { return RW_WI.fmtLang(this._hass, this._config); } // números y fechas
-  get _tl() { return RW_WI.lang(this._hass, this._config); } // textos
+  get _lang() { return RW_WI.fmtLang(this._hass, this._config); } // number/date locale
+  get _tl() { return RW_WI.lang(this._hass, this._config); } // UI string language
   _t(k, v) { return rwT(this._tl, k, v); }
   get _anim() { return this._config.animations !== false && !this._first && !reduceMotion() && !!this._card?.animate; }
 
@@ -936,8 +938,8 @@ class RadarWowCard extends HTMLElement {
     this._el.more.addEventListener("click", () => { this._expanded = !this._expanded; this._update(); });
     this._el.hb.addEventListener("click", () => (this._bulk && Date.now() < this._bulk.until ? this._undoAll() : this._allOff()));
     this._card.classList.toggle("noanim", this._config.animations === false);
-    // Alto fijo en la cuadrícula (grid_options.rows): la tarjeta ocupa su hueco y la lista se desplaza dentro,
-    // en vez de crecer por debajo de la tarjeta siguiente
+    // Fixed grid height (grid_options.rows): the card fills its slot and the list scrolls inside it
+    // instead of overflowing into the next card
     const fixed = typeof this._config.grid_options?.rows === "number";
     this._card.classList.toggle("fixed", fixed);
     this.classList.toggle("fixed", fixed);
@@ -951,7 +953,7 @@ class RadarWowCard extends HTMLElement {
     this._theme();
   }
 
-  /* ---------- qué entidades vigila ---------- */
+  /* ---------- tracked entities ---------- */
   _areaId(id) { return areaIdOf(this._hass, id); }
   _areaName(id) { const a = this._areaId(id); return a ? this._hass.areas?.[a]?.name || null : null; }
   _collect() {
@@ -971,14 +973,14 @@ class RadarWowCard extends HTMLElement {
     const on = st.state === "on";
     return c.invert ? !on : on;
   }
-  /* Icono propio: el de la lista de entidades o el que le hayas puesto en Home Assistant */
+  /* Custom icon: from the entities list or as configured in Home Assistant */
   _iconOf(id) {
     const e = (this._config.entities || []).find((x) => x && typeof x === "object" && x.entity === id);
     return e?.icon || this._hass.entities?.[id]?.icon || null;
   }
   _name(id, st) { return this._names?.[id] || cleanName(st?.attributes?.friendly_name || id.split(".")[1].replace(/_/g, " "), this._config.preset); }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   _model() {
     const c = this._config, P = this._P, h = this._hass, now = Date.now(), lang = this._lang, p = c.preset, T = this._T;
     const warn = num(c.warn_after) ?? 0, act = [], unav = [];
@@ -1023,7 +1025,7 @@ class RadarWowCard extends HTMLElement {
       for (const [id, g] of this._grace) {
         const st = h.states[id];
         if (!st || now >= g.until || BAD.includes(st.state)) { this._grace.delete(id); continue; }
-        if (this._isOn(st)) { if (g.seenOff) this._grace.delete(id); continue; } // aún no se ha apagado, o ya ha vuelto a encenderse
+        if (this._isOn(st)) { if (g.seenOff) this._grace.delete(id); continue; } // not turned off yet, or already back on
         g.seenOff = true;
         ghosts++;
         items.splice(Math.min(g.idx, items.length), 0, {
@@ -1085,13 +1087,13 @@ class RadarWowCard extends HTMLElement {
     card.classList.toggle("alarm", kind === "alert");
     card.classList.toggle("calm", !M.items.length);
     card.classList.toggle("notap", c.tap_action === "none");
-    // celebración: lo último activo acaba de apagarse o cerrarse
+    // celebration: the last active item has just turned off or closed
     if (this._kind && (this._kind === "on" || this._kind === "alert") && kind === "calm" && this._anim) {
       card.classList.remove("cele"); void card.offsetWidth; card.classList.add("cele");
       clearTimeout(this._celeT); this._celeT = setTimeout(() => card.classList.remove("cele"), 1000);
     }
     this._kind = kind;
-    // cabecera
+    // header
     const hiK = kind === "calm" ? P.emptyIcon : kind === "missing" ? "search" : kind === "unav" ? "off" : n ? P.onIcon : P.icon;
     if (hiK !== this._hiK) { this._hiK = hiK; e.hi.innerHTML = ico(hiK); }
     const title = c.name || T(`p_${c.preset}`);
@@ -1111,7 +1113,7 @@ class RadarWowCard extends HTMLElement {
     if (undo) { e.hb.classList.remove("busy"); e.hb.innerHTML = `${ico("undo")}<span>${esc(T("undo"))}</span>`; e.hb.title = T("undo"); e.hb.setAttribute("aria-label", T("aria_undo_all", { n: this._bulk.ids.length })); }
     else if (showAll && !e.hb.classList.contains("busy")) { e.hb.innerHTML = `${ico("power")}<span>${esc(T(n === 2 ? "off_two" : "off_all"))}</span>`; e.hb.title = T(n === 2 ? "off_two" : "off_all"); e.hb.setAttribute("aria-label", T("aria_off_all", { n })); }
     if (!showAll) e.hb.classList.remove("busy");
-    // lista
+    // list
     const max = Math.max(1, num(c.max_items) ?? 6);
     const over = M.items.length - max, show = this._expanded || over <= 1 ? M.items : M.items.slice(0, max);
     this._shown = show.length;
@@ -1136,7 +1138,7 @@ class RadarWowCard extends HTMLElement {
     this.dispatchEvent(new Event("card-visibility-changed", { bubbles: true, composed: true }));
   }
 
-  /* ---------- filas: entran, salen y se reordenan con animación ---------- */
+  /* ---------- rows: animated enter, exit and reordering ---------- */
   _list(items) {
     const list = this._el.list, anim = this._anim, map = this._rowsEl;
     const h0 = list.offsetHeight, tops = new Map();
@@ -1207,11 +1209,11 @@ class RadarWowCard extends HTMLElement {
       }
       ro.disabled = !!it.restoring;
     }
-    if (it.ghost && !it.restoring && el._cd !== it.until) { // la barra hace de cuenta atrás
+    if (it.ghost && !it.restoring && el._cd !== it.until) { // the bar acts as a countdown
       el._cd = it.until;
       const left = Math.max(0, it.until - Date.now());
       p.bar.hidden = false;
-      el._cdA?.cancel(); // animación (y no transición): sobrevive aunque la fila se mueva en la lista
+      el._cdA?.cancel(); // a Web Animation rather than a transition, so it survives the row moving within the list
       el._cdA = p.bi.animate([{ width: `${(left / it.ms) * 100}%` }, { width: "0%" }], { duration: left, easing: "linear", fill: "forwards" });
     }
     if (!it.ghost && el._cd) { el._cd = null; el._cdA?.cancel(); el._cdA = null; }
@@ -1235,7 +1237,7 @@ class RadarWowCard extends HTMLElement {
     el.setAttribute("aria-label", it.aria);
     el.classList.remove("pend");
   }
-  /* Estado de una entidad para la vista de detalle */
+  /* Entity state for the detail view */
   _detail(id) {
     const c = this._config, p = c.preset, P = this._P, h = this._hass, st = h.states[id], now = Date.now(), T = this._T;
     const W = { on: T(`on_${p}`), off: T(`off_${p}`), count: T(`count_${p}`), total: T(`total_${p}`), ev: T(`ev_${p}`), p };
@@ -1257,7 +1259,7 @@ class RadarWowCard extends HTMLElement {
       icon: unav ? "off" : on ? onIcon : p === "lights" ? onIcon : P.icon,
     };
   }
-  /* Al tocar una fila: la vista WOW que mejor le va. Puertas → Door WOW, luces → Light WOW (si están cargadas) */
+  /* Row tap: opens the most suitable WOW view. Doors -> Door WOW, lights -> Light WOW (if loaded) */
   _openDetail(id, row) {
     const c = this._config, ta = c.tap_action;
     if (ta === "none") return;
@@ -1274,7 +1276,7 @@ class RadarWowCard extends HTMLElement {
     document.body.appendChild(d);
     d.open(this, id, row);
   }
-  /* Abre la pantalla completa de otra tarjeta WOW con una copia invisible de esa tarjeta */
+  /* Opens another WOW card's fullscreen dialog through a hidden instance of that card */
   _borrow(tag, closedEv, cfg, row) {
     if (!customElements.get(tag)) return false;
     let el;
@@ -1291,7 +1293,7 @@ class RadarWowCard extends HTMLElement {
       el.hass = this._hass;
       if (!el._card || typeof el._openDlg !== "function") throw new Error("sin pantalla completa");
       const rc0 = row.getBoundingClientRect();
-      el._card.getBoundingClientRect = () => (row.isConnected ? row.getBoundingClientRect() : rc0); // la animación sale de la fila
+      el._card.getBoundingClientRect = () => (row.isConnected ? row.getBoundingClientRect() : rc0); // the open animation starts from the row
       el._openDlg();
       const dlg = el._dlg;
       if (!dlg) throw new Error("no se ha abierto");
@@ -1329,7 +1331,7 @@ class RadarWowCard extends HTMLElement {
     this._call("light", "turn_off", ids, () => { b.classList.remove("busy"); this._bulk = null; ids.forEach((id) => this._grace.delete(id)); this._update(); });
     setTimeout(() => { b.classList.remove("busy"); this._update(); }, 6000);
   }
-  /* Recuerda cómo y dónde estaba cada fila para poder deshacer el apagado */
+  /* Remembers each row's state and position so turning it off can be undone */
   _startGrace(rows) {
     const ms = Math.max(0, num(this._config.undo_seconds) ?? 5) * 1000;
     if (!ms) return 0;
@@ -1357,9 +1359,9 @@ class RadarWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Detalle a pantalla completa (ventanas, presencia, fugas, personalizada…)
+ * Fullscreen detail (windows, presence, leaks, custom, etc.)
  * ===================================================================== */
-const R_RANGES = { "24h": { label: "r_24h", long: "range_24h" }, "7d": { label: "r_7d", long: "range_7d" } }; // claves del diccionario
+const R_RANGES = { "24h": { label: "r_24h", long: "range_24h" }, "7d": { label: "r_7d", long: "range_7d" } }; // dictionary keys
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const dDur = (ms, T) => (ms < MIN ? T("dur_lt1") : fDur(ms, T));
@@ -1374,7 +1376,7 @@ async function fetchRows(hass, id, t0, t1) {
     s: e.s !== undefined ? e.s : e.state,
   })).filter((x) => !isNaN(x.t)).sort((a, b) => a.t - b.t);
 }
-/* Filas del historial → tramos {a, b, k} con k = on | idle | off */
+/* History rows -> spans {a, b, k} where k = on | idle | off */
 function segsOf(rows, t0, t1, cls) {
   const out = [];
   (rows || []).forEach((r, i) => {
@@ -1474,7 +1476,7 @@ const DLG_CSS = `
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
 .hai{display:inline-flex}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a;--acc:color-mix(in srgb,rgb(var(--rgb)) 70%,#000)}
 .ov.lt .aur i{opacity:.18}.ov.lt.idle .aur i{opacity:.1}.ov.lt.off .aur i{opacity:.05}
 .lt .x{background:rgba(15,23,42,.06)}.lt .x:hover{background:rgba(15,23,42,.1)}.lt .x:focus-visible{box-shadow:0 0 0 2px #1b1f2a}
@@ -1505,7 +1507,7 @@ class RadarWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; this._uid = ++RWC_UID; }
   get lang() { return this._card._lang; }
   get T() { return this._card._T; }
-  /* Textos fijos de la vista (se vuelven a poner si cambia el idioma) */
+  /* Static view strings (re-applied when the language changes) */
   _static() {
     const T = this.T, r = this.shadowRoot;
     r.querySelector(".x").setAttribute("aria-label", T("close"));
@@ -1610,7 +1612,7 @@ class RadarWowDialog extends HTMLElement {
     e.hsince.textContent = t;
     e.hsince.className = `hsince${hot ? " hot" : ""}`;
     e.upd.textContent = S.st ? T("last_change", { t: fTime(S.since, lang) }) : "";
-    // interruptor grande solo para luces (y entidades que se pueden encender)
+    // large toggle only for lights (and other switchable entities)
     const canT = !S.unav && !!S.st && ["light", "switch", "input_boolean", "fan"].includes(this._id.split(".")[0]);
     e.act.hidden = !canT;
     if (canT) {
@@ -1674,8 +1676,8 @@ class RadarWowDialog extends HTMLElement {
     }
     if (st.off > MIN) ins += ` ${T("ins_off", { dur: D(st.off) })}`;
     if (S.k === "on" && !S.unav && S.dur >= MIN) ins += ` ${T(`ins_now_${p}`, { dur: D(S.dur) })}`;
-    if (card._tl === "zh-Hans") ins = ins.replace(/([。，！？])\s+/g, "$1"); // en chino, sin espacios entre frases
-    ins = ins.replace(/\.(<\/b>)?\./g, ".$1"); // «53 Min..» → «53 Min.» (abreviaturas al final de frase)
+    if (card._tl === "zh-Hans") ins = ins.replace(/([。，！？])\s+/g, "$1"); // Chinese: no spaces between sentences
+    ins = ins.replace(/\.(<\/b>)?\./g, ".$1"); // "53 Min.." -> "53 Min." (abbreviation at sentence end)
     let days;
     if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? T("today") : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
@@ -1703,7 +1705,7 @@ class RadarWowDialog extends HTMLElement {
       + (evH ? this._box(esc(W.ev), `<div>${evH}</div>`) : "");
     return { html, chart };
   }
-  /* Una fila para 24 h, siete para la semana. Se puede deslizar el dedo para leer cada momento */
+  /* One row for 24 h, seven for the week. Scrubbing reveals the value at each point in time */
   _timeline(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1766,10 +1768,10 @@ class RadarWowDialog extends HTMLElement {
 if (!customElements.get("radar-wow-dialog")) customElements.define("radar-wow-dialog", RadarWowDialog);
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-/* El esquema se construye con el traductor, para que el editor cambie de idioma al momento */
+/* The schema is built through the translator so the editor switches language immediately */
 function edSchema(p, T) {
   const P = PRESETS[p], ent = { multiple: true };
   if (P.filter) ent.filter = P.filter;
@@ -1854,7 +1856,7 @@ class RadarWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     const p = PRESETS[this._config.preset] ? this._config.preset : "doors";
     if (!this._pick) {
@@ -1912,7 +1914,7 @@ class RadarWowEditor extends HTMLElement {
     if (this._schK !== `${p}|${tl}`) { this._schK = `${p}|${tl}`; this._form.schema = edSchema(p, T); }
     this._form.data = { ...ED_DEF, warn_after: P.warn, show_unavailable: P.unav, ...this._config };
   }
-  /* Todas las que encuentra, como fichas: toca una para quitarla o volver a ponerla */
+  /* Every discovered entity as a chip; tapping one excludes or re-includes it */
   _renderChips(p) {
     const h = this._hass, c = { ...this._config, preset: p }, r = pickIds(h, c), P = PRESETS[p];
     const on = (id) => { const st = h.states[id]; return st && (st.state === "on" || (p === "custom" && DEF_ACTIVE.includes(String(st.state).toLowerCase()))) !== !!c.invert; };

@@ -1,4 +1,4 @@
-# Análisis de seguridad del código (GitHub CodeQL): busca inyecciones, XSS y patrones peligrosos.
+# GitHub CodeQL static analysis: injection, XSS and other dangerous patterns.
 name: CodeQL
 
 on:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  analizar:
+  analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

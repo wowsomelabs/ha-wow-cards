@@ -1,4 +1,4 @@
-/* Servidor estático mínimo para las pruebas (sin dependencias). Sirve la raíz del repo. */
+/* Minimal dependency-free static server for the browser tests; serves dist/ and tests/. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, extname, normalize, dirname } from "node:path";

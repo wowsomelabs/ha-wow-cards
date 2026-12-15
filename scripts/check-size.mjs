@@ -1,12 +1,11 @@
 /*
- * Presupuesto de peso (comprimido con gzip, que es lo que viaja por la red).
+ * Size budget, measured gzipped (what actually goes over the network).
  *
- * - El cargador (wow-cards.js) se descarga en TODOS los paneles: tope fijo y pequeño.
- * - Cada familia de tarjetas tiene su tope en size-budget.json. Crecer un poco por una
- *   función nueva es normal: se sube el tope a conciencia en el mismo cambio, y la
- *   revisión lo ve.
+ * - The loader (wow-cards.js) is downloaded by every dashboard: it has a small fixed limit.
+ * - Each card bundle has its own limit in size-budget.json. Raising one for a new feature is
+ *   fine, but it must happen deliberately in the same change so that review sees it.
  *
- * Uso: node scripts/check-size.mjs [--update]   (--update fija los topes en lo actual + 8 %)
+ * Usage: node scripts/check-size.mjs [--update]   (--update sets each limit to current size + 8 %)
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -19,7 +18,7 @@ const BUDGET = join(ROOT, "size-budget.json");
 const LOADER_MAX_KB = 6;
 
 if (!existsSync(join(DIST, "manifest.json"))) {
-  console.error("No hay dist/: ejecuta `npm run build` primero.");
+  console.error("dist/ not found: run `npm run build` first.");
   process.exit(1);
 }
 const manifest = JSON.parse(readFileSync(join(DIST, "manifest.json"), "utf8"));
@@ -29,7 +28,7 @@ const update = process.argv.includes("--update");
 
 let fail = false;
 const loader = gz("wow-cards.js");
-const lines = [`${loader.toFixed(1).padStart(7)} KB  tope ${String(LOADER_MAX_KB).padStart(4)} KB  ${loader > LOADER_MAX_KB ? "✗" : "✓"}  wow-cards.js (se carga en todos los paneles)`];
+const lines = [`${loader.toFixed(1).padStart(7)} KB  max ${String(LOADER_MAX_KB).padStart(5)} KB  ${loader > LOADER_MAX_KB ? "✗" : "✓"}  wow-cards.js (loaded by every dashboard)`];
 if (loader > LOADER_MAX_KB) fail = true;
 let total = 0;
 const next = {};
@@ -40,15 +39,15 @@ for (const [id, c] of Object.entries(manifest.chunks)) {
   const max = budget[id];
   const ok = max === undefined ? !update && false : kb <= max;
   if (!update && !ok) fail = true;
-  lines.push(`${kb.toFixed(1).padStart(7)} KB  tope ${String(max ?? "—").padStart(4)} KB  ${ok || update ? "✓" : "✗"}  ${c.file}`);
+  lines.push(`${kb.toFixed(1).padStart(7)} KB  max ${String(max ?? "—").padStart(5)} KB  ${ok || update ? "✓" : "✗"}  ${c.file}`);
 }
 console.log(lines.join("\n"));
-console.log(`Todo junto: ${total.toFixed(0)} KB gzip. Un panel típico descarga el cargador y 2–4 archivos.`);
+console.log(`Total: ${total.toFixed(0)} KB gzipped. A typical dashboard downloads the loader and 2–4 bundles.`);
 
 if (update) {
   writeFileSync(BUDGET, JSON.stringify(next, null, 2) + "\n");
-  console.log("size-budget.json actualizado.");
+  console.log("size-budget.json updated.");
 } else if (fail) {
-  console.error("\nAlgún archivo supera su presupuesto de peso. Si el aumento está justificado, ejecuta\n`node scripts/check-size.mjs --update` y explica el porqué en el cambio.");
+  console.error("\nA file exceeds its size budget. If the increase is justified, run\n`node scripts/check-size.mjs --update` and explain why in the pull request.");
   process.exit(1);
 }

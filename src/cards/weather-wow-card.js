@@ -1,14 +1,17 @@
 /*
- * Weather WOW Card para Home Assistant
- * Tarjeta del tiempo animada: escena viva, ahora / por horas / semana.
- * Pensada para la vista de secciones (se ajusta a la cuadricula) y para masonry.
+ * Weather WOW Card for Home Assistant
+ *   custom:weather-wow-card   (also defines weather-wow-dialog and weather-wow-card-editor)
+ *
+ * Animated weather card with a live sky scene and now / hourly / weekly views. Designed
+ * for the sections view (fits the grid) as well as masonry; tapping opens a full-screen
+ * view with detail panels (wind, rain, UV, fog, humidity, feels-like, pressure, sun).
  *
  * type: custom:weather-wow-card
- * entity: weather.casa
- * layout: auto | compact | full | large   (auto elige segun el alto; 2, 3 o 4 filas)
- * layout_phone / layout_tablet / layout_desktop: lo mismo por dispositivo
- * theme:  auto | light | dark       (auto sigue el tema de Home Assistant)
- * solid:  true | false              (superficies solidas o cristal translucido)
+ * entity: weather.home
+ * layout: auto | compact | full | large   (auto picks by height: 2, 3 or 4 rows)
+ * layout_phone / layout_tablet / layout_desktop: same, per device
+ * theme:  auto | light | dark       (auto follows the Home Assistant theme)
+ * solid:  true | false              (solid surfaces or translucent glass)
  */
 const WWC_VERSION = "1.7.0";
 
@@ -38,7 +41,7 @@ const SKY = {
   wind: { d: ["#2A64A6", "#5A8DC0"], n: ["#0D162F", "#2D3C62"] },
 };
 const TWILIGHT = ["#2F3C7E", "#F39A5C"];
-// Modo claro: cielos pastel con texto oscuro
+// Light mode: pastel skies with dark text
 const SKY_L = {
   clear: { d: ["#B7DBFF", "#E6F3FF"], n: ["#C5CDEE", "#E5E9F7"] },
   partly: { d: ["#C2DBF5", "#E9F2FB"], n: ["#CAD0EA", "#E7EAF5"] },
@@ -60,7 +63,7 @@ const TSTOPS = [[-10, [139, 125, 240]], [0, [96, 165, 250]], [10, [52, 211, 153]
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LAYOUT_ROWS = { compact: 2, full: 3, large: 4 };
-// Tipo de dispositivo por ancho de pantalla y tipo de puntero
+// Device class from screen width and pointer type
 function wwcDevice() {
   const w = window.innerWidth || 1024;
   const coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
@@ -68,9 +71,9 @@ function wwcDevice() {
   if (coarse || w < 1024) return "tablet";
   return "desktop";
 }
-// Diseño automático según el alto real de la tarjeta
+// Automatic layout based on the actual card height
 const layoutForHeight = (h) => (h < 150 ? "compact" : h < 216 ? "full" : "large");
-// Color de las superficies solidas: derivado del cielo de cada momento
+// Solid surface colour, derived from the current sky
 const _rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const _mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function surfaceColor(c1, c2, light) {
@@ -93,7 +96,7 @@ function tempColor(t) {
   return `rgb(${TSTOPS[TSTOPS.length - 1][1]})`;
 }
 
-/* ---------- Iconos (viewBox 32x32) ---------- */
+/* ---------- Icons (32x32 viewBox) ---------- */
 function sunSvg(cx, cy, r, spin = true) {
   let rays = "";
   for (let a = 0; a < 360; a += 45) {
@@ -136,7 +139,7 @@ function wIcon(cond, night) {
   return b;
 }
 
-/* Iconos de los chips (viewBox 24) */
+/* Chip icons (24px viewBox) */
 const IC = {
   humidity: (h) => `<svg class="ic" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.2 6 7.6 6 10.6a6 6 0 0 1-12 0c0-3 2.5-6.4 6-10.6z" fill="rgba(124,192,255,${(0.15 + (h || 0) / 130).toFixed(2)})" stroke="#fff" stroke-width="1.8"/></svg>`,
   uv: (uv, col) => {
@@ -347,7 +350,7 @@ class WeatherWowCard extends HTMLElement {
     if (!old || ex(e) || ex(s) || ex(this._config.uv_entity) || ex(this._config.visibility_entity) || old.themes?.darkMode !== hass.themes?.darkMode) this._update();
   }
 
-  // Preferencia de diseño para el dispositivo actual: "auto" o un diseño fijo
+  // Layout preference for the current device: "auto" or a fixed layout
   get _pref() {
     const c = this._config || {}, dev = c.device || wwcDevice();
     const v = c[`layout_${dev}`] ?? c.layout ?? "auto";
@@ -373,21 +376,21 @@ class WeatherWowCard extends HTMLElement {
   get _large() { return this._mode === "large"; }
   get _rows() { return LAYOUT_ROWS[this._mode] || 3; }
   getCardSize() { return this._rows; }
-  // Vista de secciones (HA 2024.11+): 12 columnas x 3 filas por defecto
+  // Sections view (HA 2024.11+): 12 columns x 3 rows by default
   getGridOptions() {
     const p = this._pref;
     if (p === "auto") return { columns: 12, rows: 3, min_columns: 6, min_rows: 2, max_rows: 6 };
     const r = LAYOUT_ROWS[p];
     return { columns: 12, rows: r, min_columns: 6, min_rows: r };
   }
-  // Compatibilidad con versiones anteriores de secciones
+  // Compatibility with older sections view versions
   getLayoutOptions() { const p = this._pref, r = p === "auto" ? 3 : LAYOUT_ROWS[p]; return { grid_columns: 4, grid_rows: r, grid_min_columns: 2, grid_min_rows: p === "auto" ? 2 : r }; }
   static getConfigElement() { return document.createElement("weather-wow-card-editor"); }
 
   connectedCallback() {
     if (this._hass) { this._subscribe(); this._update(true); }
     this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._applyPause(); });
-    // Alto real de la tarjeta y cambios de ventana: elige el diseño en modo automático
+    // Track card height and window changes to pick the layout in auto mode
     this._hostRo = new ResizeObserver((en) => {
       const h = Math.round(en[0].contentRect.height);
       if (!h || h === this._hostH) return;
@@ -420,7 +423,7 @@ class WeatherWowCard extends HTMLElement {
     if (this._dlg) this._dlg.close(true);
   }
 
-  /* ---------- Datos ---------- */
+  /* ---------- Data ---------- */
   _subscribe() {
     if (!this._hass || !this.isConnected || this._subs) return;
     const conn = this._hass.connection;
@@ -473,7 +476,7 @@ class WeatherWowCard extends HTMLElement {
     return t + 0.33 * e - 0.7 * wsMs - 4.0;
   }
 
-  /* ---------- Construccion ---------- */
+  /* ---------- Build ---------- */
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const tabs = this._config?.show_tabs === false ? " notabs" : "";
@@ -622,7 +625,7 @@ class WeatherWowCard extends HTMLElement {
     if (paused) this._stopFx(); else if (this._fxKind) this._startFx();
   }
 
-  /* ---------- Actualizacion ---------- */
+  /* ---------- Update ---------- */
   _update(force) {
     if (!this._hass || !this._el) return;
     const st = this._hass.states[this._config.entity];
@@ -638,7 +641,7 @@ class WeatherWowCard extends HTMLElement {
     const hourly = (this._fc.hourly || []).filter((f) => new Date(f.datetime).getTime() > Date.now() - 45 * 60e3);
     const daily = this._fc.daily || [];
 
-    // Riesgo de niebla: diferencia temperatura - punto de rocio, humedad y viento
+    // Fog risk: temperature/dew point spread, humidity and wind
     const spread = t !== null && dew !== null ? t - dew : null;
     const wsKmh = ws === null ? 0 : this._windMs(ws) * 3.6;
     let fogLvl = 0;
@@ -646,7 +649,7 @@ class WeatherWowCard extends HTMLElement {
     else if (spread !== null) fogLvl = spread <= 1.2 && wsKmh < 12 ? 2 : spread <= 2.5 && (rh ?? 0) >= 85 ? 1 : 0;
     const visEnt = this._config.visibility_entity && this._hass.states[this._config.visibility_entity];
 
-    // Escena de fondo
+    // Background scene
     const kind = KIND[cond] || "cloudy";
     const cover = num(a.cloud_coverage) ?? DEFAULT_COVER[kind];
     const windy = kind === "wind" || wsKmh >= 35;
@@ -657,7 +660,7 @@ class WeatherWowCard extends HTMLElement {
     const sceneKey = [kind, night, twilight, Math.round(cover / 20), fogLvl >= 2, windy, light].join("|");
     if (sceneKey !== this._sceneKey) { this._sceneKey = sceneKey; this._buildScene(kind, night, twilight, cover, fogLvl >= 2, windy, wsKmh); }
 
-    // Cabecera
+    // Header
     const name = this._config.name ?? "Tiempo";
     const now = new Date();
     const dstr = now.toLocaleDateString(this._lang, { weekday: "long", day: "numeric" });
@@ -665,7 +668,7 @@ class WeatherWowCard extends HTMLElement {
     this._el.title.append(document.createTextNode(name));
     const sm = document.createElement("small"); sm.textContent = dstr; this._el.title.append(sm);
 
-    // Temperatura principal
+    // Main temperature
     if (t !== null) {
       const neg = t < 0, abs = Math.abs(t);
       const ip = Math.floor(abs + 1e-9), dp = Math.round((abs - ip) * 10) % 10;
@@ -683,7 +686,7 @@ class WeatherWowCard extends HTMLElement {
     const at = this._apparent(t, rh, this._windMs(ws));
     this._el.sub.textContent = at !== null ? `${this._compact ? "Sens." : "Sensación"} ${this._fmt(at)}°` : "";
 
-    // Rango del dia (min/max) sobre la escala de la semana
+    // Today's min/max range on the weekly scale
     const today = daily[0];
     const hi = num(today?.temperature), lo = num(today?.templow);
     if (hi !== null) {
@@ -716,16 +719,16 @@ class WeatherWowCard extends HTMLElement {
     chips.push({ k: "humedad", ic: IC.humidity(rh), l: "Humedad", title: dew !== null ? `Punto de rocío ${this._fmt(dew)}°` : "", v: rh === null ? "–" : `${this._fmt(rh)} %` });
     const uvl = UV_LEVELS.find((x) => (uv ?? 0) < x[0]) || UV_LEVELS[4];
     chips.push({ k: "uv", ic: IC.uv(uv, uvl[2]), l: `UV · ${uvl[1]}`, v: uv === null ? "–" : this._fmt(uv) });
-    // Lluvia proxima
+    // Upcoming rain
     const rain = this._rainInfo(hourly, cond);
     chips.push({ k: "lluvia", ic: IC.rain, l: rain.l, v: rain.v, title: rain.title });
-    // Niebla / visibilidad
+    // Fog / visibility
     if (visEnt) {
       chips.push({ k: "niebla", ic: IC.fog(0.9), l: "Visibilidad", v: `${this._fmt(num(visEnt.state), 1)} ${visEnt.attributes.unit_of_measurement || "km"}` });
     } else {
       chips.push({ k: "niebla", ic: IC.fog([0.45, 0.7, 0.9, 1][fogLvl]), l: "Niebla", v: ["Baja", "Media", "Alta", "Ahora"][fogLvl] });
     }
-    // Sol
+    // Sun
     if (sun.rise && sun.set) {
       const up = sun.rise < sun.set;
       chips.push({ k: "sol", ic: IC.sunrise(up), l: up ? "Amanecer" : "Ocaso", v: this._time(up ? sun.rise : sun.set) });
@@ -805,8 +808,8 @@ class WeatherWowCard extends HTMLElement {
     requestAnimationFrame(step);
   }
 
-  /* ---------- Escena ---------- */
-  // Tema: auto sigue a Home Assistant (y si no lo indica, al sistema)
+  /* ---------- Scene ---------- */
+  // Theme: auto follows Home Assistant, falling back to the system preference
   _isDark() {
     const t = this._config?.theme || "auto";
     if (t === "dark") return true;
@@ -823,7 +826,7 @@ class WeatherWowCard extends HTMLElement {
     e.wwc.style.setProperty("--surf", surfaceColor(c1, c2, L));
     this.shadowRoot.querySelector("ha-card").style.background = c1;
 
-    // Sol / luna y resplandor
+    // Sun / moon and glow
     const celestialVisible = kind === "clear" || kind === "partly" || kind === "wind" || (kind === "cloudy" && cover < 80);
     e.cel.className = "cel";
     e.cel.innerHTML = "";
@@ -844,7 +847,7 @@ class WeatherWowCard extends HTMLElement {
       }
     }
 
-    // Estrellas
+    // Stars
     let stars = "";
     if (night && (kind === "clear" || kind === "partly" || kind === "wind")) {
       for (let i = 0; i < 26; i++) {
@@ -854,7 +857,7 @@ class WeatherWowCard extends HTMLElement {
     }
     e.stars.innerHTML = stars;
 
-    // Nubes
+    // Clouds
     const n = cover < 12 ? 0 : cover < 35 ? 2 : cover < 60 ? 3 : cover < 85 ? 4 : 5;
     const heavy = ["cloudy", "rain", "pour", "storm", "sleet", "hail", "snow", "fog"].includes(kind);
     const col = L ? (heavy ? (kind === "pour" || kind === "storm" ? "#9AA5B4" : "#B7C1CE") : "#FFFFFF")
@@ -868,18 +871,18 @@ class WeatherWowCard extends HTMLElement {
     }
     e.clouds.innerHTML = clouds;
 
-    // Niebla
+    // Fog
     e.fog.innerHTML = fog
       ? [22, 48, 72].map((tp, i) => `<div class="fb" style="top:${tp}%;animation-duration:${18 + i * 6}s;animation-delay:${-i * 5}s;opacity:${0.75 - i * 0.12}"></div>`).join("")
       : "";
 
-    // Viento
+    // Wind
     if (windy) {
       const paths = [40, 85, 130, 160].map((y, i) => `<path class="wl" style="animation-duration:${(3.2 - Math.min(1.5, wsKmh / 40) + i * 0.4).toFixed(1)}s;animation-delay:${-i * 0.9}s" d="M-20 ${y} C 80 ${y - 18}, 160 ${y + 18}, 260 ${y} S 380 ${y - 12}, 440 ${y}"/>`).join("");
       e.wind.innerHTML = `<svg viewBox="0 0 400 200" preserveAspectRatio="none">${paths}</svg>`;
     } else e.wind.innerHTML = "";
 
-    // Particulas (lluvia, nieve, granizo) y rayos
+    // Particles (rain, snow, hail) and lightning
     this._scene = { kind, night, twilight, storm: kind === "storm" };
     const fx = { rain: "rain", pour: "pour", storm: "pour", snow: "snow", sleet: "sleet", hail: "hail" }[kind] || null;
     this._fxKind = this._config.animations === false ? null : fx;
@@ -971,7 +974,7 @@ class WeatherWowCard extends HTMLElement {
 
   _stopFx() { if (this._raf) cancelAnimationFrame(this._raf); this._raf = null; }
 
-  /* ---------- Graficos ---------- */
+  /* ---------- Charts ---------- */
   _box(svg) {
     const p = svg.parentElement, cs = getComputedStyle(p);
     const W = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -1118,7 +1121,7 @@ class WeatherWowCard extends HTMLElement {
 
 
 /* =====================================================================
- * Vista a pantalla completa
+ * Full-screen view
  * ===================================================================== */
 const RAD = Math.PI / 180, J1970 = 2440588, J2000 = 2451545, DAYMS = 864e5, OBL = RAD * 23.4397;
 const _toDays = (d) => d.valueOf() / DAYMS - 0.5 + J1970 - J2000;
@@ -1342,7 +1345,7 @@ class WeatherWowDialog extends HTMLElement {
       const go = ev.target.closest && ev.target.closest("[data-go]");
       if (go) this.show(go.dataset.go);
     });
-    // Deslizar a izquierda/derecha para cambiar de panel
+    // Swipe left/right to switch panels
     let sx = null, sy = 0;
     this._el.panel.addEventListener("pointerdown", (e) => { if (e.target.closest(".chart")) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
     this._el.panel.addEventListener("pointerup", (e) => {
@@ -1368,7 +1371,7 @@ class WeatherWowDialog extends HTMLElement {
     this._renderHead();
     this.show(k || "general", true);
 
-    // Animacion de apertura desde la tarjeta
+    // Opening animation from the card
     if (rect && this.m.config.animations !== false && this._el.ov.animate) {
       const W = window.innerWidth, H = window.innerHeight;
       const from = `inset(${Math.max(0, rect.top)}px ${Math.max(0, W - rect.right)}px ${Math.max(0, H - rect.bottom)}px ${Math.max(0, rect.left)}px round 14px)`;
@@ -1377,7 +1380,7 @@ class WeatherWowDialog extends HTMLElement {
     }
   }
 
-  // Copia la escena animada de la tarjeta (tambien al cambiar de tema con la vista abierta)
+  // Clone the card's animated scene (also when the theme changes while the view is open)
   _syncScene() {
     const src = this._card._el, r = this.shadowRoot;
     ["sky", "glow", "stars", "cel", "clouds", "fog", "wind"].forEach((n) => {
@@ -1449,14 +1452,14 @@ class WeatherWowDialog extends HTMLElement {
     this._renderPanel(true);
   }
 
-  /* ---------- utilidades de datos ---------- */
+  /* ---------- data helpers ---------- */
   get H() { return this.m.hourly.slice(0, 24); }
   col(key, list) { return (list || this.H).map((h) => num(h[key])); }
   has(key, list) { const c = this.col(key, list).filter((v) => v !== null); return c.length >= Math.min(3, (list || this.H).length) && c.length > 0; }
   f(v, d = 0) { return v === null || v === undefined || isNaN(v) ? "–" : this.m.fmt(v, d); }
   dayKey(d) { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; }
   dayLabel(d, i) { return i === 0 || new Date(d).toDateString() === new Date().toDateString() ? "Hoy" : this.m.wd(d); }
-  // Valor diario: campo de la prevision diaria o agregado de la horaria
+  // Daily value: from the daily forecast field, or aggregated from the hourly forecast
   dayVal(day, key, mode) {
     const v = num(day[key]);
     if (v !== null) return v;
@@ -1476,7 +1479,7 @@ class WeatherWowDialog extends HTMLElement {
   argMax(arr) { let b = -1, bv = -Infinity; arr.forEach((v, i) => { if (v !== null && v > bv) { bv = v; b = i; } }); return b; }
   argMin(arr) { let b = -1, bv = Infinity; arr.forEach((v, i) => { if (v !== null && v < bv) { bv = v; b = i; } }); return b; }
 
-  /* ---------- cabecera ---------- */
+  /* ---------- header ---------- */
   _renderHead() {
     const m = this.m, a = m.a;
     this._el.nm.textContent = m.config.name ?? "Tiempo";
@@ -1490,7 +1493,7 @@ class WeatherWowDialog extends HTMLElement {
       <div><div class="hc">${cond}</div><div class="hs">${hi !== null ? `Máx ${this.f(hi)}° · Mín ${this.f(lo)}°` : ""}</div><div class="hs">${at !== null ? `Sensación ${this.f(at)}°` : ""}</div></div>`;
   }
 
-  /* ---------- paneles ---------- */
+  /* ---------- panels ---------- */
   _renderPanel(animate) {
     const fn = this["_p_" + this._k];
     let out;
@@ -1530,7 +1533,7 @@ class WeatherWowDialog extends HTMLElement {
   _icon(c, night) { return `<svg viewBox="0 0 32 32" overflow="visible">${wIcon(c, night)}</svg>`; }
   _arrowSvg(deg, size = 22) { return `<svg viewBox="0 0 24 24" width="${size}" height="${size}"><g style="transform:rotate(${deg}deg);transform-origin:12px 12px"><path d="M12 4l5 15-5-3.2L7 19z" fill="#fff"/></g></svg>`; }
 
-  // Medio indicador semicircular con franjas de color
+  // Semicircular gauge with coloured bands
   _semi(val, min, max, bands, label, sub) {
     const cx = 100, cy = 100, r = 80, ang = (v) => 180 - (clamp((v - min) / (max - min), 0, 1)) * 180;
     const pt = (a, rr) => [cx + rr * Math.cos(a * RAD), cy - rr * Math.sin(a * RAD)];
@@ -1544,7 +1547,7 @@ class WeatherWowDialog extends HTMLElement {
     return `<div class="gauge"><svg viewBox="0 0 200 150">${s}</svg></div>`;
   }
 
-  /* ---------- grafico interactivo ---------- */
+  /* ---------- interactive chart ---------- */
   _chart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1600,7 +1603,7 @@ class WeatherWowDialog extends HTMLElement {
         });
         return;
       }
-      // Lineas: tramos continuos sin huecos
+      // Lines: continuous segments without gaps
       const runs = [];
       let cur = [];
       se.v.forEach((v, i) => { if (v === null) { if (cur.length) runs.push(cur); cur = []; } else cur.push([X(i), yf(v), v]); });
@@ -1686,7 +1689,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("Próximas 24 horas", `<div class="chart c1"></div>`, TABS[0][2]) + this._card2(`Próximos ${days.length} días`, this._rows(rows), '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + this._card2("Ahora", stats, '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), charts };
   }
 
-  /* ===== Viento ===== */
+  /* ===== Wind ===== */
   _p_viento() {
     const m = this.m, a = m.a, H = this.H, u = this.wsUnit;
     const ws = num(a.wind_speed), wb = num(a.wind_bearing), gust = num(a.wind_gust_speed);
@@ -1695,7 +1698,7 @@ class WeatherWowDialog extends HTMLElement {
     const hasG = this.has("wind_gust_speed");
     const iMax = this.argMax(hasG ? gu : sp);
     const card = wb === null ? "" : CARD16[Math.round(wb / 22.5) % 16];
-    // Brujula
+    // Compass
     let ticks = "";
     for (let d = 0; d < 360; d += 10) {
       const big = d % 90 === 0, r1 = big ? 64 : d % 30 === 0 ? 68 : 71;
@@ -1734,7 +1737,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + this._card2("Próximas 24 horas", `<div class="chart c1"></div>`, TABS[1][2], hasG ? `<span class="est">línea discontinua: rachas</span>` : "") + this._card2("Días", this._rows(rows), TABS[1][2]) + this._card2("Resumen", stats + scale), charts };
   }
 
-  /* ===== Lluvia ===== */
+  /* ===== Rain ===== */
   _p_lluvia() {
     const m = this.m, H = this.H;
     const pp = this.col("precipitation"), pb = this.col("precipitation_probability");
@@ -1833,7 +1836,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + (can ? this._card2("Próximas 24 horas", `<div class="chart c1"></div>${note}`, TABS[3][2], est ? `<span class="est">estimado</span>` : "") : this._card2("Próximas 24 horas", `<div class="empty">Sin previsión UV. Añade <b>uv_entity</b> o configura la ubicación de Home Assistant.</div>`)) + this._card2("Máximo diario", this._rows(rows), TABS[3][2], dEst ? `<span class="est">estimado</span>` : "") + this._card2("Escala", stats + scale), charts };
   }
 
-  /* ===== Niebla ===== */
+  /* ===== Fog ===== */
   _fogRisk(cond, t, dew, rh, wsKmh) {
     if (cond === "fog") return 3;
     if (t === null || dew === null) return 0;
@@ -1883,7 +1886,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + this._card2("Riesgo por horas", `<div class="chart c1"></div>`, TABS[4][2]) + (hasDew ? this._card2("Temperatura y punto de rocío", `<div class="chart c2"></div>`, TABS[5][2]) : "") + this._card2("Condiciones", stats) + this._card2("Cómo se calcula", note), charts };
   }
 
-  /* ===== Humedad ===== */
+  /* ===== Humidity ===== */
   _p_humedad() {
     const m = this.m, H = this.H, a = m.a;
     const rh = num(a.humidity), dew = num(a.dew_point) ?? dewFrom(m.t, rh);
@@ -1909,7 +1912,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + (hv.length ? this._card2("Próximas 24 horas", `<div class="chart c1"></div>`, TABS[5][2]) : "") + (rows.length ? this._card2("Media diaria", this._rows(rows), TABS[5][2]) : "") + this._card2("Confort", stats + scale), charts };
   }
 
-  /* ===== Sensacion termica ===== */
+  /* ===== Feels like ===== */
   _p_sensacion() {
     const m = this.m, H = this.H, a = m.a;
     const rhN = num(a.humidity), wsN = num(a.wind_speed);
@@ -1951,7 +1954,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + this._card2("Próximas 24 horas", `<div class="chart c1"></div>`, TABS[6][2], `<span class="est">discontinua: temperatura real</span>`) + this._card2("Días (mín. y máx. de sensación)", this._rows(rows), TABS[6][2]) + this._card2("Factores", stats) + this._card2("Cómo se calcula", note), charts };
   }
 
-  /* ===== Presion ===== */
+  /* ===== Pressure ===== */
   _p_presion() {
     const m = this.m, H = this.H, a = m.a, u = a.pressure_unit || "hPa";
     const p = num(a.pressure), ps = this.col("pressure");
@@ -1980,7 +1983,7 @@ class WeatherWowDialog extends HTMLElement {
     return { html: this._card2("", big) + (has ? this._card2("Próximas 24 horas", `<div class="chart c1"></div>`, TABS[7][2]) : this._card2("Próximas 24 horas", `<div class="empty">La integración no da previsión de presión por horas.</div>`)) + (rows.length ? this._card2("Media diaria", this._rows(rows), TABS[7][2]) : "") + this._card2("Resumen", stats + scale), charts };
   }
 
-  /* ===== Sol ===== */
+  /* ===== Sun ===== */
   _p_sol() {
     const m = this.m, ll = this.latlon, now = new Date();
     const dur = (ms) => { const mm = Math.round(ms / 60000); return `${Math.floor(mm / 60)} h ${String(mm % 60).padStart(2, "0")} min`; };
@@ -1996,7 +1999,7 @@ class WeatherWowDialog extends HTMLElement {
     if (!rise || !set) return { html: this._card2("", `<div class="empty">No hay datos del sol. Comprueba la entidad sun.sun o la ubicación de Home Assistant.</div>`), charts: [] };
     const len = set - rise;
     const f = clamp((now - rise) / len, 0, 1), isDay = now >= rise && now <= set;
-    // Arco solar
+    // Sun arc
     const W = 320, cx = 160, cy = 130, rx = 130, ry = 100;
     const pos = (fr) => { const ang = Math.PI * (1 - fr); return [cx + rx * Math.cos(ang), cy - ry * Math.sin(ang)]; };
     const [sx, sy] = pos(f);
@@ -2048,13 +2051,13 @@ class WeatherWowDialog extends HTMLElement {
   }
 }
 
-/* Reutiliza las particulas y rayos de la tarjeta */
+/* Reuses the card's particles and lightning */
 ["_sizeCanvas", "_initParticles", "_startFx", "_stopFx", "_scheduleBolt"].forEach((fn) => { WeatherWowDialog.prototype[fn] = WeatherWowCard.prototype[fn]; });
 if (!customElements.get("weather-wow-dialog")) customElements.define("weather-wow-dialog", WeatherWowDialog);
 
 
 /* =====================================================================
- * Editor visual (Editar panel → Añadir tarjeta → Weather WOW Card)
+ * Visual editor
  * ===================================================================== */
 const LAYOUT_OPTS = [
   { value: "auto", label: "Automático" },
@@ -2117,8 +2120,8 @@ class WeatherWowCardEditor extends HTMLElement {
           if (cfg[k] === "" || cfg[k] === undefined || cfg[k] === null) delete cfg[k];
           else if (k in WWC_DEFAULTS && cfg[k] === WWC_DEFAULTS[k]) delete cfg[k];
         });
-        // Diseño por dispositivo: el alto lo decide la tarjeta en cada dispositivo,
-        // asi que se quita el alto fijo de la cuadricula (se conserva el ancho)
+        // Per-device layout: the card decides its height on each device,
+        // so the fixed grid height is removed (the width is kept).
         const devKeys = ["layout_phone", "layout_tablet", "layout_desktop"];
         if (devKeys.some((k) => (ev.detail.value[k] ?? "auto") !== (this._devVals?.[k] ?? "auto"))) {
           delete cfg.layout;
@@ -2133,7 +2136,7 @@ class WeatherWowCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    // Configuraciones antiguas con "layout" se muestran en los tres dispositivos
+    // Legacy configs with "layout" apply it to all three devices
     const c = this._config, base = c.layout || "auto";
     this._devVals = { layout_phone: c.layout_phone ?? base, layout_tablet: c.layout_tablet ?? base, layout_desktop: c.layout_desktop ?? base };
     this._form.data = { ...WWC_DEFAULTS, ...this._config, ...this._devVals };

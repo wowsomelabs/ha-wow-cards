@@ -1,21 +1,21 @@
 /*
- * Home Assistant simulado para las pruebas.
+ * Simulated Home Assistant for the browser tests.
  *
- * makeHass({ name, dark, lang }) devuelve un objeto `hass` con entidades de todos los
- * dominios que usan las WOW Cards. `name` es el nombre que llevan TODAS las entidades:
- * en las pruebas de seguridad es un intento de inyección.
+ * makeHass({ name, dark, lang }) returns a `hass` object with entities for every domain the
+ * cards use. `name` is the friendly name of ALL entities; the security tests set it to an
+ * injection payload.
  */
 export const ATTACKS = {
-  plain: () => "Salón",
-  // Etiqueta HTML en el nombre: si se pinta con innerHTML sin escapar, se ejecuta.
-  tag: (card) => `Sal<img src=x onerror="hit('${card}')">ón`,
-  // Comillas en el nombre: si va a un atributo sin escapar, se cuela un atributo nuevo.
-  attr: (card) => `Sal" tabindex="0" autofocus onfocus="hit('${card}')" x="`,
-  // Lo mismo con comilla simple (atributos escritos con '...').
-  attr1: (card) => `Sal' tabindex='0' autofocus onfocus='hit("${card}")' x='`,
+  plain: () => "Living room",
+  // HTML tag in the name: executes if rendered through innerHTML without escaping.
+  tag: (card) => `Living<img src=x onerror="hit('${card}')"> room`,
+  // Double quote in the name: injects a new attribute if written into an unescaped attribute.
+  attr: (card) => `Living" tabindex="0" autofocus onfocus="hit('${card}')" x="`,
+  // Same with a single quote, for attributes written with '...'.
+  attr1: (card) => `Living' tabindex='0' autofocus onfocus='hit("${card}")' x='`,
 };
 
-export function makeHass({ name = "Salón", dark = true, lang = "es" } = {}) {
+export function makeHass({ name = "Living room", dark = true, lang = "es" } = {}) {
   const now = new Date().toISOString();
   const st = (id, state, attrs = {}) => [id, { entity_id: id, state: String(state), attributes: { friendly_name: name, ...attrs }, last_changed: now, last_updated: now, context: { id: "x" } }];
   const states = Object.fromEntries([
@@ -77,7 +77,7 @@ export function makeHass({ name = "Salón", dark = true, lang = "es" } = {}) {
   };
 }
 
-/* Configuración mínima de cada tarjeta para pintarse con el Home Assistant simulado. */
+/* Minimal configuration for each card to render against the simulated Home Assistant. */
 export const CONFIGS = {
   "energy-wow-card": { entity: "sensor.p" },
   "battery-wow-card": { entity: "sensor.soc", power_entity: "sensor.batt_p" },

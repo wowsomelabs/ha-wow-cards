@@ -1,18 +1,21 @@
 /*
- * Door WOW Card para Home Assistant
- *   custom:door-wow-card   puertas, portones, persianas y barreras (binary_sensor.* o cover.*)
- * El dibujo de la puerta se abre y se cierra de verdad: basculante, seccional, enrollable,
- * corredera, batiente, peatonal, peatonal exterior, entrada y barrera.
- * Modo «solo pulsador» (mode: latch) para cerraderos eléctricos: solo abre, sin cerrar ni aviso.
- * Estados: cerrada (verde), abierta (ámbar), abierta demasiado tiempo (rojo), en movimiento (azul) y sin conexión (gris).
- * Formatos: compacto (6 x 2), tarjeta (6 x 3), fila (6 x 1) y ancho (12 x 2). Con layout: auto se adapta a cualquier tamaño.
- * Al tocar cualquier parte: abre o cierra (abrir pide mantener pulsado). Doble toque: pantalla completa con
- * línea de tiempo y aperturas (24 h y 7 días). Con tap_action: fullscreen vuelve el botón de la esquina.
+ * Door WOW Card for Home Assistant
+ *   custom:door-wow-card   doors, gates, shutters and barriers (binary_sensor.*, cover.*,
+ *                          or a switch/button/script/lock in latch mode)
+ *
+ * Animated door illustration that follows the real state. Supported door_type values:
+ * basculante, seccional, enrollable, corredera, batiente, peatonal, peatonal_ext,
+ * entrada and barrera. mode: latch targets electric strikes: open only, no close
+ * and no left-open warning. States: closed, open, open too long, moving and
+ * unavailable. Layouts: compact, tile, row and wide; layout: auto adapts to the
+ * grid size. A tap toggles the door (opening requires a press-and-hold); a double
+ * tap opens the fullscreen dialog with a timeline and opening stats (24 h / 7 days).
+ * With tap_action: fullscreen the corner button is shown again.
  *
  * type: custom:door-wow-card
- * entity: binary_sensor.puerta_corredera
+ * entity: binary_sensor.driveway_gate
  * door_type: corredera
- * control_entity: switch.rele_corredera
+ * control_entity: switch.driveway_gate_relay
  */
 (() => {
 const DWC_VERSION = "1.3.0";
@@ -25,7 +28,7 @@ const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* sin vibracion */ } };
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration unsupported */ } };
 function fDur(ms) {
   const m = Math.max(0, Math.round(ms / MIN));
   if (m < 1) return "menos de 1 min";
@@ -44,16 +47,16 @@ function fAgo(ms) {
   return d === 1 ? "desde ayer" : `hace ${d} días`;
 }
 
-/* La transición del dibujo usa una propiedad CSS registrada: --dp va de 0 (cerrada) a 1 (abierta) */
-try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, initialValue: "0" }); } catch (e) { /* ya registrada o sin soporte */ }
+/* Registered CSS property so the illustration can transition: --dp goes from 0 (closed) to 1 (open) */
+try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, initialValue: "0" }); } catch (e) { /* already registered or unsupported */ }
 
-/* ---------- colores por estado ---------- */
+/* ---------- state colors ---------- */
 const RGB = { closed: "52,211,153", open: "251,146,60", alert: "239,68,68", moving: "56,189,248", off: "148,163,184" };
 const C2 = { closed: "#0EA5E9", open: "#F43F5E", alert: "#F97316", moving: "#6366F1", off: "#475569" };
 const BAD = ["unavailable", "unknown"];
 const OPEN_STATES = ["on", "open", "opening", "true", "1", "abierta", "abierto"];
 
-/* ---------- tipos de puerta ---------- */
+/* ---------- door types ---------- */
 const TYPES = {
   basculante: { label: "Basculante", hint: "Garaje de una pieza que sube inclinándose" },
   seccional: { label: "Seccional", hint: "Garaje de paneles que suben al techo" },
@@ -83,7 +86,7 @@ function guessType(st, id, name) {
   return "entrada";
 }
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const IC = {
   closed: '<path d="M12 3.2 5 6v5.2c0 4.4 3 8.1 7 9.6 4-1.5 7-5.2 7-9.6V6z"/><path d="m9 12 2.1 2.1 4.1-4.2"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle class="f" cx="12" cy="15.5" r="1.3"/>',
@@ -101,7 +104,7 @@ const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hi
 const ACT_IC = { open: "a_open", close: "a_close", stop: "a_stop" };
 const ACT_L = { open: "Abrir", close: "Cerrar", stop: "Parar" };
 
-/* ---------- dibujos de puerta (viewBox 64) ---------- */
+/* ---------- door illustrations (viewBox 64) ---------- */
 function doorSvg(type, u) {
   const lit = (x, y, w, h) => `<rect class="lit" x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#lg${u})"/>`;
   const hole = (x, y, w, h) => `<rect class="hole" x="${x}" y="${y}" width="${w}" height="${h}"/>${lit(x, y, w, h)}`;
@@ -152,7 +155,7 @@ function doorSvg(type, u) {
         + '<path class="fr" d="M20 23.5h24"/><rect class="fr thin" x="46" y="35" width="4.5" height="6.5" rx="1"/>' + GD;
       break;
     case "peatonal_ext": {
-      // muro bajo con verja a los lados, dos pilares y la cancela en medio (mismo estilo que la corredera)
+      // low wall with railings on both sides, two pillars and the gate in the middle (matches corredera)
       let bars = "", fence = "";
       for (let x = 28.3; x < 44; x += 3.3) bars += `M${f1(x)} 25V52.8`;
       for (let x = 4.5; x < 18; x += 3.2) fence += `M${f1(x)} 33V41.5`;
@@ -172,7 +175,7 @@ function doorSvg(type, u) {
         + `<g class="mv ba"><rect class="pn" x="11" y="39.6" width="42" height="3.8" rx="1.9"/><path class="stripe" d="M19 41.5h4.5M29 41.5h4.5M39 41.5h4.5"/></g>`
         + '<circle class="pil" cx="11" cy="41.5" r="2.7"/>' + GD;
       break;
-    default: // entrada
+    default: // entrada (front door)
       body = '<path class="fr" d="M8 27.5 32 12.5l24 15"/><path class="fr" d="M13 24.4v31.1M51 24.4v31.1"/>'
         + hole(24, 29, 16, 26.5)
         + `<g class="mv en"><rect class="pn" x="24" y="29" width="16" height="26.5" rx=".6"/><rect class="ln" x="27" y="32" width="10" height="9" rx="1"/><rect class="ln" x="27" y="44" width="10" height="8.5" rx="1"/><circle class="f" cx="37.4" cy="42.6" r="1.2"/></g>`
@@ -181,7 +184,7 @@ function doorSvg(type, u) {
   return `<svg class="door t-${type}" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lg${u}" cx="50%" cy="100%" r="95%"><stop offset="0" style="stop-color:rgba(var(--rgb),.9)"/><stop offset=".65" style="stop-color:rgba(var(--rgb),.18)"/><stop offset="1" style="stop-color:rgba(var(--rgb),0)"/></radialGradient>${defs}</defs>${body}</svg>`;
 }
 
-/* Estilos del dibujo: se comparten entre tarjeta, pantalla completa y editor */
+/* Illustration styles, shared by the card, the fullscreen dialog and the editor */
 const DOOR_CSS = `
 svg.door{display:block;width:100%;height:100%;overflow:hidden;transition:--dp .8s cubic-bezier(.45,.05,.25,1)}
 svg.door.slow{transition:--dp var(--travel,15s) linear}
@@ -212,7 +215,7 @@ svg.door.nt{transition:none}
 .door .en{transform-origin:24px 42px;transform:scaleX(calc(1 - var(--dp) * .72)) skewY(calc(var(--dp) * 12deg))}
 .door .ba{transform-origin:11px 41.5px;transform:rotate(calc(var(--dp) * -80deg))}
 `;
-/* Variables de color del dibujo en oscuro y en claro */
+/* Illustration color variables for dark and light themes */
 const INK_CSS = `
 .dk{--line:rgba(255,255,255,.5);--hole:#07080c;--pnbg:color-mix(in srgb,rgb(var(--rgb)) 20%,#1a1d26);--pilbg:#2a2e39;--wallbg:#1e212b;--acc:rgb(var(--rgb))}
 .lt{--line:rgba(15,23,42,.42);--hole:#d5dbe5;--pnbg:color-mix(in srgb,rgb(var(--rgb)) 16%,#fff);--pilbg:#e7eaf0;--wallbg:#f1f3f7;--acc:color-mix(in srgb,rgb(var(--rgb)) 72%,#000)}
@@ -228,7 +231,7 @@ function isDark(hass, cfg) {
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return true; }
 }
 
-/* ---------- historial ---------- */
+/* ---------- history ---------- */
 async function fetchRows(hass, id, t0, t1) {
   const r = await hass.callWS({
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
@@ -239,7 +242,7 @@ async function fetchRows(hass, id, t0, t1) {
     s: e.s !== undefined ? e.s : e.state,
   })).filter((x) => !isNaN(x.t)).sort((a, b) => a.t - b.t);
 }
-/* Convierte filas en tramos {a, b, k} con k = open | closed | off */
+/* Converts history rows into spans {a, b, k} where k = open | closed | off */
 function segsOf(rows, t0, t1, cls) {
   const out = [];
   (rows || []).forEach((r, i) => {
@@ -250,7 +253,7 @@ function segsOf(rows, t0, t1, cls) {
   });
   return out;
 }
-/* Pulsaciones del pulsador (switch, botón, script o cerradura) a partir de su historial */
+/* Latch activations (switch, button, script or lock) derived from its history */
 function pressesOf(rows, dom, t0) {
   const out = [];
   let prev = null;
@@ -277,7 +280,7 @@ function statsOf(segs, t0) {
   return { opens, count: started.length, total, longest, off, last: started[started.length - 1] };
 }
 
-/* ---------- mantener pulsado para confirmar ---------- */
+/* ---------- press and hold to confirm ---------- */
 function bindHold(btn, o) {
   let t = null, fired = false;
   const stop = (hint) => {
@@ -289,7 +292,7 @@ function bindHold(btn, o) {
     e.stopPropagation(); fired = false;
     o.press?.();
     if (!o.need()) return;
-    try { btn.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ }
+    try { btn.setPointerCapture(e.pointerId); } catch (x) { /* pointer capture unavailable */ }
     btn.style.setProperty("--hold", `${HOLD_MS}ms`);
     btn.classList.add("holding");
     vibrate(6);
@@ -306,13 +309,13 @@ function bindHold(btn, o) {
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     if (fired) { fired = false; return; }
-    if (o.need()) { if (e.detail === 0) o.fire(); return; } // teclado: Intro también confirma
+    if (o.need()) { if (e.detail === 0) o.fire(); return; } // keyboard: Enter also confirms
     vibrate(8); o.fire();
   });
 }
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -367,7 +370,7 @@ ha-card.k-open,ha-card.k-alert,ha-card.k-moving{border-color:rgba(var(--rgb),.35
 .act.holding .ring circle{stroke-dashoffset:0;transition:stroke-dashoffset var(--hold,.6s) linear}
 .act.done{animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
 .act.hide{display:none !important}
-/* tarjeta (vertical): dibujo y textos crecen con la tarjeta */
+/* tile layout (vertical): illustration and text scale with the card */
 .l-tile .fg{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(3px,3.2cqmin,18px);padding:clamp(10px,5cqmin,30px)}
 .l-tile .art{height:clamp(38px,min(48cqh,64cqw),360px)}
 .l-tile.tap .art{height:clamp(36px,min(40cqh,60cqw),330px)}
@@ -380,20 +383,20 @@ ha-card.k-open,ha-card.k-alert,ha-card.k-moving{border-color:rgba(var(--rgb),.35
 .l-tile .act{position:absolute;top:clamp(8px,2.5cqmin,16px);right:clamp(8px,2.5cqmin,16px);width:clamp(34px,9cqmin,52px);height:clamp(34px,9cqmin,52px)}
 .l-tile .act .ico{width:clamp(17px,4.6cqmin,26px);height:clamp(17px,4.6cqmin,26px)}
 @container (min-height:300px){.l-tile .extra{display:block}}
-/* modo toque: la tarjeta entera es el botón y el botón pasa a ser una etiqueta */
+/* tap mode: the whole card acts as the button, so the button becomes a label */
 .tap .act{pointer-events:none}
 .l-tile.tap .act,.l-wide.tap .act{position:relative;top:auto;right:auto;width:auto;height:clamp(28px,8.5cqmin,50px);padding:0 1.05em;border-radius:999px;display:inline-flex;align-items:center;gap:.45em;font-size:clamp(12px,4.3cqmin,19px);font-weight:600;overflow:hidden}
 .l-tile.tap .act .ico,.l-wide.tap .act .ico{width:1.2em;height:1.2em}
 .l-tile.tap .act .al,.l-wide.tap .act .al,.l-tile.tap .act .fill,.l-wide.tap .act .fill{display:block}
 .l-tile.tap .act .ring,.l-wide.tap .act .ring{display:none}
 @container (max-height:150px){.l-tile.tap .act{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border-radius:50%;justify-content:center}.l-tile.tap .act .al,.l-tile.tap .act .fill{display:none}.l-tile.tap .act .ring{display:block}.l-tile.tap .art{height:clamp(36px,48cqh,112px)}}
-/* fila */
+/* row */
 .l-row .fg{flex-direction:row;align-items:center;gap:12px;padding:6px 10px 6px 10px}
 .l-row .art{height:min(64px,calc(100cqh - 12px))}
 .l-row .txt{flex:1}
 .l-row .name{font-size:clamp(14px,24cqh,18px)}
 .l-row .sub{margin-top:1px;font-size:clamp(12px,20cqh,15px)}
-/* ancho */
+/* wide */
 .l-wide .fg{flex-direction:row;align-items:center;gap:clamp(12px,4cqw,26px);padding:12px 18px 14px 14px}
 .l-wide .art{height:min(40cqw,calc(100cqh - 24px))}
 .l-wide .txt{flex:1}
@@ -406,7 +409,7 @@ ha-card.k-open,ha-card.k-alert,ha-card.k-moving{border-color:rgba(var(--rgb),.35
 .l-wide .act .ico{width:22px;height:22px}
 @container (max-width:150px){.sub .since{display:none}}
 @container (max-width:560px){.l-wide.tap .act{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center}.l-wide.tap .act .al,.l-wide.tap .act .fill{display:none}.l-wide.tap .act .ring{display:block}}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
 ha-card.lt.k-open,ha-card.lt.k-alert,ha-card.lt.k-moving{border-color:rgba(var(--rgb),.4)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f2f4f8 100%)}
@@ -430,7 +433,7 @@ ha-card.lt.k-open,ha-card.lt.k-alert,ha-card.lt.k-moving{border-color:rgba(var(-
 ${DOOR_CSS}${INK_CSS}`;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class DoorWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++DWC_UID; this._visible = true; }
@@ -459,7 +462,7 @@ class DoorWowCard extends HTMLElement {
     if (this._latch) return /^binary_sensor\./.test(this._config.entity) ? null : this._config.entity;
     return this._dom === "cover" ? this._config.entity : null;
   }
-  /* entidad cuyo historial cuenta: el pulsador en modo latch, la puerta en el resto */
+  /* Entity whose history is tracked: the latch control in latch mode, otherwise the door */
   get _histId() { return this._latch ? this._ctl || this._config.entity : this._config.entity; }
   get _rowsDef() { const L = this._config?.layout; return L === "row" ? 1 : L === "wide" || L === "compact" ? 2 : 3; }
   getCardSize() { return this._rowsDef; }
@@ -473,7 +476,7 @@ class DoorWowCard extends HTMLElement {
     this._theme();
     const id = this._config.entity, ids = [id, this._config.control_entity].filter(Boolean);
     if (old && this._latch) {
-      // el pulsador se ha activado (desde aquí, otro panel o el interfono): mostrar el pestillo abierto
+      // latch was triggered (from this card, another dashboard or the intercom): show it as released
       const ctl = this._ctl, a = old.states[ctl], b = h.states[ctl], d = ctl ? ctl.split(".")[0] : "";
       if (a && b && a.state !== b.state && !BAD.includes(b.state)) {
         const press = d === "button" || d === "input_button" ? !BAD.includes(a.state) : d === "lock" ? ["unlocked", "open", "opening", "unlocking"].includes(b.state) : b.state === "on";
@@ -495,7 +498,7 @@ class DoorWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     this._tick = setInterval(() => { if (!document.hidden && this._visible) this._update(); }, 20e3);
     this._refT = setInterval(() => { if (!document.hidden) this._fetch(); }, 15 * MIN);
     if (this._card) this._observe();
@@ -504,7 +507,7 @@ class DoorWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     clearInterval(this._tick); clearInterval(this._refT); clearInterval(this._latchT); clearTimeout(this._pulseT); clearTimeout(this._refT2); clearTimeout(this._msgT);
     if (this._dlg) this._dlg.close(true);
   }
@@ -547,7 +550,7 @@ class DoorWowCard extends HTMLElement {
     this._observe();
   }
   get _tapMode() { return this._config.tap_action === "toggle"; }
-  /* Modo toque: un toque abre o cierra (abrir pide mantener), doble toque abre los detalles */
+  /* Tap mode: a tap toggles (opening requires a hold), a double tap opens the details */
   _bindCard() {
     const card = this._card;
     let hold = null, vis = null, fired = false, single = null, sx = 0, sy = 0;
@@ -581,12 +584,12 @@ class DoorWowCard extends HTMLElement {
       if (e.target !== card || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
       const S = this.state();
-      if (this._tapMode && e.key === "Enter" && S.next) this.act(S.next); // con teclado no hace falta mantener
+      if (this._tapMode && e.key === "Enter" && S.next) this.act(S.next); // no hold required from the keyboard
       else if (this._tapMode) this._onDouble(true);
       else this._onTap();
     });
   }
-  /* Mientras se mantiene: la etiqueta se llena y la puerta se entreabre un poco */
+  /* While holding: the label fills up and the door opens slightly as a preview */
   _holdVis(on, S, done) {
     const a = this._el?.act, svg = this._el?.svg;
     if (!a) return;
@@ -640,7 +643,7 @@ class DoorWowCard extends HTMLElement {
     return o ? "open" : "closed";
   }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   state() {
     const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type();
     const name = c.name ?? st?.attributes?.friendly_name ?? id, lang = this._lang;
@@ -654,7 +657,7 @@ class DoorWowCard extends HTMLElement {
       moving = st.state === "opening" ? "opening" : st.state === "closing" ? "closing" : null;
       pos = num(a.current_position);
     } else open = this._cls(st.state) === "open";
-    // orden pendiente: se da por cumplida en cuanto cambia el estado
+    // pending command: considered done as soon as the state changes
     const p = this._pend;
     if (p) {
       if (st.last_changed !== p.lc || unavail) this._pend = null;
@@ -670,7 +673,7 @@ class DoorWowCard extends HTMLElement {
     const alert = !unavail && open && !dir && warn > 0 && dur >= warn * MIN;
     const kind = unavail ? "off" : dir ? "moving" : alert ? "alert" : open ? "open" : "closed";
     const label = unavail ? "Sin conexión" : dir === "opening" ? "Abriendo…" : dir === "closing" ? "Cerrando…" : open ? (dom === "cover" && pos !== null && pos > 0 && pos < 100 ? "Entreabierta" : "Abierta") : "Cerrada";
-    // posición del dibujo
+    // illustration position
     let dp, slow = false;
     if (unavail) dp = this._lastDp ?? (this._lastKnown() === "open" ? 1 : 0);
     else if (pos !== null) dp = clamp(pos / 100, 0, 1);
@@ -681,10 +684,10 @@ class DoorWowCard extends HTMLElement {
     const ctlOk = !!ctl && !!h.states[ctl] && !BAD.includes(h.states[ctl].state);
     let next = null;
     if (ctlOk && !unavail) next = dir && cdom === "cover" ? "stop" : dir ? (dir === "opening" ? "close" : "open") : open ? "close" : "open";
-    if (dir && cdom !== "cover") next = null; // un pulsador no se puede parar a mitad
+    if (dir && cdom !== "cover") next = null; // a momentary control cannot stop mid-travel
     return { st, a, dom, lang, name, type, unavail, open, moving, dir, pos, since, dur, warn, alert, kind, label, dp, slow, travel, ctl, cdom, next, pending: !!pend };
   }
-  /* Solo pulsador: no hay sensor, así que la tarjeta muestra el pestillo, no la puerta */
+  /* Latch mode: there is no door sensor, so the card shows the latch rather than the door */
   _latchState(c, h, st, now, type, name, lang, travel) {
     const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null, cst = ctl ? h.states[ctl] : null;
     const unavail = ctl ? !cst || BAD.includes(cst.state) : BAD.includes(st.state);
@@ -728,7 +731,7 @@ class DoorWowCard extends HTMLElement {
     this._update();
     this._dlg?.refresh();
   }
-  /* abre, cierra o para */
+  /* open, close or stop */
   act(dir) {
     const S = this.state();
     if (!dir || !S.ctl || S.unavail) return;
@@ -751,7 +754,7 @@ class DoorWowCard extends HTMLElement {
     } catch (e) { console.warn("door-wow-card", e); this._pend = null; this._msg("No se ha podido enviar la orden.", "err", 6000); }
   }
 
-  /* Libera el pestillo: un pulso al relé (encender y apagar), pulsar el botón o abrir la cerradura */
+  /* Releases the latch: pulses a relay (on then off), presses a button or unlocks a lock */
   _release(S) {
     const ctl = S.ctl, d = S.cdom, hass = this._hass;
     const fail = (e) => { console.warn("door-wow-card", e); this._unlockAt = null; clearInterval(this._latchT); this._msg("No se ha podido abrir. Inténtalo de nuevo.", "err", 6000); };
@@ -770,7 +773,7 @@ class DoorWowCard extends HTMLElement {
     if (!ok) return;
     this._unlocked(S.lt);
   }
-  /* Marca el pestillo como abierto y lleva la cuenta atrás (también si lo abren desde otro sitio) */
+  /* Marks the latch as released and runs the countdown (also when triggered elsewhere) */
   _unlocked(lt) {
     this._unlockAt = Date.now();
     this._m = null;
@@ -828,7 +831,7 @@ class DoorWowCard extends HTMLElement {
     e.since.className = `since ${si.cls}`;
     e.since.style.display = si.t ? "" : "none";
     e.extra.textContent = this._extraText(S);
-    // botón
+    // button
     const showBtn = c.show_button !== false && !!S.next;
     e.act.classList.toggle("hide", !showBtn);
     e.act.tabIndex = this._tapMode ? -1 : 0;
@@ -886,7 +889,7 @@ class DoorWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Pantalla completa
+ * Fullscreen dialog
  * ===================================================================== */
 const RANGES = {
   "24h": { label: "24 horas", long: "las últimas 24 horas" },
@@ -977,7 +980,7 @@ const DLG_CSS = `
 .btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:rgba(255,255,255,.16)}.btn:focus-visible{box-shadow:0 0 0 2px #fff}
 .btn .ico{width:15px;height:15px}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a}
 .ov.lt .aur i{opacity:.18}.ov.lt.k-closed .aur i{opacity:.1}.ov.lt.k-off .aur i{opacity:.05}
 .lt .x{background:rgba(15,23,42,.06)}.lt .x:hover{background:rgba(15,23,42,.1)}
@@ -1062,7 +1065,7 @@ class DoorWowDialog extends HTMLElement {
     this._lt = undefined;
     this.theme();
     this.refresh();
-    // el dibujo grande se abre o se cierra al entrar, desde la posición contraria
+    // on open, the large illustration animates in from the opposite position
     const S = card.state();
     if (c.animations !== false) {
       this._el.svg.style.setProperty("--dp", S.dp > 0.5 ? "0" : "1");
@@ -1121,7 +1124,7 @@ class DoorWowDialog extends HTMLElement {
     const chipIc = S.kind === "off" ? "off" : S.latch ? (S.open ? "open" : "lock") : S.dir || (S.alert ? "alert" : S.open ? "open" : "closed");
     const hs = `${ico(chipIc)}${S.label}`;
     if (hs !== this._hsH) { this._hsH = hs; e.hst.innerHTML = hs; }
-    // texto bajo el estado
+    // text below the state
     let st = "", cls = "";
     const m = card._m && Date.now() < card._m.until ? card._m : null;
     if (m && m.kind === "err") { st = m.text; cls = "err"; }
@@ -1136,7 +1139,7 @@ class DoorWowDialog extends HTMLElement {
     else st = `Cerrada desde ${S.dur > DAY ? `el ${fWd(S.since, lang).toLowerCase()} ${fDay(S.since, lang)}` : "las"} ${fTime(S.since, lang)}`;
     e.hsince.textContent = st;
     e.hsince.className = `hsince ${cls}`;
-    // botón grande
+    // large button
     const show = card._config.show_button !== false && !!S.next;
     e.act.classList.toggle("hide", !show);
     if (show) {
@@ -1148,7 +1151,7 @@ class DoorWowDialog extends HTMLElement {
       if (!e.hhint.classList.contains("on")) e.hhint.textContent = S.latch ? (need ? "Mantén pulsado para abrir el pestillo" : "Toca para abrir el pestillo") : need ? `Mantén pulsado para ${S.next === "open" ? "abrir" : "cerrar"}` : S.next === "stop" ? "Toca para detenerla" : "";
       else e.hhint.textContent = `Mantén pulsado un momento para ${S.next === "open" ? "abrir" : "cerrar"}`;
     } else e.hhint.textContent = S.unavail ? "Cuando vuelva la conexión podrás abrirla desde aquí." : !S.ctl ? "" : "";
-    // recarga el historial si ha cambiado el estado
+    // reload history when the state has changed
     const sig = S.st ? `${S.st.state}|${S.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
     this._sig = sig;
@@ -1198,7 +1201,7 @@ class DoorWowDialog extends HTMLElement {
     const warn = num(card._config.warn_after) ?? 0;
     const st = statsOf(segs, t0), span = t1 - Math.max(t0, rows[0]?.t ?? t0);
     const when = (t) => (this._r === "24h" ? `a las ${fTime(t, lang)}` : `el ${fWd(t, lang).toLowerCase()} a las ${fTime(t, lang)}`);
-    // frase
+    // summary sentence
     let ins;
     if (!st.count && !st.total) ins = `En ${rg.long} no se ha abierto ni una vez.`;
     else {
@@ -1209,13 +1212,13 @@ class DoorWowDialog extends HTMLElement {
     }
     if (st.off > MIN) ins += ` Estuvo sin conexión ${fDur(st.off)}.`;
     if (S.open && !S.unavail && !S.dir) ins += ` Ahora lleva abierta ${fDur(S.dur)}.`;
-    // línea de tiempo
+    // timeline
     let days;
     if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
     const charts = [{ sel: ".tl", spec: { days, segs, warn, t1, week: this._r === "7d" } }];
     const leg = `<span class="leg"><span><b style="background:rgb(${RGB.open})"></b>Abierta</span>${warn > 0 ? `<span><b style="background:rgb(${RGB.alert})"></b>Más de ${warn} min</span>` : ""}${st.off ? `<span><b style="background:rgba(${RGB.off},.55)"></b>Sin conexión</span>` : ""}</span>`;
-    // estadísticas
+    // stats
     const stat = (l, v, s, c) => `<div class="st" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
     const stats = [
       stat("Aperturas", `${st.count}`, st.last ? `última ${this._r === "24h" ? fTime(st.last.a, lang) : `${fWd(st.last.a, lang)} ${fTime(st.last.a, lang)}`}` : "ninguna", RGB.open),
@@ -1224,7 +1227,7 @@ class DoorWowDialog extends HTMLElement {
       st.longest ? stat("La más larga", fDur(st.longest.b - st.longest.a), this._r === "24h" ? fTime(st.longest.a, lang) : `${fWd(st.longest.a, lang)} ${fTime(st.longest.a, lang)}`, warn && st.longest.b - st.longest.a > warn * MIN ? RGB.alert : RGB.open) : "",
       st.off > MIN ? stat("Sin conexión", fDur(st.off), "", RGB.off) : "",
     ].join("");
-    // aperturas recientes
+    // recent openings
     const evs = segs.filter((s) => s.k !== "closed" && (s.k === "open" || s.b - s.a > MIN)).slice(-12).reverse();
     const evH = evs.map((s) => {
       const live = s.b >= t1 - 2000, d = s.b - s.a;
@@ -1241,7 +1244,7 @@ class DoorWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* Solo pulsador: cuántas veces y cuándo se ha abierto el pestillo */
+  /* Latch mode: how many times and when the latch was released */
   _buildLatch(presses, t0, t1) {
     const lang = this.lang, rg = RANGES[this._r], lt = this._card.state().lt || 5000;
     const n = presses.length, last = presses[n - 1];
@@ -1271,7 +1274,7 @@ class DoorWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== línea de tiempo (una fila para 24 h, siete para la semana) ===== */
+  /* ===== timeline (one row for 24 h, seven rows for the week) ===== */
   _timeline(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1297,7 +1300,7 @@ class DoorWowDialog extends HTMLElement {
         }
       });
     });
-    // eje horario
+    // hour axis
     const yb = H - 6, r0 = rows[0];
     if (week) [0, 6, 12, 18, 24].forEach((hh) => { const x = padL + (hh / 24) * plotW; s += `<text class="ax" x="${f1(x)}" y="${yb}" text-anchor="${hh === 0 ? "start" : hh === 24 ? "end" : "middle"}">${hh}h</text>`; });
     else {
@@ -1335,7 +1338,7 @@ class DoorWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const DOMS = ["binary_sensor", "cover", "switch", "button", "input_button", "script", "lock"];
@@ -1412,7 +1415,7 @@ class DoorWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._pick) {
       this._pick = document.createElement("div");

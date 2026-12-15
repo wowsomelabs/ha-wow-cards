@@ -1,14 +1,14 @@
-## Qué cambia
+## Summary
 
-<!-- Una o dos frases. Título del PR con el formato: feat|fix|perf|security|docs: descripción -->
+<!-- One or two sentences on what changes and why. Title format: Conventional Commits, e.g. "fix(door): keep the row layout closed". -->
 
-## Tarjetas afectadas
+## Affected cards
 
 - [ ] …
 
-## Comprobado
+## Checklist
 
-- [ ] `npm run check` en verde (compilación, estilo, seguridad, peso y pruebas)
-- [ ] Probado en un Home Assistant real, en tema claro y oscuro
-- [ ] Si arregla algo de `tests/known-issues.json`, lo he quitado de la lista
-- [ ] Si cambia opciones, README y `docs/cards/` actualizados
+- [ ] `make check` passes (build, lint, security ratchet, size budget and browser tests)
+- [ ] Tested in a real Home Assistant instance, in light and dark themes
+- [ ] Entries fixed in `tests/known-issues.json` have been removed from it
+- [ ] User-facing options changed? README updated

@@ -6,7 +6,7 @@ Thanks for helping. A few minutes of setup and you're ready.
 
 ```bash
 make install
-make check         # build + lint + security + size + browser tests (same as CI)
+make check         # build, lint, security ratchet, language check, size budget and browser tests
 make               # every recipe: test-ha (real Home Assistant), new-card, prâ€¦
 ```
 
@@ -20,7 +20,7 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 | `src/cards/*.js` | One file per card family. Plain JavaScript, no dependencies |
 | `src/cards.config.mjs` | Which file defines which cards, and what each needs to load first. **Add new cards here** |
 | `src/loader/wow-cards.js` | The tiny loader every dashboard downloads |
-| `scripts/` | Build, size budget, security ratchet, test server |
+| `scripts/` | Build, size budget, security ratchet, language check, test server and the `make` helpers |
 | `tests/` | Playwright tests (loader, render, security, performance) and the real Home Assistant smoke test |
 | `dist/` | Build output. **Never edit by hand**: the release workflow builds and commits it |
 
@@ -33,6 +33,13 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 5. **Never patch another card from the inside.**
 6. **Friendly errors.** No uncaught exception reaches the console in normal use.
 7. **Light and dark theme**, and keyboard accessible.
+
+## Code style
+
+- **English everywhere**: comments, identifiers, script output, test names, workflows and documentation. `npm run lang` checks it. User-facing card strings belong in each card's translation tables.
+- Comments explain *why*, not *what*, in an impersonal tone. Usage instructions go in `make help` or the docs, not in comments.
+- No dead code, commented-out code or `TODO`s without an issue.
+- Scripts start with a short header stating their purpose and usage, and fail fast (`set -euo pipefail`, shared helpers in `scripts/ops/lib.sh`).
 
 ## Commits and releases
 

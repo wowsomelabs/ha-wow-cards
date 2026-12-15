@@ -1,11 +1,13 @@
 /*
- * Climate WOW Card para Home Assistant
- *   custom:climate-wow-card   termostatos (climate.*) y agua caliente (water_heater.*)
- * Tres formatos: compacto (6 x 2), medio (6 x 3) y dial (6 x 4). Con layout: auto cambia solo según el alto.
- * Al tocar: pantalla completa con dial arrastrable, modos e historial (6 h, 24 h, 3 días, 7 días).
+ * Climate WOW Card for Home Assistant
+ *   custom:climate-wow-card   thermostats (climate.*) and water heaters (water_heater.*)
+ *
+ * Three layouts: compact (2 rows), mid (3 rows) and dial (4 rows); layout: auto picks
+ * one from the card height. Tapping opens a fullscreen dialog with a draggable dial,
+ * modes and history (6 h, 24 h, 3 days, 7 days).
  *
  * type: custom:climate-wow-card
- * entity: climate.salon
+ * entity: climate.living_room
  */
 const CWC_VERSION = "1.3.1";
 
@@ -26,7 +28,7 @@ function fDur(ms) {
 }
 const pretty = (s) => { s = String(s ?? "").replace(/_/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
-/* ---------- colores ---------- */
+/* ---------- colors ---------- */
 const RGB = { heat: "255,122,61", cool: "56,189,248", dry: "167,139,250", fan: "94,234,212", auto: "52,211,153", off: "148,163,184", water: "251,146,60" };
 const C2 = { heat: "#FF3D6E", cool: "#6366F1", dry: "#7C3AED", fan: "#14B8A6", auto: "#10B981", off: "#64748B", water: "#EF4444" };
 const ROOM_STOPS = [[14, [96, 165, 250]], [18, [56, 189, 248]], [20, [52, 211, 153]], [22, [163, 230, 53]], [24, [250, 204, 21]], [26, [251, 146, 60]], [29, [239, 68, 68]]];
@@ -42,7 +44,7 @@ function stopRgb(stops, v) {
   return stops[stops.length - 1][1].join(",");
 }
 
-/* ---------- textos ---------- */
+/* ---------- strings ---------- */
 const HVAC_L = { off: "Apagado", heat: "Calor", cool: "Frío", heat_cool: "Calor/Frío", auto: "Auto", dry: "Seco", fan_only: "Ventilador" };
 const ACT_L = { heating: "Calentando", preheating: "Precalentando", cooling: "Enfriando", defrosting: "Desescarchando", drying: "Deshumidificando", fan: "Ventilando", idle: "En espera", off: "Apagado" };
 const FAN_L = { auto: "Auto", low: "Bajo", medium: "Medio", middle: "Medio", mid: "Medio", high: "Alto", top: "Máximo", quiet: "Silencio", silent: "Silencio", turbo: "Turbo", focus: "Focal", diffuse: "Difuso", on: "Encendido", off: "Apagado" };
@@ -52,7 +54,7 @@ const WH_L = { off: "Apagado", eco: "Eco", electric: "Eléctrico", gas: "Gas", h
 const KIND_OF = (act) => (act === "heating" || act === "preheating" ? "heat" : act === "cooling" || act === "defrosting" ? "cool" : act === "drying" ? "dry" : act === "fan" ? "fan" : null);
 const MODE_KIND = { heat: "heat", cool: "cool", heat_cool: "auto", auto: "auto", dry: "dry", fan_only: "fan", off: "off" };
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const BLADE = "M12 10.3c-.4-3.4.6-6.6 3.1-6.8 2.6-.2 3 3.3-3.1 6.8z";
 const IC = {
   heat: '<path class="i-fl f" d="M12 2.6c.9 3.4 5 5.6 5 10.6a5 5 0 0 1-10 0c0-2.2 1.1-3.7 2.3-4.7.1 1.9 1.1 3 2.2 3.4-.4-3.2.1-6.3.5-9.3z"/>',
@@ -86,18 +88,18 @@ function arcD(a0, a1, r) {
   return `M${f1(x0)} ${f1(y0)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${f1(x1)} ${f1(y1)}`;
 }
 let CWC_UID = 0;
-/* Dispositivo: teléfono (< 600 px), tablet (pantalla táctil) o escritorio (ratón) */
+/* Device class: phone (< 600 px), tablet (touch screen) or desktop (mouse) */
 const DEVICES = { phone: "Teléfono", tablet: "Tablet", desktop: "Escritorio" };
 function deviceKind() {
   if (window.__cwcDevice) return window.__cwcDevice;
   const w = window.innerWidth || 1024;
   if (w < 600) return "phone";
   let coarse = false;
-  try { coarse = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches; } catch (e) { /* sin matchMedia */ }
+  try { coarse = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches; } catch (e) { /* matchMedia unavailable */ }
   return coarse ? "tablet" : "desktop";
 }
 const LAYOUT_ROWS = { compact: 2, mid: 3, dial: 4 };
-/* Tema: sigue el modo oscuro/claro de Home Assistant salvo que se fuerce con theme: light | dark */
+/* Theme: follows Home Assistant's dark/light mode unless forced with theme: light | dark */
 function isDark(hass, cfg) {
   const t = cfg?.theme;
   if (t === "dark") return true;
@@ -166,7 +168,7 @@ class CwcDial {
     else v.hi = Math.max(val, +(v.lo + D.step).toFixed(2));
     if (v.t === this.v.t && v.lo === this.v.lo && v.hi === this.v.hi) return;
     this.v = v;
-    try { navigator.vibrate?.(4); } catch (e) { /* sin vibracion */ }
+    try { navigator.vibrate?.(4); } catch (e) { /* vibration unsupported */ }
     this._paint(v);
     this.o.onInput?.({ ...v });
   }
@@ -215,7 +217,7 @@ class CwcDial {
       e.t1.style.display = "";
       if (D.range) { const [x2, y2] = pol(a0, DR); e.t2.setAttribute("transform", `translate(${f1(x2)} ${f1(y2)})`); e.t2.style.display = ""; } else e.t2.style.display = "none";
     } else { e.t1.style.display = "none"; e.t2.style.display = "none"; }
-    // corriente: de la temperatura actual hacia el objetivo
+    // flow: from the current temperature towards the target
     const cur = D.cur, tg = D.range ? (cur !== null && v.lo !== null && cur < v.lo ? v.lo : v.hi) : v.t;
     if (cur !== null && cur !== undefined) {
       const [cx, cy] = pol(this._ang(cur), DR);
@@ -243,7 +245,7 @@ class CwcDial {
   }
 }
 
-/* ---------- historial ---------- */
+/* ---------- history ---------- */
 function parseRows(arr) {
   const out = []; let last = {};
   for (const e of arr || []) {
@@ -275,7 +277,7 @@ function inferAct(mode, cur, tgt) {
   return "idle";
 }
 const isOnState = (s) => ["on", "heating", "true", "1", "running", "active", "encendido"].includes(String(s).toLowerCase());
-/* Convierte las filas en tramos [a, b) con temperatura, objetivo y accion */
+/* Converts history rows into spans [a, b) with temperature, target and action */
 function segments(dom, rows, t0, t1, heatRows) {
   const seg = [];
   for (let i = 0; i < rows.length; i++) {
@@ -288,13 +290,13 @@ function segments(dom, rows, t0, t1, heatRows) {
     seg.push({ a, b, cur, tgt, act, s: r.s });
   }
   if (heatRows && heatRows.length) {
-    // sensor binario de calentamiento del agua: parte los tramos
+    // binary water-heating sensor: splits the spans
     const hs = heatRows.map((r, i) => ({ a: r.t, b: i + 1 < heatRows.length ? heatRows[i + 1].t : t1, on: isOnState(r.s) }));
     const out = [];
     seg.forEach((s) => {
       let a = s.a;
       hs.forEach((h) => { const x = Math.max(a, h.a), y = Math.min(s.b, h.b); if (y > x) { out.push({ ...s, a: x, b: y, act: s.act === "off" ? "off" : h.on ? "heating" : "idle" }); } });
-      if (!out.length || out[out.length - 1].b < s.b) { /* huecos sin dato */ }
+      if (!out.length || out[out.length - 1].b < s.b) { /* gaps without data */ }
     });
     return out.length ? out : seg;
   }
@@ -315,7 +317,7 @@ function binsOf(seg, t0, t1, n, key = "cur") {
   });
   return out.map((o) => ({ a: o.a, b: o.b, t: o.t, v: o.d > 0.25 * w ? o.s / o.d : null, min: o.min, max: o.max }));
 }
-/* Agua caliente sin sensor de calentamiento: se deduce de la subida de temperatura */
+/* Water heater without a heating sensor: heating is inferred from the temperature rise */
 function inferWaterActs(seg, t0, t1) {
   const n = Math.max(12, Math.round((t1 - t0) / (10 * MIN))), bs = binsOf(seg, t0, t1, n), w = (t1 - t0) / n;
   const out = [];
@@ -325,7 +327,7 @@ function inferWaterActs(seg, t0, t1) {
     const rate = (c - p) / (w / HR);
     if (rate > 1.5) out.push({ a: bs[i - 1].t, b: bs[i].t });
   }
-  // une tramos contiguos
+  // merge adjacent spans
   const m = [];
   out.forEach((x) => { const l = m[m.length - 1]; if (l && x.a - l.b < w * 1.5) l.b = x.b; else m.push({ ...x }); });
   return m.map((x) => ({ a: x.a, b: x.b, kind: "heat" }));
@@ -363,7 +365,7 @@ function monoPath(p) {
 function runs(pts) { const r = []; let c = []; pts.forEach((p) => { if (p[1] === null) { if (c.length) r.push(c); c = []; } else c.push(p); }); if (c.length) r.push(c); return r; }
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -399,7 +401,7 @@ ha-card.on{border-color:rgba(var(--rgb),.3)}
 .bt .ico{width:17px;height:17px;stroke-width:2.2}
 .bt:hover{background:rgba(255,255,255,.14)}
 .bt:active{background:rgba(var(--rgb),.35)}
-/* compacto */
+/* compact */
 .cmp{flex:1;display:flex;align-items:flex-end;gap:8px;min-height:0;padding-bottom:2px}
 .cl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
 .val{display:flex;align-items:flex-start;font-size:clamp(24px,25cqh,46px);font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 20px rgba(var(--rgb),calc(var(--k) * .9)),0 1px 2px rgba(0,0,0,.45)}
@@ -429,14 +431,14 @@ ha-card:not(.isdial) .head .pw{display:none}
 .strip i{position:absolute;top:0;bottom:0;border-radius:2px}
 .hum{display:inline-flex;align-items:center;gap:2px;opacity:.7}
 .hum .ico{width:11px;height:11px}
-/* dial */
+/* dial layout */
 .dl{display:none;flex:1;min-height:0;position:relative;align-items:center;justify-content:center;margin:2px -4px 0}
 .isdial .cmp,.isdial .spark{display:none}
 .isdial .dl{display:flex}
 .dl .dw{position:relative;height:100%;max-height:100%;aspect-ratio:1;max-width:100%}
 .dl .dh{width:100%;height:100%}
 .dl .bts{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:clamp(14px,14cqw,46px)}
-/* medio (3 filas): dial a la izquierda, botones al lado */
+/* mid (3 rows): dial on the left, buttons beside it */
 .isdial .badge{display:none}
 .isdial .name{font-size:14px;opacity:.9}
 .ismid .dl{gap:clamp(6px,5cqw,22px);margin:4px 0 0}
@@ -478,7 +480,7 @@ svg.dial.nodrag{touch-action:auto}
 .dsb{fill:rgba(255,255,255,.7);font-size:11px;font-weight:500}
 .isdial .strip{left:12px;right:12px;bottom:6px;height:3px;border-radius:2px;background:rgba(255,255,255,.05)}
 .dead{opacity:.55}
-/* ---------- tema claro ---------- */
+/* ---------- light theme ---------- */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
 ha-card.lt.on{border-color:rgba(var(--rgb),.35)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f2f4f8 100%)}
@@ -533,7 +535,7 @@ ha-card.lt.on{border-color:rgba(var(--rgb),.35)}
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class ClimateWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++CWC_UID; this._visible = true; this._rows = null; }
@@ -553,7 +555,7 @@ class ClimateWowCard extends HTMLElement {
   }
   get _dom() { return this._config.entity.split(".")[0]; }
   get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
-  /* formato para el dispositivo actual: layout_phone / layout_tablet / layout_desktop, si no layout */
+  /* Layout for the current device: layout_phone / layout_tablet / layout_desktop, falling back to layout */
   get _layout() { const c = this._config || {}, d = c[`layout_${deviceKind()}`]; return d && d !== "default" ? d : c.layout || "auto"; }
   get _rowsDef() { return LAYOUT_ROWS[this._layout] || 2; }
   getCardSize() { return this._rowsDef; }
@@ -578,7 +580,7 @@ class ClimateWowCard extends HTMLElement {
     document.addEventListener("visibilitychange", this._onVis);
     this._onWin = () => { clearTimeout(this._winT); this._winT = setTimeout(() => this._card && this._fit(), 150); };
     window.addEventListener("resize", this._onWin);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     this._refT = setInterval(() => { if (!document.hidden) this._fetch(); }, 15 * MIN);
     if (this._card) this._observe();
     if (this._hass && !this._fetchedAt) this._fetch();
@@ -586,7 +588,7 @@ class ClimateWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     window.removeEventListener("resize", this._onWin);
     clearInterval(this._refT); clearTimeout(this._sendT);
     if (this._dlg) this._dlg.close(true);
@@ -657,7 +659,7 @@ class ClimateWowCard extends HTMLElement {
     }
   }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   state() {
     const c = this._config, h = this._hass, st = h?.states[c.entity], dom = this._dom, lang = this._lang;
     if (!st) return { missing: true, dom, lang };
@@ -669,7 +671,7 @@ class ClimateWowCard extends HTMLElement {
     const isW = dom === "water_heater";
     const min = num(c.min_temp) ?? num(a.min_temp) ?? (isW ? 30 : 7), max = num(c.max_temp) ?? num(a.max_temp) ?? (isW ? 65 : 35);
     const step = num(c.step) ?? num(a.target_temp_step) ?? (isW ? 1 : (num(a.target_temp_step) || 0.5));
-    // pendiente (lo que el usuario acaba de pedir y aun no ha llegado)
+    // pending: values just requested that HA has not confirmed yet
     const p = this._pend;
     if (p) {
       const okT = p.t === undefined || (tgt !== null && Math.abs(tgt - p.t) < 1e-3), okR = p.lo === undefined || (lo !== null && Math.abs(lo - p.lo) < 1e-3 && Math.abs(hi - p.hi) < 1e-3);
@@ -688,8 +690,8 @@ class ClimateWowCard extends HTMLElement {
     let rk = off || unavail ? "off" : kind || (isW ? "water" : MODE_KIND[st.state] || "auto");
     let rgb = RGB[rk];
     if (isW && !off && !unavail && !active) rgb = stopRgb(WATER_STOPS, cur ?? tgt);
-    const fmtState = (s) => { try { const r = h.formatEntityState?.(st, s); if (r && r !== s) return r; } catch (e) { /* sin traduccion */ } return (isW ? WH_L[s] : HVAC_L[s]) || pretty(s); };
-    const fmtAttr = (k, v, map) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && r !== v) return r; } catch (e) { /* sin traduccion */ } return map[v] || pretty(v); };
+    const fmtState = (s) => { try { const r = h.formatEntityState?.(st, s); if (r && r !== s) return r; } catch (e) { /* formatter unavailable */ } return (isW ? WH_L[s] : HVAC_L[s]) || pretty(s); };
+    const fmtAttr = (k, v, map) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && r !== v) return r; } catch (e) { /* formatter unavailable */ } return map[v] || pretty(v); };
     let label;
     if (unavail) label = "No disponible";
     else if (off) label = "Apagado";
@@ -705,7 +707,7 @@ class ClimateWowCard extends HTMLElement {
       name: c.name ?? a.friendly_name ?? c.entity,
     };
   }
-  /* agua: se calienta si en los ultimos 20 min ha subido mas de 1 grado */
+  /* water heater: considered heating if it rose more than 1 degree in the last 20 min */
   _waterHeating() {
     const pts = this._live;
     if (!pts || pts.length < 2) return false;
@@ -729,7 +731,7 @@ class ClimateWowCard extends HTMLElement {
     const st = S.step, r = (x) => +clamp(Math.round((x + dir * st) / st) * st, S.min, S.max).toFixed(2);
     if (S.range) this._pend = { lo: r(S.lo), hi: r(S.hi), at: Date.now() };
     else this._pend = { t: r(S.tgt ?? S.cur ?? (S.min + S.max) / 2), at: Date.now() };
-    try { navigator.vibrate?.(6); } catch (e) { /* sin vibracion */ }
+    try { navigator.vibrate?.(6); } catch (e) { /* vibration unsupported */ }
     this._update(true);
     if (this._dlg) this._dlg.refresh();
     clearTimeout(this._sendT);
@@ -803,7 +805,7 @@ class ClimateWowCard extends HTMLElement {
     e.pw.classList.toggle("on", !S.off);
     this._card.classList.toggle("isoff", S.off && canPw);
     this._card.classList.toggle("nobtn", S.unavail || (S.off && !canPw));
-    // compacto
+    // compact
     const dec = 1, show = S.cur ?? S.tgt;
     const s = fnum(show, dec, lang), i = s.search(/[,.]\d+$/);
     e.vi.textContent = i < 0 ? s : s.slice(0, i);
@@ -814,13 +816,13 @@ class ClimateWowCard extends HTMLElement {
     e.sub.innerHTML = S.off || S.unavail
       ? `<span class="dot"></span><span class="st">${S.label}${tgtTxt ? ` · ${tgtTxt}` : ""}</span>`
       : `${tgtTxt ? `<span class="tg${S.pending ? " pend" : ""}">→ ${tgtTxt}</span>` : ""}<span class="dot"></span><span class="st">${S.isW && !S.active ? S.modeLabel : S.label}</span>${hum}`;
-    // dial
+    // dial layout
     this._dial.o.draggable = c.dial_drag === true;
     this._dial.set(this._dialData(S), !fromUser);
     if (Date.now() - (this._sparkAt || 0) > 60e3) this._renderSpark(false);
   }
 
-  /* ---------- historial de la tarjeta (24 h) ---------- */
+  /* ---------- card history (24 h) ---------- */
   _liveAdd(v) {
     if (!this._live) this._live = [];
     const l = this._live[this._live.length - 1];
@@ -852,7 +854,7 @@ class ClimateWowCard extends HTMLElement {
     const S = this.state();
     if (S.missing) return;
     const seg = segments(this._dom, rows, t0, now, this._rows[this._config.heating_entity]);
-    // tramo vivo desde la ultima fila
+    // live span from the last row until now
     const svg = this._el.spark, W = svg.clientWidth || svg.getBoundingClientRect().width, H = svg.clientHeight || svg.getBoundingClientRect().height;
     this._sparkAt = now;
     let acts = actIntervals(seg);
@@ -897,7 +899,7 @@ class ClimateWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Pantalla completa
+ * Fullscreen dialog
  * ===================================================================== */
 const RANGES = {
   "6h": { label: "6 h", long: "las últimas 6 horas", ms: 6 * HR, n: 72, bar: 30 * MIN },
@@ -994,7 +996,7 @@ const DLG_CSS = `
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font-size:12px;opacity:.75;flex-wrap:wrap}
 .btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500}
 .btn:hover{background:rgba(255,255,255,.16)}
-/* ---------- tema claro ---------- */
+/* ---------- light theme ---------- */
 .ov.lt{background:#f3f5f9;color:#1b1f2a}
 .ov.lt .aur i{opacity:.2}
 .ov.lt .aur i:nth-child(2){opacity:.14}
@@ -1152,14 +1154,14 @@ class ClimateWowDialog extends HTMLElement {
     const canPw = c.show_power !== false && !S.unavail && (!S.isW || S.modes.includes("off"));
     e.pw.style.display = canPw ? "" : "none";
     e.pw.classList.toggle("on", !S.off);
-    // pildoras de estado
+    // state pills
     const chips = [`<span class="pill c"><span class="d"></span>${S.label}</span>`];
     if (S.cur !== null) chips.push(`<span class="pill">${ico("thermo")}${fnum(S.cur, 1, lang)} °C</span>`);
     if (S.hum !== null && S.hum !== undefined) chips.push(`<span class="pill">${ico("hum")}${fnum(S.hum, 0, lang)} %</span>`);
     if (S.isW && S.tgt !== null && S.cur !== null && !S.off) { const d = S.tgt - S.cur; chips.push(`<span class="pill">${d > 0.5 ? `faltan ${fnum(d, 0, lang)}°` : "agua lista"}</span>`); }
     const ch = chips.join("");
     if (ch !== this._chH) { this._chH = ch; e.chips.innerHTML = ch; }
-    // controles
+    // controls
     const segs = [];
     const segOf = (title, k, list, curV, lab, icf, colf) => {
       if (!list || list.length < 2) return;
@@ -1221,7 +1223,7 @@ class ClimateWowDialog extends HTMLElement {
     const est = isW && !hrows;
     if (est) acts = inferWaterActs(seg, t0, t1);
     const bs = binsOf(seg, t0, t1, rg.n), tb = binsOf(seg, t0, t1, rg.n, "tgt");
-    // estadisticas
+    // stats
     let sum = 0, dur = 0, lo = null, hi = null, dev = 0, devD = 0;
     seg.forEach((g) => {
       if (g.cur === null) return;
@@ -1236,7 +1238,7 @@ class ClimateWowDialog extends HTMLElement {
     const starts = { heat: acts.filter((x) => x.kind === "heat").length, cool: acts.filter((x) => x.kind === "cool").length };
     const span = t1 - Math.max(t0, rows[0].t);
     const offMs = seg.filter((g) => g.act === "off" || g.s === "off").reduce((s, g) => s + g.b - g.a, 0);
-    // frase
+    // summary sentence
     const pct = (ms) => `${Math.round((ms / Math.max(span, 1)) * 100)} %`;
     let ins = `En ${rg.long} `;
     const parts = [];
@@ -1246,10 +1248,10 @@ class ClimateWowDialog extends HTMLElement {
     ins += parts.join(" y ") + ".";
     if (lo && hi) ins += ` La temperatura ha ido de <b>${fnum(lo.v, 1, lang)}°</b> a <b>${fnum(hi.v, 1, lang)}°</b>${avg !== null ? `, con una media de ${fnum(avg, 1, lang)}°` : ""}.`;
     if (mad !== null && !isW && devD > span * 0.3) ins += ` Se ha mantenido a <b>±${fnum(mad, 1, lang)}°</b> del objetivo.`;
-    // grafico de temperatura
+    // temperature chart
     const stops = isW ? WATER_STOPS : ROOM_STOPS;
     const charts = [{ sel: ".c1", spec: { t0, t1, h: 250, bins: bs, tgt: tb, acts, stops, est } }];
-    // barras de funcionamiento
+    // activity bars
     let buckets = [];
     if (rg.bar === "day") {
       const first = startOfDay(t1) - 6 * DAY;
@@ -1286,7 +1288,7 @@ class ClimateWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== grafico de temperatura ===== */
+  /* ===== temperature chart ===== */
   _tchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1300,7 +1302,7 @@ class ClimateWowDialog extends HTMLElement {
     const tk = niceTicks(mn - (mx - mn) * 0.08, mx + (mx - mn) * 0.08, 4), lo = tk.lo, hi = tk.hi;
     const Y = (v) => top + (1 - (v - lo) / (hi - lo || 1)) * plotH;
     let defs = "", s = "";
-    // franjas de funcionamiento
+    // activity bands
     spec.acts.forEach((x) => {
       const a = X(Math.max(x.a, t0)), b = X(Math.min(x.b, t1));
       if (b - a < 0.4) return;
@@ -1322,10 +1324,10 @@ class ClimateWowDialog extends HTMLElement {
         const tm = t + 12 * HR; if (tm < t1) s += `<text class="xl" x="${f1(X(tm))}" y="${H - 5}" text-anchor="middle">${fWd(t, lang)}</text>`;
       }
     }
-    // objetivo escalonado
+    // stepped target line
     const tp = spec.tgt.map((b) => [X(b.t), b.v === null ? null : Y(Math.round(b.v * 10) / 10)]);
     runs(tp).forEach((r) => { if (r.length < 2) return; let d = `M${f1(r[0][0])} ${f1(r[0][1])}`; for (let i = 1; i < r.length; i++) d += ` H${f1(r[i][0])} V${f1(r[i][1])}`; s += `<path d="${d}" fill="none" stroke="rgba(${INK},.6)" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
-    // temperatura real con color por grados
+    // actual temperature, colored by value
     const dk = this._lt ? 0.8 : 1, st = spec.stops.map(([v, c]) => `<stop offset="${clamp((hi - v) / (hi - lo), 0, 1).toFixed(3)}" stop-color="rgb(${c.map((x) => Math.round(x * dk)).join(",")})"/>`).reverse().join("");
     defs += `<linearGradient id="${gid}v" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(Y(hi))}" y2="${f1(Y(lo))}">${st}</linearGradient>`;
     defs += `<linearGradient id="${gid}q" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + plotH}"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${gid}m"><rect x="0" y="0" width="${f1(W)}" height="${H}" fill="url(#${gid}q)"/></mask>`;
@@ -1359,7 +1361,7 @@ class ClimateWowDialog extends HTMLElement {
     host.onpointerup = (e) => { if (e.pointerType !== "mouse") setTimeout(hide, 1800); };
   }
 
-  /* ===== barras de funcionamiento (% del tramo) ===== */
+  /* ===== activity bars (% of each period) ===== */
   _bchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1404,7 +1406,7 @@ class ClimateWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const LAYOUT_OPTS = [["auto", "Automático (según el alto)"], ["compact", "Compacto · 2 filas"], ["mid", "Medio · 3 filas"], ["dial", "Dial · 4 filas"]];
@@ -1452,7 +1454,7 @@ class ClimateWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
@@ -1473,9 +1475,9 @@ class ClimateWowEditor extends HTMLElement {
   }
 }
 
-/* Esta tarjeta ya gestiona por sí misma el tema y el formato por dispositivo (con 2, 3 y 4 filas).
- * Las marcas evitan que versiones antiguas de energy-wow-card.js le añadan su propio selector
- * (solo con 2 y 4 filas, y duplicado en el editor) o le cambien el tema. */
+/* This card handles theme and per-device layout (2, 3 and 4 rows) itself. These flags stop
+ * older versions of energy-wow-card.js from injecting their own selector (2 and 4 rows
+ * only, duplicated in the editor) or overriding the theme. */
 [ClimateWowCard, ClimateWowEditor, ClimateWowDialog].forEach((C) => { C.__wowDev = true; C.__wowTheme = true; });
 if (!customElements.get("climate-wow-editor")) customElements.define("climate-wow-editor", ClimateWowEditor);
 if (!customElements.get("climate-wow-dialog")) customElements.define("climate-wow-dialog", ClimateWowDialog);

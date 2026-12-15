@@ -3,12 +3,12 @@ import globals from "globals";
 import nounsanitized from "eslint-plugin-no-unsanitized";
 
 /*
- * Reglas de calidad y seguridad.
- * - Errores que rompen: variables sin declarar, claves duplicadas, código inalcanzable...
- * - Seguridad: todo innerHTML / insertAdjacentHTML / outerHTML con datos se marca.
- *   Hoy hay muchos (con escapado a mano); scripts/security-ratchet.mjs impide que
- *   aumenten y obliga a bajar el listón cuando se arreglan.
- * - Prohibido para siempre: eval, new Function, setTimeout con texto, document.write.
+ * Quality and security rules.
+ * - Correctness: undeclared variables, duplicate keys, unreachable code and similar errors.
+ * - Security: every innerHTML / insertAdjacentHTML / outerHTML built from data is flagged.
+ *   Existing sinks escape manually; scripts/security-ratchet.mjs stops new ones from appearing
+ *   and requires the baseline to drop as they are removed.
+ * - Never allowed: eval, new Function, string-based timers, document.write.
  */
 export default [
   { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "coverage/**"] },
@@ -27,12 +27,12 @@ export default [
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
-      "no-restricted-properties": ["error", { object: "document", property: "write", message: "document.write no se usa en tarjetas." }],
+      "no-restricted-properties": ["error", { object: "document", property: "write", message: "document.write is not allowed in cards." }],
       "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }],
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-useless-escape": "off",
       "no-cond-assign": ["error", "except-parens"],
-      // Avisos de estilo en el código heredado: se ven en cada revisión, no bloquean.
+      // Legacy-code findings: reported on every run, not blocking.
       "no-useless-assignment": "warn",
       "no-redeclare": "warn",
     },

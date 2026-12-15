@@ -1,17 +1,14 @@
-# Versión beta para el grupo de pruebas.
-#
-# Actions → Beta → Run workflow → versión (p. ej. 1.1.0-beta.1).
-# Crea una «pre-release» en GitHub. En Home Assistant solo la reciben quienes activen el
-# interruptor «Pre-release» del repositorio (Ajustes → Dispositivos y servicios →
-# Marketplace → WOW Cards). El resto sigue en la versión estable.
-# main no se toca: dist/ de la beta vive solo en su etiqueta.
+# Publishes a beta as a GitHub pre-release (Actions → Beta → Run workflow, or `make beta`).
+# Home Assistant offers it only to users who enable the repository's "Pre-release" switch
+# in the Marketplace; everyone else stays on the stable release.
+# main is not modified: the beta's dist/ exists only in its tag.
 name: Beta
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versión beta, por ejemplo 1.1.0-beta.1"
+        description: "Beta version, e.g. 1.1.0-beta.1"
         required: true
         type: string
 
@@ -29,9 +26,9 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - name: Comprobar el formato de la versión
+      - name: Validate version format
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || { echo "Usa el formato 1.2.3-beta.4"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || { echo "::error::Expected format 1.2.3-beta.4"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -42,7 +39,7 @@ jobs:
       - run: WOW_VERSION="$VERSION" npm run build
       - run: npm run lint
       - run: npx playwright test
-      - name: Etiqueta con dist/ (fuera de main)
+      - name: Tag with dist/ (outside main)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,7 +54,7 @@ jobs:
           subject-path: |
             dist/*.js
             wow-cards-*.zip
-      - name: Crear la pre-release
+      - name: Create pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

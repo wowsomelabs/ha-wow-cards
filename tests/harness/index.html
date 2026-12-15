@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>WOW Cards · banco de pruebas</title>
+  <title>WOW Cards · test harness</title>
   <style>
     body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #111; }
     body.light { background: #f5f5f5; }
@@ -12,7 +12,7 @@
 <body>
   <div id="slot"></div>
   <script>
-    /* Partes de Home Assistant que algunas tarjetas usan y no son nuestras. */
+    /* Stubs for Home Assistant frontend elements that some cards use. */
     customElements.define("ha-form", class extends HTMLElement {});
     customElements.define("ha-card", class extends HTMLElement {});
     customElements.define("ha-icon", class extends HTMLElement {});
@@ -24,9 +24,9 @@
   </script>
   <script type="module">
     /*
-     * ?c=<tarjeta>  &m=plain|tag|attr|attr1  &theme=dark|light  &open=1 (toca la tarjeta)
-     * Carga el CARGADOR publicado (dist/wow-cards.js), igual que Home Assistant, y pide la
-     * tarjeta con customElements.whenDefined(): así se prueba también la carga bajo demanda.
+     * ?c=<card>  &m=plain|tag|attr|attr1  &theme=dark|light  &open=1 (tap the card)
+     * Loads the published loader (dist/wow-cards.js) exactly as Home Assistant does and waits for
+     * the card with customElements.whenDefined(), so on-demand loading is exercised too.
      */
     import { makeHass, ATTACKS, CONFIGS } from "./hass-mock.js";
     const q = new URLSearchParams(location.search);

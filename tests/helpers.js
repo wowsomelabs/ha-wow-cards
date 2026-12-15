@@ -1,20 +1,20 @@
 import { readFileSync } from "node:fs";
 import { CARDS } from "../src/cards.config.mjs";
 
-/* Todas las tarjetas públicas de la colección, con el archivo que las contiene. */
+/* Every public card in the collection, with the bundle that defines it. */
 export const ALL_CARDS = CARDS.flatMap((f) => f.cards.map((c) => ({ type: c.type, file: f.file, id: f.id })));
 
 /*
- * Problemas conocidos (tests/known-issues.json): pruebas que HOY fallan por algo ya
- * apuntado en el plan de endurecimiento. Se marcan como «se espera que falle»:
- *   - no bloquean la pipeline mientras sigan fallando;
- *   - en cuanto alguien lo arregla, la prueba pasa, Playwright avisa de que ya no falla
- *     y obliga a quitarla de la lista. Así lo arreglado no puede volver a romperse.
+ * Known issues (tests/known-issues.json): tests that currently fail for a tracked reason.
+ * They are marked as expected failures:
+ *   - they do not block the pipeline while they keep failing;
+ *   - once fixed, the test passes, Playwright reports the unexpected pass and the entry must
+ *     be removed, so a fixed issue cannot silently regress.
  */
 const KNOWN = JSON.parse(readFileSync(new URL("./known-issues.json", import.meta.url), "utf8"));
 export function known(test, key) {
   const why = KNOWN[key];
-  if (why) test.fail(true, `Problema conocido: ${why}`);
+  if (why) test.fail(true, `Known issue: ${why}`);
 }
 
 export async function openCard(page, { card, mode = "plain", theme = "dark" }) {
@@ -23,7 +23,7 @@ export async function openCard(page, { card, mode = "plain", theme = "dark" }) {
   await page.waitForTimeout(600);
 }
 
-/* Toca el centro de la tarjeta (abre la pantalla completa en casi todas). */
+/* Taps the centre of the card, which opens the fullscreen view on most cards. */
 export async function tapCard(page) {
   const box = await page.locator("#slot > *").boundingBox();
   if (box && box.width > 0 && box.height > 0) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

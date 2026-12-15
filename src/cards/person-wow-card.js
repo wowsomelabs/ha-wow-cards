@@ -1,16 +1,18 @@
 /*
- * Person WOW Card para Home Assistant
- *   custom:person-wow-card   quién está en casa, de un vistazo
- * Cada persona lleva un anillo alrededor de su foto: cerrado cuando está en casa y abierto cuando está fuera.
- * Cuanto más lejos está, más se abre. Si se acerca o se aleja, el anillo late hacia dentro o hacia fuera.
- * Al llegar a casa el anillo se cierra con un destello y la fila dice «Acaba de llegar».
- * Formatos: lista (como la tarjeta de entidades) y burbujas (avatares en fila). Con layout: auto se adapta al tamaño.
- * Al tocar a una persona: pantalla completa con su día (24 h y 7 días): tiempo en casa, lugares y movimientos.
+ * Person WOW Card for Home Assistant
+ *   custom:person-wow-card   (also defines person-wow-dialog and person-wow-editor)
+ *
+ * Shows who is home at a glance. Each person has a ring around their picture: closed
+ * when at home, open when away, opening further with distance. The ring pulses inward
+ * or outward while the person approaches or moves away, and closes with a flash on
+ * arrival. Layouts: list (like the entities card), bubbles (avatars in a row) and auto
+ * (picks one based on the card size). Tapping a person opens a full-screen view of
+ * their day (24 h and 7 days): time at home, places and movements.
  *
  * type: custom:person-wow-card
- * entities:            # opcional: sin entities muestra todas las personas
- *   - person.albert
- *   - person.lania
+ * entities:            # optional: all person entities are shown when omitted
+ *   - person.alex
+ *   - person.sam
  */
 (() => {
 const PWC_VERSION = "1.0.0";
@@ -26,7 +28,7 @@ const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { week
 const fWdLong = (t, lang) => new Date(t).toLocaleDateString(lang, { weekday: "long" });
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* sin vibración */ } };
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration not supported */ } };
 function fDur(ms) {
   const m = Math.max(0, Math.round(ms / MIN));
   if (m < 1) return "menos de 1 min";
@@ -35,7 +37,7 @@ function fDur(ms) {
   if (h < 48) return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
   return `${Math.round(h / 24)} días`;
 }
-/* «desde las 18:40», «desde ayer a las 22:10», «desde el martes» */
+/* Relative "since" label: today's time, yesterday plus time, or weekday. */
 function fSince(t, lang, now, long) {
   if (long) return "desde hace más de 3 días";
   const d0 = startOfDay(now);
@@ -55,7 +57,7 @@ function hav(la1, lo1, la2, lo2) {
 }
 const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
 
-/* ---------- colores ---------- */
+/* ---------- colours ---------- */
 const RGB = { home: "52,211,153", away: "251,146,60", off: "148,163,184", alert: "239,68,68" };
 const C2 = { home: "#0EA5E9", away: "#F43F5E", zone: "#34D399", off: "#475569" };
 const ZPAL = ["56,189,248", "244,114,182", "250,204,21", "45,212,191", "129,140,248", "163,230,53"];
@@ -64,10 +66,10 @@ const zoneRgb = (k) => { let h = 0; for (const ch of String(k).toLowerCase()) h 
 const keyKind = (k) => (k === "home" ? "home" : k === "not_home" ? "away" : k == null || k === "off" || BAD.includes(k) ? "off" : "zone");
 const keyRgb = (k) => ({ home: RGB.home, away: RGB.away, off: RGB.off }[keyKind(k)] || zoneRgb(k));
 const keyLabel = (k) => ({ home: "En casa", away: "Fuera", off: "Sin ubicación" }[keyKind(k)] || k);
-/* Anillo: cerrado en casa; abierto fuera, más cuanto más lejos (escala logarítmica, de 1 a 100 km) */
+/* Ring gap: closed at home; when away it opens with distance (log scale, 1 to 100 km). */
 const arcOf = (kind, km) => (kind === "home" || kind === "off" ? 100 : km === null ? 74 : Math.round(100 - clamp(12 + (44 * Math.log10(1 + km)) / 2, 12, 56)));
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (24px viewBox) ---------- */
 const IC = {
   home: '<path d="M3.8 11.2 12 4.5l8.2 6.7"/><path d="M6.3 9.4V19.5h11.4V9.4"/><path d="M10.1 19.5v-5h3.8v5"/>',
   away: '<path d="M12 3.2 19.2 20 12 16.3 4.8 20z"/>',
@@ -85,7 +87,7 @@ const IC = {
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 const kindIco = (kind, z) => (kind === "zone" && z?.icon ? `<ha-icon class="ico hi" icon="${esc(z.icon)}"></ha-icon>` : ico(kind === "zone" ? "pin" : kind));
 
-/* Avatar con anillo: se comparte entre tarjeta y pantalla completa */
+/* Ringed avatar, shared by the card and the full-screen view. */
 const AV_HTML = `<span class="av"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="22.4" pathLength="100"/><circle class="rip" cx="24" cy="24" r="22.4"/><circle class="arc" cx="24" cy="24" r="22.4" pathLength="100"/></svg><span class="ph"><span class="ini"></span><img alt="" decoding="async"></span><span class="bd"></span></span>`;
 function paintAv(av, P, cache) {
   av.style.setProperty("--c", P.rgb);
@@ -122,7 +124,7 @@ function isDark(hass, cfg) {
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return true; }
 }
 
-/* ---------- historial ---------- */
+/* ---------- history ---------- */
 async function fetchHist(hass, ids, t0, t1, attrs) {
   const r = await hass.callWS({
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
@@ -139,7 +141,7 @@ async function fetchHist(hass, ids, t0, t1, attrs) {
   return out;
 }
 const keyOf = (s) => (s == null || BAD.includes(s) ? "off" : s);
-/* Tramos {a, b, k} con k = home | not_home | nombre de zona | off */
+/* Segments {a, b, k} where k = home | not_home | zone name | off. */
 function segsOf(rows, t0, t1) {
   const out = [];
   (rows || []).forEach((r, i) => {
@@ -150,7 +152,7 @@ function segsOf(rows, t0, t1) {
   });
   return out;
 }
-/* Última vez que cambió de sitio de verdad (ignora reinicios y cortes) */
+/* Last real location change, ignoring restarts and unavailable gaps. */
 function realSince(rows) {
   let cur = null, since = null;
   for (const r of rows || []) {
@@ -162,7 +164,7 @@ function realSince(rows) {
 }
 
 /* =====================================================================
- * Estilos compartidos: avatar con anillo
+ * Shared styles: ringed avatar
  * ===================================================================== */
 const AV_CSS = `
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
@@ -193,7 +195,7 @@ const AV_CSS = `
 `;
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -227,7 +229,7 @@ ha-card{display:flex;flex-direction:column;position:relative;height:100%;min-hei
 .empty{display:none;padding:6px 18px 18px;font-size:14px;line-height:1.5;opacity:.8}
 .empty.on{display:block}
 .empty b{font-weight:600}
-/* burbujas */
+/* bubbles */
 .bub .ppl{flex-direction:row;justify-content:space-evenly;align-items:center;padding:4px 8px 10px;gap:6px}
 .bub .pb{flex-direction:column;justify-content:center;gap:6px;width:auto;flex:1 1 0;max-width:150px;padding:6px 4px;text-align:center}
 .bub .av{--as:var(--bs,56px)}
@@ -241,7 +243,7 @@ ha-card{display:flex;flex-direction:column;position:relative;height:100%;min-hei
 .one .ppl{padding:2px 4px}
 .one .pb{padding:4px 10px}
 .tiny .ppl{padding:4px 8px}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06));--ink:15,23,42;--cardbg:#fff;--acc:color-mix(in srgb,rgb(var(--c)) 70%,#000)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f3f5f9 100%)}
 .lt .glow{opacity:calc(var(--k) * .55)}
@@ -254,7 +256,7 @@ ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-sha
 ${AV_CSS}`;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 let PWC_UID = 0;
 class PersonWowCard extends HTMLElement {
@@ -292,7 +294,7 @@ class PersonWowCard extends HTMLElement {
     const ids = this._list().map((i) => i.entity);
     const extra = (id) => { const s = h.states[id]?.attributes?.source; return s ? [s] : []; };
     if (!old || ids.some((id) => old.states[id] !== h.states[id] || extra(id).some((x) => old.states[x] !== h.states[x]))) {
-      // cambios de sitio: recarga el historial para que «desde» sea exacto
+      // Location changed: reload history so the "since" time is accurate.
       if (old) ids.forEach((id) => { if (old.states[id] && h.states[id] && old.states[id].state !== h.states[id].state) this._live[id] = Date.now(); });
       if (old && ids.some((id) => old.states[id]?.state !== h.states[id]?.state)) { clearTimeout(this._refT2); this._refT2 = setTimeout(() => this._fetch(), 1500); }
       this._update();
@@ -306,7 +308,7 @@ class PersonWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     this._tick = setInterval(() => { if (!document.hidden && this._visible) this._update(); }, 30e3);
     this._refT = setInterval(() => { if (!document.hidden) this._fetch(); }, 15 * MIN);
     if (this._card) this._observe();
@@ -315,7 +317,7 @@ class PersonWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._tick); clearInterval(this._refT); clearTimeout(this._refT2);
     if (this._dlg) this._dlg.close(true);
   }
@@ -368,7 +370,7 @@ class PersonWowCard extends HTMLElement {
     return this._zc;
   }
 
-  /* ---------- una persona ---------- */
+  /* ---------- single person ---------- */
   person(it, now = Date.now()) {
     const h = this._hass, c = this._config, id = it.entity, st = h?.states[id], Z = this._zones(), lang = this._lang;
     const a = st?.attributes || {};
@@ -377,16 +379,16 @@ class PersonWowCard extends HTMLElement {
     const k = !st ? "off" : keyOf(st.state), kind = keyKind(k);
     const z = kind === "home" ? Z.home : kind === "zone" ? Z.by[String(st.state).toLowerCase()] : null;
     const label = !st ? "No encontrada" : kind === "zone" ? z?.name || st.state : keyLabel(k);
-    // «desde» que sobrevive a reinicios: del historial si coincide con el estado actual
+    // "Since" time that survives restarts: taken from history when it matches the current state.
     const R = this._real[id];
     let since = st ? Date.parse(st.last_changed) || now : now, real = false, long = false;
     if (R && kind !== "off") {
       if (R.k === k && R.t) { since = Math.min(since, R.t); real = true; if (R.t === R.first && R.first <= R.t0 + 60e3) long = true; }
     }
     if (kind === "off" && R?.lastOk) since = R.lastOk;
-    if (this._live[id] && st && Math.abs(Date.parse(st.last_changed) - this._live[id]) < 120e3) real = true; // lo hemos visto cambiar en directo
+    if (this._live[id] && st && Math.abs(Date.parse(st.last_changed) - this._live[id]) < 120e3) real = true; // change observed live
     const dur = now - since;
-    // distancia a casa
+    // distance from home
     let km = null;
     const lat = num(a.latitude), lon = num(a.longitude);
     if (kind !== "home" && kind !== "off" && lat !== null && lon !== null && Z.home?.lat != null) {
@@ -447,7 +449,7 @@ class PersonWowCard extends HTMLElement {
     this._ro = new ResizeObserver(() => this._fit());
     this._ro.observe(this._card);
   }
-  /* Lista si cabe; si no, burbujas. En vista de secciones la tarjeta tiene alto fijo. */
+  /* List if it fits, otherwise bubbles. In the sections view the card has a fixed height. */
   _fit() {
     const card = this._card, H = card.clientHeight, W = card.clientWidth;
     if (!H || !W) return;
@@ -473,7 +475,7 @@ class PersonWowCard extends HTMLElement {
     const c = this._config, e = this._el, list = this._list(), now = Date.now(), card = this._card;
     this._lastN = list.length;
     const sig = list.map((i) => i.entity).join("|");
-    // vacío
+    // empty state
     e.empty.classList.toggle("on", !list.length);
     if (!list.length) {
       e.ppl.innerHTML = ""; this._sig = sig;
@@ -493,7 +495,7 @@ class PersonWowCard extends HTMLElement {
     }
     card.classList.toggle("notap", c.tap_action === "none");
     card.classList.toggle("one", list.length === 1);
-    // personas
+    // people
     const P = list.map((it) => this.person(it, now));
     P.forEach((p) => {
       const r = this._rowsEl[p.id];
@@ -510,7 +512,7 @@ class PersonWowCard extends HTMLElement {
       if (chH !== C.ch) { C.ch = chH; r.ch.innerHTML = chH; }
       r.b.setAttribute("aria-label", `${p.name}: ${p.label}${p.km !== null ? `, a ${fKm(p.km, p.lang)}` : ""}${p.trend ? (p.trend === "in" ? ", se acerca" : ", se aleja") : ""}. ${p.kind === "off" ? "" : fSince(p.since, p.lang, now, p.long)}${p.bat?.low ? `. Móvil al ${Math.round(p.bat.lvl)} %` : ""}`);
       r.b.title = c.tap_action === "none" ? "" : "Ver su día";
-      // llegada: el anillo se cierra con un destello
+      // arrival: the ring closes with a flash
       const prev = this._prev[p.id];
       if (prev !== undefined && prev !== p.k && p.kind !== "off" && c.animations !== false && this._visible && !document.hidden) {
         r.av.classList.remove("arrive"); void r.av.offsetWidth; r.av.classList.add("arrive");
@@ -519,7 +521,7 @@ class PersonWowCard extends HTMLElement {
       }
       this._prev[p.id] = p.k;
     });
-    // cabecera y resumen
+    // header and summary
     const known = P.filter((p) => p.st && p.kind !== "off"), home = P.filter((p) => p.kind === "home");
     e.tt.textContent = c.title ?? "";
     e.tt.style.display = c.title === "" ? "none" : "";
@@ -555,7 +557,7 @@ class PersonWowCard extends HTMLElement {
         const lastOk = [...rows].reverse().find((x) => keyOf(x.s) !== "off");
         this._real[id] = { ...rs, t0, lastOk: lastOk ? (rows[rows.indexOf(lastOk) + 1]?.t ?? null) : null };
       });
-      // tendencia inicial: dónde estaba hace 20 minutos
+      // initial trend: location 20 minutes ago
       if (!this._seeded) {
         this._seeded = true;
         const away = ids.filter((id) => { const k = keyKind(keyOf(h.states[id]?.state)); return k === "away" || k === "zone"; });
@@ -599,7 +601,7 @@ class PersonWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Pantalla completa
+ * Full-screen view
  * ===================================================================== */
 const RANGES = {
   "24h": { label: "24 horas", long: "las últimas 24 horas" },
@@ -697,7 +699,7 @@ const DLG_CSS = `
 .btn:hover{background:rgba(var(--ink),.16)}.btn:focus-visible{box-shadow:0 0 0 2px rgb(var(--ink))}
 .btn .ico{width:15px;height:15px}
 .hero.swap{animation:swap .35s cubic-bezier(.2,.8,.2,1)}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a;--ink:15,23,42;--cardbg:#f3f5f9;--acc:color-mix(in srgb,rgb(var(--c)) 70%,#000)}
 .ov.lt .aur i{opacity:.16}.ov.lt.k-off .aur i{opacity:.05}
 .lt .rgs::before{background:rgba(243,245,249,.88)}
@@ -757,7 +759,7 @@ class PersonWowDialog extends HTMLElement {
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this.it.entity } })); this.close(); });
     this._el.sps.forEach((b) => b.addEventListener("click", () => this.setPerson(Number(b.dataset.j))));
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));
-    // deslizar: en la cabecera cambia de persona, en el panel cambia de rango
+    // swipe: on the header switches person, on the panel switches range
     const swipe = (el, fn) => {
       let sx = null, sy = 0;
       el.addEventListener("pointerdown", (e) => { if (e.target.closest(".chart")) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
@@ -777,7 +779,7 @@ class PersonWowDialog extends HTMLElement {
     document.documentElement.style.overflow = "hidden";
     this._lt = undefined;
     this.theme();
-    // el anillo grande se dibuja al entrar
+    // the large ring animates in on open
     const arc = this._el.av.querySelector(".arc");
     if (c.animations !== false) { arc.style.transition = "none"; arc.style.strokeDasharray = "0 100"; void arc.getBoundingClientRect(); arc.style.transition = ""; }
     setTimeout(() => this.refresh(), c.animations !== false ? 120 : 0);
@@ -826,7 +828,7 @@ class PersonWowDialog extends HTMLElement {
     ov.classList.toggle("k-off", P.kind === "off");
     if (!first) paintAv(e.av, P, this._avC);
     else { e.av.style.setProperty("--c", P.rgb); e.av.querySelector(".ini").textContent = initials(P.name); }
-    // selector de personas
+    // person selector
     this.items.forEach((it, j) => {
       const b = e.sps[j];
       if (!b) return;
@@ -841,7 +843,7 @@ class PersonWowDialog extends HTMLElement {
     e.hn.textContent = P.name;
     const hs = `${kindIco(P.kind, P.z)}<span>${esc(P.label)}</span>`;
     if (hs !== this._hsH) { this._hsH = hs; e.hst.innerHTML = hs; }
-    // texto bajo el estado
+    // text below the state
     let st, cls = "";
     if (!P.st) st = `No encuentro ${P.id}`;
     else if (P.kind === "off") st = card._real[P.id]?.lastOk ? `Última señal ${fSince(P.since, lang, now).replace("desde ", "")}` : "El móvil no está enviando su ubicación";
@@ -849,7 +851,7 @@ class PersonWowDialog extends HTMLElement {
     else st = `${fSince(P.since, lang, now, P.long).replace(/^d/, "D")}${P.long ? "" : ` · ${fDur(P.dur)}`}`;
     e.hsince.textContent = st;
     e.hsince.className = `hsince ${cls}`;
-    // datos rápidos
+    // quick facts
     const pills = [];
     if (P.trend) pills.push(`<span class="pl tr">${ico(P.trend)}${P.trend === "in" ? "Se acerca a casa" : "Se aleja de casa"}</span>`);
     if (P.km !== null && c.show_distance !== false) pills.push(`<span class="pl">${ico("ruler")}a ${fKm(P.km, lang)} de casa</span>`);
@@ -857,7 +859,7 @@ class PersonWowDialog extends HTMLElement {
     const ph = pills.join("");
     if (ph !== this._plH) { this._plH = ph; e.pills.innerHTML = ph; }
     if (P.st) e.upd.textContent = `Actualizado ${fAt(Date.parse(P.st.last_updated) || now, lang)}`;
-    // recarga el historial si cambia de sitio
+    // reload history on location change
     const sig = P.st ? `${P.id}|${P.st.state}|${P.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
     this._sig = sig;
@@ -906,7 +908,7 @@ class PersonWowDialog extends HTMLElement {
     const sum = (f) => segs.filter(f).reduce((x, s) => x + s.b - s.a, 0);
     const home = sum((s) => s.k === "home"), away = sum((s) => s.k !== "home" && s.k !== "off"), off = sum((s) => s.k === "off");
     const span = t1 - Math.max(t0, segs[0].a);
-    // salidas y llegadas (sin contar los cortes de señal)
+    // departures and arrivals (signal gaps excluded)
     const real = segs.filter((s) => s.k !== "off");
     const exits = [], arrivals = [];
     real.forEach((s, i) => { if (!i || s.a <= t0 + 1000) return; const p = real[i - 1]; if (p.k === "home" && s.k !== "home") exits.push(s); if (s.k === "home" && p.k !== "home") arrivals.push(s); });
@@ -915,7 +917,7 @@ class PersonWowDialog extends HTMLElement {
     const plist = Object.entries(places).sort((a, b) => b[1] - a[1]);
     const zname = (k) => Z.by[String(k).toLowerCase()]?.name || k;
     const when = (t) => (this._r === "24h" && startOfDay(t) === startOfDay(t1) ? `a ${fAt(t, lang)}` : startOfDay(t) === startOfDay(t1) - DAY ? `ayer a ${fAt(t, lang)}` : `el ${fWdLong(t, lang)} a ${fAt(t, lang)}`);
-    // frase
+    // summary sentence
     let ins;
     if (!away && home) ins = `En ${rg.long} no ha salido de casa.`;
     else if (!home && away) ins = `En ${rg.long} no ha pasado por casa: lleva <b>${fDur(away)}</b> fuera.`;
@@ -927,7 +929,7 @@ class PersonWowDialog extends HTMLElement {
     if (P.kind === "home" && arrivals.length) ins += ` Llegó ${when(arrivals[arrivals.length - 1].a)}.`;
     else if (P.kind !== "home" && P.kind !== "off" && exits.length) ins += ` Salió ${when(exits[exits.length - 1].a)}.`;
     if (off > 10 * MIN) ins += ` Su móvil estuvo ${fDur(off)} sin enviar ubicación.`;
-    // línea de tiempo
+    // timeline
     let days;
     if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
@@ -935,7 +937,7 @@ class PersonWowDialog extends HTMLElement {
     const ord = (k) => ({ home: 0, away: 1, zone: 2, off: 3 }[keyKind(k)]);
     const keys = [...new Set(segs.map((s) => s.k))].sort((a, b) => ord(a) - ord(b));
     const leg = `<span class="leg">${keys.map((k) => `<span><b style="background:${k === "off" ? `rgba(${RGB.off},.55)` : `rgb(${keyRgb(k)})`}"></b>${esc(keyKind(k) === "zone" ? zname(k) : keyLabel(k))}</span>`).join("")}</span>`;
-    // resumen
+    // summary
     const stat = (l, v, s, col) => `<div class="st" style="--sc:${col}"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
     const tShort = (t) => (startOfDay(t) === startOfDay(t1) ? fTime(t, lang) : `${fWd(t, lang)} ${fTime(t, lang)}`);
     const stats = [
@@ -945,7 +947,7 @@ class PersonWowDialog extends HTMLElement {
       arrivals.length ? stat("Llegada a casa", tShort(arrivals[arrivals.length - 1].a), arrivals.length > 1 ? `${arrivals.length} llegadas` : "", RGB.home) : "",
       off > 10 * MIN ? stat("Sin ubicación", fDur(off), "", RGB.off) : "",
     ].join("");
-    // movimientos
+    // movements
     const evs = segs.filter((s) => s.k !== "off" || s.b - s.a > 10 * MIN).slice(-14).reverse();
     const evH = evs.map((s) => {
       const live = s.b >= t1 - 2000, d = s.b - s.a, kind = keyKind(s.k), z = kind === "zone" ? Z.by[String(s.k).toLowerCase()] : null;
@@ -962,7 +964,7 @@ class PersonWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== línea de tiempo (una fila para 24 h, siete para la semana) ===== */
+  /* ===== timeline (one row for 24 h, seven for the week) ===== */
   _timeline(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1023,7 +1025,7 @@ class PersonWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const P_SCHEMA = [
@@ -1065,7 +1067,7 @@ class PersonWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
   _emit(v) {
-    // conserva los ajustes por persona (name, image, battery_entity) al cambiar la lista
+    // keep per-person settings (name, image, battery_entity) when the list changes
     if (Array.isArray(v.entities)) {
       const old = {};
       (this._config.entities || []).forEach((e) => { if (e && typeof e === "object") old[e.entity] = e; });
@@ -1081,7 +1083,7 @@ class PersonWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");

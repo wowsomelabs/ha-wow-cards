@@ -1,30 +1,35 @@
 /*
- * Light WOW Card para Home Assistant
- *   custom:light-wow-card   luces (light.*) y enchufes o relés de luz (switch.*, input_boolean.*)
- * La lámpara dibujada se enciende de verdad: con el color, la temperatura de blanco y el brillo reales.
- * Desliza de lado sobre la tarjeta y la luz sube o baja mientras arrastras; la tarjeta se llena de su luz.
- * 14 tipos de lámpara, escenas según lo que sabe hacer cada bombilla y formato distinto en móvil, tablet y ordenador.
- * Formatos: mini (3 x 2), compacto (6 x 2), fila (6 x 1), tarjeta (6 x 4) y ancho (12 x 2). Con layout: auto se adapta.
- * Toque: encender o apagar. Mantener pulsado (o clic derecho): pantalla completa con brillo, blanco, color, escenas y el día.
+ * Light WOW Card for Home Assistant
+ *   custom:light-wow-card   lights (light.*) and light switches or relays (switch.*, input_boolean.*)
+ *   custom:scene-wow-card   scenes (scene.*)
+ *   (also defines light-wow-dialog, light-wow-editor and scene-wow-editor)
+ *
+ * The drawn lamp lights up with the real colour, white temperature and brightness.
+ * Dragging sideways across the card dims or brightens the light live. Includes 14 lamp
+ * types, default scenes based on each bulb's capabilities and per-device layouts.
+ * Layouts: mini (3x2), compact (6x2), row (6x1), tile (6x4) and wide (12x2); auto adapts
+ * to the card size. Tap toggles; hold (or right-click) opens a full-screen view with
+ * brightness, white, colour, scenes and the day's history.
  *
  * type: custom:light-wow-card
- * entity: light.salon
+ * entity: light.living_room
  * light_type: colgante
  * layout: compact
- * layout_mobile: row        # formato distinto en el móvil (también layout_tablet y layout_desktop)
+ * layout_mobile: row        # per-device layout (also layout_tablet and layout_desktop)
  * scenes:
- *   - { name: Cena, brightness: 40, color_temp: 2700 }
- *   - { name: Fiesta, brightness: 80, color: "#ff4fa3" }
- *   - scene.salon_cine
+ *   - { name: Dinner, brightness: 40, color_temp: 2700 }
+ *   - { name: Party, brightness: 80, color: "#ff4fa3" }
+ *   - scene.living_room_movie
  *
- * Escenas (custom:scene-wow-card): una luz de color por lámpara, que se encienden en cascada al tocarla.
- * Dice «Puesta» mientras nadie cambie las luces. Con varias escenas, selector de ambientes de la habitación.
- *
- * type: custom:scene-wow-card
- * entity: scene.dormitorio_relax
+ * scene-wow-card shows one coloured light per lamp in the scene; they light up in
+ * sequence when tapped, and the card shows the scene as active until the lights change.
+ * With several scenes it becomes a room mood selector.
  *
  * type: custom:scene-wow-card
- * entities: [scene.dormitorio_relax, scene.dormitorio_lectura, scene.dormitorio_noche]
+ * entity: scene.bedroom_relax
+ *
+ * type: custom:scene-wow-card
+ * entities: [scene.bedroom_relax, scene.bedroom_reading, scene.bedroom_night]
  */
 (() => {
 const LWC_VERSION = "1.0.0";
@@ -36,10 +41,10 @@ const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const capFirst = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* sin vibración */ } };
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration not supported */ } };
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage not available */ } },
 };
 function fDur(ms) {
   const m = Math.max(0, Math.round(ms / MIN));
@@ -60,12 +65,12 @@ function fAgo(ms) {
 const BAD = ["unavailable", "unknown"];
 const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
-/* Propiedades registradas para que el color y el brillo se animen: --lwc color de la luz, --lwg halo, --lwo cristal, --lwb brillo */
+/* Registered properties so colour and brightness can animate: --lwc light colour, --lwg halo, --lwo glass, --lwb brightness */
 [["--lwc", "<color>", "#ffbe70"], ["--lwg", "<number>", "0"], ["--lwo", "<number>", "0"], ["--lwb", "<number>", "0"]].forEach(([name, syntax, initialValue]) => {
-  try { window.CSS.registerProperty({ name, syntax, inherits: true, initialValue }); } catch (e) { /* ya registrada */ }
+  try { window.CSS.registerProperty({ name, syntax, inherits: true, initialValue }); } catch (e) { /* already registered */ }
 });
 
-/* ---------- color ---------- */
+/* ---------- colour ---------- */
 function k2rgb(k) {
   const t = clamp(k, 1000, 40000) / 100;
   let r, g, b;
@@ -112,7 +117,7 @@ function hueName(h, s) {
 const kName = (k) => (k < 3200 ? "Blanco cálido" : k < 4800 ? "Blanco neutro" : "Blanco frío");
 const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
-/* ---------- dispositivo ---------- */
+/* ---------- device ---------- */
 const DEVS = { mobile: "Móvil", tablet: "Tablet", desktop: "Ordenador" };
 function devKind() {
   try {
@@ -126,7 +131,7 @@ const LAYOUTS = { auto: [6, 2], mini: [3, 2], compact: [6, 2], row: [6, 1], tile
 const LAYOUT_NAMES = { auto: "Automático (se adapta)", mini: "Mini · 3 × 2", compact: "Compacto · 6 × 2", row: "Fila · 6 × 1", tile: "Tarjeta · 6 × 4", wide: "Ancho · 12 × 2" };
 
 /* =====================================================================
- * Lámparas (viewBox 64). Cada pieza: g cristal que se enciende, b cuerpo, l línea, s tira, f filamento
+ * Lamps (64px viewBox). Part kinds: g lit glass, b body, l line, s strip, f filament
  * ===================================================================== */
 const circ = (cx, cy, r) => `M${f1(cx - r)} ${f1(cy)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0z`;
 const rr = (x, y, w, h, r) => `M${f1(x + r)} ${f1(y)}h${f1(w - 2 * r)}a${f1(r)} ${f1(r)} 0 0 1 ${f1(r)} ${f1(r)}v${f1(h - 2 * r)}a${f1(r)} ${f1(r)} 0 0 1 ${f1(-r)} ${f1(r)}h${f1(-(w - 2 * r))}a${f1(r)} ${f1(r)} 0 0 1 ${f1(-r)} ${f1(-r)}v${f1(-(h - 2 * r))}a${f1(r)} ${f1(r)} 0 0 1 ${f1(r)} ${f1(-r)}z`;
@@ -146,9 +151,9 @@ const WAVES = "M5 11q6.75-4 13.5 0t13.5 0t13.5 0t13.5 0M5 19q6.75-4 13.5 0t13.5 
 
 const rotP = (pts, deg, tx, ty) => { const r = (deg * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r); return pts.map(([x, y]) => [tx + x * c - y * sn, ty + x * sn + y * c]); };
 const poly = (pts) => `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join("L")}Z`;
-/* foco orientable: cuerpo girado 24° sobre su rótula */
+/* adjustable spotlight: body rotated 24 degrees on its joint */
 const FOCO = (() => { const R = (p) => rotP(p, 24, 36, 15); return { body: poly(R([[-7, -1], [7, -1], [7, 16], [-7, 16]])), glass: poly(R([[-7, 16], [7, 16], [6, 19.5], [-6, 19.5]])), beam: poly(R([[-6, 19], [6, 19], [17, 50], [-17, 50]])), src: R([[0, 22]])[0] }; })();
-/* flexo: cabeza girada hacia la mesa */
+/* desk lamp: head tilted towards the desk */
 const FLEXO = (() => { const R = (p) => rotP(p, -32, 47, 27); return { shade: poly(R([[-4, -9], [4, -9], [11, 5], [-11, 5]])), glass: poly(R([[-11, 5], [11, 5], [9, 8.5], [-9, 8.5]])), beam: poly(R([[-10, 8], [10, 8], [21, 31], [-21, 31]])), src: R([[0, 9]])[0] }; })();
 const STEPS = [[4, 60], [16, 48], [28, 36], [40, 24]];
 const ARANA = [[13, 25], [22.5, 30.5], [41.5, 30.5], [51, 25]];
@@ -230,7 +235,7 @@ svg.lamp{display:block;width:100%;height:100%;overflow:visible}
 .unav .lamp,.unav .art ha-icon{filter:grayscale(1);opacity:.5}
 `;
 
-/* ---------- iconos de interfaz (viewBox 24) ---------- */
+/* ---------- UI icons (24px viewBox) ---------- */
 const IC = {
   power: '<path d="M12 3.5v8"/><path d="M6.7 6.6a7.6 7.6 0 1 0 10.6 0"/>',
   tune: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
@@ -251,7 +256,7 @@ function isDark(hass, cfg) {
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return true; }
 }
 
-/* ---------- escenas de serie, según lo que sabe hacer la bombilla ---------- */
+/* ---------- default scenes, based on bulb capabilities ---------- */
 const PRESETS = {
   ct: [{ id: "p-conc", name: "Concentración", bri: 100, k: 5000 }, { id: "p-lect", name: "Lectura", bri: 80, k: 4000 }, { id: "p-acog", name: "Acogedora", bri: 45, k: 2700 }, { id: "p-noche", name: "Noche", bri: 5, k: 2200 }],
   bri: [{ id: "p-max", name: "Máxima", bri: 100 }, { id: "p-media", name: "Media", bri: 50 }, { id: "p-tenue", name: "Tenue", bri: 20 }, { id: "p-noche", name: "Noche", bri: 4 }],
@@ -259,7 +264,7 @@ const PRESETS = {
 };
 const sceneSub = (sc) => (sc.scene && sc.off ? "Escena · la apaga" : sc.scene && sc.bri == null ? "Escena de Home Assistant" : [sc.scene ? "Escena" : "", sc.bri != null ? `${sc.bri} %` : "", sc.k ? `${sc.k} K` : sc.hs ? hueName(...sc.hs) : ""].filter(Boolean).join(" · "));
 
-/* ---------- historial ---------- */
+/* ---------- history ---------- */
 async function fetchRows(hass, id, t0, t1) {
   const r = await hass.callWS({
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
@@ -287,7 +292,7 @@ function segments(rows, t0, t1) {
 }
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -346,17 +351,17 @@ ha-card.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 32%),rgba
 .more:focus-visible{box-shadow:0 0 0 2px var(--acc)}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
-/* compacto */
+/* compact */
 .l-compact .fg{gap:10px}
 .l-compact .art{height:min(76px,calc(100cqh - 26px))}
 .l-compact .name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-right:24px}
 .l-compact .more,.l-tile .more,.l-wide .more{display:grid}
-/* si no cabe en una línea, el tiempo baja a la siguiente en vez de cortarse */
+/* if it does not fit on one line, the time wraps instead of being truncated */
 .l-compact .sub,.l-tile .sub{flex-wrap:wrap;row-gap:1px;column-gap:6px}
 .l-compact .eta,.l-tile .eta{max-width:100%}
 .l-compact .name,.l-tile .name{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 @container (max-width:220px){.l-compact .art{height:min(58px,calc(100cqh - 26px))}.l-compact .fg{gap:8px;padding-left:8px}}
-/* fila */
+/* row */
 .l-row .fg{padding:6px 12px 6px 8px;gap:10px}
 .l-row .art{height:calc(100cqh - 12px)}
 .l-row .pr{display:block}
@@ -370,7 +375,7 @@ ha-card.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 32%),rgba
 .l-mini .sub{justify-content:center;margin-top:1px}
 .l-mini .eta{display:none}
 @container (max-height:90px){.l-mini .sub{display:none}}
-/* tarjeta */
+/* tile */
 .l-tile .fg{flex-direction:column;justify-content:center;text-align:center;gap:clamp(6px,3cqmin,14px);padding:clamp(10px,5cqmin,22px)}
 .l-tile .art{height:clamp(56px,40cqh,240px)}
 .l-tile .main{flex:none;align-self:stretch;align-items:center;gap:clamp(8px,3cqmin,14px)}
@@ -381,7 +386,7 @@ ha-card.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 32%),rgba
 .scs.ovf{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .l-tile .scs.ovf{justify-content:flex-start}
 @container (max-height:200px){.l-tile .scs{display:none}}
-/* ancho */
+/* wide */
 .l-wide .fg{gap:clamp(12px,3cqw,22px);padding:12px 16px 12px 14px}
 .l-wide .art{height:calc(100cqh - 24px)}
 .l-wide .main{flex-direction:row;align-items:center;gap:14px;padding-right:22px}
@@ -389,7 +394,7 @@ ha-card.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 32%),rgba
 .l-wide .pct{display:block}
 .l-wide .scs{display:flex;max-width:52%}
 @container (max-width:420px){.l-wide .scs{display:none}}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06));--mut:rgba(27,31,42,.58);--acc:color-mix(in srgb,var(--lwc) 58%,#000)}
 ha-card.lt.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 45%),rgba(15,23,42,.08))}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f2f4f8 100%)}
@@ -411,7 +416,7 @@ ha-card.lt.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 45%),r
 ${LAMP_CSS}`;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class LightWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++LWC_UID; this._ov = {}; this._last = {}; this._dev = devKind(); }
@@ -434,7 +439,7 @@ class LightWowCard extends HTMLElement {
     if (this._hass) this._update();
   }
   get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
-  /* Formato efectivo: el del dispositivo si lo hay, si no el general */
+  /* Effective layout: the per-device one if set, otherwise the general one */
   get _layoutCfg() { const c = this._config || {}, d = c[`layout_${this._dev}`]; return LAYOUTS[d] ? d : LAYOUTS[c.layout] ? c.layout : "auto"; }
   getCardSize() { return LAYOUTS[this._layoutCfg][1]; }
   getGridOptions() { const [columns, rows] = LAYOUTS[this._layoutCfg]; return { columns, rows, min_columns: 2, min_rows: 1 }; }
@@ -458,7 +463,7 @@ class LightWowCard extends HTMLElement {
     SCN_SUBS.add(this._sub);
     this._onVis = () => { if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     this._tick = setInterval(() => { if (!document.hidden) this._update(); }, 60e3);
     if (this._card) this._observe();
   }
@@ -466,7 +471,7 @@ class LightWowCard extends HTMLElement {
     SCN_SUBS.delete(this._sub);
     this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._tick); clearTimeout(this._refT2); clearTimeout(this._msgT); clearTimeout(this._pendT); clearTimeout(this._kT);
     Object.values(this._lv || {}).forEach((L) => clearTimeout(L.timer));
     if (this._dlg) this._dlg.close(true);
@@ -536,7 +541,7 @@ class LightWowCard extends HTMLElement {
     return guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
   }
 
-  /* ---------- gestos: toque, mantener y deslizar de lado ---------- */
+  /* ---------- gestures: tap, hold and horizontal drag ---------- */
   _bindCard() {
     const card = this._card;
     let p = null;
@@ -558,7 +563,7 @@ class LightWowCard extends HTMLElement {
         const S = this.state();
         if (!S.ctlOk || !S.canDim) { if (p.moved > 12) cancel(); return; }
         p.drag = true; clearTimeout(p.hold); card.classList.remove("press");
-        try { card.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ }
+        try { card.setPointerCapture(e.pointerId); } catch (x) { /* pointer capture not available */ }
         p.b0 = S.on ? S.bri : 0; p.x0 = e.clientX;
         this._dragStart();
       }
@@ -623,7 +628,7 @@ class LightWowCard extends HTMLElement {
     else { delete this._ov.bri; this._update(); this._dlg?.refresh(); }
   }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   state() {
     const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type(), T = TYPES[type];
     const name = c.name ?? capFirst(st?.attributes?.friendly_name ?? id), lang = this._lang, dom = id.split(".")[0];
@@ -644,12 +649,12 @@ class LightWowCard extends HTMLElement {
     let kelvin = clamp(num(a.color_temp_kelvin) ?? this._last.k ?? 2700, minK, maxK);
     let hs = Array.isArray(a.hs_color) ? a.hs_color.map(Number) : this._last.hs || [30, 70];
     let rgbAttr = on && mode === "color" && Array.isArray(a.rgb_color) ? a.rgb_color.map(Number) : null;
-    // recuerda cómo estaba para enseñarlo apagada y al volver a encender
+    // remember the last state to show it while off and to restore it when turned on
     if (on && !unavail) {
       const L = { bri, mode, k: cm === "color_temp" ? kelvin : this._last.k, hs: COLOR_MODES.includes(cm) ? hs.map(Math.round) : this._last.hs };
       if (JSON.stringify(L) !== this._lastJ) { this._lastJ = JSON.stringify(L); this._last = L; store.set(`lwc-last:${id}`, L); }
     }
-    // orden pendiente: se enseña ya, y se comprueba que llega
+    // pending command: shown optimistically, then confirmed against the state
     let pending = false;
     if (this._pend) {
       const p = this._pend;
@@ -669,7 +674,7 @@ class LightWowCard extends HTMLElement {
         }
       }
     }
-    // lo que se está arrastrando manda
+    // an active drag takes precedence
     const ov = this._ov;
     if (ov.bri != null) { on = ov.bri > 0; bri = ov.bri; }
     if (ov.k != null) { on = true; mode = "ct"; kelvin = ov.k; rgbAttr = null; if (!bri) bri = this._last.bri ?? 100; }
@@ -717,7 +722,7 @@ class LightWowCard extends HTMLElement {
     this._dlg?.refresh();
   }
   toggle() { this.turn(!this.state().on); }
-  /* Envía mientras se arrastra (cada 350 ms) y siempre al soltar */
+  /* Sends while dragging (every 350 ms) and always on release */
   live(kind, v, final) {
     this._lv = this._lv || {};
     const L = this._lv[kind] || (this._lv[kind] = { t: 0, timer: null, sent: null });
@@ -747,7 +752,7 @@ class LightWowCard extends HTMLElement {
   }
   setEffect(fx) { this._setPend({ on: true }); this._call("light", "turn_on", { effect: fx }); this._update(); this._dlg?.refresh(); }
 
-  /* ---------- escenas ---------- */
+  /* ---------- scenes ---------- */
   scenes(S) {
     S = S || this.state();
     const c = this._config, out = [], kc = (k) => clamp(k, S.minK, S.maxK);
@@ -768,7 +773,7 @@ class LightWowCard extends HTMLElement {
       if (!id || seen.has(id)) return;
       seen.add(id);
       const st = this._hass?.states[id];
-      // lo que la escena hace con esta luz (si Home Assistant nos lo cuenta)
+      // what the scene does to this light (when Home Assistant exposes it)
       const raw = sceneEnts(this._hass, id)?.[c.entity], tg = raw != null ? tgtOf(raw) : null;
       out.push({ id: `e${i}`, scene: id, name: (typeof x === "object" && x.name) || st?.attributes?.friendly_name || id, rgb: parseColor(x?.color) || (tg?.on ? tg.rgb || S.base : null), bri: tg?.on ? tg.bri : undefined, off: tg && !tg.on, raw });
     });
@@ -804,7 +809,7 @@ class LightWowCard extends HTMLElement {
     this._dlg?.refresh();
   }
 
-  /* Pinta el dibujo (o el icono) y lo enciende con las variables del color y el brillo */
+  /* Renders the lamp drawing (or icon) and lights it via the colour and brightness variables */
   mkArt(host, u, S) {
     const icon = this._config.icon;
     if (icon) host.innerHTML = `<span class="ih"></span><ha-icon icon="${esc(icon)}"></ha-icon>`;
@@ -838,7 +843,7 @@ class LightWowCard extends HTMLElement {
     if (ak !== this._artKey) { this._artKey = ak; this.mkArt(e.dw, this._uid, S); }
     e.name.textContent = S.name;
     const et = this._etaText(S);
-    // cada formato dice lo justo: el % donde se ve grande no se repite
+    // each layout shows only what it needs: the percentage is not repeated where it is already large
     const pctBig = lay === "wide" || lay === "row";
     const cnt = S.group && !S.unavail && S.gOn ? `${S.gOn} de ${S.group.length} encendidas` : null;
     let stl = cnt || (S.on && S.canDim && !pctBig ? `${S.bri} %` : S.label), eta = et.t;
@@ -850,7 +855,7 @@ class LightWowCard extends HTMLElement {
     e.eta.className = `eta ${et.cls}`;
     e.pct.innerHTML = S.on && S.canDim ? `${S.bri}<small>%</small>` : "";
     e.pr.textContent = S.on && S.canDim ? `${S.bri} %` : "";
-    // escenas en la tarjeta (formatos tarjeta y ancho)
+    // scenes on the card (tile and wide layouts)
     const showSc = c.show_scenes !== false && (lay === "tile" || lay === "wide");
     if (showSc) {
       const list = this.scenes(S).slice(0, 6);
@@ -904,7 +909,7 @@ function normConfig(c) {
 }
 
 /* =====================================================================
- * Pantalla completa
+ * Full-screen view
  * ===================================================================== */
 const SWATCHES = [[0, 92], [24, 95], [42, 100], [58, 88], [130, 75], [180, 80], [222, 85], [268, 75], [318, 72]];
 const DLG_CSS = `
@@ -1004,7 +1009,7 @@ const DLG_CSS = `
 .btn .ico{width:15px;height:15px}
 .enter .card{animation:upin .5s cubic-bezier(.2,.8,.2,1) both}
 .enter .card:nth-child(2){animation-delay:.06s}.enter .card:nth-child(3){animation-delay:.12s}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a;--mut:rgba(27,31,42,.6);--acc:color-mix(in srgb,var(--lwc) 58%,#000);--ink:15,23,42;--bgc:#f3f5f9;--fg:#1b1f2a}
 .ov.lt .aur i:nth-child(1){opacity:calc(var(--lwg) * .3)}
 .lt .card{background:rgba(255,255,255,.82);box-shadow:0 1px 3px rgba(15,23,42,.05)}
@@ -1062,11 +1067,11 @@ class LightWowDialog extends HTMLElement {
     e.sws.addEventListener("click", (ev) => { const b = ev.target.closest(".sw"); if (b) { vibrate(8); card.live("hs", [+b.dataset.h, +b.dataset.s], true); } });
     e.scg.addEventListener("click", (ev) => { const b = ev.target.closest(".sb"); const sc = b && this._scs?.find((x) => x.id === b.dataset.id); if (sc) card.applyScene(sc); });
     e.fx.addEventListener("click", (ev) => { const b = ev.target.closest(".fxb"); if (b) { vibrate(8); card.setEffect(b.dataset.fx); } });
-    // brillo
+    // brightness
     this._slider(e.bsl, (x) => clamp(Math.round(x * 100), 1, 100), "bri", (S) => (S.on ? S.bri : 0), 5);
-    // blanco
+    // white
     this._slider(e.ctsl, (x) => { const S = card.state(); return Math.round((S.minK + x * (S.maxK - S.minK)) / 50) * 50; }, "k", (S) => S.kelvin, 100);
-    // color
+    // colour
     this._wheel();
     this._onKey = (ev) => { if (ev.key === "Escape") this.close(); };
     document.addEventListener("keydown", this._onKey);
@@ -1083,7 +1088,7 @@ class LightWowDialog extends HTMLElement {
       e.ov.animate([{ clipPath: this._from }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 420, easing: "cubic-bezier(.2,.85,.25,1)" });
     }
   }
-  /* Deslizador horizontal: toca o arrastra en cualquier punto, envía en directo y al soltar */
+  /* Horizontal slider: tap or drag anywhere; sends live and on release */
   _slider(el, map, kind, cur, kstep) {
     const card = this._card;
     let s = null;
@@ -1092,7 +1097,7 @@ class LightWowDialog extends HTMLElement {
     el.addEventListener("pointerdown", (ev) => {
       if (ev.button > 0 || el.classList.contains("dis") || !card.state().ctlOk) return;
       s = { id: ev.pointerId, v: null };
-      try { el.setPointerCapture(ev.pointerId); } catch (x) { /* sin captura */ }
+      try { el.setPointerCapture(ev.pointerId); } catch (x) { /* pointer capture not available */ }
       this._el.ov.classList.add("drag");
       move(ev);
     });
@@ -1130,7 +1135,7 @@ class LightWowDialog extends HTMLElement {
     el.addEventListener("pointerdown", (ev) => {
       if (ev.button > 0 || !card.state().ctlOk) return;
       s = { id: ev.pointerId, v: null };
-      try { el.setPointerCapture(ev.pointerId); } catch (x) { /* sin captura */ }
+      try { el.setPointerCapture(ev.pointerId); } catch (x) { /* pointer capture not available */ }
       this._el.ov.classList.add("drag");
       move(ev);
     });
@@ -1195,12 +1200,12 @@ class LightWowDialog extends HTMLElement {
     e.pw.setAttribute("aria-label", S.on ? "Apagar" : "Encender");
     e.pw.setAttribute("aria-pressed", String(S.on));
     e.pw.toggleAttribute("disabled", !S.ctlOk);
-    // brillo
+    // brightness
     e.bsl.style.display = S.canDim ? "" : "none";
     e.bsl.classList.toggle("dis", !S.ctlOk);
     e.sv.textContent = S.on ? `${S.bri} %` : S.ctlOk ? "Desliza para encender" : "Sin conexión";
     e.bsl.setAttribute("aria-valuenow", String(S.on ? S.bri : 0));
-    // blanco y color
+    // white and colour
     const both = S.canCT && S.canColor;
     if (!this._tabTouched) this._tab = S.mode === "color" ? "color" : "ct";
     e.seg.style.display = both ? "" : "none";
@@ -1224,7 +1229,7 @@ class LightWowDialog extends HTMLElement {
       e.wheel.setAttribute("aria-valuetext", hueName(h, s));
       e.sws.querySelectorAll(".sw").forEach((b) => b.classList.toggle("on", S.on && S.mode === "color" && hueDist(+b.dataset.h, h) <= 6 && Math.abs(+b.dataset.s - s) <= 6));
     }
-    // escenas
+    // scenes
     const scs = card.scenes(S);
     this._scs = scs;
     e.sccard.style.display = scs.length ? "" : "none";
@@ -1234,13 +1239,13 @@ class LightWowDialog extends HTMLElement {
       e.scg.innerHTML = scs.map((x) => `<button class="sb" data-id="${x.id}" style="--c:${x.rgb ? css(x.rgb) : "var(--acc)"}"><i>${x.scene && !x.rgb ? ico("scene") : ""}</i><span><b>${esc(x.name)}</b><small>${esc(sceneSub(x))}</small></span></button>`).join("");
     }
     e.scg.querySelectorAll(".sb").forEach((b) => { const sc = scs.find((x) => x.id === b.dataset.id); b.classList.toggle("on", !!sc && card.sceneOn(S, sc)); b.toggleAttribute("disabled", !S.ctlOk); });
-    // efectos
+    // effects
     e.fxcard.style.display = S.effects.length ? "" : "none";
     const fk = S.effects.join("|");
     if (fk !== this._fk) { this._fk = fk; e.fx.innerHTML = S.effects.slice(0, 24).map((f) => `<button class="fxb" data-fx="${esc(f)}">${esc(capFirst(f))}</button>`).join(""); }
     e.fx.querySelectorAll(".fxb").forEach((b) => b.classList.toggle("on", S.on && b.dataset.fx === S.effect));
     e.upd.textContent = S.st ? `Último cambio ${fTime(S.since, lang)}` : "";
-    // historial
+    // history
     const hk = `${card._fetchedAt}|${card._histErr}|${Math.floor(Date.now() / MIN)}`;
     if (hk !== this._hk) { this._hk = hk; this._hist(S); }
   }
@@ -1292,7 +1297,7 @@ class LightWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const E_LABELS = {
@@ -1360,11 +1365,11 @@ class LightWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     const c = this._config, dark = isDark(this._hass, {}), dev = devKind();
     if (this._pd === undefined) this._pd = Object.keys(DEVS).some((d) => c[`layout_${d}`]);
-    // tipo de lámpara con miniaturas que se encienden al pasar por encima
+    // lamp type picker with thumbnails that light up on hover
     if (!this._pick) {
       this._pick = document.createElement("div");
       const sr = this._pick.attachShadow({ mode: "open" });
@@ -1451,7 +1456,7 @@ class LightWowEditor extends HTMLElement {
     fA.schema = schemaA; fB.schema = schemaB; fC.schema = schemaC;
     this._renderScenes();
   }
-  /* Escenas propias: color, nombre y brillo, sin tocar YAML */
+  /* Custom scenes: colour, name and brightness, editable without YAML */
   _customs() { return (Array.isArray(this._config.scenes) ? this._config.scenes : []).filter((x) => x && typeof x === "object" && !x.scene); }
   _saveCustoms(list) {
     const keep = (Array.isArray(this._config.scenes) ? this._config.scenes : []).filter((x) => typeof x === "string" || x?.scene);
@@ -1519,15 +1524,15 @@ class LightWowEditor extends HTMLElement {
 }
 
 /* =====================================================================
- * Escenas: custom:scene-wow-card
- * Una escena: una luz de color por cada lámpara, con el color y el brillo que pondrá.
- * Al tocarla se encienden en cascada y la tarjeta dice «Puesta» mientras nadie cambie nada.
- * Varias escenas (entities): selector de ambientes de una habitación, con la puesta marcada.
+ * Scenes: custom:scene-wow-card
+ * Single scene: one coloured light per lamp, showing the colour and brightness it will set.
+ * Tapping lights them in sequence; the scene stays marked active until something changes.
+ * Several scenes (entities): room mood selector with the active scene highlighted.
  * ===================================================================== */
 [["--s1", "<color>", "#ffbe70"], ["--s2", "<color>", "#ffbe70"], ["--s3", "<color>", "#ffbe70"], ["--sg", "<number>", "0"]].forEach(([name, syntax, initialValue]) => {
-  try { window.CSS.registerProperty({ name, syntax, inherits: true, initialValue }); } catch (e) { /* ya registrada */ }
+  try { window.CSS.registerProperty({ name, syntax, inherits: true, initialValue }); } catch (e) { /* already registered */ }
 });
-/* Lo que guarda cada escena creada desde la interfaz (hace falta ser administrador). Se pide una vez y se recuerda */
+/* Stored targets of UI-created scenes (admin only). Fetched once and cached. */
 const SCN = new Map(), SCN_SEEN = new Map(), SCN_SUBS = new Set();
 function sceneEnts(hass, sid) {
   const st = hass?.states[sid];
@@ -1543,7 +1548,7 @@ function sceneEnts(hass, sid) {
         e.ents = r.entities;
         store.set(`lwc-scn:${sid}`, r.entities);
         SCN_SUBS.forEach((f) => f());
-      }).catch(() => { /* sin permiso o escena en YAML: se aprende al ponerla */ });
+      }).catch(() => { /* no permission or YAML scene: learnt when the scene is activated */ });
     }
   }
   return e.ents || null;
@@ -1585,7 +1590,7 @@ function usedAgo(t) {
   const d = Math.floor(h / 24);
   return d === 1 ? "Usada ayer" : `Usada hace ${d} días`;
 }
-/* Luces de la escena cuando la escena no las dice (Hue, Zigbee2MQTT…): las elegidas a mano o las de su habitación */
+/* Scene lights when the scene does not list them (Hue, Zigbee2MQTT, ...): the configured ones or those in its area */
 function areaOf(hass, id) {
   const e = hass?.entities?.[id];
   return e ? e.area_id || (e.device_id && hass.devices?.[e.device_id]?.area_id) || null : null;
@@ -1621,7 +1626,7 @@ function sceneModel(hass, sid, manual) {
   let active = false;
   if (members.length && !unavail) {
     if (ents) active = members.every((m) => matchTarget(hass.states[m], ents[m]));
-    // sin lo que guarda la escena: sigue puesta si nada ha cambiado desde que se puso
+    // without stored targets: active as long as nothing changed since activation
     else if (!isNaN(t0)) active = members.every((m) => { const s = hass.states[m]; return !s || (Date.parse(s.last_updated) || 0) <= t0 + 10000; });
   }
   const lights = members.filter((m) => m.startsWith("light."));
@@ -1637,7 +1642,7 @@ function sceneModel(hass, sid, manual) {
   items.forEach((x) => { if (!x.t?.on) return; const c = x.t.rgb || WARM, k = css(c); if (!seen.has(k)) { seen.add(k); colors.push(c); } });
   return { st, sid, a, how: mem.how, area: mem.area, name: capFirst(a.friendly_name || sid), members, items, known: items.some((x) => x.t), colors, active, unavail, last: isNaN(t0) ? null : t0, others: members.length - lights.length, icon: a.icon };
 }
-/* Quita las palabras que comparten todos los nombres: «Dormitorio relax», «Dormitorio noche» → «Relax», «Noche» */
+/* Strips words shared by all names, e.g. "Bedroom relax", "Bedroom night" -> "Relax", "Night" */
 function trimNames(names) {
   if (names.length < 2) return { names: names.map(capFirst), common: "" };
   const W = names.map((n) => String(n).split(/\s+/).filter(Boolean)), low = (w) => w.toLowerCase();
@@ -1692,7 +1697,7 @@ ha-card.scn.lt.act{border-color:color-mix(in srgb,var(--s1) 45%,rgba(15,23,42,.0
 .l-row .go2,.l-wide .go2,.l-compact .go2{display:block}
 .l-compact .go2{position:absolute;top:10px;right:10px}
 .pend .stl{animation:breath 1.1s ease-in-out infinite}
-/* selector de ambientes */
+/* mood selector */
 .sl-in{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:12px}
 .sl-hd{display:flex;align-items:baseline;gap:10px;min-width:0;flex:none;padding:0 2px}
 .sl-hd .name{flex:none;max-width:60%}
@@ -1766,14 +1771,14 @@ class SceneWowCard extends HTMLElement {
   connectedCallback() {
     this._sub = () => { this._ok = null; this._update(); };
     SCN_SUBS.add(this._sub);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     this._tick = setInterval(() => { if (!document.hidden) this._update(); }, 60e3);
     if (this._card) this._observe();
   }
   disconnectedCallback() {
     SCN_SUBS.delete(this._sub);
     this._ro?.disconnect();
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._tick); clearTimeout(this._msgT);
   }
   _theme() {
@@ -1865,7 +1870,7 @@ class SceneWowCard extends HTMLElement {
   _update() {
     if (!this._hass || !this._card) return;
     const models = this._list.map((x) => sceneModel(this._hass, x.entity, x.lights || this._config.lights));
-    // la orden ha llegado cuando la escena está puesta (y la cascada ha tenido tiempo de verse)
+    // the command is confirmed once the scene is active (and the cascade has had time to play)
     models.forEach((m) => {
       const p = this._pend[m.sid];
       if (!p || !m.active) return;
@@ -1894,7 +1899,7 @@ class SceneWowCard extends HTMLElement {
     e.stl.textContent = stl; e.stl.style.display = stl ? "" : "none";
     e.eta.textContent = eta; e.eta.className = `eta${err ? " err" : ""}`;
     card.classList.toggle("on", !!(m.active || pend));
-    // qué hace la escena, en palabras
+    // plain-language description of the scene
     const nm = trimNames(m.items.map((x) => x.name)).names;
     const parts = m.items.filter((x) => x.t).map((x, i) => `${nm[m.items.indexOf(x)] || x.name} ${x.t.on ? `${x.t.bri} %` : "apagada"}`);
     let det = parts.join(" · ");
@@ -1922,7 +1927,7 @@ class SceneWowCard extends HTMLElement {
       const dk = `${it.map((x) => JSON.stringify(x.t)).join("|")}|${m.items.length}`;
       if (b._dk !== dk) {
         b._dk = dk;
-        // una bolita con los colores de la escena repartidos
+        // a dot showing the scene's colours
         const on = m.items.filter((x) => x.t?.on).map((x) => css(x.t.rgb || WARM)).filter((v, j, arr) => arr.indexOf(v) === j).slice(0, 3);
         const bg = on.length > 1 ? `conic-gradient(from -45deg,${on.map((col, j) => `${col} ${(j * 100) / on.length}% ${((j + 1) * 100) / on.length}%`).join(",")})` : on[0];
         b.querySelector(".dots").innerHTML = on.length ? `<i style="--c:${on[0]};background:${bg}"></i>` : it.length ? '<i class="off"></i>' : m.items.length ? '<i class="unk"></i>' : ico("scene");
@@ -1940,7 +1945,7 @@ class SceneWowCard extends HTMLElement {
   }
 }
 const IC_CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-/* Toque y mantener pulsado (o clic derecho), también con teclado */
+/* Tap and hold (or right-click), keyboard accessible */
 function tapHold(el, onTap, onHold) {
   let p = null;
   el.addEventListener("pointerdown", (e) => {
@@ -1957,7 +1962,7 @@ function tapHold(el, onTap, onHold) {
   el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onTap(); } });
 }
 
-/* Editor de escenas */
+/* Scene editor */
 const SE_LABELS = { entities: "Escenas", lights: "Luces de la escena", name: "Nombre", layout: "Formato", tap_action: "Al tocar", hold_action: "Al mantener pulsado", per_device: "Formato distinto según el dispositivo", layout_mobile: "En el móvil", layout_tablet: "En la tablet", layout_desktop: "En el ordenador", transition: "Transición", theme: "Tema", animations: "Animaciones" };
 const SE_DEF = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, theme: "auto", transition: 1 };
 class SceneWowEditor extends HTMLElement {
@@ -1967,7 +1972,7 @@ class SceneWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     const c = this._config, ents = (Array.isArray(c.entities) ? c.entities : c.entity ? [c.entity] : []).map((x) => (typeof x === "string" ? x : x.entity));
     const one = ents.length <= 1, dev = devKind();

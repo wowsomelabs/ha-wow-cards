@@ -1,13 +1,13 @@
 /*
- * Prueba de humo en un Home Assistant REAL (contenedor Docker, versión estable o beta).
+ * Smoke test against a real Home Assistant instance (Docker container, stable or beta).
  *
- * 1. Completa el asistente de bienvenida por la API y consigue un token.
- * 2. Añade wow-cards.js como recurso y crea un panel con TODAS las tarjetas.
- * 3. Abre el panel en Chromium y comprueba que ninguna tarjeta sale como error y que
- *    no hay excepciones de las WOW Cards.
+ * 1. Completes onboarding through the API and obtains a token.
+ * 2. Registers wow-cards.js as a resource and creates a dashboard with every card.
+ * 3. Opens the dashboard in Chromium and checks that no card renders as an error card and
+ *    that no WOW Cards exception is thrown.
  *
- * Uso (lo hace la pipeline nocturna): HA en http://localhost:8123 con dist/ copiado en
- * config/www/, y luego `node tests/ha-smoke/smoke.mjs`.
+ * Usage (nightly CI and `make test-ha`): Home Assistant on http://localhost:8123 with dist/
+ * copied to config/www/, then `node tests/ha-smoke/smoke.mjs`.
  */
 import { chromium } from "@playwright/test";
 import { CARDS } from "../../src/cards.config.mjs";
@@ -18,17 +18,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitForHA() {
   for (let i = 0; i < 120; i++) {
-    try { const r = await fetch(BASE + "/api/onboarding"); if (r.ok) return; } catch { /* arrancando */ }
+    try { const r = await fetch(BASE + "/api/onboarding"); if (r.ok) return; } catch { /* still starting */ }
     await sleep(2000);
   }
-  throw new Error("Home Assistant no ha arrancado en 4 minutos");
+  throw new Error("Home Assistant did not start within 4 minutes");
 }
 
 async function onboard() {
   const u = await fetch(BASE + "/api/onboarding/users", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ client_id: CLIENT, name: "WOW", username: "wow", password: process.env.HA_PASSWORD || "wow-pruebas-" + Date.now(), language: "es" }),
+    body: JSON.stringify({ client_id: CLIENT, name: "WOW", username: "wow", password: process.env.HA_PASSWORD || "wow-test-" + Date.now(), language: "es" }),
   });
   if (!u.ok) throw new Error("onboarding/users: " + u.status + " " + (await u.text()));
   const { auth_code } = await u.json();
@@ -69,23 +69,23 @@ function ws(token) {
 }
 
 const DASH = {
-  "energy-wow-card": { entity: "sensor.potencia_solar" },
-  "battery-wow-card": { entity: "sensor.bateria_soc", power_entity: "sensor.bateria_potencia" },
-  "energy-flow-wow-card": { solar_entity: "sensor.potencia_solar", home_entity: "sensor.consumo_casa", battery_power_entity: "sensor.bateria_potencia", battery_soc_entity: "sensor.bateria_soc" },
-  "battery-health-wow-card": { soc_entity: "sensor.bateria_soc", soh_entity: "sensor.bateria_soc" },
-  "consumption-wow-card": { total_entity: "sensor.consumo_casa" },
-  "climate-wow-card": { entity: "climate.salon" },
+  "energy-wow-card": { entity: "sensor.solar_power" },
+  "battery-wow-card": { entity: "sensor.battery_soc", power_entity: "sensor.battery_power" },
+  "energy-flow-wow-card": { solar_entity: "sensor.solar_power", home_entity: "sensor.house_consumption", battery_power_entity: "sensor.battery_power", battery_soc_entity: "sensor.battery_soc" },
+  "battery-health-wow-card": { soc_entity: "sensor.battery_soc", soh_entity: "sensor.battery_soc" },
+  "consumption-wow-card": { total_entity: "sensor.house_consumption" },
+  "climate-wow-card": { entity: "climate.living_room" },
   "weather-wow-card": { entity: "weather.demo_weather_south" },
-  "temperature-wow-card": { entity: "sensor.temperatura_salon" },
-  "light-wow-card": { entity: "light.lampara_salon" },
-  "scene-wow-card": { entity: "scene.lectura" },
-  "cover-wow-card": { entity: "cover.persiana_despacho" },
-  "cover-wow-group-card": { entities: ["cover.persiana_despacho"] },
-  "door-wow-card": { entity: "binary_sensor.puerta_garaje", control_entity: "input_boolean.rele_puerta" },
-  "alarm-wow-card": { entity: "alarm_control_panel.casa" },
-  "control-wow-card": { entities: ["input_boolean.lampara", "script.pulsar", "timer.horno"] },
-  "control-wow-button": { entity: "input_boolean.lampara" },
-  "person-wow-card": { entities: ["person.ana"] },
+  "temperature-wow-card": { entity: "sensor.living_room_temperature" },
+  "light-wow-card": { entity: "light.living_room_lamp" },
+  "scene-wow-card": { entity: "scene.reading" },
+  "cover-wow-card": { entity: "cover.office_blind" },
+  "cover-wow-group-card": { entities: ["cover.office_blind"] },
+  "door-wow-card": { entity: "binary_sensor.garage_door", control_entity: "input_boolean.door_relay" },
+  "alarm-wow-card": { entity: "alarm_control_panel.home" },
+  "control-wow-card": { entities: ["input_boolean.lamp", "script.press", "timer.oven"] },
+  "control-wow-button": { entity: "input_boolean.lamp" },
+  "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
 };
@@ -97,7 +97,7 @@ await conn.ready;
 const version = (await conn.call({ type: "get_config" })).version;
 await conn.call({ type: "lovelace/resources/create", res_type: "module", url: "/local/wow-cards.js" });
 const types = CARDS.flatMap((f) => f.cards.map((c) => c.type));
-// Panel propio (desde 2026.x el panel principal es el «Resumen» automático de HA).
+// Dedicated dashboard: since 2026.x the default dashboard is the auto-generated Overview.
 await conn.call({ type: "lovelace/dashboards/create", url_path: "wow-test", title: "WOW", mode: "storage", show_in_sidebar: true, require_admin: false });
 await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", cards: types.map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) })) }] } });
 conn.close();
@@ -108,7 +108,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => {
   if (m.type() === "error" && /wow/i.test(m.text())) errors.push(m.text());
-  if (process.env.DEBUG) console.log("[consola]", m.type(), m.text().slice(0, 200));
+  if (process.env.DEBUG) console.log("[console]", m.type(), m.text().slice(0, 200));
 });
 await page.addInitScript(([base, client, t]) => {
   localStorage.setItem("hassTokens", JSON.stringify({ hassUrl: base, clientId: client, expires: Date.now() + t.expires_in * 1000, refresh_token: t.refresh_token, access_token: t.access_token, token_type: "Bearer", expires_in: t.expires_in }));
@@ -124,16 +124,16 @@ for (const t of types) {
   if (!n) fail = true;
 }
 const errCards = await page.locator("hui-error-card").count();
-// Qué dice la primera tarjeta de error (en CI, para entender el fallo sin abrir nada).
-if (errCards) report.push("Primera tarjeta de error: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));
+// Print the first error card so CI logs explain the failure without the screenshot.
+if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));
 await page.screenshot({ path: "ha-smoke.png", fullPage: true });
 await browser.close();
 
 console.log(`Home Assistant ${version}\n` + report.join("\n"));
-console.log(`Tarjetas de error: ${errCards}`);
-if (errors.length) console.log("Errores:\n  " + errors.join("\n  "));
+console.log(`Error cards: ${errCards}`);
+if (errors.length) console.log("Errors:\n  " + errors.join("\n  "));
 if (fail || errCards || errors.length) {
-  console.error("La prueba en Home Assistant real ha fallado.");
+  console.error("Smoke test against real Home Assistant failed.");
   process.exit(1);
 }
-console.log("Todas las WOW Cards cargan en Home Assistant " + version + ".");
+console.log("All WOW Cards load in Home Assistant " + version + ".");

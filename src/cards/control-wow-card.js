@@ -1,20 +1,23 @@
 /*
- * Control WOW Card para Home Assistant
- *   custom:control-wow-card     interruptores, botones, scripts, escenas y temporizadores en una sola lista
- *   custom:control-wow-button   un solo control que ocupa toda la tarjeta: botón grande, fila o ancho (se adapta al tamaño)
- * Los temporizadores se vacían en directo: la fila entera es la barra de progreso y los dígitos bajan segundo a segundo.
- * En el último minuto pasan a ámbar, en los 10 últimos segundos a rojo y, al llegar a 0, la fila avisa.
- * Toque: acción principal (encender / apagar, pulsar, iniciar / pausar).
- * Doble toque o clic derecho: panel completo con historial y estadísticas. Mantener pulsado: más información de HA.
- * Las filas de alarmas, policía, fuego, fugas… piden mantener pulsado para activarse (configurable con confirm).
+ * Control WOW Card for Home Assistant
+ *   custom:control-wow-card     switches, buttons, scripts, scenes and timers in a single list
+ *   custom:control-wow-button   a single control filling the card: large button, row or wide
+ *                               (adapts to the card size)
+ *
+ * Timers count down live: the whole row acts as the progress bar. They turn amber in the
+ * last minute, red in the last 10 seconds, and the row signals when it reaches zero.
+ * Tap runs the primary action (toggle, press, start/pause); double tap or right click
+ * opens a detail dialog with history and stats; long press opens HA's more-info dialog.
+ * Rows that look safety-related (alarm, police, fire, leak...) require a press-and-hold,
+ * configurable per row with confirm.
  *
  * type: custom:control-wow-card
- * title: Alarma
+ * title: Alarm
  * entities:
- *   - input_boolean.alarma_disparada
- *   - input_button.alarma_apagar_luces
- *   - script.normalizar_volumen_alexas
- *   - entity: timer.alarma_primer_aviso
+ *   - input_boolean.alarm_triggered
+ *   - input_button.alarm_lights_off
+ *   - script.reset_speaker_volume
+ *   - entity: timer.alarm_first_warning
  *     duration: "0:05:00"
  */
 (() => {
@@ -24,7 +27,7 @@ const LAYS = ["button", "row", "wide"];
 const MIN = 60e3, HR = 3600e3, DAY = 864e5, HOLD_MS = 700, LONG_MS = 550, PEND_MS = 8000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pad = (n) => String(n).padStart(2, "0");
-const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* sin vibración */ } };
+const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibration unsupported */ } };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const fWd = (t, lang) => new Date(t).toLocaleDateString(lang, { weekday: "long" });
@@ -51,7 +54,7 @@ function fClock(ms) {
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
-/* "0:05:00", "1 day, 2:00:00", 300 (s) u objeto {hours, minutes, seconds} -> ms */
+/* "0:05:00", "1 day, 2:00:00", 300 (seconds) or {hours, minutes, seconds} -> ms */
 function parseDur(v) {
   if (v === undefined || v === null || v === "") return null;
   if (typeof v === "number") return v * 1000;
@@ -65,7 +68,7 @@ function parseDur(v) {
   return ((d * 24 + p[0]) * 3600 + p[1] * 60 + p[2]) * 1000;
 }
 
-/* ---------- colores ---------- */
+/* ---------- colors ---------- */
 const TONE = { blue: "56,189,248", green: "52,211,153", yellow: "250,204,21", amber: "251,146,60", red: "239,68,68", pink: "244,114,182", teal: "45,212,191", grey: "148,163,184" };
 function toneOf(c) {
   if (!c || c === "auto") return null;
@@ -76,7 +79,7 @@ function toneOf(c) {
 }
 const DANGER = /alarm|disparad|intrus|polic|fuego|incendi|humo|smoke|fuga|leak|p[aá]nico|panic|\bsos\b|emergenc|sirena|siren/i;
 
-/* ---------- tipos de fila ---------- */
+/* ---------- row types ---------- */
 const TOGGLE_D = ["input_boolean", "switch", "light", "fan", "automation", "siren", "humidifier"];
 const BUTTON_D = ["button", "input_button", "scene"];
 function kindOf(id, st) {
@@ -94,7 +97,7 @@ const VERB = { on: (d) => (["light", "switch", "fan", "humidifier"].includes(d) 
 const ROW_KEYS = ["name", "icon", "color", "confirm", "duration"];
 function normRows(c) {
   if (!Array.isArray(c?.entities) && c?.entity) {
-    // control independiente: las opciones de la fila están en la raíz de la configuración
+    // standalone control: row options live at the root of the config
     const r = { entity: c.entity };
     ROW_KEYS.forEach((k) => { if (c[k] !== undefined && c[k] !== null && c[k] !== "") r[k] = c[k]; });
     return [r];
@@ -104,7 +107,7 @@ function normRows(c) {
 }
 const sigOf = (st) => (st ? `${st.state}|${st.last_changed}|${st.last_updated}` : "");
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (viewBox 24) ---------- */
 const IC = {
   play: '<path class="f" d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/>',
   pause: '<rect class="f" x="6.5" y="5.5" width="4" height="13" rx="1.3"/><rect class="f" x="13.5" y="5.5" width="4" height="13" rx="1.3"/>',
@@ -134,7 +137,7 @@ function isDark(hass, cfg) {
 }
 
 /* =====================================================================
- * Estilos
+ * Styles
  * ===================================================================== */
 const CSS = `
 :host{display:block}
@@ -175,14 +178,14 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .ctl{flex:none;display:flex;align-items:center;gap:8px}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
-/* interruptor */
+/* switch */
 .sw{position:relative;width:48px;height:28px;border-radius:999px;background:rgba(255,255,255,.14);transition:background .25s,box-shadow .3s}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .28s cubic-bezier(.3,1.35,.5,1)}
 .row.on .sw{background:rgb(var(--rgb));box-shadow:0 0 16px rgba(var(--rgb),.38)}
 .row.on .sw i{transform:translateX(20px)}
 .row.pending .sw i{animation:pulse .8s ease-in-out infinite}
 .row.off .sw{opacity:.35}
-/* botón */
+/* button */
 .pill{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:999px;background:rgba(var(--rgb),.16);color:var(--acc);font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;transition:background .25s,color .25s}
 .row:hover .pill{background:rgba(var(--rgb),.27)}
 .pill .pi{display:none}
@@ -191,7 +194,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .pill.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(var(--rgb),.4),transparent);animation:sweep 1s linear infinite}
 .pill.done,.row:hover .pill.done{background:rgb(var(--rgb));color:#0b0d12;animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
 .row.off .pill{opacity:.35}
-/* temporizador */
+/* timer */
 .clk{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;opacity:.42;text-align:right;transition:color .3s,opacity .3s}
 .row.on .clk{opacity:1;color:var(--acc)}
 .row.ph-last .clk{animation:beat 1s ease-in-out infinite}
@@ -212,7 +215,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .empty{display:none;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;text-align:center;font-size:14px;opacity:.7;line-height:1.45}
 .empty.on{display:flex}
 .empty .ico{width:28px;height:28px;opacity:.7}
-/* tema claro */
+/* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
 .lt .bg{background:linear-gradient(160deg,#ffffff 0%,#f4f6f9 100%)}
 .lt .row{--acc:color-mix(in srgb,rgb(var(--rgb)) 72%,#000)}
@@ -230,11 +233,11 @@ ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-sha
 .paused,.paused *{animation-play-state:paused !important}
 .noanim *{animation:none !important}
 @media (prefers-reduced-motion:reduce){*{animation:none !important}.sw i,.hl{transition-duration:.01s !important}}
-/* efecto al tocar: la luz sale del dedo */
+/* tap ripple: the highlight radiates from the touch point */
 .fx{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
 .fx i{position:absolute;left:var(--px,50%);top:var(--py,50%);width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(var(--rgb),.4);transform:scale(0);opacity:0}
 .fx.go i{animation:flood .55s cubic-bezier(.2,.7,.3,1)}
-/* ===== un solo control ===== */
+/* ===== standalone control ===== */
 ha-card.solo{padding:0;height:100%;box-sizing:border-box;container-type:size;min-height:56px}
 ha-card.solo:not(.grid).l-button{min-height:132px}
 ha-card.solo:not(.grid).l-wide{min-height:112px}
@@ -245,7 +248,7 @@ ha-card.solo:not(.grid).l-wide{min-height:112px}
 .row.solo::before{content:"";position:absolute;inset:-25%;z-index:-2;background:radial-gradient(42% 52% at var(--gx,50%) var(--gy,42%),rgba(var(--rgb),.34),transparent 72%);opacity:0;transition:opacity .4s}
 .row.solo.on::before{opacity:1}
 .row.solo.on .ic{box-shadow:0 0 28px rgba(var(--rgb),.35)}
-/* botón */
+/* button */
 .l-button .row.solo{flex-direction:column;justify-content:center;text-align:center;gap:clamp(4px,4cqmin,14px);padding:clamp(10px,6cqmin,26px)}
 .l-button .solo .ic{width:clamp(38px,36cqmin,132px);height:clamp(38px,36cqmin,132px);--mdc-icon-size:clamp(21px,19cqmin,70px)}
 .l-button .solo .ic .ico{width:52%;height:52%}
@@ -259,11 +262,11 @@ ha-card.solo:not(.grid).l-wide{min-height:112px}
 .l-button .solo .tb.x{position:absolute;top:clamp(6px,3cqmin,14px);right:clamp(6px,3cqmin,14px)}
 @container (max-height:104px),(max-width:150px){.l-button .solo .sb{display:none}}
 @container (max-height:118px){.l-button .k-timer.solo .ic,.l-button .k-countdown.solo .ic{display:none}}
-/* fila */
+/* row */
 .l-row .row.solo{padding:6px 12px 6px 8px;--gx:9%;--gy:50%}
 @container (max-width:270px){.l-row .row.solo{gap:9px;padding:6px 10px 6px 7px}.l-row .solo .ic{width:34px;height:34px;--mdc-icon-size:20px}.l-row .solo .sb{display:none}.l-row .solo .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;font-size:14px}.l-row .solo .sw{width:44px}.l-row .row.solo.on .sw i{transform:translateX(16px)}}
 @container (min-height:80px){.l-row .solo .ic{width:46px;height:46px}}
-/* ancho */
+/* wide */
 .l-wide .row.solo{gap:clamp(12px,4cqw,26px);padding:12px 20px 12px 16px;--gx:10%;--gy:50%}
 .l-wide .solo .ic{width:clamp(44px,min(52cqh,16cqw),96px);height:clamp(44px,min(52cqh,16cqw),96px);--mdc-icon-size:clamp(24px,27cqh,48px)}
 .l-wide .solo .ic .ico{width:50%;height:50%}
@@ -288,7 +291,7 @@ ha-card.solo:not(.grid).l-wide{min-height:112px}
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class ControlWowCard extends HTMLElement {
   constructor() { super(); this._visible = true; this._pend = {}; this._msg = {}; this._flash = {}; this._S = []; }
@@ -320,7 +323,7 @@ class ControlWowCard extends HTMLElement {
     if (L === "wide") return { columns: 12, rows: 2, min_columns: 6, min_rows: 1 };
     return { columns: 6, rows: 2, min_columns: 2, min_rows: 1 };
   }
-  /* En la vista de secciones HA nos dice layout = "grid": la tarjeta llena su celda */
+  /* In the sections view HA sets layout = "grid": the card fills its cell */
   set layout(v) { this._grid = v === "grid"; this._card?.classList.toggle("grid", this._grid); }
   get layout() { return this._grid ? "grid" : undefined; }
 
@@ -338,7 +341,7 @@ class ControlWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden) this._update(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     let n = 0;
     this._tick = setInterval(() => { if (document.hidden || !this._visible) return; if (this._fast || ++n % 20 === 0) this._update(); }, 1000);
     this._observe();
@@ -347,7 +350,7 @@ class ControlWowCard extends HTMLElement {
     this._io?.disconnect(); this._ro?.disconnect();
     this._dlg?.close(true);
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
     clearInterval(this._tick);
   }
   _pause() { this._card?.classList.toggle("paused", !this._visible || document.hidden); }
@@ -359,7 +362,7 @@ class ControlWowCard extends HTMLElement {
     this._card.classList.toggle("lt", !dark);
   }
 
-  /* Detecta lo que ha pasado entre dos estados para dar feedback aunque lo haya hecho otra persona */
+  /* Detects what happened between two states so feedback is shown even for changes made elsewhere */
   _detect(i, a, b) {
     const r = this._rows[i], k = kindOf(r.entity, b || a);
     if (!a || !b) return;
@@ -400,7 +403,7 @@ class ControlWowCard extends HTMLElement {
     this._theme();
     this._observe();
   }
-  /* Formato del control independiente: botón, fila o ancho. En automático, según el tamaño */
+  /* Standalone control layout: button, row or wide; auto picks one from the card size */
   _observe() {
     this._ro?.disconnect(); this._ro = null; this._lay = null;
     if (!this._solo || !this._card) return;
@@ -440,7 +443,7 @@ class ControlWowCard extends HTMLElement {
     el.innerHTML = `<span class="fx"><i></i></span><span class="fl"></span><span class="hl"></span><span class="ic"><span class="ob">${ico("off")}</span></span><span class="tx"><span class="nm"></span><span class="sb"></span></span><span class="ctl">${ctl}</span>`;
     const q = (s) => el.querySelector(s);
     el.q = { fx: q(".fx"), fl: q(".fl"), ic: q(".ic"), nm: q(".nm"), sb: q(".sb"), pill: q(".pill"), pi: q(".pi"), pl: q(".pl"), clk: q(".clk"), x: q(".tb.x"), main: q(".tb.main"), val: q(".val") };
-    // icono: el de Home Assistant (respeta los iconos personalizados) o uno propio fuera de HA
+    // icon: Home Assistant's (honours custom icons), or a built-in one outside HA
     if (customElements.get("ha-state-icon")) el.q.icon = document.createElement("ha-state-icon");
     else { el.q.icon = document.createElement("span"); el.q.icon.innerHTML = ico(kind); el.q.icon.className = "fi"; }
     el.q.ic.prepend(el.q.icon);
@@ -449,7 +452,7 @@ class ControlWowCard extends HTMLElement {
   }
 
   get _dblMode() { const m = this._config?.double_tap_action; return m === "more-info" || m === "none" ? m : "fullscreen"; }
-  /* Acción principal de una fila (toque) */
+  /* Primary row action (tap) */
   _primary(i, kb) {
     const S = this._S[i];
     if (!S) return;
@@ -458,7 +461,7 @@ class ControlWowCard extends HTMLElement {
     vibrate(8);
     this._do(i, S.act);
   }
-  /* Doble toque o clic derecho: panel completo (o lo que diga double_tap_action) */
+  /* Double tap or right click: detail dialog (or whatever double_tap_action specifies) */
   _secondary(i, fromTap) {
     const m = this._dblMode;
     if (m === "fullscreen" && this._hass?.states[this._rows[i]?.entity]) { vibrate(12); this._openDlg(i); }
@@ -495,7 +498,7 @@ class ControlWowCard extends HTMLElement {
     el.addEventListener("pointerleave", () => { if (hold || long) clear(); });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      // en táctil, mantener pulsado ya abre más información: el menú del sistema no cuenta como clic derecho
+      // on touch, long press already opens more-info, so the system context menu is not treated as a right click
       if (lastType === "touch" && Date.now() - lastDown < 1500) return;
       clear();
       this._secondary(el._i);
@@ -504,7 +507,7 @@ class ControlWowCard extends HTMLElement {
       if (e.target.closest(".tb.x")) return;
       if (fired) { fired = false; return; }
       const i = el._i;
-      if (e.detail === 0) { this._primary(i, true); return; } // teclado
+      if (e.detail === 0) { this._primary(i, true); return; } // keyboard
       if (this._dblMode === "none") { this._primary(i); return; }
       if (single) { clearTimeout(single); single = null; this._secondary(i); return; }
       single = setTimeout(() => { single = null; this._primary(i); }, DBL_MS);
@@ -565,7 +568,7 @@ class ControlWowCard extends HTMLElement {
     } catch (e) { fail(e); }
   }
 
-  /* ---------- estado de cada fila ---------- */
+  /* ---------- per-row state ---------- */
   _rowState(i, now) {
     const r = this._rows[i], h = this._hass, st = h?.states[r.entity], d = r.entity.split(".")[0], lang = this._lang;
     const kind = kindOf(r.entity, st);
@@ -663,9 +666,9 @@ class ControlWowCard extends HTMLElement {
     const now = Date.now(), c = this._config, e = this._el;
     this._S = this._rows.map((r, i) => this._rowState(i, now));
     this._S.forEach((S, i) => this._paint(i, S));
-    // fast tick mientras algo cuenta o se mueve
+    // fast tick while something is counting down or moving
     this._fast = this._S.some((S) => (S.kind === "timer" && S.ts === "active") || (S.kind === "countdown" && S.active && S.rem < 2 * HR) || S.pending);
-    // cabecera
+    // header
     e.hd.classList.toggle("on", !!c.title && !this._solo);
     e.tt.textContent = c.title || "";
     const run = this._S.filter((S) => (S.kind === "timer" && S.ts === "active") || (S.kind === "script" && S.pillSt === "run"));
@@ -721,7 +724,7 @@ class ControlWowCard extends HTMLElement {
     el.setAttribute("aria-label", `${S.name}: ${S.sub}${S.right && S.kind !== "toggle" ? `, ${S.right}` : ""}${S.act ? `. Intro: ${verb}` : ""}${det ? ". Mayúsculas + Intro: estadísticas" : ""}`);
   }
 
-  /* La fila entera es la barra: se vacía con una transición lineal de lo que queda hasta 0 */
+  /* The whole row is the bar: it drains with a linear transition from the remaining time to 0 */
   _paintFill(el, S) {
     const fl = el.q.fl, a = S.st?.attributes || {};
     const key = S.unavail ? "x" : `${S.ts}|${a.finishes_at}|${a.remaining}|${S.flash}`;
@@ -739,7 +742,7 @@ class ControlWowCard extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const ED_DOMS = [...TOGGLE_D, ...BUTTON_D, "script", "timer"];
@@ -814,7 +817,7 @@ class ControlWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     const sr = this.shadowRoot;
     if (!this._top) {
@@ -860,7 +863,7 @@ class ControlWowEditor extends HTMLElement {
     if (v.color && v.color !== "auto") o.color = v.color;
     if (v.confirm && v.confirm !== "auto") o.confirm = v.confirm;
     if (kindOf(o.entity, this._hass.states[o.entity]) === "timer" && durStr(v.duration)) o.duration = durStr(v.duration);
-    Object.keys(old).forEach((k) => { if (!(k in v) && !(k in o)) o[k] = old[k]; }); // conserva claves solo de YAML
+    Object.keys(old).forEach((k) => { if (!(k in v) && !(k in o)) o[k] = old[k]; }); // keep YAML-only keys
     return o;
   }
   _paintHead(i, r) {
@@ -909,7 +912,7 @@ class ControlWowEditor extends HTMLElement {
 
 
 /* =====================================================================
- * Control independiente: custom:control-wow-button
+ * Standalone control: custom:control-wow-button
  * ===================================================================== */
 class ControlWowButton extends ControlWowCard {
   static getStubConfig(hass) {
@@ -992,7 +995,7 @@ class ControlWowButtonEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     const sr = this.shadowRoot;
     if (!this._form) {
@@ -1020,7 +1023,7 @@ class ControlWowButtonEditor extends HTMLElement {
 
 
 /* =====================================================================
- * Panel completo: doble toque o clic derecho
+ * Detail dialog: double tap or right click
  * ===================================================================== */
 const BAD = ["unavailable", "unknown"];
 const DBL_MS = 250;
@@ -1042,7 +1045,7 @@ async function fetchRows(hass, id, t0, t1) {
     s: e.s !== undefined ? e.s : e.state,
   })).filter((x) => !isNaN(x.t)).sort((a, b) => a.t - b.t);
 }
-/* filas -> tramos {a, b, k} */
+/* history rows -> spans {a, b, k} */
 function segsOf(rows, t0, t1, cls) {
   const out = [];
   (rows || []).forEach((r, i) => {
@@ -1053,7 +1056,7 @@ function segsOf(rows, t0, t1, cls) {
   });
   return out;
 }
-/* cubos por hora (24 h) o por día (7 días) */
+/* hourly (24 h) or daily (7 days) buckets */
 function buckets(range, t1, lang) {
   const out = [];
   if (range === "7d") {
@@ -1170,7 +1173,7 @@ const DLG_CSS = `
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
 .fi{display:grid;place-items:center}
-/* tema claro */
+/* light theme */
 .ov.lt{background:#f3f5f9;color:#1b1f2a;--acc:color-mix(in srgb,rgb(var(--rgb)) 72%,#000)}
 .ov.lt::before{opacity:.35}.ov.lt.on::before{opacity:.7}
 .lt .x{background:rgba(15,23,42,.06)}.lt .x:hover{background:rgba(15,23,42,.1)}
@@ -1332,14 +1335,14 @@ class ControlWowDialog extends HTMLElement {
     e.ov.setAttribute("aria-label", S.name);
     e.nm.textContent = S.name;
     e.dt.textContent = `${KIND_L[S.kind]} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
-    // visual
+    // icon and big readout
     if (e.icon && e.icon.tagName !== "SPAN") { e.icon.hass = card._hass; e.icon.stateObj = S.st; if (S.r.icon) e.icon.icon = S.r.icon; }
     if (e.big) {
       e.big.textContent = S.right || "–:––";
       e.sm.textContent = S.ts === "idle" ? (S.flash === "finished" ? "" : "listo para empezar") : S.total ? `de ${fClock(S.total)}` : "";
       this._ring(S);
     }
-    // estado
+    // state
     let chip = "";
     const W = WORDS[S.d] || WORDS.def;
     if (S.unavail) chip = S.missing ? "No encontrada" : "Sin conexión";
@@ -1349,10 +1352,10 @@ class ControlWowDialog extends HTMLElement {
     else if (S.kind === "countdown") chip = S.active ? "Cuenta atrás" : "";
     e.hst.textContent = chip;
     let sub = S.kind === "timer" && S.flash === "finished" ? "" : S.sub;
-    if (S.kind === "toggle" && !S.msg && !S.pending && sub.includes(" · ")) sub = cap(sub.split(" · ").slice(1).join(" · ")); // el estado ya va en la etiqueta
+    if (S.kind === "toggle" && !S.msg && !S.pending && sub.includes(" · ")) sub = cap(sub.split(" · ").slice(1).join(" · ")); // the state is already shown in the label
     e.hsub.textContent = sub;
     e.hsub.className = `hsub ${S.subCls === "err" ? "err" : S.subCls === "ok" && S.kind !== "timer" ? "ok" : ""}`;
-    // acciones
+    // actions
     let label = "", icon = "", neutral = false;
     if (S.act && !S.unavail) {
       if (S.kind === "toggle") { label = cap(VERB[S.act](S.d)); neutral = S.on; icon = S.on ? "" : ""; }
@@ -1369,12 +1372,12 @@ class ControlWowDialog extends HTMLElement {
     e.cancel.classList.toggle("hide", !(S.kind === "timer" && S.canCancel && !S.unavail));
     if (!e.hint.classList.contains("on")) e.hint.textContent = need && label ? `Mantén pulsado para ${VERB[S.act](S.d)}` : S.unavail ? "Cuando vuelva la conexión podrás usarlo desde aquí." : "";
     e.upd.textContent = S.st ? `Último cambio ${fTime(Date.parse(S.st.last_changed), lang)}` : "";
-    // recarga el historial cuando cambia el estado
+    // reload history when the state changes
     const sig = S.st ? `${S.st.state}|${S.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
     this._sig = sig;
   }
-  /* El anillo se vacía con una transición lineal desde lo que queda hasta 0 */
+  /* The ring drains with a linear transition from the remaining time to 0 */
   _ring(S) {
     const pr = this._el.pr, a = S.st?.attributes || {};
     const key = S.unavail ? "x" : `${S.ts}|${a.finishes_at}|${a.remaining}|${S.flash}`;
@@ -1439,7 +1442,7 @@ class ControlWowDialog extends HTMLElement {
     const offTxt = offMs > MIN ? ` Estuvo sin conexión ${fDurW(offMs)}.` : "";
     const days = this._r === "7d" ? buckets("7d", t1, lang).map((b) => ({ a: b.a, b: b.b, label: b.label })) : [{ a: t0, b: t1, label: "" }];
 
-    /* ----- interruptores y scripts: línea de tiempo de encendido ----- */
+    /* ----- switches and scripts: on/off timeline ----- */
     if (S.kind === "toggle" || S.kind === "script") {
       const segs = segsOf(rows, t0, t1, (s) => (BAD.includes(s) ? "off" : s === "on" ? "on" : "idle"));
       const ons = segs.filter((g) => g.k === "on"), started = ons.filter((g) => g.a > t0 + 1000);
@@ -1479,7 +1482,7 @@ class ControlWowDialog extends HTMLElement {
       };
     }
 
-    /* ----- botones y escenas: pulsaciones por hora o por día ----- */
+    /* ----- buttons and scenes: presses per hour or per day ----- */
     if (S.kind === "button") {
       const scene = S.d === "scene", one = scene ? "activación" : "pulsación", many = scene ? "activaciones" : "pulsaciones";
       const presses = rows.filter((r) => r.t > t0 + 1000 && !BAD.includes(r.s)).map((r) => r.t);
@@ -1508,7 +1511,7 @@ class ControlWowDialog extends HTMLElement {
       };
     }
 
-    /* ----- temporizadores: veces iniciado, completos y cancelados ----- */
+    /* ----- timers: started, finished and cancelled counts ----- */
     if (S.kind === "timer") {
       const dur = parseDur(S.st?.attributes?.duration) || 0;
       const runs = [];
@@ -1550,7 +1553,7 @@ class ControlWowDialog extends HTMLElement {
       };
     }
 
-    /* ----- cuenta atrás y solo lectura: lista de cambios ----- */
+    /* ----- countdowns and read-only entities: change list ----- */
     const ch = rows.filter((r) => r.t > t0 + 1000).slice(-15).reverse();
     if (!ch.length) return this._empty(`En ${rg.long} no ha cambiado.`);
     const evs = ch.map((r) => {
@@ -1561,7 +1564,7 @@ class ControlWowDialog extends HTMLElement {
     return { html: this._box("", `<div class="ins">En ${rg.long} ha cambiado <b>${ch.length} ${ch.length === 1 ? "vez" : "veces"}</b>.${offTxt}</div>`) + this._box("Cambios", `<div class="ev">${evs}</div>`), charts: [] };
   }
 
-  /* ===== línea de tiempo (una fila para 24 h, siete para la semana) ===== */
+  /* ===== timeline (one row for 24 h, seven rows for the week) ===== */
   _timeline(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1614,7 +1617,7 @@ class ControlWowDialog extends HTMLElement {
     host.onpointerup = (ev) => { if (ev.pointerType !== "mouse") setTimeout(hide, 1800); };
   }
 
-  /* ===== barras: por hora (24) o por día (7) ===== */
+  /* ===== bars: per hour (24) or per day (7) ===== */
   _bars(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;

@@ -1,20 +1,18 @@
 /*
- * WOW Cards · cargador
+ * WOW Cards loader
  *
- * Este es el único archivo que Home Assistant carga al abrir un panel. Pesa unos
- * pocos KB: apunta las tarjetas en el selector y, cuando un panel pide una tarjeta
- * WOW, descarga solo el archivo que la contiene (y lo que ese archivo necesita).
- * Un panel con una tarjeta del tiempo no descarga la alarma ni las persianas.
+ * The only resource Home Assistant loads when a dashboard opens. It is a few KB:
+ * it registers every card in the card picker and, when a dashboard requests a WOW
+ * card, downloads only the chunk that defines it (plus that chunk's deps).
  *
- * Cómo se entera: Home Assistant, cuando una tarjeta aún no existe, espera a que
- * se defina con customElements.whenDefined(). Ese es el aviso que usamos. Es el
- * mismo camino que siguen las tarjetas que meten otras tarjetas dentro
- * (pilas, card-mod, ventanas emergentes de browser_mod...).
+ * Detection relies on customElements.whenDefined(): Home Assistant calls it for
+ * card types that are not defined yet, as do nesting cards (stacks, card-mod,
+ * browser_mod popups, etc.).
  *
- * Si alguna configuración rara no pasa por ahí, usa wow-cards-all.js como
- * recurso en lugar de este archivo: carga todas las tarjetas de golpe.
+ * For setups that bypass that path, use wow-cards-all.js as the resource instead;
+ * it loads every card up front.
  *
- * Generado por scripts/build.mjs: no lo edites en dist/, edita src/loader/.
+ * Built by scripts/build.mjs: edit src/loader/, never dist/.
  */
 /* global __WOW_MANIFEST__ */
 const VERSION = "__WOW_VERSION__";
@@ -28,8 +26,8 @@ if (!g.__wowLoader) {
   const TAG_TO_ID = new Map();
   for (const [id, chunk] of Object.entries(MANIFEST.chunks)) for (const t of chunk.tags) TAG_TO_ID.set(t, id);
 
-  /* Selector de tarjetas: todas visibles desde el principio, sin duplicados
-     cuando cada archivo vuelve a apuntarse al cargarse. */
+  /* Card picker: list every card up front and merge, rather than duplicate,
+     the entries each chunk re-registers when it loads. */
   const list = Array.isArray(window.customCards) ? window.customCards : [];
   const push = Array.prototype.push;
   Object.defineProperty(list, "push", {
@@ -55,12 +53,12 @@ if (!g.__wowLoader) {
       for (const dep of chunk.deps) await load(dep);
       const url = new URL(chunk.file, base).href;
       try {
-        // eslint-disable-next-line no-unsanitized/method -- la URL sale del manifiesto del build, no de datos de usuario
+        // eslint-disable-next-line no-unsanitized/method -- URL comes from the build manifest, not from user data
         await import(url);
       } catch (err) {
-        // Un segundo intento salta la caché: suele bastar tras una actualización a medias.
+        // Retry once with a cache-busting query; this usually recovers from a partial update.
         try {
-          // eslint-disable-next-line no-unsanitized/method -- misma URL del manifiesto
+          // eslint-disable-next-line no-unsanitized/method -- same manifest URL
           await import(url + "?retry=" + Date.now());
         } catch (err2) {
           state.loading.delete(id);
@@ -77,9 +75,9 @@ if (!g.__wowLoader) {
   state.load = load;
   state.loadAll = () => Promise.all(Object.keys(MANIFEST.chunks).map(load));
 
-  /* Las propias tarjetas también esperan a otras (energy espera a climate y weather
-     para añadirles el tema claro). Esas esperas no son «el panel necesita esta
-     tarjeta», así que se ignoran: se reconocen porque vienen de uno de nuestros archivos. */
+  /* Cards in this collection also wait on each other (energy waits for climate and
+     weather to apply the light theme). Those calls do not mean the dashboard needs
+     the card, so calls originating from one of our own chunks are ignored. */
   const OURS = /\/wow-[a-z]+\.[0-9a-f]{10}\.js/;
   const wd = customElements.whenDefined.bind(customElements);
   customElements.whenDefined = function (name) {
@@ -88,8 +86,8 @@ if (!g.__wowLoader) {
     return wd(name);
   };
 
-  /* Si un archivo no llega (sin conexión, actualización a medias), la tarjeta lo
-     dice en lenguaje humano en lugar de quedarse en blanco. */
+  /* If a chunk fails to load (offline, partial update), define placeholder cards
+     that show a readable error instead of an empty slot. */
   function showLoadError(chunk, err) {
     console.warn(`WOW Cards: no se pudo cargar ${chunk.file}`, err);
     for (const tag of chunk.tags) {
@@ -115,11 +113,10 @@ if (!g.__wowLoader) {
     }
   }
 
-  /* Home Assistant empieza a pintar el panel ANTES de que este archivo termine de
-     llegar, así que sus primeras peticiones de tarjetas no las vemos. Por eso, al
-     arrancar y cada vez que se cambia de panel, leemos la configuración del panel
-     abierto y cargamos las tarjetas WOW que usa. Las que se quedaron esperando se
-     montan solas en cuanto llegan. */
+  /* Home Assistant starts rendering the dashboard BEFORE this file finishes loading,
+     so its first card requests are missed. To compensate, on startup and on every
+     dashboard change, read the open dashboard's config and load the WOW cards it
+     uses. Cards already waiting are upgraded as soon as their chunk arrives. */
   const TYPE_RE = /"type"\s*:\s*"custom:([a-z0-9-]+)"/g;
   const seenPanels = new Set();
   const prefetch = async () => {
@@ -136,11 +133,11 @@ if (!g.__wowLoader) {
         if (id) load(id).catch(() => {});
       }
     } catch (e) {
-      // Panel generado automáticamente o sin permiso: no pasa nada, quedan las otras vías.
+      // Auto-generated dashboard or no permission: the other loading paths still apply.
     }
   };
   prefetch();
   window.addEventListener("location-changed", () => setTimeout(prefetch, 0));
 
-  console.info(`%c WOW CARDS %c v${VERSION} · ${MANIFEST.cards.length} tarjetas `, "background:#FF7A00;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#0f172a;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px");
+  console.info(`%c WOW CARDS %c v${VERSION} · ${MANIFEST.cards.length} cards `, "background:#FF7A00;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#0f172a;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px");
 }

@@ -1,9 +1,15 @@
 /*
- * Energy WOW Cards para Home Assistant
- *   custom:energy-wow-card   potencia viva (solar, consumo, carga, descarga, red...)
- *   custom:battery-wow-card  batería con nivel líquido animado y estimación de autonomía
- * Al tocar cualquiera: historial a pantalla completa (6 h, 24 h, 7 días, 30 días).
- * Si el Río de energía tiene tarifa, todas muestran lo que cuesta (o una propia: tariff, buy_price...).
+ * Energy WOW Cards for Home Assistant
+ *   custom:energy-wow-card          live power (solar, consumption, charge, discharge, grid, ...)
+ *   custom:battery-wow-card         battery with an animated liquid level and runtime estimate
+ *   custom:battery-health-wow-card  battery health: SOH, cycles, cell balance, temperatures
+ *   custom:energy-flow-wow-card     energy flow: where energy comes from and goes (now and today)
+ *   (also defines energy-wow-dialog and energy-wow-editor)
+ *
+ * Tapping any card opens a full-screen history (6 h, 24 h, 7 days, 30 days). When the
+ * energy flow card has a tariff configured, the other cards show cost as well (or they
+ * can use their own: tariff, buy_price, ...). This file also provides the shared light
+ * theme and per-device layout options used by other WOW cards.
  *
  * type: custom:energy-wow-card
  * entity: sensor.sun_power
@@ -15,12 +21,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const UNIT_F = { w: 1, kw: 1e3, mw: 1e6, gw: 1e9 };
 const unitFactor = (u) => UNIT_F[String(u || "W").toLowerCase()] ?? 1;
-/* contadores de energía (kWh): se convierten a potencia por diferencia */
+/* Energy counters (kWh) are converted to power by differencing. */
 const ENERGY_F = { wh: 1, kwh: 1e3, mwh: 1e6 };
 const isEnergyState = (st) => !!st && (String(st.attributes?.unit_of_measurement || "").toLowerCase() in ENERGY_F || st.attributes?.device_class === "energy");
 const energyF = (st) => ENERGY_F[String(st?.attributes?.unit_of_measurement || "kWh").toLowerCase()] ?? 1e3;
 
-/* Capacidad útil: manual o deducida de los sensores del BMS (Ah instalados × tensión nominal) */
+/* Usable capacity: configured, or derived from BMS sensors (installed Ah x nominal voltage). */
 function wowCap(hass, c) {
   const man = Number(c?.capacity_kwh);
   if (man > 0) return { kwh: man, src: "manual" };
@@ -44,7 +50,7 @@ function wowCap(hass, c) {
   return { kwh: (ah * v) / 1000, ah, v, src: "auto", id: ahId };
 }
 
-/* Tarifa 2.0TD (península, Baleares y Canarias): punta, llano y valle */
+/* Spanish 2.0TD tariff (mainland, Balearic and Canary Islands): peak, flat and valley periods. */
 const TD_HOLI = ["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"];
 function td20(t) {
   const d = new Date(t), wd = d.getDay(), h = d.getHours();
@@ -52,7 +58,7 @@ function td20(t) {
   return (h >= 10 && h < 14) || (h >= 18 && h < 22) ? "peak" : "flat";
 }
 const TD_NAME = { peak: "punta", flat: "llano", valley: "valle" };
-/* ---------- Tarifa compartida: el Río de energía la publica y el resto de tarjetas la usa ---------- */
+/* ---------- Shared tariff: published by the energy flow card, consumed by the other cards ---------- */
 const PRICE_KEYS = ["tariff", "buy_price", "buy_price_entity", "price_peak", "price_flat", "price_valley", "sell_price", "sell_price_entity", "currency"];
 const okN = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
 function wowOwnPrice(c) {
@@ -66,7 +72,7 @@ function wowOwnPrice(c) {
 }
 const WOW_LS = { price: "wow-energy-price", day: "wow-energy-day" };
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage not available */ } };
 function wowSharePrice(c) {
   const p = wowOwnPrice(c);
   if (!p) return;
@@ -74,14 +80,14 @@ function wowSharePrice(c) {
   window.__wowPrice = p;
   if (prev !== now) { lsSet(WOW_LS.price, p); window.dispatchEvent(new CustomEvent("wow-price")); }
 }
-/* Tarifa que usa una tarjeta: la suya propia o la del Río de energía */
+/* Tariff used by a card: its own, or the one shared by the energy flow card. */
 function wowPriceCfg(c) {
   const own = wowOwnPrice(c);
   if (own) return { ...own, src: "own" };
   const sh = window.__wowPrice || lsGet(WOW_LS.price);
   return sh ? { ...sh, src: "shared" } : null;
 }
-/* €/kWh en el instante t. get(id) da el valor del sensor de precio (ya en €/kWh) */
+/* Price per kWh at time t. get(id) returns the price sensor value (already per kWh). */
 function wowPx(p, t, kind = "buy", get) {
   if (!p) return null;
   if (kind === "sell") { const v = p.sell_price_entity && get ? get(p.sell_price_entity, t) : null; return v !== null && v !== undefined && !isNaN(v) ? v : okN(p.sell_price) ? Number(p.sell_price) : null; }
@@ -89,7 +95,7 @@ function wowPx(p, t, kind = "buy", get) {
   if (p.tariff === "sensor" && p.buy_price_entity && get) { const v = get(p.buy_price_entity, t); if (v !== null && v !== undefined && !isNaN(v)) return v; }
   return okN(p.buy_price) ? Number(p.buy_price) : null;
 }
-/* Precio medio entre a y b (muestras cada 15 min: respeta los cambios de tramo) */
+/* Average price between a and b (sampled every 15 min to honour tariff period changes). */
 function wowPxAvg(p, a, b, kind, get) {
   if (!p || b <= a) return null;
   let s = 0, n = 0;
@@ -97,7 +103,7 @@ function wowPxAvg(p, a, b, kind, get) {
   if (!n) { const v = wowPx(p, (a + b) / 2, kind, get); return v; }
   return s / n;
 }
-/* Resumen del día del Río (ahorro de la batería, balance...) para que las demás tarjetas digan lo mismo */
+/* Daily summary from the energy flow card (battery savings, balance, ...) so other cards report consistent figures. */
 function wowShareDay(T) {
   const d = { day: startOfDay(Date.now()), at: Date.now(), bat: T.bat, save: T.save, balance: T.balance, cost: T.cost, income: T.income };
   window.__wowDay = d; lsSet(WOW_LS.day, d);
@@ -107,9 +113,9 @@ function wowDay() {
   const d = window.__wowDay || lsGet(WOW_LS.day);
   return d && d.day === startOfDay(Date.now()) && Date.now() - d.at < 40 * MIN ? d : null;
 }
-/* show_cost: false oculta el precio solo en la tarjeta; la vista completa lo muestra siempre */
+/* show_cost: false hides cost on the card only; the full-screen view always shows it. */
 const showCost = (c) => c?.show_cost !== false;
-/* Cómo se lee el dinero en cada tipo de tarjeta */
+/* How money is interpreted for each sensor role. */
 const COST_ROLE = { grid_buy: "cost", consumption: "value", generic: "cost", solar: "value", discharge: "value", grid_sell: "income", charge: null };
 const TD_COL = { peak: "251,113,133", flat: "251,191,36", valley: "74,222,128" };
 
@@ -157,7 +163,7 @@ function socRgb(s) {
   return SOC_STOPS[SOC_STOPS.length - 1][1].join(",");
 }
 
-/* ---------- formato ---------- */
+/* ---------- formatting ---------- */
 const fnum = (v, d, lang) => (v === null || v === undefined || isNaN(v) ? "–" : Number(v).toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d }));
 function fP(w, lang) {
   if (w === null || w === undefined || isNaN(w)) return { v: "–", u: "W" };
@@ -183,7 +189,7 @@ const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { week
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-/* ---------- datos ---------- */
+/* ---------- data ---------- */
 function parseHist(arr) {
   const out = [];
   for (const e of arr || []) {
@@ -212,7 +218,7 @@ async function fetchStats(hass, ids, t0, t1) {
   });
   return out;
 }
-/* Media ponderada en el tiempo por tramos (los estados se mantienen hasta el siguiente cambio) */
+/* Time-weighted average per bucket (states hold until the next change). */
 function resample(pts, t0, t1, n, nowT = Date.now()) {
   const w = (t1 - t0) / n, out = [];
   for (let k = 0; k < n; k++) out.push({ a: t0 + k * w, b: t0 + (k + 1) * w, t: t0 + (k + 0.5) * w, s: 0, d: 0, min: null, max: null });
@@ -289,7 +295,7 @@ async function loadFlow(card, rg) {
   } else S = await flowSeries(card, t0, t1, "hist");
   const groupOf = rg.bucket === "hour" ? (t) => Math.floor(t / HR) * HR : (t) => startOfDay(t);
   const A = card._accum(S, groupOf);
-  // rellena horas o días sin datos para que el eje sea continuo
+  // fill hours or days without data so the axis is continuous
   const keys = [];
   if (rg.bucket === "hour") for (let t = t0; t < t1; t += HR) keys.push(Math.floor(t / HR) * HR);
   else for (let t = t0; t < t1; ) { keys.push(t); const x = new Date(t); x.setDate(x.getDate() + 1); t = x.getTime(); }
@@ -337,7 +343,7 @@ function wMean(bs) { let s = 0, d = 0; bs.forEach((b) => { if (b.v !== null) { c
 function peakOf(bs, useMax = true) { let p = null; bs.forEach((b) => { const v = useMax && b.max !== null ? b.max : b.v; if (v !== null && (!p || v > p.v)) p = { t: b.t, v }; }); return p; }
 function lowOf(bs) { let p = null; bs.forEach((b) => { const v = b.min !== null ? b.min : b.v; if (v !== null && (!p || v < p.v)) p = { t: b.t, v }; }); return p; }
 
-/* ---------- graficos ---------- */
+/* ---------- charts ---------- */
 function niceTicks(min, max, count = 4) {
   if (min === max) { min -= 1; max += 1; }
   const raw = (max - min) / count, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
@@ -348,7 +354,7 @@ function niceTicks(min, max, count = 4) {
 }
 const f1 = (v) => v.toFixed(1);
 const kfmt = (lang) => (v) => (Math.abs(v) >= 1000 ? `${fnum(v / 1000, v % 1000 ? 1 : 0, lang)}k` : fnum(v, 0, lang));
-/* Curva monotona: no se pasa por debajo de 0 en tramos planos */
+/* Monotone curve: does not overshoot below 0 on flat segments. */
 function monoPath(p) {
   const n = p.length;
   if (n < 2) return "";
@@ -364,14 +370,14 @@ function monoPath(p) {
   }
   return d;
 }
-/* Deja solo los tramos activos (y un punto a 0 a cada lado) */
+/* Keeps only active segments (plus a zero point on each side). */
 function onlyActive(pts, thr = 1) {
   const act = pts.map((p) => p[1] !== null && Math.abs(p[1]) > thr);
   return pts.map((p, i) => [p[0], act[i] || act[i - 1] || act[i + 1] ? p[1] : null]);
 }
 function runs(pts) { const r = []; let c = []; pts.forEach((p) => { if (p[1] === null || p[1] === undefined) { if (c.length) r.push(c); c = []; } else c.push(p); }); if (c.length) r.push(c); return r; }
 
-/* ---------- iconos (viewBox 24) ---------- */
+/* ---------- icons (24px viewBox) ---------- */
 const BAT = '<rect x="6.5" y="5" width="11" height="16" rx="2.2"/><path d="M10 2.8h4"/>';
 const PYL = '<path d="M7.5 21 10.6 4h2.8L16.5 21M6 8h12M7 13.5h10M9 17.5l6-4M15 17.5l-6-4"/>';
 const ICONS = {
@@ -388,7 +394,7 @@ const icoSvg = (k) => `<svg class="ico" viewBox="0 0 24 24">${ICONS[k] || ICONS.
 const ringSvg = () => `<svg class="ring" viewBox="0 0 40 40"><circle class="rt" cx="20" cy="20" r="18"/><circle class="rv" cx="20" cy="20" r="18" stroke-dasharray="0 200"/></svg>`;
 
 /* =====================================================================
- * Estilos de las tarjetas
+ * Card styles
  * ===================================================================== */
 const TILE_CSS = `
 :host{display:block;height:100%}
@@ -439,7 +445,7 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 .tpill:empty{display:none}
 @container (min-width:250px){.tpill .tr{display:inline}}
 @container (max-width:170px){.tpill{display:none}}
-/* bateria */
+/* battery */
 .brow{flex-direction:row;align-items:center;gap:12px}
 .cell{height:100%;max-height:150px;aspect-ratio:44/80;flex:none;filter:drop-shadow(0 0 12px rgba(var(--rgb),calc(var(--k) * .6)))}
 .cell svg{width:100%;height:100%;display:block;overflow:visible}
@@ -486,7 +492,7 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 
 let EWC_UID = 0;
 
-/* Base comun: ciclo de vida, historial y apertura del dialogo */
+/* Common base: lifecycle, history and dialog opening. */
 class EwcBase extends HTMLElement {
   constructor() { super(); this._uid = ++EWC_UID; this._pts = {}; this._visible = true; }
   get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
@@ -603,7 +609,7 @@ class EwcBase extends HTMLElement {
 }
 
 /* =====================================================================
- * Tarjeta de potencia
+ * Power card
  * ===================================================================== */
 class EnergyWowCard extends EwcBase {
   static getStubConfig(hass) {
@@ -633,7 +639,7 @@ class EnergyWowCard extends EwcBase {
   _priceId() { const p = this._pc; return p && this._role && p.tariff === "sensor" && p.buy_price_entity && this._role !== "income" ? p.buy_price_entity : p && this._role === "income" ? p.sell_price_entity : null; }
   _ids() { const pid = this._priceId(); return pid && pid !== this._config.entity ? [this._config.entity, pid] : [this._config.entity]; }
   _factor(id) { const st = this._hass?.states[id]; return id !== this._config.entity && id === this._priceId() ? priceF(st) : unitFactor(st?.attributes?.unit_of_measurement); }
-  /* valor del sensor de precio en t (historial de hoy o estado actual) */
+  /* Price sensor value at t (from today's history or the current state). */
   _pget(id, t) {
     const p = this._pts[id];
     if (p && p.length && t < Date.now() - MIN) { let v = null; for (const [pt, pv] of p) { if (pt > t) break; if (pv !== null) v = pv; } if (v !== null) return v; }
@@ -641,7 +647,7 @@ class EnergyWowCard extends EwcBase {
     return v === null ? null : v * priceF(st);
   }
   _pxAt(t) { return wowPx(this._pc, t, this._role === "income" ? "sell" : "buy", (id, tt) => this._pget(id, tt)); }
-  /* dinero de hoy: potencia × precio de cada momento */
+  /* Today's money: power x price at each moment. */
   _todayMoney() {
     const p = this._pts[this._config.entity], pc = this._pc;
     if (!p || !pc || !this._role) return null;
@@ -651,14 +657,14 @@ class EnergyWowCard extends EwcBase {
     bs.forEach((b) => { if (!b.wh) return; const px = this._pxAt(b.t); if (px === null) return; eur += (Math.abs(b.wh) / 1000) * px; ok = true; });
     return ok ? eur : null;
   }
-  /* Tramo o nivel de precio de ahora */
+  /* Current tariff period or price level. */
   _tramo() {
     const pc = this._pc, role = this._role;
     if (!pc || !role || !["grid_buy", "consumption", "generic"].includes(this._kindKey) || pc.tariff === "fixed") return null;
     const now = Date.now(), px = this._pxAt(now);
     if (px === null) return null;
     if (pc.tariff === "2.0td") { const per = td20(now); return { label: TD_NAME[per], col: TD_COL[per], px }; }
-    // PVPC: barato / normal / caro frente al resto del día
+    // PVPC: cheap / normal / expensive relative to the rest of the day
     const pts = (this._pts[pc.buy_price_entity] || []).filter(([t, v]) => t >= startOfDay(now) && v !== null).map(([, v]) => v);
     if (pts.length < 3) return { label: `${fnum(px, 3, this._lang)} €`, col: "148,163,184", px, plain: true };
     const lo = Math.min(...pts), hi = Math.max(...pts), k = hi - lo < 1e-6 ? 0.5 : (px - lo) / (hi - lo);
@@ -747,7 +753,7 @@ class EnergyWowCard extends EwcBase {
     const money = eur === null ? "" : ` · <span class="eur" title="${role === "cost" ? "Lo que ha costado hoy" : role === "income" ? "Lo que has cobrado hoy" : "Lo que valdría esa energía comprada a la red"}">${role === "income" ? "+" : role === "value" ? "≈ " : ""}${fMoney(eur, lang, cur)}</span>`;
     this._el.sub.innerHTML = `${idle && !money ? "En reposo · " : ""}Hoy <b>${today === null ? "–" : fE(today, lang)}</b>${money}`;
     this._card.style.setProperty("--ec", role === "income" ? "74,222,128" : "var(--rgb)");
-    // tramo de ahora y €/h
+    // current period and cost per hour
     const tr = showCost(c) ? this._tramo() : null;
     if (!tr) this._el.tp.innerHTML = "";
     else {
@@ -789,7 +795,7 @@ class EnergyWowCard extends EwcBase {
 }
 
 /* =====================================================================
- * Tarjeta de bateria
+ * Battery card
  * ===================================================================== */
 class BatteryWowCard extends EwcBase {
   constructor() { super(); this._isSoc = true; }
@@ -875,7 +881,7 @@ class BatteryWowCard extends EwcBase {
     if (ch === null && di === null) return null;
     return (ch || 0) - (di || 0);
   }
-  /* %/h a partir de los ultimos 45 min del historial de SoC */
+  /* Percent per hour from the last 45 minutes of SoC history. */
   _slope() {
     const p = this._pts[this._config.entity];
     if (!p) return null;
@@ -961,7 +967,7 @@ class BatteryWowCard extends EwcBase {
 }
 
 /* =====================================================================
- * Historial a pantalla completa
+ * Full-screen history
  * ===================================================================== */
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
@@ -1059,7 +1065,7 @@ const FLOWDLG_CSS = `
 :host([wow-light]) .st .v .pos{color:#15803d}:host([wow-light]) .st .v .neg{color:#be123c}
 `;
 
-/* «Actualizado»: el dato más reciente de todos los sensores de la tarjeta, o el que se elija con updated_entity */
+/* "Updated" timestamp: most recent update among the card's sensors, or the one set by updated_entity. */
 function wowFreshness(m, lang) {
   const c = m.config || {}, st = m.hass?.states || {};
   const ids = c.updated_entity ? [c.updated_entity] : [...new Set([m.entity, ...(m.ids || []), ...(m.card?._all ? m.card._all() : [])].filter(Boolean))];
@@ -1244,7 +1250,7 @@ class EnergyWowDialog extends HTMLElement {
     return `, <span class="${(p > 0) === bad ? "up" : "dn"}">${p > 0 ? "+" : "−"}${Math.abs(p)} %</span> frente al periodo anterior`;
   }
 
-  /* ===== Río de energía: héroe y panel ===== */
+  /* ===== Energy flow: hero and panel ===== */
   _heroFlow() {
     const d = this._fd, lang = this.lang, card = this.m.card, cur = card._cur;
     const ico = `<div class="hb on" style="--rgb:${d && d.hasBuy && d.T.save < 0 ? "251,113,133" : "74,222,128"}">${icoSvg("generic")}</div>`;
@@ -1265,7 +1271,7 @@ class EnergyWowDialog extends HTMLElement {
     const self = home > 1 ? ((fs + fb) / home) * 100 : null, selfC = T.solar > 1 ? ((T.solar - L["solar>grid"]) / T.solar) * 100 : null;
     const day = rg.bucket === "hour";
     if (home < 1 && T.solar < 1 && T.gb < 1) return { html: this._box("", `<div class="empty">No hay datos de energía para este periodo todavía.</div>`), charts: [] };
-    // frase
+    // summary sentence
     const srcs = [["sol", fs, RV_COL.solar], ["batería", fb, RV_COL.bat], ["red", fg, RV_COL.grid]].filter((x) => x[1] > 0.005 * home).sort((a, b) => b[1] - a[1]);
     const sp = srcs.map(([n, v, col]) => `<span style="color:rgb(${col});font-weight:600">${pc(v)} %</span> ${n === "sol" ? "del sol" : n === "batería" ? "de la batería" : "de la red"}`);
     let ins = `${rg.Cap} tu casa ha usado <b>${fE(home, lang)}</b>${sp.length ? `: ${sp.length > 1 ? `${sp.slice(0, -1).join(", ")} y ${sp[sp.length - 1]}` : sp[0]}` : ""}.`;
@@ -1276,7 +1282,7 @@ class EnergyWowDialog extends HTMLElement {
     } else if (self !== null) ins += ` Autosuficiencia del <b>${fnum(self, 0, lang)} %</b>.`;
     let html = this._box("", `<div class="ins">${ins}</div>`);
     if (!d.hasBuy) html += this._box("", `<div class="empty fhint">Para ver cuánto pagas y cuánto ahorras, añade el <b>precio de la luz</b> en el editor de la tarjeta: precio fijo, 3 tramos (punta, llano y valle) o tu sensor de PVPC.</div>`);
-    // dinero
+    // money
     if (d.hasBuy) {
       const avgB = T.gb > 1 ? T.cost / (T.gb / 1000) : null, avgP = T.pbN ? T.pbSum / T.pbN : null;
       html += this._box("Dinero", this._stats([
@@ -1288,7 +1294,7 @@ class EnergyWowDialog extends HTMLElement {
         { l: "Sin instalación", v: M(T.base), s: "lo que habrías pagado", c: "148,163,184" },
       ]) + (c.buy_price_entity && avgB !== null && avgP !== null && Math.abs(avgB - avgP) > 0.002 ? `<div class="empty" style="margin-top:8px">Has comprado a <b>${fnum(avgB, 3, lang)} ${cur}/kWh</b> de media, ${avgB < avgP ? "por debajo" : "por encima"} del precio medio del periodo (${fnum(avgP, 3, lang)} ${cur}/kWh)${avgB < avgP ? ": la luz que compras llega en horas más baratas." : "."}</div>` : ""));
     }
-    // compras por tramo (2.0TD)
+    // grid purchases per tariff period (2.0TD)
     if (d.hasBuy && T.per && T.gb > 1 && T.per.peak.wh + T.per.flat.wh < 1) {
       html += this._box("Lo que compras por tramo", `<div class="tdbar"><i style="flex:1;background:rgb(${TD_COL.valley})"></i></div><div class="empty" style="margin-top:8px">${rg.Cap} todo ha sido <b style="color:rgb(${TD_COL.valley})">valle</b> (fin de semana o festivo nacional): ${fE(T.gb, lang)} comprados a ${M(T.cost)}.</div>`);
     } else if (d.hasBuy && T.per && T.gb > 1) {
@@ -1298,7 +1304,7 @@ class EnergyWowDialog extends HTMLElement {
       }))) + `<div class="tdbar">${["peak", "flat", "valley"].map((k) => `<i style="flex:${Math.max(0.001, P[k].wh)};background:rgb(${TD_COL[k]})"></i>`).join("")}</div>`
         + `<div class="empty" style="margin-top:6px">${best >= 0.6 ? `Bien: el <b>${Math.round(best * 100)} %</b> de lo que compras es en valle, la hora más barata.` : P.peak.wh / tot > 0.3 ? `El <b>${Math.round((P.peak.wh / tot) * 100)} %</b> de lo que compras es en punta. Si la batería guarda más para las 10–14 h y 18–22 h entre semana, ahorrarás más.` : `El <b>${Math.round(best * 100)} %</b> de lo que compras es en valle.`}</div>`);
     }
-    // origen de la energía de la casa
+    // sources of home energy
     const G = d.groups, cats = G.map((o) => ({ t: o.a + (day ? HR / 2 : 12 * HR), a: o.a, b: o.a + (day ? HR : DAY) }));
     const lab = (cc, i) => (day ? (new Date(cc.a).getHours() % 3 === 0 ? `${new Date(cc.a).getHours()}h` : "") : rg.days <= 7 ? fWd(cc.a, lang) : `${new Date(cc.a).getDate()}`);
     const tip = (cc) => (day ? `${fTime(cc.a, lang)}–${fTime(cc.b, lang)}` : `${fWd(cc.a, lang)} ${fDay(cc.a, lang)}`);
@@ -1313,7 +1319,7 @@ class EnergyWowDialog extends HTMLElement {
         { name: "Vendido", v: G.map((o) => -o.sold), color: `rgb(${RV_COL.gridOut})`, fmt: (v) => fE(-v, lang) },
       ] } }];
     html += this._box("De dónde sale la energía de tu casa", `<div class="chart f1"></div>`, this._leg([[`rgb(${RV_COL.solar})`, "Sol"], [`rgb(${RV_COL.bat})`, "Batería"], [`rgb(${RV_COL.grid})`, "Red"], [`rgb(${RV_COL.gridOut})`, "Vendido"]]));
-    // dinero en el tiempo
+    // money over time
     if (d.hasBuy) {
       if (day) {
         charts.push({ sel: ".f2", spec: { t0: d.t0, t1: d.t1, h: 210, now: rg.key === "today", base: 0, yfmt: (v) => fnum(v, Math.abs(v) < 10 ? 1 : 0, lang),
@@ -1340,7 +1346,7 @@ class EnergyWowDialog extends HTMLElement {
         html += this._box("Precio de la luz", `<div class="chart f3"></div><div class="empty" style="margin-top:6px">Más barata ${this._when(lo.a)} (${fnum(lo.pb, 3, lang)} ${cur}/kWh), más cara ${this._when(hi.a)} (${fnum(hi.pb, 3, lang)} ${cur}/kWh).</div>`);
       }
     }
-    // sol y consumo
+    // solar and consumption
     charts.push({ sel: ".f4", spec: { t0: d.t0, t1: d.t1, h: 200, now: rg.key === "today", yfmt: kfmt(lang),
       series: [
         { kind: "area", name: "Sol", pts: d.pts.map((p) => [p.t, p.s]), color: `rgb(${RV_COL.solar})`, color2: "#FB923C", fmt: (v) => fPs(v, lang) },
@@ -1365,7 +1371,7 @@ class EnergyWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== Potencia ===== */
+  /* ===== Power ===== */
   _power(d, rg) {
     const m = this.m, lang = this.lang, x = d.ids[m.entity], main = x.main, prev = x.prev;
     const tot = sumWh(main), ptot = sumWh(prev), pk = peakOf(main, true), avg = wMean(main);
@@ -1373,7 +1379,7 @@ class EnergyWowDialog extends HTMLElement {
     let act = 0; main.forEach((b) => { if (b.v !== null && Math.abs(b.v) >= idle) act += b.d || b.b - b.a; });
     const kc = m.c1;
     let ins = `En ${rg.long} ${m.kind.verb} <b>${fE(tot, lang)}</b>${this._pct(Math.abs(tot), Math.abs(ptot))}.${pk && pk.v > 0 ? ` Pico de <b>${fPs(pk.v, lang)}</b> ${this._when(pk.t)}.` : ""}`;
-    // dinero: cada tramo de energía por su precio
+    // money: energy per bucket times its price
     const pc = m.price, role = m.role, cur = pc?.currency || "€", M = (v) => fMoney(v, lang, cur);
     let eur = null, perT = null, eurBars = null;
     if (pc && role) {
@@ -1441,13 +1447,13 @@ class EnergyWowDialog extends HTMLElement {
     return `${fTime(c.a, lang)}–${fTime(c.b, lang)}`;
   }
 
-  /* ===== Bateria ===== */
+  /* ===== Battery ===== */
   _battery(d, rg) {
     const m = this.m, c = m.config, lang = this.lang, S = m.S;
     const soc = d.ids[m.entity], main = soc.main;
     const lo = lowOf(main), hi = peakOf(main, true);
     const first = main.find((b) => b.v !== null), last = [...main].reverse().find((b) => b.v !== null);
-    // Potencia neta (+ carga, − descarga)
+    // Net power (+ charge, - discharge)
     let net = null, cb = null, db = null;
     if (c.power_entity) {
       const p = d.ids[c.power_entity];
@@ -1514,7 +1520,7 @@ class EnergyWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== grafico temporal interactivo ===== */
+  /* ===== interactive time chart ===== */
   _tchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1534,7 +1540,7 @@ class EnergyWowDialog extends HTMLElement {
       s += `<text class="ax" x="${padL - 6}" y="${f1(Y(v) + 3.5)}" text-anchor="end">${spec.yfmt ? spec.yfmt(v) : v}</text>`;
     });
     (spec.refs || []).filter(([v]) => v >= lo && v <= hi).forEach(([v, l]) => { s += `<line x1="${padL}" x2="${W - padR}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="#FB7185" stroke-dasharray="4 4" opacity=".7"/><text class="ax" x="${W - padR - 2}" y="${f1(Y(v) - 4)}" text-anchor="end" style="fill:#FB7185;opacity:.9">${l}</text>`; });
-    // eje temporal
+    // time axis
     const span = t1 - t0, lang = this.lang;
     if (span <= 26 * HR) {
       const step = span <= 7 * HR ? HR : 3 * HR, d0 = new Date(t0); d0.setMinutes(0, 0, 0);
@@ -1576,7 +1582,7 @@ class EnergyWowDialog extends HTMLElement {
       }
       if (se.kind === "area") {
         const up = !se.pts.some((p) => p[1] !== null && p[1] < base);
-        // Relleno que se desvanece hacia la linea base (por encima o por debajo)
+        // Fill fading towards the baseline (above or below)
         const ya = up ? top : Y(base), yb = up ? Y(base) : top + plotH;
         defs += `<linearGradient id="${gid}q${si}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(ya)}" y2="${f1(yb)}"><stop offset="0" stop-color="#fff" stop-opacity="${up ? 0.5 : 0.02}"/><stop offset="1" stop-color="#fff" stop-opacity="${up ? 0.02 : 0.5}"/></linearGradient><mask id="${gid}m${si}"><rect x="0" y="0" width="${f1(W)}" height="${H}" fill="url(#${gid}q${si})"/></mask>`;
       }
@@ -1626,7 +1632,7 @@ class EnergyWowDialog extends HTMLElement {
     host.onpointerup = (e) => { if (e.pointerType !== "mouse") setTimeout(hide, 1800); };
   }
 
-  /* ===== barras interactivas ===== */
+  /* ===== interactive bars ===== */
   _bchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1678,7 +1684,7 @@ class EnergyWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Tarjeta de salud de la bateria
+ * Battery health card
  * ===================================================================== */
 const CHEM = {
   lfp: { lo: 2.5, hi: 3.65, low: 2.9, high: 3.6, label: "LiFePO₄" },
@@ -1789,7 +1795,7 @@ class BatteryHealthWowCard extends EwcBase {
   }
   _n(id) { return id ? num(this._hass?.states[id]?.state) : null; }
   _u(id) { return String(this._hass?.states[id]?.attributes?.unit_of_measurement || "").toLowerCase(); }
-  /* factor para llevar a V (celdas), mV (diferencia) o W */
+  /* Scale factors to V (cells), mV (delta) or W. */
   _vf(id) { const u = this._u(id), v = this._n(id); return u === "mv" || (!u && v !== null && v > 100) ? 0.001 : 1; }
   _df(id) { const u = this._u(id), v = this._n(id); return u === "v" || (!u && v !== null && v < 1) ? 1000 : 1; }
 
@@ -1900,7 +1906,7 @@ class BatteryHealthWowCard extends EwcBase {
     this._card.classList.add("on");
     e.hpt.textContent = LVL[worst][0];
     e.hpt.parentElement.title = checks.filter((x) => x.lvl === worst).map((x) => x.txt).join(" · ");
-    // anillo: SOH o, si no hay, ciclos / SOC
+    // ring: SOH, falling back to cycles / SOC
     const C = 2 * Math.PI * 44;
     let ringV = D.soh, ringLbl = "salud";
     if (ringV === null && D.soc !== null) { ringV = D.soc; ringLbl = "carga"; }
@@ -1910,7 +1916,7 @@ class BatteryHealthWowCard extends EwcBase {
     e.sv.innerHTML = `${fnum(ringV, 0, lang)}<small>%</small>`;
     e.sl2.textContent = ringLbl;
     e.cy.textContent = D.cycles !== null ? `${D.cycEst ? "≈ " : ""}${fnum(D.cycles, 0, lang)} ciclos` : D.soc !== null && ringLbl === "salud" ? `carga ${fnum(D.soc, 0, lang)} %` : "";
-    // celdas
+    // cells
     e.mv1.style.display = D.vmin === null && D.delta === null ? "none" : "";
     if (D.vmin !== null && D.vmax !== null) e.vv.innerHTML = `${fnum(D.vmin, 3, lang)} <small>–</small> ${fnum(D.vmax, 3, lang)} <small>V</small>`;
     else e.vv.innerHTML = D.delta !== null ? `Δ ${fnum(D.delta, 0, lang)} <small>mV</small>` : "–";
@@ -1923,7 +1929,7 @@ class BatteryHealthWowCard extends EwcBase {
     e.di.style.width = `${(dw * 100).toFixed(1)}%`;
     e.di.style.background = `linear-gradient(90deg,rgb(74,222,128),rgb(${dl ? LVL[dl][1] : "74,222,128"}))`;
     e.di.style.boxShadow = `0 0 8px rgba(${LVL[dl][1]},.6)`;
-    // temperatura
+    // temperature
     e.mt1.style.display = D.tmax === null ? "none" : "";
     if (D.tmax !== null) {
       const same = Math.abs(D.tmax - D.tmin) < 0.05;
@@ -1951,7 +1957,7 @@ class BatteryHealthWowCard extends EwcBase {
     const ph = pk.join("");
     if (ph !== this._pkh) { this._pkh = ph; e.pk.innerHTML = ph; }
     e.pk.style.display = ph ? "" : "none";
-    // celdas individuales
+    // individual cells
     if (e.cells.length) {
       const ok = D.cells.filter((v) => v !== null);
       const lo = Math.min(...ok), hi = Math.max(...ok), span = Math.max(hi - lo, 0.004);
@@ -1964,7 +1970,7 @@ class BatteryHealthWowCard extends EwcBase {
         el.title = v === null ? "" : `Celda ${i + 1}: ${fnum(v, 3, lang)} V`;
       });
     }
-    // version compacta (6 x 2)
+    // compact version (6x2)
     const big = c.compact_value || (D.soh !== null ? "soh" : D.delta !== null ? "delta" : "temp");
     e.cvn.innerHTML = big === "delta" ? `${fnum(D.delta, 0, lang)}<small>mV Δ</small>` : big === "temp" ? `${fnum(D.tmax, 1, lang)}<small>°C</small>` : big === "soc" ? `${fnum(D.soc, 0, lang)}<small>% carga</small>` : `${fnum(D.soh, 0, lang)}<small>% salud</small>`;
     const ch = [];
@@ -1994,7 +2000,7 @@ class BatteryHealthWowCard extends EwcBase {
   }
 }
 
-/* ---- Paneles del dialogo para la salud ---- */
+/* ---- Dialog panels for battery health ---- */
 EnergyWowDialog.prototype._heroHealth = function () {
   const m = this.m, D = m.D, lang = this.lang, C = 2 * Math.PI * 44;
   const ring = D.soh ?? D.soc;
@@ -2008,7 +2014,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
   const byT = (bs) => { const mp = new Map(); bs.forEach((b) => mp.set(Math.round(b.t / 6e4), b)); return mp; };
   const ser = (id) => (id && ids[id] ? ids[id].main : null);
   const vmin = ser(c.cell_voltage_min_entity), vmax = ser(c.cell_voltage_max_entity);
-  // diferencia entre celdas
+  // cell voltage delta
   let delta = null;
   if (c.cell_voltage_delta_entity && ids[c.cell_voltage_delta_entity]) delta = ids[c.cell_voltage_delta_entity].main.map((b) => [b.t, b.v, b]);
   else if (vmin && vmax) { const mx = byT(vmax); delta = vmin.map((b) => { const o = mx.get(Math.round(b.t / 6e4)); return [b.t, b.v === null || !o || o.v === null ? null : (o.v - b.v) * 1000, b]; }); }
@@ -2017,7 +2023,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
   const dot = (l) => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(${LVL[l][1]});box-shadow:0 0 8px rgba(${LVL[l][1]},.8);margin-right:10px;flex:none"></i>`;
   const list = m.checks.map((x) => `<div style="display:flex;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14.5px">${dot(x.lvl)}${x.txt}</div>`).join("").replace("border-top:1px solid rgba(255,255,255,.07);", "");
   let html = this._box("Comprobaciones", list || `<div class="empty">Sin datos suficientes.</div>`);
-  // insight del periodo
+  // period insight
   const tmaxS = ser(c.cell_temp_max_entity) || (m.temps[0] && ids[m.temps[0].entity] ? ids[m.temps[0].entity].main : null);
   const tminS = ser(c.cell_temp_min_entity);
   const tpk = tmaxS ? peakOf(tmaxS, true) : null, tlo = (tminS || tmaxS) ? lowOf(tminS || tmaxS) : null, vlo = vmin ? lowOf(vmin) : null;
@@ -2028,7 +2034,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
   if (tlo) parts.push(`bajó hasta <b>${fnum(tlo.v, 1, lang)} °C</b>`);
   if (vlo) parts.push(`la celda más baja marcó <b>${fnum(vlo.v, 3, lang)} V</b>`);
   if (parts.length) html += this._box("", `<div class="ins">${ins} ${parts.join(", ").replace(/, ([^,]*)$/, " y $1")}.</div>`);
-  // graficos
+  // charts
   if (vmin || vmax) {
     const band = vmin && vmax ? (() => { const mx = byT(vmax); return vmin.map((b) => { const o = mx.get(Math.round(b.t / 6e4)); return [b.t, b.v, b.v, o ? o.v : null]; }); })() : null;
     charts.push({ sel: ".hc1", spec: { t0: d.t0, t1: d.t1, h: 220, now: true, yfmt: (v) => fnum(v, 2, lang), ticks: 4,
@@ -2074,7 +2080,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
       series: [{ kind: "area", name: "Salud", pts: ids[c.soh_entity].main.map((b) => [b.t, b.v, b]), color: "#4ADE80", fmt: (v) => `${fnum(v, 1, lang)} %` }] } });
     html += this._box("Salud (SOH)", `<div class="chart hc5"></div>`);
   }
-  // celdas individuales (ahora)
+  // individual cells (current)
   const cells = D.cells.filter((v) => v !== null);
   if (cells.length) {
     const avg = cells.reduce((a, b) => a + b, 0) / cells.length;
@@ -2098,7 +2104,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
   ]);
   if (bms.includes('class="st"')) html += this._box("BMS", bms);
   if (D.alarms.length) html += this._box(`Alarmas (${D.alarms.length})`, `<div style="display:flex;flex-wrap:wrap;gap:6px">${D.alarms.map((a) => `<span style="font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(${LVL[a.lvl][1]},.13);color:rgb(${LVL[a.lvl][1]})">${a.ok ? "✓" : "⚠"} ${a.name.replace(/^FenchEnergy\s*/i, "")}</span>`).join("")}</div>`);
-  // resumen
+  // summary
   const curS = c.current_entity && ids[c.current_entity] ? ids[c.current_entity].main : null;
   const iMax = curS ? peakOf(curS, true) : null, iMin = curS ? lowOf(curS) : null;
   html += this._box("Resumen del periodo", this._stats([
@@ -2114,7 +2120,7 @@ EnergyWowDialog.prototype._health = function (d, rg) {
 };
 
 /* =====================================================================
- * Río de energía: de dónde viene y adónde va (ahora y hoy)
+ * Energy flow: where energy comes from and goes (now and today)
  *   custom:energy-flow-wow-card
  * ===================================================================== */
 const RV_SRC = [["solar", "Sol"], ["bat", "Batería"], ["grid", "Red"]];
@@ -2122,7 +2128,7 @@ const RV_DST = [["home", "Casa"], ["bat", "Batería"], ["grid", "Red"]];
 const RV_COL = { solar: "255,183,3", bat: "56,189,248", grid: "244,114,182", home: "167,139,250", gridOut: "132,204,22" };
 const RV_LINKS = [["solar", "home"], ["solar", "bat"], ["solar", "grid"], ["bat", "home"], ["bat", "grid"], ["grid", "home"], ["grid", "bat"]];
 const rvDst = (k) => (k === "grid" ? "gridOut" : k);
-/* Reparto: el sol abastece primero la casa, luego carga y por último vende */
+/* Allocation: solar supplies the home first, then charges the battery, then exports. */
 function rvAlloc(s, gb, gs, bc, bd, home) {
   const p = (v) => Math.max(0, v || 0);
   s = p(s); gb = p(gb); gs = p(gs); bc = p(bc); bd = p(bd);
@@ -2133,10 +2139,10 @@ function rvAlloc(s, gb, gs, bc, bd, home) {
   return { L, home: home === null || home === undefined ? calc : p(home), calc };
 }
 
-/* precio: €/kWh (convierte €/MWh y €/Wh) */
+/* Price normalised to per kWh (converts per MWh and per Wh). */
 const priceF = (st) => { const u = (st?.attributes?.unit_of_measurement || "").toLowerCase(); return /mwh/.test(u) ? 0.001 : /kwh/.test(u) ? 1 : /wh/.test(u) ? 1000 : 1; };
 const fMoney = (v, lang, cur = "€", d = 2) => (v === null || v === undefined || isNaN(v) ? "–" : `${v < -0.004 ? "−" : ""}${fnum(Math.abs(v), d, lang)} ${cur}`);
-/* Contador acumulado → potencia media por tramo (W). Los reinicios (p. ej. a medianoche) no restan. */
+/* Cumulative counter -> average power per bucket (W). Resets (e.g. at midnight) are not subtracted. */
 function counterToPower(pts, f, t0, step, n, end) {
   const out = [];
   for (let k = 0; k < n; k++) out.push({ v: null, d: 0, wh: 0 });
@@ -2147,7 +2153,7 @@ function counterToPower(pts, f, t0, step, n, end) {
     if (prev && t > prev[0]) {
       let dE = v - prev[1];
       if (dE < 0) dE = v < prev[1] * 0.5 ? v : 0;
-      // reparte el incremento en los tramos que cubre
+      // spread the increment across the buckets it covers
       const a = Math.max(prev[0], t0), b = Math.min(t, end), span = t - prev[0];
       for (let x = a; x < b; ) {
         const k = Math.floor((x - t0) / step);
@@ -2158,7 +2164,7 @@ function counterToPower(pts, f, t0, step, n, end) {
     }
     prev = [t, v];
   }
-  // tramos con datos: desde el primer punto hasta ahora
+  // buckets with data: from the first point until now
   const first = pts.find((p) => p[1] !== null)?.[0] ?? end;
   return out.map((o, k) => {
     const a = t0 + k * step, b = Math.min(a + step, end), d = Math.max(0, b - Math.max(a, first));
@@ -2166,7 +2172,7 @@ function counterToPower(pts, f, t0, step, n, end) {
   });
 }
 
-/* Serie común para el río y el panel: valores por tramo de todas las entidades */
+/* Shared series for the flow diagram and the panel: per-bucket values for all entities. */
 async function flowSeries(card, t0, t1, mode) {
   const hass = card._hass, ids = card._ids(true).filter((id) => id !== card._config.battery_soc_entity), fac = (id) => card._fac(id);
   const pw = ids.filter((id) => !card._isPrice(id)), en = (id) => card._isEnergy(id);
@@ -2282,7 +2288,7 @@ class EnergyFlowWowCard extends EwcBase {
     const c = this._config, ok = (v) => v !== undefined && v !== null && v !== "" && !isNaN(Number(v)), tf = this._tariff;
     return tf === "sensor" ? !!c.buy_price_entity || ok(c.buy_price) : tf === "2.0td" ? ok(c.price_peak) || ok(c.price_flat) || ok(c.price_valley) : ok(c.buy_price);
   }
-  /* precio en €/kWh en un tramo (sensor si existe; si no, el fijo) */
+  /* Price per kWh for a bucket (sensor if configured, otherwise the fixed price). */
   _px(kind, get, t = Date.now()) {
     const c = this._config, e = c[`${kind}_price_entity`], f = c[`${kind}_price`], ok = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
     if (kind === "buy" && this._tariff === "2.0td") {
@@ -2296,7 +2302,7 @@ class EnergyFlowWowCard extends EwcBase {
     return f !== undefined && f !== null && f !== "" && !isNaN(Number(f)) ? Number(f) : null;
   }
   _pxNow(kind) { const c = this._config, e = c[`${kind}_price_entity`]; return this._px(kind, (id) => { const v = num(this._hass?.states[id]?.state); return v === null ? null : v * this._fac(id); }); }
-  /* Suma tramo a tramo: energía de cada corriente y dinero */
+  /* Accumulates per bucket: energy per flow and money. */
   _accum(S, groupOf) {
     const L = {}, T = { home: 0, calc: 0, solar: 0, gb: 0, gs: 0, bc: 0, bd: 0, cost: 0, income: 0, base: 0, bat: 0, pbE: 0, psE: 0, pbMin: null, pbMax: null, pbSum: 0, pbN: 0 };
     RV_LINKS.forEach(([a, b]) => { L[`${a}>${b}`] = 0; });
@@ -2348,14 +2354,14 @@ class EnergyFlowWowCard extends EwcBase {
     const st = id && this._hass?.states[id], v = num(st?.state);
     if (v === null) return null;
     if (!isEnergyState(st)) return v * unitFactor(st.attributes?.unit_of_measurement);
-    // contador de energía: potencia = ritmo al que sube
+    // energy counter: power = rate of increase
     const R = (this._er = this._er || {}), now = Date.now(), E = v * energyF(st), t = Date.parse(st.last_updated || st.last_changed) || now, r = R[id];
     if (!r) { R[id] = { t, E, w: this._day?.lastW?.[id] ?? 0 }; return R[id].w; }
     if (E !== r.E && t > r.t) { const dE = E - r.E; r.w = dE > 0 ? (dE / (t - r.t)) * HR : r.w; r.t = t; r.E = E; }
     if (now - r.t > 15 * MIN) r.w = 0;
     return r.w;
   }
-  /* valores con signo de cada entrada, en W */
+  /* Signed values for each input, in W. */
   _inputs(get) {
     const c = this._config, pos = (v) => Math.max(0, v ?? 0);
     const s = pos(get(c.solar_entity));
@@ -2421,7 +2427,7 @@ class EnergyFlowWowCard extends EwcBase {
       n.addEventListener("click", go);
       n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
     });
-    // tocar o pasar por una corriente la explica
+    // tapping or hovering a flow shows its explanation
     this._el.links.forEach((g) => {
       const show = (e) => this._tipFor(g, e);
       g.addEventListener("pointerenter", show); g.addEventListener("pointermove", show); g.addEventListener("pointerdown", show);
@@ -2459,7 +2465,7 @@ class EnergyFlowWowCard extends EwcBase {
     this._el.name.textContent = c.name ?? "Energía";
     const T = this._target();
     this._say(T);
-    // transicion suave entre valores (ahora → hoy, o lecturas nuevas)
+    // smooth transition between values (now -> today, or new readings)
     const from = this._shownV;
     cancelAnimationFrame(this._twR);
     const unitChanged = from && from.unit !== T.unit;
@@ -2469,7 +2475,7 @@ class EnergyFlowWowCard extends EwcBase {
     const sumF = tot(from), sumT = tot(T);
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      // al cambiar de unidad se interpolan proporciones, no valores
+      // when the unit changes, interpolate proportions rather than values
       const mix = (a, b) => (unitChanged ? ((a / sumF) * (1 - e) + (b / sumT) * e) * sumT : a + (b - a) * e);
       const L = {}; Object.keys(T.L).forEach((x) => { L[x] = mix(from.L[x] || 0, T.L[x] || 0); });
       const V = { L, home: mix(from.home, T.home), calc: mix(from.calc, T.calc), unit: T.unit };
@@ -2511,7 +2517,7 @@ class EnergyFlowWowCard extends EwcBase {
     this._card.style.setProperty("--k", (0.18 + 0.35 * clamp((fromSrc.solar + L["solar>bat"] + L["solar>grid"]) / Math.max(1, home + sell + charge), 0, 1)).toFixed(2));
   }
 
-  /* Dibuja nodos y corrientes con los valores V */
+  /* Draws nodes and flows for values V. */
   _draw(V, LBL) {
     if (!V || !this._el) return;
     LBL = LBL || V;
@@ -2534,7 +2540,7 @@ class EnergyFlowWowCard extends EwcBase {
       return out;
     };
     const S = layout(src, sT, "s"), D = layout(dst, dT, "d");
-    // etiquetas: total de cada nodo con los valores a mostrar, y posiciones sin solaparse
+    // labels: per-node totals and non-overlapping positions
     const LL = LBL.L, lv = (a, b) => (LL[`${a}>${b}`] || 0);
     const lbT = (side, k) => (side === "s" ? dst.reduce((s, b) => s + lv(k, b), 0) : src.reduce((s, a) => s + lv(a, k), 0));
     const zero = (side, k) => lbT(side, k) <= (LBL.unit === "e" ? 1 : thr);
@@ -2547,7 +2553,7 @@ class EnergyFlowWowCard extends EwcBase {
       keys.forEach((k, i) => { M[k].ly = Math.max(10, ys[i]); });
     };
     spread(src, S, "s"); spread(dst, D, "d");
-    // nodos
+    // nodes
     this._el.nodes.forEach((g) => {
       const side = g.dataset.side, k = g.dataset.k, N = side === "s" ? S[k] : D[k];
       if (!N) return;
@@ -2565,7 +2571,7 @@ class EnergyFlowWowCard extends EwcBase {
       [nl, nv].forEach((t) => { t.setAttribute("x", f1(tx)); t.setAttribute("text-anchor", anchor); });
       nl.setAttribute("y", f1(two ? cy - 4 : cy + 4)); nv.setAttribute("y", f1(cy + 12));
     });
-    // corrientes, apiladas en el orden del otro lado para no cruzarse
+    // flows, stacked in the order of the opposite side to avoid crossings
     const xm = (x0 + bw + x1) / 2;
     this._el.links.forEach((g) => {
       const [a, b] = g.dataset.k.split(">"), v = live(a, b), A = S[a], B = D[b];
@@ -2574,7 +2580,7 @@ class EnergyFlowWowCard extends EwcBase {
       g.style.display = "";
       const h = v * sc;
       const ia = dst.indexOf(b), ib = src.indexOf(a);
-      // posicion dentro del nodo origen: suma de corrientes previas (por orden de destino)
+      // position within the source node: sum of preceding flows (ordered by destination)
       const offA = dst.slice(0, ia).reduce((s, x) => s + live(a, x) * sc, 0), offB = src.slice(0, ib).reduce((s, x) => s + live(x, b) * sc, 0);
       const ya = A.y + (A.h - A.t * sc) / 2 + offA, yb = B.y + (B.h - B.t * sc) / 2 + offB;
       const xa = x0 + bw, xb = x1;
@@ -2585,7 +2591,7 @@ class EnergyFlowWowCard extends EwcBase {
       const w = clamp(h * 0.38, 1.4, 3.2);
       rd.setAttribute("stroke-width", f1(w));
       rd.setAttribute("stroke-dasharray", `0.1 ${f1(Math.max(9, 16 - h * 0.1))}`);
-      // velocidad: mas energia, mas rapido (en "Hoy" ritmo tranquilo y constante)
+      // speed scales with power (constant, slow pace in the "today" view)
       const fr = V.unit === "e" ? 0.35 : clamp(Math.sqrt(v / 6000), 0.08, 1);
       rd.style.setProperty("--dur", `${(3.2 - 2.4 * fr).toFixed(2)}s`);
       rd.style.display = this._config.animations === false ? "none" : "";
@@ -2620,7 +2626,7 @@ class EnergyFlowWowCard extends EwcBase {
     return { type: "flow", card: this, hass: this._hass, config: c, lang: this._lang, entity: c.home_entity || c.grid_buy_entity || c.grid_entity || c.solar_entity,
       name: c.name ?? "Energía", rgb: RV_COL.solar, c1: "#FFB703", c2: "#A78BFA", ids: this._ids(), fac: {} };
   }
-  /* Tira inferior: dinero de hoy (o energía si no hay precio) */
+  /* Bottom strip: today's money (or energy when no price is configured). */
   _money() {
     const el = this._el?.mi;
     if (!el) return;
@@ -2655,7 +2661,7 @@ class EnergyFlowWowCard extends EwcBase {
     }
   }
 
-  /* Al tocar un nombre: historial de esa entidad con el mismo diálogo */
+  /* Tapping a label opens that entity's history in the same dialog. */
   _openNode(k, nodeEl) {
     if (this._config.tap_action === "none" || this._dlg) return;
     const c = this._config;
@@ -2687,7 +2693,7 @@ class EnergyFlowWowCard extends EwcBase {
 
 
 /* =====================================================================
- * Editores visuales (ha-form)
+ * Visual editors (ha-form)
  * ===================================================================== */
 const S_ENT = (extra = {}) => ({ entity: { domain: "sensor", ...extra } });
 const S_NUM = (min, max, step = 1, unit) => ({ number: { min, max, step, mode: "box", ...(unit ? { unit_of_measurement: unit } : {}) } });
@@ -2829,7 +2835,7 @@ const SCHEMAS = {
   ],
 };
 
-/* Precio de la luz: los campos cambian según la tarifa */
+/* Electricity price: fields depend on the selected tariff. */
 const tariffOf = (c) => c.tariff || (c.buy_price_entity ? "sensor" : c.price_peak !== undefined || c.price_flat !== undefined || c.price_valley !== undefined ? "2.0td" : "fixed");
 const PRICE_EXP = (c) => {
   const tf = tariffOf(c), P = (n) => ({ name: n, selector: S_NUM(0, 2, 0.001, "€/kWh") });
@@ -2842,7 +2848,7 @@ const PRICE_EXP = (c) => {
     { name: "sell_price_entity", selector: S_ENT() },
   ]);
 };
-/* En las tarjetas pequeñas: usar la tarifa del Río o una propia */
+/* Smaller cards: inherit the energy flow tariff or use their own. */
 const PRICE_TILE = (c) => {
   const tf = c.tariff || (wowOwnPrice(c) ? wowOwnPrice(c).tariff : "inherit"), P = (n) => ({ name: n, selector: S_NUM(0, 2, 0.001, "€/kWh") });
   return EXP("Precio de la luz", [
@@ -2859,7 +2865,7 @@ const tariffTxt = (p, lang = "es") => {
   const f = (v) => fnum(Number(v), 3, lang), cur = p.currency || "€";
   return p.tariff === "2.0td" ? `3 tramos (punta ${f(p.price_peak)} · llano ${f(p.price_flat)} · valle ${f(p.price_valley)} ${cur}/kWh)` : p.tariff === "sensor" ? `precio por horas (${p.buy_price_entity})` : `precio fijo de ${f(p.buy_price)} ${cur}/kWh`;
 };
-/* Ayudas que dependen de lo elegido */
+/* Helper texts that depend on the current selection. */
 function dynHelp(name, hass, c) {
   if (name === "capacity_kwh") {
     const a = wowCap(hass, { ...c, capacity_kwh: undefined });
@@ -2913,20 +2919,20 @@ class EwcEditor extends HTMLElement {
   }
 }
 if (!customElements.get("energy-wow-editor")) customElements.define("energy-wow-editor", EwcEditor);
-/* Carga ha-form aunque el panel no lo haya cargado todavia */
+/* Ensures ha-form is loaded even if the dashboard has not loaded it yet. */
 async function ewcEditor() {
   if (!customElements.get("ha-form")) {
-    try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+    try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
   }
   return document.createElement("energy-wow-editor");
 }
 [EnergyWowCard, BatteryWowCard, BatteryHealthWowCard, EnergyFlowWowCard].forEach((C) => { C.getConfigElement = ewcEditor; });
-/* La tarjeta del tiempo (weather-wow-card.js) tambien recibe editor si este archivo esta cargado */
+/* weather-wow-card also gets this editor when this file is loaded. */
 customElements.whenDefined("weather-wow-card").then(() => { const W = customElements.get("weather-wow-card"); if (W && !W.getConfigElement) W.getConfigElement = ewcEditor; });
 
 /* =====================================================================
- * Tema claro / oscuro (todas las WOW Cards)
- * Sigue el modo de Home Assistant (hass.themes.darkMode). Opción `theme: auto | light | dark`.
+ * Light / dark theme (all WOW Cards)
+ * Follows the Home Assistant mode (hass.themes.darkMode). Option `theme: auto | light | dark`.
  * ===================================================================== */
 const ACC = "color-mix(in srgb,rgb(var(--rgb)) 64%,#0f172a)";
 const L = (rules) => rules.trim().split("\n").map((r) => r.trim()).filter(Boolean).map((r) => {
@@ -3031,7 +3037,7 @@ function wowStyle(root) {
   root.appendChild(s);
 }
 function wowApply(el, hass, cfg) { if (el && hass) el.toggleAttribute("wow-light", !wowIsDark(hass, cfg)); }
-/* Añade el tema claro a una tarjeta y a su pantalla completa sin tocar su código */
+/* Adds the light theme to a card and its full-screen view by wrapping its prototype. */
 function wowThemeCard(Card) {
   if (!Card || Card.__wowTheme) return;
   Card.__wowTheme = true;
@@ -3048,20 +3054,20 @@ function wowThemeDialog(Dlg) {
 }
 [EnergyWowCard, BatteryWowCard, BatteryHealthWowCard, EnergyFlowWowCard].forEach(wowThemeCard);
 wowThemeDialog(EnergyWowDialog);
-/* La tarjeta de climatización también recibe el tema claro */
+/* climate-wow-card also gets the light theme. */
 customElements.whenDefined("climate-wow-card").then(() => wowThemeCard(customElements.get("climate-wow-card")));
 customElements.whenDefined("climate-wow-dialog").then(() => wowThemeDialog(customElements.get("climate-wow-dialog")));
 
 /* =====================================================================
- * Formato por dispositivo (teléfono, tablet, escritorio)
- * layout_phone / layout_tablet / layout_desktop sustituyen a `layout` según dónde se vea.
+ * Per-device layout (phone, tablet, desktop)
+ * layout_phone / layout_tablet / layout_desktop override `layout` depending on the device.
  * ===================================================================== */
 const WOW_DEV = ["phone", "tablet", "desktop"];
 const WOW_DEV_L = { phone: "Teléfono", tablet: "Tablet", desktop: "Escritorio" };
 function wowDevice() {
   const w = window.innerWidth || 1200;
   let coarse = false;
-  try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (e) { /* sin media queries */ }
+  try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (e) { /* media queries not available */ }
   return w < 600 ? "phone" : w < 1200 || coarse ? "tablet" : "desktop";
 }
 const wowHasDev = (c) => !!c && WOW_DEV.some((d) => c[`layout_${d}`] && c[`layout_${d}`] !== "default");
@@ -3097,10 +3103,10 @@ function wowDeviceCard(Card) {
     if (dc) dc.apply(this, a);
   };
 }
-/* Pequeña transición al reorganizarse: explica el cambio en vez de saltar */
+/* Short transition on layout change, so the change is visible rather than abrupt. */
 function wowPop(el) {
   if (!el?.animate) return;
-  try { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { /* sin media queries */ }
+  try { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { /* media queries not available */ }
   el.animate([{ opacity: 0.35, transform: "scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
 const WOW_DEV_SCHEMA = (opts) => ({
@@ -3117,7 +3123,7 @@ const HEALTH_LAYOUTS = [["auto", "Automático (según el alto)"], ["small", "Peq
 SCHEMAS["battery-health-wow-card"].splice(2, 0, WOW_DEV_SCHEMA(HEALTH_LAYOUTS));
 wowDeviceCard(BatteryHealthWowCard);
 
-/* Tarjeta de climatización: mismo selector por dispositivo, también en su editor */
+/* climate-wow-card: same per-device selector, including its editor. */
 const CLIMATE_LAYOUTS = [["auto", "Automático (según el alto)"], ["compact", "Compacta · 2 filas"], ["dial", "Dial · 4 filas"]];
 customElements.whenDefined("climate-wow-card").then(() => wowDeviceCard(customElements.get("climate-wow-card")));
 customElements.whenDefined("climate-wow-editor").then(() => {

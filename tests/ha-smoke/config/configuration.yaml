@@ -1,9 +1,9 @@
-# Home Assistant de pruebas para la prueba nocturna (solo en GitHub Actions).
-# Entidades de todos los tipos que usan las WOW Cards, sin hardware.
+# Home Assistant configuration for the smoke tests (nightly CI and `make test-ha`).
+# Provides every entity type the cards use, without hardware.
 default_config:
 
 homeassistant:
-  name: WOW pruebas
+  name: WOW test
   time_zone: Europe/Madrid
   country: ES
   latitude: 41.6
@@ -14,119 +14,119 @@ homeassistant:
 demo:
 
 input_boolean:
-  calefaccion:
-    name: Calefacción
-  lampara:
-    name: Lámpara
-  rele_puerta:
-    name: Relé puerta
+  heater:
+    name: Heater
+  lamp:
+    name: Lamp
+  door_relay:
+    name: Door relay
 
 input_number:
-  persiana:
-    name: Persiana
+  blind_position:
+    name: Blind position
     min: 0
     max: 100
     step: 1
 
 alarm_control_panel:
   - platform: manual
-    name: Casa
+    name: Home
     code_arm_required: false
 
 climate:
   - platform: generic_thermostat
-    name: Salón
-    heater: input_boolean.calefaccion
-    target_sensor: sensor.temperatura_salon
+    name: Living room
+    heater: input_boolean.heater
+    target_sensor: sensor.living_room_temperature
 
 person:
-  - name: Ana
-    id: ana
+  - name: Alex
+    id: alex
 
 scene:
-  - name: Lectura
+  - name: Reading
     entities:
-      light.lampara_salon: "on"
+      light.living_room_lamp: "on"
 
 script:
-  pulsar:
-    alias: Pulsar
+  press:
+    alias: Press
     sequence:
       - delay: 1
 
 timer:
-  horno:
-    name: Horno
+  oven:
+    name: Oven
     duration: "00:05:00"
 
 template:
   - sensor:
-      - name: Potencia solar
+      - name: Solar power
         unique_id: wow_solar
         unit_of_measurement: W
         device_class: power
         state_class: measurement
         state: "{{ 2300 }}"
-      - name: Consumo casa
-        unique_id: wow_consumo
+      - name: House consumption
+        unique_id: wow_consumption
         unit_of_measurement: W
         device_class: power
         state_class: measurement
         state: "{{ 900 }}"
-      - name: Batería SOC
+      - name: Battery SOC
         unique_id: wow_soc
         unit_of_measurement: "%"
         device_class: battery
         state_class: measurement
         state: "{{ 64 }}"
-      - name: Batería potencia
+      - name: Battery power
         unique_id: wow_batt_p
         unit_of_measurement: W
         device_class: power
         state_class: measurement
         state: "{{ 400 }}"
-      - name: Temperatura salón
+      - name: Living room temperature
         unique_id: wow_temp
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
         state: "{{ 21.4 }}"
   - binary_sensor:
-      - name: Puerta garaje
-        unique_id: wow_puerta
+      - name: Garage door
+        unique_id: wow_garage_door
         device_class: garage_door
-        state: "{{ is_state('input_boolean.rele_puerta', 'on') }}"
+        state: "{{ is_state('input_boolean.door_relay', 'on') }}"
   - light:
-      - name: Lámpara salón
-        unique_id: wow_lampara
-        state: "{{ is_state('input_boolean.lampara', 'on') }}"
+      - name: Living room lamp
+        unique_id: wow_lamp
+        state: "{{ is_state('input_boolean.lamp', 'on') }}"
         turn_on:
           - action: input_boolean.turn_on
             target:
-              entity_id: input_boolean.lampara
+              entity_id: input_boolean.lamp
         turn_off:
           - action: input_boolean.turn_off
             target:
-              entity_id: input_boolean.lampara
+              entity_id: input_boolean.lamp
   - cover:
-      - name: Persiana despacho
-        unique_id: wow_persiana
-        position: "{{ states('input_number.persiana') | int(0) }}"
+      - name: Office blind
+        unique_id: wow_blind
+        position: "{{ states('input_number.blind_position') | int(0) }}"
         open_cover:
           - action: input_number.set_value
             target:
-              entity_id: input_number.persiana
+              entity_id: input_number.blind_position
             data:
               value: 100
         close_cover:
           - action: input_number.set_value
             target:
-              entity_id: input_number.persiana
+              entity_id: input_number.blind_position
             data:
               value: 0
         set_cover_position:
           - action: input_number.set_value
             target:
-              entity_id: input_number.persiana
+              entity_id: input_number.blind_position
             data:
               value: "{{ position }}"

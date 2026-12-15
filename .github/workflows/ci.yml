@@ -1,5 +1,5 @@
-# Se ejecuta en cada pull request y en cada cambio en main.
-# Si algo de esto falla, el cambio no se puede fusionar (actívalo en Settings → Branches).
+# Runs on every pull request and every push to main. The build and browser-test jobs are
+# required status checks for main (branch protection is managed as infrastructure code).
 name: CI
 
 on:
@@ -7,8 +7,8 @@ on:
   push:
     branches: [main]
   workflow_call:
-  # La pipeline de versiones la lanza sobre la PR de versión: los commits de los bots no
-  # disparan la CI por sí solos, y sin ella la PR no se podría fusionar.
+  # Dispatched by the release workflow on the release PR: commits pushed with the default
+  # GITHUB_TOKEN do not trigger workflows, and the PR cannot be merged without these checks.
   workflow_dispatch:
 
 permissions:
@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  calidad:
-    name: Compilación, estilo, seguridad y peso
+  quality:
+    name: Build, lint, security and size
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,13 +32,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Compilar
+      - name: Build
         run: npm run build
-      - name: Estilo y trinquete de seguridad (no puede aumentar el HTML sin escapar)
+      - name: Lint and security ratchet (unescaped HTML sinks may only decrease)
         run: npm run lint
-      - name: Presupuesto de peso
+      - name: Language check (English outside translation tables)
+        run: npm run lang
+      - name: Shell scripts
+        run: shellcheck scripts/ops/*.sh
+      - name: Size budget
         run: npm run size
-      - name: Dependencias sin vulnerabilidades conocidas
+      - name: Dependency audit
         run: npm audit --audit-level=high
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -46,9 +50,9 @@ jobs:
           path: dist/
           retention-days: 7
 
-  pruebas:
-    name: Pruebas en navegador (${{ matrix.project }})
-    needs: calidad
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -68,19 +72,19 @@ jobs:
       - run: npm run build
       - name: Playwright · ${{ matrix.project }}
         run: npx playwright test --project=${{ matrix.project }}
-      - name: Informe (capturas en claro y oscuro, trazas de los fallos)
+      - name: Report (light and dark screenshots, failure traces)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: informe-${{ matrix.project }}
+          name: report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 14
 
   hacs:
-    name: Validación HACS / Marketplace
+    name: HACS / Marketplace validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Necesita el repositorio público en GitHub con descripción y temas.
+    # Requires the public GitHub repository, with description and topics.
     if: github.event_name != 'workflow_call'
     steps:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0

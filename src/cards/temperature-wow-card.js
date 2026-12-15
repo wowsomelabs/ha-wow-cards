@@ -1,13 +1,16 @@
 /*
- * Temperature WOW Card para Home Assistant
- *   custom:temperature-wow-card   sensores de temperatura (sensor.*)
- * El color de la tarjeta ES la temperatura: cada sensor se pinta en su escala (interior, exterior, agua, impulsión).
- * Tres formatos según el alto: fila (1 fila), compacto (2 filas) y grande (3+ filas, con el «termómetro del día»).
- * Flecha de tendencia (°/h) y partículas que suben o bajan solo cuando la temperatura cambia.
- * Al tocar: pantalla completa con escala, comparación con ayer, gráfico e historial (6 h, 24 h, 3 días, 7 días).
+ * Temperature WOW Card for Home Assistant
+ *   custom:temperature-wow-card   (also defines temperature-wow-dialog and temperature-wow-editor)
+ *
+ * Displays a temperature sensor whose colour reflects the reading, using a scale per
+ * sensor kind (room, outdoor, water, flow). Layouts depend on the card height: row
+ * (1 row), compact (2 rows) and big (3+ rows, with a daily min/max thermometer). A trend
+ * arrow (degrees per hour) and rising or falling particles appear only while the
+ * temperature is changing. Tapping opens a full-screen view with the scale, a comparison
+ * with yesterday, a chart and history (6 h, 24 h, 3 days, 7 days).
  *
  * type: custom:temperature-wow-card
- * entity: sensor.comedor_temperatura
+ * entity: sensor.living_room_temperature
  */
 (() => {
 const TWC_VERSION = "1.2.2";
@@ -32,7 +35,7 @@ function fAgo(ms) {
 }
 const BAD = ["unavailable", "unknown"];
 
-/* ---------- escalas por tipo de sensor ---------- */
+/* ---------- colour scales per sensor kind ---------- */
 const KINDS = {
   room: {
     label: "Interior", min: 14, max: 30, rate: 0.2, comfort: [20, 24.5],
@@ -96,7 +99,7 @@ async function fetchSer(hass, ids, t0, t1) {
   ids.forEach((id) => { out[id] = parseSer(r?.[id]); });
   return out;
 }
-/* tramos [a, b) con valor constante */
+/* Constant-value segments [a, b). */
 function segsOf(ser, t0, t1) {
   const out = [];
   for (let i = 0; i < ser.length; i++) {
@@ -134,7 +137,7 @@ function extremes(seg) {
   });
   return { lo, hi, avg: d ? s / d : null, dur: d };
 }
-/* ritmo en °/h comparando el último cuarto de hora con el de hace una hora */
+/* Rate in degrees per hour, comparing the last 15 minutes with the same window one hour earlier. */
 function trendOf(ser, now) {
   if (!ser || ser.length < 2 || ser[0][0] > now - 70 * MIN) return null;
   const v1 = meanOver(ser, now - 15 * MIN, now), v0 = meanOver(ser, now - 75 * MIN, now - 45 * MIN);
@@ -163,9 +166,9 @@ function monoPath(p) {
 }
 function runs(pts) { const r = []; let c = []; pts.forEach((p) => { if (p[1] === null) { if (c.length) r.push(c); c = []; } else c.push(p); }); if (c.length) r.push(c); return r; }
 
-/* ---------- iconos ---------- */
-/* Dibujos por ubicación. Todos «se llenan» con la temperatura (--r, de 0 a 1 en la escala del sensor):
- * mercurio, nivel del depósito, ondas de calor, sol o líquido en la tubería. */
+/* ---------- icons ---------- */
+/* Icons per location. Each one fills with the temperature (--r, 0 to 1 on the sensor scale):
+ * mercury, tank level, heat waves, sun or liquid in a pipe. */
 const WV = (x, y) => `<path class="wv" d="M${x} ${y}c-.9-1 .9-1.9 0-2.9s.9-1.9 0-2.9"/>`;
 const ICONS = {
   thermo: { l: "Termómetro", svg: `<path d="M14 14.6V5a2 2 0 0 0-4 0v9.6a4 4 0 1 0 4 0z"/><rect class="f merc" x="10.95" y="6" width="2.1" height="10" rx="1.05"/><circle class="f" cx="12" cy="17.7" r="2.1"/>` },
@@ -208,7 +211,7 @@ function isDark(hass, cfg) {
 let TWC_UID = 0;
 
 /* =====================================================================
- * Estilos de la tarjeta
+ * Card styles
  * ===================================================================== */
 const CSS = `
 :host{display:block;height:100%}
@@ -255,7 +258,7 @@ ha-card.mv{border-color:rgba(var(--rgb),.28)}
 .tr.st{color:inherit;opacity:.75;font-weight:500}
 .rng{opacity:.72;overflow:hidden;text-overflow:ellipsis}
 .sep{opacity:.4}
-/* gráfico de fondo: solo en la zona derecha, sin pasar por detrás del número ni de la tendencia */
+/* background chart: right-hand area only, never behind the value or the trend */
 .spark{position:absolute;right:0;bottom:0;width:62%;height:46%;overflow:visible;z-index:-2;pointer-events:none;opacity:.7;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%)}
 .sl{fill:none;stroke:rgb(var(--rgb));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(var(--rgb),.7));transition:stroke 1.2s}
 .sdot{fill:rgb(var(--rgb));stroke:none}
@@ -263,11 +266,11 @@ ha-card.mv{border-color:rgba(var(--rgb),.28)}
 .draw .sl{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.4,0,.2,1) forwards}
 .draw .sa,.draw .sdot,.draw .sdot2{animation:fadein 1.2s .5s both}
 .draw .sdot2{animation:fadein 1.2s .5s both,ping 2.4s 1.7s ease-out infinite}
-/* minigráfico en su propio hueco (formato fila) */
+/* sparkline in its own slot (row layout) */
 .mini{display:none;grid-area:m;align-self:center;width:100%;height:28px;overflow:visible;pointer-events:none}
 .mini .sl{stroke-width:1.7;filter:none}
 .mini.draw .sl{stroke-dasharray:none;stroke-dashoffset:0;animation:fadein .8s both}
-/* termómetro del día (3+ filas) */
+/* daily thermometer (3+ rows) */
 .day{grid-area:d;display:none;margin-top:10px;min-width:0}
 .dtrack{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
 .dfill{position:absolute;top:0;bottom:0;border-radius:3px;transition:left .9s cubic-bezier(.2,.8,.2,1),width .9s cubic-bezier(.2,.8,.2,1)}
@@ -275,14 +278,14 @@ ha-card.mv{border-color:rgba(var(--rgb),.28)}
 .dlab{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dlab b{font-weight:600;opacity:1}
 @container (max-width:230px){.dlab .tm{display:none}}
-/* grande */
+/* big */
 .isbig .fg{grid-template-rows:30px 1fr auto auto auto;grid-template-areas:"b n h" ". . ." "v v v" "s s s" "d d d";padding:12px 14px}
 .isbig .day{display:block}
 .isbig .val{font-size:clamp(40px,24cqh,72px)}
 .isbig .sub{font-size:12.5px}
 .isbig .spark{height:44%;bottom:54px;width:58%}
-/* fila (1 fila): nombre y tendencia | minigráfico | valor */
-/* sin minigráfico (por defecto): todo el ancho para nombre, tendencia y valor */
+/* row (1 row): name and trend | sparkline | value */
+/* without sparkline (default): full width for name, trend and value */
 .isrow .fg{grid-template-rows:1fr 1fr;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"b n v" "b s v";padding:0 12px;row-gap:1px}
 .isrow .badge{align-self:center}
 .isrow .name{align-self:end;font-size:13px}
@@ -297,16 +300,16 @@ ha-card.mv{border-color:rgba(var(--rgb),.28)}
 .isrow .spark{display:none}
 .isrow.dead .mini{opacity:.35}
 .isrow .parts{display:none}
-/* con sitio de sobra (300 px o más), el minigráfico entra en su propio hueco */
+/* with enough room (300 px or more), the sparkline gets its own slot */
 @container (min-width:300px){.isrow .fg{grid-template-columns:30px minmax(0,1fr) minmax(56px,28%) auto;grid-template-areas:"b n m v" "b s m v"}.isrow .mini{display:block}.isrow.nov .fg{grid-template-areas:"b n n n" "b s s s"}.isrow.nov .mini{display:none}}
-/* tarjetas muy estrechas: menos margen y número algo menor para que el nombre quepa entero */
+/* very narrow cards: less padding and a slightly smaller value so the name fits */
 @container (max-width:200px){.isrow .fg{padding:0 9px;column-gap:7px}.isrow .badge{width:26px;height:26px}.isrow .fg{grid-template-columns:26px minmax(0,1fr) auto}.isrow .val{font-size:19px;padding-left:2px}.isrow .badge .ico{width:16px;height:16px}}
 @container (max-width:178px){.isrow .fg{padding:0 8px;column-gap:6px}.isrow .name{font-size:12.5px}.isrow .val{font-size:18px;padding-left:0}.isrow .sub{font-size:10.5px}}
 @container (max-width:210px){.rng,.sep{display:none}.spark{width:52%}}
 @container (max-width:150px){.hum{display:none}}
 .dead .val,.dead .badge,.dead .name{opacity:.55}
 .dead .sub{opacity:.85}
-/* ---------- tema claro ---------- */
+/* ---------- light theme ---------- */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
 ha-card.lt.mv{border-color:rgba(var(--rgb),.35)}
 .lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f2f4f8 100%)}
@@ -336,7 +339,7 @@ ha-card.lt.mv{border-color:rgba(var(--rgb),.35)}
 `;
 
 /* =====================================================================
- * Tarjeta
+ * Card
  * ===================================================================== */
 class TemperatureWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++TWC_UID; this._visible = true; this._ser = null; }
@@ -375,8 +378,8 @@ class TemperatureWowCard extends HTMLElement {
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden && Date.now() - (this._fetchedAt || 0) > 10 * MIN) this._fetch(); };
     document.addEventListener("visibilitychange", this._onVis);
-    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
-    // la tendencia y el «hace X» se recalculan cada minuto aunque el sensor no cambie
+    try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
+    // Trend and relative time are recomputed every minute even if the sensor does not update.
     this._tick = setInterval(() => { if (!document.hidden) this._update(); }, MIN);
     this._refT = setInterval(() => { if (!document.hidden) this._fetch(); }, 20 * MIN);
     if (this._card) this._observe();
@@ -385,7 +388,7 @@ class TemperatureWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* sin matchMedia */ }
+    try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._tick); clearInterval(this._refT);
     if (this._dlg) this._dlg.close(true);
   }
@@ -435,7 +438,7 @@ class TemperatureWowCard extends HTMLElement {
     this._ro.observe(this._card);
   }
 
-  /* ---------- estado ---------- */
+  /* ---------- state ---------- */
   state() {
     const c = this._config, h = this._hass, st = h?.states[c.entity], lang = this._lang;
     if (!st) return { missing: true, lang, name: c.name ?? c.entity };
@@ -454,7 +457,7 @@ class TemperatureWowCard extends HTMLElement {
     const rate = ser ? trendOf(ser, now) : null;
     const rateC = rate === null ? null : isF ? (rate * 5) / 9 : rate;
     const dir = rateC === null ? null : rateC > K.rate ? "up" : rateC < -K.rate ? "dn" : "st";
-    // hoy: mínima y máxima desde medianoche
+    // today: min and max since midnight
     let today = null;
     if (ser) { const sod = startOfDay(now); today = extremes(segsOf(ser, sod, now)); }
     if (today && v !== null) { if (!today.lo || v < today.lo.v) today.lo = { v, t: now }; if (!today.hi || v > today.hi.v) today.hi = { v, t: now }; }
@@ -493,12 +496,12 @@ class TemperatureWowCard extends HTMLElement {
     e.name.textContent = S.name;
     this._card.setAttribute("aria-label", `${S.name}: ${S.v === null ? "sin señal" : `${fnum(S.v, S.dec, lang)} ${S.unit}`}`);
     e.hum.innerHTML = S.hum !== null ? `${DROP}${fnum(S.hum, 0, lang)}%` : "";
-    // valor
+    // value
     const s = S.v === null ? "–" : fnum(S.v, S.dec, lang), i = s.search(/[,.]\d+$/);
     e.vi.textContent = i < 0 ? s : s.slice(0, i);
     e.vd.textContent = i < 0 ? "" : s.slice(i);
     e.vu.textContent = S.isF ? "°F" : "°";
-    // línea inferior
+    // bottom line
     let sub;
     if (S.unavail) sub = `<span class="tr st">${OFFLINE}Sin señal</span><span class="sep">·</span><span class="rng">${fAgo(Date.now() - S.since)}</span>`;
     else {
@@ -507,11 +510,11 @@ class TemperatureWowCard extends HTMLElement {
       sub = tr ? `${tr}<span class="sep">·</span><span class="rng">${rng}</span>` : `<span class="rng">${S.zone}</span>`;
     }
     if (sub !== this._subH) { this._subH = sub; e.sub.innerHTML = sub; }
-    // termómetro del día
+    // daily thermometer
     if (S.today?.lo && S.today?.hi) {
       const K = S.K, toC = (x) => (S.isF ? ((x - 32) * 5) / 9 : x);
       let lo = toC(S.today.lo.v), hi = toC(S.today.hi.v);
-      // escala local: el rango de hoy con margen, para que se vea bien aunque varíe poco
+      // local scale: today's range plus a margin, so small variations remain visible
       const pad = Math.max(1, (hi - lo) * 0.25), a = lo - pad, b = hi + pad, P = (x) => (((x - a) / (b - a)) * 100).toFixed(2);
       const g = [lo, (lo + hi) / 2, hi].map((x) => `rgb(${stopRgb(K.stops, x)})`).join(",");
       e.dfill.style.left = `${P(lo)}%`; e.dfill.style.width = `${Math.max(1, P(hi) - P(lo))}%`;
@@ -523,7 +526,7 @@ class TemperatureWowCard extends HTMLElement {
     if (Date.now() - (this._sparkAt || 0) > 60e3) this._renderSpark(false);
   }
 
-  /* ---------- historial de la tarjeta ---------- */
+  /* ---------- card history ---------- */
   _liveAdd(v) {
     if (!this._ser) return;
     const l = this._ser[this._ser.length - 1];
@@ -544,7 +547,7 @@ class TemperatureWowCard extends HTMLElement {
     } catch (e) { console.warn("temperature-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
-  /* dibuja el gráfico de 24 h en el fondo (2 y 3 filas) o en su hueco (1 fila) */
+  /* Draws the 24 h chart as a background (2-3 rows) or in its own slot (1 row). */
   _renderSpark(anim) {
     if (!this._ser || !this._el) return;
     this._sparkAt = Date.now();
@@ -594,7 +597,7 @@ class TemperatureWowCard extends HTMLElement {
   }
 }
 /* =====================================================================
- * Pantalla completa
+ * Full-screen view
  * ===================================================================== */
 const RANGES = {
   "6h": { label: "6 h", long: "las últimas 6 horas", ms: 6 * HR, n: 72 },
@@ -632,7 +635,7 @@ const DLG_CSS = `
 .pill .ico{width:14px;height:14px}
 .pill .ar{stroke-width:2.4;transition:transform .5s}
 .pill.up .ar{transform:rotate(-40deg)}.pill.dn .ar{transform:rotate(40deg)}
-/* escala */
+/* scale */
 .scale{width:100%;max-width:560px;margin:26px auto 4px;position:relative;padding-bottom:22px}
 .strk{position:relative;height:10px;border-radius:5px;opacity:.9}
 .stoday{position:absolute;top:-5px;bottom:-5px;border-radius:9px;border:2px solid rgba(255,255,255,.85);box-sizing:border-box;transition:left .9s cubic-bezier(.2,.8,.2,1),width .9s cubic-bezier(.2,.8,.2,1)}
@@ -687,7 +690,7 @@ const DLG_CSS = `
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font-size:12px;opacity:.75;flex-wrap:wrap}
 .btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:500}
 .btn:hover{background:rgba(255,255,255,.16)}
-/* ---------- tema claro ---------- */
+/* ---------- light theme ---------- */
 .ov.lt{background:#f3f5f9;color:#1b1f2a}
 .ov.lt .aur i{opacity:.2}
 .ov.lt .aur i:nth-child(2){opacity:.13}
@@ -794,7 +797,7 @@ class TemperatureWowDialog extends HTMLElement {
       document.documentElement.style.overflow = this._prevOverflow || "";
       this.remove();
       this.dispatchEvent(new CustomEvent("twc-closed"));
-      try { this._card?._card?.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+      try { this._card?._card?.focus({ preventScroll: true }); } catch (e) { /* focus not possible */ }
     };
     if (instant || !this._from || !this._el.ov.animate) return done();
     this._el.ov.classList.add("closing");
@@ -815,10 +818,10 @@ class TemperatureWowDialog extends HTMLElement {
     if (S.missing) return;
     const K = S.K;
     e.ov.style.setProperty("--rgb", S.rgb);
-    // segundo color del fondo: un poco más arriba en la escala, da profundidad sin inventar colores
+    // second background colour: slightly higher on the scale, adds depth while staying on the palette
     e.ov.style.setProperty("--rgb2", S.vc === null ? S.rgb : stopRgb(K.stops, S.vc + (K.max - K.min) * 0.18));
     e.ov.classList.toggle("isdead", S.unavail);
-    // texto del botón activo: oscuro sobre colores claros, blanco sobre oscuros
+    // active button text: dark on light colours, white on dark ones
     const [cr, cg, cb] = S.rgb.split(",").map(Number);
     e.ov.style.setProperty("--on", 0.2126 * cr + 0.7152 * cg + 0.0722 * cb > 150 ? "#0b0d12" : "#fff");
     e.nm.textContent = S.name;
@@ -828,7 +831,7 @@ class TemperatureWowDialog extends HTMLElement {
     e.vi.textContent = i < 0 ? s : s.slice(0, i);
     e.vd.textContent = i < 0 ? "" : s.slice(i);
     e.vu.textContent = S.isF ? "°F" : "°";
-    // píldoras
+    // pills
     const chips = [];
     if (S.unavail) chips.push(`<span class="pill c">${OFFLINE}Sin señal ${fAgo(Date.now() - S.since)}</span>`);
     else if (S.zone) chips.push(`<span class="pill c">${S.zone}</span>`);
@@ -837,7 +840,7 @@ class TemperatureWowDialog extends HTMLElement {
     if (S.hum !== null) chips.push(`<span class="pill">${DROP}${fnum(S.hum, 0, lang)} %</span>`);
     const ch = chips.join("");
     if (ch !== this._chH) { this._chH = ch; e.chips.innerHTML = ch; }
-    // escala con zonas, rango de hoy y valor actual
+    // scale with zones, today's range and current value
     const P = (x) => (ratioOf(K, x) * 100).toFixed(2);
     e.strk.style.background = `linear-gradient(90deg,${K.stops.map(([v, c]) => `rgb(${c.join(",")}) ${P(v)}%`).join(",")})`;
     const toC = (x) => (S.isF ? ((x - 32) * 5) / 9 : x);
@@ -896,7 +899,7 @@ class TemperatureWowDialog extends HTMLElement {
     const bs = binsOf(seg, t0, t1, rg.n);
     const yb = overlay ? binsOf(segsOf(ser, t0 - DAY, t1 - DAY), t0 - DAY, t1 - DAY, rg.n) : null;
     const hasY = yb && yb.filter((b) => b.v !== null).length > rg.n * 0.3;
-    // frase
+    // summary sentence
     let ins = `En ${rg.long} `;
     if (lo && hi && hi.v - lo.v >= 0.1) ins += `ha ido de <b>${fnum(lo.v, 1, lang)}°</b> ${this._when(lo.t)} a <b>${fnum(hi.v, 1, lang)}°</b> ${this._when(hi.t)}, con una media de ${fnum(avg, 1, lang)}°.`;
     else if (avg !== null) ins += `se ha mantenido en <b>${fnum(avg, 1, lang)}°</b>.`;
@@ -904,14 +907,14 @@ class TemperatureWowDialog extends HTMLElement {
     if (S.dir === "up") ins += ` Está <span class="w">subiendo</span> a ${fnum(Math.abs(S.rate), 1, lang)}° por hora.`;
     else if (S.dir === "dn") ins += ` Está <span class="c">bajando</span> a ${fnum(Math.abs(S.rate), 1, lang)}° por hora.`;
     else if (S.dir === "st") ins += " Ahora está estable.";
-    // tiempo en confort (interior) o con helada (exterior)
+    // time in comfort range (room) or below freezing (outdoor)
     let comfort = null, frost = null;
     if (K.comfort && ex.dur) { let d = 0; seg.forEach((g) => { if (g.v !== null && toC(g.v) >= K.comfort[0] && toC(g.v) <= K.comfort[1]) d += g.b - g.a; }); comfort = d / ex.dur; }
     if (K.frost !== undefined) { let d = 0; seg.forEach((g) => { if (g.v !== null && toC(g.v) < K.frost) d += g.b - g.a; }); if (d > 10 * MIN) frost = d; }
     if (comfort !== null && rg.ms >= DAY) ins += ` Ha estado en la zona de confort (${fnum(K.comfort[0], 0, lang)}–${fnum(K.comfort[1], 1, lang)}°) el <b>${Math.round(comfort * 100)} %</b> del tiempo.`;
     if (frost) ins += ` Ha helado durante <b>${Math.round(frost / HR) || "menos de 1"} h</b>.`;
     const charts = [{ sel: ".c1", spec: { t0, t1, h: 250, bins: bs, yb: hasY ? yb : null } }];
-    // rango por día
+    // daily range
     let dayCats = null;
     if (rg.days) {
       dayCats = [];
@@ -935,7 +938,7 @@ class TemperatureWowDialog extends HTMLElement {
     return { html, charts };
   }
 
-  /* ===== gráfico de temperatura ===== */
+  /* ===== temperature chart ===== */
   _tchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -953,7 +956,7 @@ class TemperatureWowDialog extends HTMLElement {
       s += `<line x1="${padL}" x2="${W - padR}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="rgba(${INK},.08)"/>`;
       s += `<text class="ax" x="${padL - 6}" y="${f1(Y(v) + 3.5)}" text-anchor="end">${fnum(v, tk.step % 1 ? 1 : 0, lang)}°</text>`;
     });
-    // zona de confort como franja suave
+    // comfort zone as a soft band
     if (K.comfort) {
       const ca = Y(Math.min(hi, Math.max(lo, S.isF ? K.comfort[1] * 9 / 5 + 32 : K.comfort[1]))), cb = Y(Math.max(lo, Math.min(hi, S.isF ? K.comfort[0] * 9 / 5 + 32 : K.comfort[0])));
       if (cb - ca > 2) s += `<rect class="band" x="${padL}" y="${f1(ca)}" width="${f1(plotW)}" height="${f1(cb - ca)}" fill="rgb(52,211,153)" opacity="${this._lt ? 0.07 : 0.06}"/><text class="ax" x="${W - padR - 4}" y="${f1(ca + 11)}" text-anchor="end" style="fill:rgb(52,211,153);opacity:.8">confort</text>`;
@@ -970,11 +973,11 @@ class TemperatureWowDialog extends HTMLElement {
         const tm = t + 12 * HR; if (tm < t1) s += `<text class="xl" x="${f1(X(tm))}" y="${H - 5}" text-anchor="middle">${fWd(t, lang)}</text>`;
       }
     }
-    // gradiente vertical por grados
+    // vertical gradient mapped to degrees
     const dk = this._lt ? 0.82 : 1, st = K.stops.map(([v, c]) => { const vv = S.isF ? v * 9 / 5 + 32 : v; return `<stop offset="${clamp((hi - vv) / (hi - lo), 0, 1).toFixed(3)}" stop-color="rgb(${c.map((x) => Math.round(x * dk)).join(",")})"/>`; }).reverse().join("");
     defs += `<linearGradient id="${gid}v" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(Y(hi))}" y2="${f1(Y(lo))}">${st}</linearGradient>`;
     defs += `<linearGradient id="${gid}q" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${top + plotH}"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${gid}m"><rect x="0" y="0" width="${f1(W)}" height="${H}" fill="url(#${gid}q)"/></mask>`;
-    // banda mín–máx de cada tramo
+    // min-max band per bucket
     const band = spec.bins.map((b) => (b.min === null ? null : b));
     runs(band.map((b, i) => [i, b ? 1 : null])).forEach((r) => {
       if (r.length < 2) return;
@@ -982,7 +985,7 @@ class TemperatureWowDialog extends HTMLElement {
       const up = ix.map((i) => `${f1(X(spec.bins[i].t))} ${f1(Y(spec.bins[i].max))}`).join(" L"), dn = ix.slice().reverse().map((i) => `${f1(X(spec.bins[i].t))} ${f1(Y(spec.bins[i].min))}`).join(" L");
       s += `<path class="band" d="M${up} L${dn}Z" fill="url(#${gid}v)" opacity=".22"/>`;
     });
-    // ayer, desplazado 24 h
+    // yesterday, shifted by 24 h
     if (spec.yb) {
       runs(spec.yb.map((b) => [X(b.t + DAY), b.v === null ? null : Y(b.v)])).forEach((r) => { if (r.length > 1) s += `<path class="yd" d="${monoPath(r)}" fill="none" stroke="rgba(${INK},.45)" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
     }
@@ -1015,7 +1018,7 @@ class TemperatureWowDialog extends HTMLElement {
     host.onpointerup = (e) => { if (e.pointerType !== "mouse") setTimeout(hide, 1800); };
   }
 
-  /* ===== rango por día: barra de mínima a máxima ===== */
+  /* ===== daily range: bar from min to max ===== */
   _dchart(host, spec) {
     const W = host.clientWidth;
     if (W < 80) return;
@@ -1052,7 +1055,7 @@ class TemperatureWowDialog extends HTMLElement {
 }
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const T_SCHEMA = [
@@ -1118,7 +1121,7 @@ class TemperatureWowEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     if (!this._form) {
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });

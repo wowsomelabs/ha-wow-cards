@@ -1,9 +1,10 @@
 
 /*
- * WOW Migrator para Home Assistant
+ * WOW Migrator for Home Assistant
  *   custom:wow-migrator-card
- * Busca en todos los paneles las tarjetas que se pueden cambiar por tarjetas WOW,
- * enseña cómo quedarán, guarda una copia de cada panel que toca y permite deshacer.
+ *
+ * Scans every dashboard for cards that can be replaced with WOW cards, previews the
+ * result, backs up each dashboard before modifying it and supports undo.
  *
  * type: custom:wow-migrator-card
  */
@@ -32,7 +33,7 @@ const TARGETS = {
   "control-wow-button": { label: "Control WOW Button", file: "control-wow-card.js", cat: "control" },
   "scene-wow-card": { label: "Scene WOW", file: "light-wow-card.js", cat: "scene" },
 };
-// todas las categorías se ven al revisar; los chips sirven para quitar las que no quieras
+// all categories are shown during review; chips let the user exclude categories
 const CATS = {
   energy: { l: "Energía", rgb: "255,194,61" },
   battery: { l: "Batería", rgb: "74,222,128" },
@@ -62,7 +63,7 @@ const SRC_L = {
   light: "Luz", "custom:mushroom-light-card": "Mushroom luz", "custom:light-entity-card": "Light entity card", "custom:slider-button-card": "Slider button",
 };
 const LIGHT_CARDS = ["light", "custom:mushroom-light-card", "custom:light-entity-card", "custom:slider-button-card"];
-// tarjetas del tiempo que pasan a Weather WOW
+// weather cards that migrate to Weather WOW
 const WEATHER_CARDS = ["weather-forecast", "custom:weather-card", "custom:clock-weather-card", "custom:hourly-weather", "custom:platinum-weather-card", "custom:weather-chart-card"];
 const SINGLE = ["entity", "sensor", "gauge", "tile", "thermostat", "button", "custom:mushroom-entity-card", "custom:mushroom-climate-card", "custom:mushroom-thermostat-card", "custom:mushroom-template-card",
   "custom:mushroom-cover-card", "custom:simple-thermostat", "custom:better-thermostat-ui-card", ...WEATHER_CARDS,
@@ -71,7 +72,7 @@ const MULTI = ["entities", "glance", "custom:timer-bar-card"];
 const FLOW = ["custom:power-flow-card-plus", "custom:power-flow-card"];
 const ENERGY_NATIVE = ["energy-distribution", "energy-usage-graph", "energy-solar-graph", "energy-sources-table", "energy-grid-neutrality-gauge", "energy-solar-consumed-gauge", "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "energy-devices-graph", "energy-devices-detail-graph", "energy-gas-graph", "energy-water-graph"];
 const OTHER_FLOW = ["custom:sunsynk-power-flow-card", "custom:tesla-style-solar-power-card", "custom:power-distribution-card"];
-// dominios que pueden acabar en una tarjeta WOW: si su entidad no existe, se avisa en vez de callar
+// domains that can map to a WOW card: a missing entity is reported rather than silently skipped
 const WOW_DOMAINS = ["sensor", "climate", "water_heater", "weather", "binary_sensor", "cover"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -79,8 +80,8 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p || `${s}s`}`;
 
-/* ---------- qué tarjeta WOW le toca a cada entidad ---------- */
-// «°C», «ºC» (ordinal), «° C», «C», «celsius»… todas son temperatura
+/* ---------- entity -> WOW card mapping ---------- */
+// "°C", "ºC" (ordinal sign), "° C", "C", "celsius", etc. all denote temperature
 const isTempUnit = (u) => /^[°º]?[cf]$|^celsius$|^fahrenheit$/.test(u);
 const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.test(nm);
 function mapEntity(hass, id) {
@@ -95,14 +96,14 @@ function mapEntity(hass, id) {
   if (dom === "sensor") {
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
     if (dc === "temperature" || isTempUnit(u)) return { type: "temperature-wow-card" };
-    // salud de la batería (SOH) de la instalación
+    // battery state of health (SOH)
     if (/\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/.test(nm) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
     if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(nm))) {
       const home = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd/.test(nm);
       return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: "Parece la batería de un aparato, no la de la instalación" };
     }
     if (dc === "energy" || ["wh", "kwh", "mwh"].includes(u)) return { skip: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", cat: "energy" };
-    // sin tipo ni unidad, pero el nombre dice temperatura y el valor es un número razonable
+    // no device class or unit, but the name suggests temperature and the value is a plausible number
     if (!dc && !u && looksTemp(nm)) {
       const v = Number(st.state);
       if (BAD_ST.includes(st.state) || (!isNaN(v) && v > -50 && v < 150)) return { type: "temperature-wow-card", low: true, why: "No tiene unidad: por el nombre parece una temperatura" };
@@ -116,10 +117,10 @@ function mapEntity(hass, id) {
   if (dom === "cover") return ["garage", "gate", "door"].includes(dc) ? { type: "door-wow-card" } : { type: "cover-wow-card" };
   if (dom === "alarm_control_panel") return { type: "alarm-wow-card" };
   if (dom === "light") return { type: "light-wow-card" };
-  // un enchufe o interruptor que, por el nombre, enciende una luz
+  // a plug or switch whose name suggests it controls a light
   if ((dom === "switch" || dom === "input_boolean") && /\bluz\b|\bluces\b|light|l[aá]mpara|\bfoco|\btira\b|\bled\b|aplique|plaf[oó]n|farol|guirnalda/.test(nm)) return { type: "light-wow-card", low: true, why: "Es un interruptor: por el nombre parece una luz" };
   if (dom === "person") return { type: "person-wow-card" };
-  // controles y escenas sueltos: solo en tarjetas de una entidad (en listas, se usa Control WOW o Scene WOW)
+  // standalone controls and scenes: single-entity cards only (lists use Control WOW or Scene WOW)
   if (dom === "scene") return { type: "scene-wow-card", single: true };
   if (["switch", "input_boolean", "script", "button", "input_button", "fan", "automation", "siren", "humidifier", "timer"].includes(dom)) return { type: "control-wow-button", single: true };
   return null;
@@ -127,7 +128,7 @@ function mapEntity(hass, id) {
 const BAD_ST = ["unavailable", "unknown"];
 const entOf = (row) => (typeof row === "string" ? row : row?.entity);
 
-/* ---------- listas: Radar WOW y Consumption WOW ---------- */
+/* ---------- lists: Radar WOW and Consumption WOW ---------- */
 const isPowerEnt = (hass, id) => {
   const st = hass.states[id];
   if (!st || !id.startsWith("sensor.")) return false;
@@ -146,7 +147,7 @@ function radarKind(hass, id) {
   if (dc === "moisture") return "leaks";
   return null;
 }
-// "power" si todas miden potencia; si no, el modo de Radar común a todas
+// "power" if every entity measures power; otherwise the Radar preset shared by all
 function listKind(hass, ids) {
   if (!ids.length) return null;
   if (ids.every((id) => isPowerEnt(hass, id))) return "power";
@@ -157,7 +158,7 @@ const ACTIVE_W = { doors: "las abiertas", windows: "las abiertas", presence: "la
 const RADAR_ON = ["on", "open", "detected", "home"];
 const rowEntry = (r) => (typeof r === "string" ? r : r?.name ? { entity: r.entity, name: r.name } : r?.entity);
 const numOf = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
-/* umbral de un filtro: «> 10», state_filter {operator: ">", value: 10} o condición numeric_state above */
+/* Filter threshold from "> 10", state_filter {operator: ">", value: 10} or a numeric_state above condition */
 function thrOf(card) {
   for (const f of [].concat(card.state_filter || [])) if (f && typeof f === "object" && /^>/.test(String(f.operator || "")) && numOf(f.value) !== null) return Number(f.value);
   for (const c of [].concat(card.conditions || [])) if (c?.condition === "numeric_state" && numOf(c.above) !== null) return Number(c.above);
@@ -175,7 +176,7 @@ function listCard(kind, card, title, extra) {
   Object.assign(out, extra);
   if (card.visibility) out.visibility = card.visibility;
   if (card.view_layout) out.view_layout = card.view_layout;
-  // las listas crecen con su contenido: se guarda el ancho, no el alto
+  // lists grow with their content: keep the width, not the height
   if (card.grid_options?.columns !== undefined) out.grid_options = { columns: card.grid_options.columns };
   return out;
 }
@@ -186,7 +187,7 @@ const areaIdByName = (hass, a) => {
   const hit = Object.values(hass.areas || {}).find((x) => String(x.name || "").toLowerCase() === a.toLowerCase());
   return hit?.area_id || null;
 };
-/* regla de auto-entities → modo */
+/* auto-entities rule -> preset */
 function ruleKind(r) {
   if (!r || typeof r !== "object" || r.or || r.and || r.not) return null;
   const a = r.attributes || {}, dc = a.device_class ?? r.device_class, dom = r.domain, u = String(a.unit_of_measurement || "").toLowerCase();
@@ -201,7 +202,7 @@ function ruleKind(r) {
 }
 const ruleThr = (r) => { const m = /^\s*>=?\s*(-?\d+(?:[.,]\d+)?)/.exec(String(r?.state ?? "")); return m ? Number(m[1].replace(",", ".")) : null; };
 
-/* Filtro de entidades, auto-entities y listas de entidades → Radar WOW o Consumption WOW */
+/* Entity filter, auto-entities and entity lists -> Radar WOW or Consumption WOW */
 function mapList(hass, card, t) {
   const from = SRC_L[t] || t.replace("custom:", "");
   const title = card.card?.title || card.title;
@@ -246,7 +247,7 @@ function mapList(hass, card, t) {
     }
     return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), from, what: title || (kind === "power" ? "Consumos" : CATS.radar.l), note: "Las buscará sola, igual que hacía el filtro" };
   }
-  // lista fija (entidades o vistazo) de 3 o más filas del mismo tipo
+  // static list (entities or glance) with 3+ rows of the same kind
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   const ids = rows.map(entOf);
   if (ids.length < 3 || !ids.every((id) => hass.states[id])) return null;
@@ -257,7 +258,7 @@ function mapList(hass, card, t) {
   return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: true, note: `Antes salían todas; Radar solo enseña ${ACTIVE_W[kind]}`, from, what: title || plural(ids.length, "entidad", "entidades") };
 }
 
-/* Listas de un mismo tipo → Person WOW, Cover WOW (grupo) o Control WOW */
+/* Homogeneous lists -> Person WOW, Cover WOW (group) or Control WOW */
 const CONTROL_DOMS = ["input_boolean", "switch", "light", "fan", "automation", "siren", "humidifier", "button", "input_button", "scene", "script", "timer"];
 const isControl = (hass, id) => { const d = id.split(".")[0]; return CONTROL_DOMS.includes(d) || (d === "sensor" && hass.states[id]?.attributes?.device_class === "timestamp"); };
 const isGate = (hass, id) => ["garage", "gate", "door"].includes(hass.states[id]?.attributes?.device_class);
@@ -297,8 +298,8 @@ function mapGroup(hass, card, t) {
   }
   return null;
 }
-/* Lista que mezcla controles con otras entidades (sensores…) → Control WOW con todas sus filas:
-   los controles se pueden usar y el resto enseña su valor, como en la lista de entidades */
+/* List mixing controls with other entities (sensors, etc.) -> Control WOW keeping every row:
+   controls stay actionable and the rest show their value, as in the entities card */
 function mixedControl(hass, card, t) {
   const all = card.entities || [], rows = all.filter((r) => typeof r === "string" || r?.entity), ids = rows.map(entOf);
   if (!ids.length || !ids.every((id) => typeof id === "string" && hass.states[id]) || !ids.some((id) => isControl(hass, id))) return null;
@@ -315,7 +316,7 @@ function mixedControl(hass, card, t) {
 }
 const ALARM_MODES = { arm_away: "away", arm_home: "home", arm_night: "night", arm_vacation: "vacation", arm_custom_bypass: "custom" };
 
-/* Lista de sensores del BMS → una Battery Health WOW */
+/* List of BMS sensors -> a single Battery Health WOW */
 function bmsField(hass, id) {
   const st = hass.states[id];
   if (!st || !id.startsWith("sensor.")) return null;
@@ -349,7 +350,7 @@ function baseKeep(card, target, extra = {}) {
   if (card.visibility) c.visibility = card.visibility;
   if (card.view_layout) c.view_layout = card.view_layout;
   const g = card.grid_options;
-  // el tamaño se conserva si cabe la tarjeta WOW; si no, se usa el suyo
+  // keep the original size if the WOW card fits in it; otherwise use the WOW card's own size
   if (g && ((g.rows !== undefined && Number(g.rows) >= 2) || ["temperature-wow-card", "door-wow-card", "cover-wow-card", "person-wow-card", "control-wow-card", "light-wow-card", "control-wow-button", "scene-wow-card"].includes(target))) c.grid_options = { ...g };
   else if (g && g.columns !== undefined) c.grid_options = { columns: g.columns };
   return c;
@@ -364,7 +365,7 @@ function mapFlow(card) {
   if (typeof ge === "string") { out.grid_entity = ge; if (!!g?.invert_state !== inv.includes("grid")) out.grid_invert = true; }
   else if (ge && typeof ge === "object") { if (ge.consumption) out.grid_buy_entity = ge.consumption; if (ge.production) out.grid_sell_entity = ge.production; }
   const b = e.battery, be = typeof b === "string" ? b : b?.entity;
-  // en power-flow-card(-plus) la batería es positiva al descargar; en la WOW, al cargar
+  // power-flow-card(-plus) treats battery discharge as positive; the WOW card treats charge as positive
   if (typeof be === "string") { out.battery_power_entity = be; if (!(!!b?.invert_state !== inv.includes("battery"))) out.battery_power_invert = true; }
   else if (be && typeof be === "object") { if (be.consumption) out.battery_discharge_entity = be.consumption; if (be.production) out.battery_charge_entity = be.production; }
   const soc = b?.state_of_charge || e.battery?.state_of_charge;
@@ -376,7 +377,7 @@ function mapFlow(card) {
   return out.solar_entity || out.grid_entity || out.grid_buy_entity || out.battery_power_entity || out.battery_charge_entity ? out : null;
 }
 
-/* Analiza una tarjeta: qué se puede hacer con ella */
+/* Analyses a card and returns the possible migration */
 function analyse(hass, card) {
   const t = card.type;
   if (typeof t !== "string" || /-wow(-group)?-(card|button)$/.test(t)) return null;
@@ -401,13 +402,13 @@ function analyse(hass, card) {
   if (WEATHER_CARDS.includes(t) && maps[0].m?.type !== "weather-wow-card") return null;
   if (t === "button" && maps[0].m?.type && !["energy-wow-card", "climate-wow-card", "temperature-wow-card", "light-wow-card", "control-wow-button", "scene-wow-card"].includes(maps[0].m.type)) return null;
   if (LIGHT_CARDS.includes(t) && maps[0].m?.type !== "light-wow-card") return null;
-  if (!WEATHER_CARDS.includes(t) && maps[0].m?.type === "weather-wow-card") return null; // solo se cambian las tarjetas del tiempo
-  // las tarjetas de termostato y de persiana solo se cambian por su equivalente
+  if (!WEATHER_CARDS.includes(t) && maps[0].m?.type === "weather-wow-card") return null; // only weather cards migrate to Weather WOW
+  // thermostat and cover cards are only replaced by their direct equivalent
   if (["custom:simple-thermostat", "custom:better-thermostat-ui-card"].includes(t) && maps[0].m?.type !== "climate-wow-card") return null;
   if (t === "custom:mushroom-cover-card" && !["door-wow-card", "cover-wow-card"].includes(maps[0].m?.type)) return null;
   if (["alarm-panel", "custom:mushroom-alarm-control-panel-card", "custom:alarmo-card"].includes(t) && maps[0].m?.type !== "alarm-wow-card") return null;
   if (t === "custom:mushroom-person-card" && maps[0].m?.type !== "person-wow-card") return null;
-  // la plantilla de Mushroom solo se cambia si muestra un sensor tal cual (sin plantillas raras en el valor)
+  // Mushroom template cards migrate only when they show a sensor value verbatim (no templating)
   if (t === "custom:mushroom-template-card" && maps[0].m?.type !== "temperature-wow-card") return null;
   const conv = maps.filter((x) => x.m && x.m.type);
   if (multi && conv.length < maps.length) { const M = mixedControl(hass, card, t); if (M) return M; }
@@ -423,11 +424,11 @@ function analyse(hass, card) {
     const rowName = typeof base.name === "string" && base.name ? base.name : null;
     let extra = { entity: x.id };
     if (tt === "battery-health-wow-card") extra = { soh_entity: x.id, compact: true };
-    // personas y controles van en lista, aunque sea de una fila
+    // people and controls always use the list card, even for a single row
     else if (tt === "person-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id], title: "" };
     else if (tt === "control-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id] };
     else if (tt === "cover-wow-card" && rows1) extra.layout = "row";
-    // la tarjeta de luz de HA (el dial grande) pasa a la lámpara grande con escenas
+    // HA's light card (large dial) maps to the large lamp view with scenes
     else if (tt === "light-wow-card" && t === "light" && !card.grid_options?.rows) extra.layout = "tile";
     else if (tt === "alarm-wow-card") {
       const r = Number(card.grid_options?.rows) || 0;
@@ -436,28 +437,28 @@ function analyse(hass, card) {
       if (modes.length) extra.modes = modes;
     }
     if (tt === "climate-wow-card" && t === "thermostat") extra.layout = "dial";
-    // la plantilla de Mushroom usa «primary» como título
+    // Mushroom template cards use `primary` as the title
     if (t === "custom:mushroom-template-card" && !base.name && typeof card.primary === "string" && !/[{%]/.test(card.primary)) base.name = card.primary;
     const c = baseKeep(base, x.m.type, extra);
-    // en la lista de entidades el nombre de la fila
+    // in the entities card, the row name
     if (!c.name && typeof x.r === "object" && x.r.name) c.name = x.r.name;
-    if (["person-wow-card", "control-wow-card"].includes(tt)) delete c.name; // el nombre va en su fila
-    // la alarma tiene sus formatos fijos: se guarda el ancho, el alto lo pone el formato
+    if (["person-wow-card", "control-wow-card"].includes(tt)) delete c.name; // the name belongs to the row
+    // the alarm card has fixed layouts: keep the width, the layout sets the height
     if (tt === "alarm-wow-card" && c.grid_options) c.grid_options = card.grid_options?.columns !== undefined ? { columns: card.grid_options.columns } : undefined;
     if (c.grid_options === undefined) delete c.grid_options;
     return c;
   });
-  // la tarjeta de entidades tenía título: se conserva como encabezado
+  // keep the entities card title as a heading
   if (cards.length > 1 && card.title) cards.unshift({ type: "heading", heading: card.title, ...(card.visibility ? { visibility: card.visibility } : {}) });
   const tpl = t === "custom:mushroom-template-card";
   const low = tpl || conv.some((x) => x.m.low);
   return { cards, cat, low, note: tpl ? "Era una plantilla: comprueba que enseña lo mismo" : conv.find((x) => x.m.why)?.m.why, from: SRC_L[t] || t.replace("custom:", ""), what: conv.length === 1 ? (typeof card.name === "string" && card.name) || nameOf(conv[0].id, conv[0].r) : plural(conv.length, "fila") };
 }
 
-/* Recorre un panel y devuelve cada tarjeta con su ruta.
- * Entra en cualquier contenedor (pilas, cuadrículas, secciones, condicionales, expander, swipe, layout-card,
- * stack-in-card, tabbed-card, state-switch, button-card con tarjetas dentro…), pero no en filas de entidades,
- * chips, condiciones ni estilos. */
+/* Walks a dashboard and returns every card with its path.
+ * Descends into any container (stacks, grids, sections, conditionals, expander, swipe, layout-card,
+ * stack-in-card, tabbed-card, state-switch, button-card with nested cards, etc.), but not into entity
+ * rows, chips, conditions or styles. */
 const NOWALK = new Set(["entities", "chips", "elements", "visibility", "conditions", "condition", "tap_action", "hold_action", "double_tap_action", "icon_tap_action", "icon_hold_action", "icon_double_tap_action", "card_mod", "styles", "style", "grid_options", "view_layout", "layout_options", "layout", "features", "badges", "variables", "state", "theme", "filter", "options", "sort"]);
 function walk(node, path, out) {
   if (Array.isArray(node)) { node.forEach((n, i) => walk(n, [...path, i], out)); return; }
@@ -495,7 +496,7 @@ function applyTo(cfg, items) {
   return c;
 }
 
-/* YAML sencillo para los paneles en modo YAML */
+/* Minimal YAML serializer for YAML-mode dashboards */
 function toYaml(v, ind = "") {
   const sc = (x) => {
     if (x === null || x === undefined) return "null";
@@ -706,13 +707,13 @@ class WowMigratorCard extends HTMLElement {
     this._hass = h;
     this._theme();
     if (first) { this._render(); this._loadHist(); }
-    // las vistas previas abiertas (la tarjeta actual y la WOW) siguen en vivo
-    if (this._pvEls?.length) { this._pvEls = this._pvEls.filter((el) => el.isConnected); this._pvEls.forEach((el) => { try { el.hass = h; } catch (e) { /* tarjeta con error */ } }); }
+    // keep open previews (current card and WOW card) live
+    if (this._pvEls?.length) { this._pvEls = this._pvEls.filter((el) => el.isConnected); this._pvEls.forEach((el) => { try { el.hass = h; } catch (e) { /* card threw */ } }); }
   }
   get hass() { return this._hass; }
   _theme() { const c = this.shadowRoot?.querySelector("ha-card"); if (c) c.classList.toggle("lt", !isDark(this._hass, this._config)); }
 
-  /* ---------- datos guardados (copias) ---------- */
+  /* ---------- stored data (backups) ---------- */
   async _loadHist() {
     try { const r = await this._hass.callWS({ type: "frontend/get_user_data", key: WM_KEY }); this.s.hist = r?.value?.runs || []; }
     catch (e) { this.s.hist = []; }
@@ -723,7 +724,7 @@ class WowMigratorCard extends HTMLElement {
     await this._hass.callWS({ type: "frontend/set_user_data", key: WM_KEY, value: { runs: this.s.hist } });
   }
 
-  /* ---------- buscar ---------- */
+  /* ---------- scan ---------- */
   async scan() {
     const h = this._hass;
     this.s = { ...this.s, step: "scan", prog: 0, progT: "Buscando tus paneles…", err: null };
@@ -732,7 +733,7 @@ class WowMigratorCard extends HTMLElement {
     try { list = await h.callWS({ type: "lovelace/dashboards/list" }); }
     catch (e) { this.s.step = "idle"; this.s.err = "No he podido leer la lista de paneles. ¿Tienes permisos de administrador?"; this._render(); return; }
     const only = listOf(this._config.dashboards);
-    // el panel principal va al final: si es igual que uno de la lista (p. ej. «Resumen»), no se lee dos veces
+    // the default dashboard goes last so it is not read twice when it duplicates a listed one (e.g. Overview)
     const main = { url_path: null, title: "Resumen", mode: "storage", icon: "mdi:view-dashboard", main: true };
     const dashes = [...list.filter((d) => d.url_path && d.url_path !== "lovelace"), main].filter((d) => !only.length || only.includes(d.url_path ?? "lovelace"));
     const seen = new Set();
@@ -746,7 +747,7 @@ class WowMigratorCard extends HTMLElement {
       catch (e) { skipped.push({ d, why: e?.code === "config_not_found" ? "Lo genera Home Assistant automáticamente" : "No se ha podido leer" }); continue; }
       if (!cfg || cfg.strategy) { if (!d.main) skipped.push({ d, why: "Lo genera una estrategia automática" }); continue; }
       const sig = JSON.stringify(cfg);
-      if (seen.has(sig)) continue; // el mismo panel con dos nombres
+      if (seen.has(sig)) continue; // same dashboard under two names
       seen.add(sig);
       const cards = []; walk(cfg, [], cards);
       let items = [];
@@ -759,7 +760,7 @@ class WowMigratorCard extends HTMLElement {
         const tgt = r.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", "");
         items.push({ id: `${i}-${k}`, path, cards: r.cards, cat: r.cat, from: r.from, what: r.what, note: r.note, low: r.low, loc, vi: path[0] === "views" ? path[1] : -1, sec: secOf(cfg, path), orig: card, grid: path.includes("sections"), sel: !r.low && (!pre.length || pre.includes(r.cat)), missing: !customElements.get(tgt) ? TARGETS[tgt].file : null });
       });
-      // si una tarjeta que se cambia lleva otras dentro, manda la de fuera
+      // when a migrated card contains others, the outer card wins
       items = items.filter((it) => !items.some((o) => o !== it && isUnder(o.path, it.path)));
       const views = (cfg.views || []).map((v, j) => ({ title: v.title || (v.path ? `/${v.path}` : `Vista ${j + 1}`), icon: typeof v.icon === "string" ? v.icon : null }));
       if (items.length || skips.length) out[d.main ? "unshift" : "push"]({ d, ro: d.mode === "yaml", cfg, items, skips, views });
@@ -775,7 +776,7 @@ class WowMigratorCard extends HTMLElement {
   _all() { return (this.s.dash || []).flatMap((x) => x.items.map((it) => ({ it, x }))); }
   _sel() { return this._all().filter(({ it, x }) => it.sel && !x.ro && !it.missing && this.s.cats[it.cat]); }
 
-  /* ---------- aplicar ---------- */
+  /* ---------- apply ---------- */
   async apply() {
     const h = this._hass, sel = this._sel();
     if (!sel.length) return;
@@ -785,7 +786,7 @@ class WowMigratorCard extends HTMLElement {
     this._render();
     const run = { id: Date.now().toString(36), at: Date.now(), cards: 0, dashboards: [] };
     const problems = [];
-    // 1. leer de nuevo cada panel y comprobar que no ha cambiado
+    // 1. re-read each dashboard and check it has not changed
     for (const [x, items] of by) {
       let fresh;
       try { fresh = await h.callWS({ type: "lovelace/config", url_path: x.d.url_path, force: true }); }
@@ -795,11 +796,11 @@ class WowMigratorCard extends HTMLElement {
       run.dashboards.push({ url_path: x.d.url_path, title: x.d.title, before: fresh, after, cards: items.length, applied: false });
     }
     if (!run.dashboards.length) { this.s.step = "review"; this.s.err = problems.join(". "); this._render(); return; }
-    // 2. guardar la copia ANTES de tocar nada
+    // 2. save the backup BEFORE modifying anything
     this.s.hist = [run, ...(this.s.hist || [])];
     try { await this._saveHist(); }
     catch (e) { this.s.hist.shift(); this.s.step = "review"; this.s.err = "No he podido guardar la copia de seguridad, así que no he tocado nada. Inténtalo de nuevo."; this._render(); return; }
-    // 3. aplicar
+    // 3. apply
     for (let i = 0; i < run.dashboards.length; i++) {
       const b = run.dashboards[i];
       this.s.prog = (i + 0.5) / run.dashboards.length; this.s.progT = `Cambiando «${b.title}»…`; this._renderProg();
@@ -808,13 +809,13 @@ class WowMigratorCard extends HTMLElement {
     }
     run.dashboards = run.dashboards.filter((b) => b.applied);
     if (!run.dashboards.length) this.s.hist.shift();
-    try { await this._saveHist(); } catch (e) { /* la copia ya estaba guardada */ }
+    try { await this._saveHist(); } catch (e) { /* backup was already saved */ }
     this.s.prog = 1; this._renderProg();
     this.s = { ...this.s, step: "done", run: run.dashboards.length ? run : null, problems };
     setTimeout(() => this._render(), 200);
   }
 
-  /* ---------- deshacer ---------- */
+  /* ---------- undo ---------- */
   async undo(id, force) {
     const h = this._hass, run = (this.s.hist || []).find((r) => r.id === id);
     if (!run) return;
@@ -823,7 +824,7 @@ class WowMigratorCard extends HTMLElement {
     if (!force) {
       for (const b of run.dashboards) {
         try { const cur = await h.callWS({ type: "lovelace/config", url_path: b.url_path, force: true }); if (!same(cur, b.after)) changed.push(b.title); }
-        catch (e) { /* si no se puede leer, se intenta restaurar igualmente */ }
+        catch (e) { /* if it cannot be read, attempt the restore anyway */ }
       }
       if (changed.length) { this.s.busy = null; this.s.conflict = { id, changed }; this._render(); return; }
     }
@@ -833,7 +834,7 @@ class WowMigratorCard extends HTMLElement {
       catch (e) { fails.push(b.title); }
     }
     run.undone = Date.now();
-    try { await this._saveHist(); } catch (e) { /* sin copia de estado */ }
+    try { await this._saveHist(); } catch (e) { /* state backup not saved */ }
     this.s.busy = null;
     this.s.toast = fails.length ? { err: true, t: `No he podido restaurar ${fails.map((f) => `«${f}»`).join(", ")}. La copia sigue guardada.` } : { t: `Hecho: ${plural(run.dashboards.length, "panel", "paneles")} como estaban.` };
     if (this.s.step === "done") this.s.step = "idle";
@@ -857,7 +858,7 @@ class WowMigratorCard extends HTMLElement {
     this._render();
   }
 
-  /* ---------- vista ---------- */
+  /* ---------- view ---------- */
   _when(t) {
     const lang = this._hass?.locale?.language || "es", d = new Date(t), today = new Date().toDateString() === d.toDateString();
     return `${today ? "Hoy" : d.toLocaleDateString(lang, { day: "numeric", month: "short" })} a las ${d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}`;
@@ -914,7 +915,7 @@ class WowMigratorCard extends HTMLElement {
         <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${r ? `<button class="btn" data-a="undo" data-id="${r.id}">${ico("undo")}Deshacer</button>` : ""}<button class="btn ghost" data-a="home">Volver</button></div>`;
       return;
     }
-    // revisión
+    // review
     const all = this._all(), cnt = {};
     all.forEach(({ it }) => { cnt[it.cat] = (cnt[it.cat] || 0) + 1; });
     const skipsAll = (s.dash || []).flatMap((x) => x.skips.map((k) => ({ ...k, dt: x.d.title })));
@@ -955,9 +956,9 @@ class WowMigratorCard extends HTMLElement {
     if (b) b.style.width = `${Math.round((this.s.prog || 0) * 100)}%`;
     if (t) t.textContent = this.s.progT || "";
   }
-  /* Lo que se puede marcar en un conjunto: visibles, sin recurso que falte y fuera de paneles YAML */
+  /* Selectable items in a set: visible, no missing resource and not in a YAML-mode dashboard */
   _ok(list) { return list.filter(({ it, x }) => this.s.cats[it.cat] && !it.missing && !x.ro); }
-  /* Un toque marca las seguras; si ya lo están, quita todas (las dudosas solo se marcan a mano, fila a fila) */
+  /* One tap selects the safe items; if already selected, clears all (uncertain items are only selected row by row) */
   _bulk(list) {
     const ok = this._ok(list), safe = ok.filter(({ it }) => !it.low);
     const mark = safe.some(({ it }) => !it.sel);
@@ -973,7 +974,7 @@ class WowMigratorCard extends HTMLElement {
     const full = safe.length ? safe.every(({ it }) => it.sel) : ok.length > 0 && n === ok.length;
     return { ok: ok.length, n, full, mix: n > 0 && !full };
   }
-  /* grupos de la revisión: un panel, o cada vista (pestaña) de cada panel */
+  /* review groups: per dashboard, or per view (tab) of each dashboard */
   _groups() {
     const byView = this.s.group === "view", out = [];
     (this.s.dash || []).forEach((x, i) => {
@@ -1005,7 +1006,7 @@ class WowMigratorCard extends HTMLElement {
       cb.setAttribute("aria-checked", st.full ? "true" : st.mix ? "mixed" : "false");
       cb.title = st.full ? "Quitar todas" : "Marcar las seguras";
     });
-    // casilla general
+    // select-all checkbox
     const m = this.shadowRoot.querySelector(".mcb");
     if (m) {
       const st = this._state(this._all());
@@ -1017,7 +1018,7 @@ class WowMigratorCard extends HTMLElement {
     const fa = this.shadowRoot.querySelector('[data-a="foldall"]');
     if (fa) { const allF = (this._G || []).every((g) => this.s.fold?.has(g.key)); fa.innerHTML = `${ico("chev", `ic fch${allF ? "" : " up"}`)}${allF ? "Desplegar todo" : "Plegar todo"}`; fa.setAttribute("aria-expanded", String(!allF)); }
   }
-  /* plegar o desplegar un grupo (se recuerda al cambiar de agrupación o de categoría) */
+  /* collapse or expand a group (persisted across grouping and category changes) */
   _fold(key, force) {
     if (!key) return;
     this.s.fold = this.s.fold || new Set();
@@ -1038,12 +1039,12 @@ class WowMigratorCard extends HTMLElement {
       this._preview(pv, f.it);
     }
   }
-  /* Antes y después, lado a lado y con los datos de ahora */
+  /* Before/after preview, side by side with live data */
   _preview(pv, it) {
     const tg = it.cards.find((q) => /-wow(-group)?-(card|button)$/.test(q.type)).type.replace("custom:", "");
     const wide = (c) => Number(c?.grid_options?.columns) >= 12;
     const news = it.cards.filter((q) => /-wow(-group)?-(card|button)$/.test(q.type));
-    // tarjetas anchas (listas, flujo, ancho completo): una encima de otra
+    // wide cards (lists, flow, full width): stacked vertically
     const big = wide(it.orig) || news.some(wide) || ["radar-wow-card", "consumption-wow-card", "energy-flow-wow-card", "cover-wow-group-card"].includes(tg);
     pv.innerHTML = `<div class="cmp${big ? " stack" : ""}">
       <div class="side"><div class="pvl">Ahora</div><div class="pvg old"></div></div>
@@ -1055,7 +1056,7 @@ class WowMigratorCard extends HTMLElement {
       box.className = rows ? `pvc r${clamp(rows, 1, 4)}` : "pvc auto";
       if (rows > 4) box.style.height = `${rows * 64 - 8}px`;
     };
-    // la tarjeta actual, tal como la pinta Home Assistant
+    // the current card, as rendered by Home Assistant
     const og = pv.querySelector(".old"), ob = document.createElement("div");
     og.appendChild(ob);
     const oc = clone(it.orig); delete oc.visibility; delete oc.view_layout;
@@ -1072,14 +1073,14 @@ class WowMigratorCard extends HTMLElement {
         el.addEventListener("ll-rebuild", (e) => { e.stopPropagation(); const n = h.createCardElement(oc); if (it.grid) n.layout = "grid"; n.classList.add("pvel"); n.hass = this._hass; el.replaceWith(n); this._pvEls.push(n); }, { once: true });
       }).catch(() => { ob.innerHTML = `<div class="miss">No puedo enseñar la tarjeta actual aquí. Está en «${esc(it.loc || "su panel")}».</div>`; });
     }
-    // la nueva
+    // the replacement card
     const g = pv.querySelector(".new");
     if (!customElements.get(tg)) { g.innerHTML = `<div class="miss">Carga <b>${TARGETS[tg].file}</b> (o <b>wow-cards.js</b>) como recurso para verla.</div>`; return; }
     news.forEach((cfg) => {
       const box = document.createElement("div"), el = document.createElement(tg);
       try {
         const c = { ...cfg }; delete c.visibility; delete c.view_layout;
-        // en la vista previa, tocar una puerta no la abre de verdad
+        // in the preview, tapping a door must not actuate it
         if (tg === "door-wow-card") { c.tap_action = "fullscreen"; c.double_tap_action = "none"; }
         el.setConfig(c);
         sizeBox(box, Number(cfg.grid_options?.rows) || el.getGridOptions?.()?.rows);
@@ -1120,7 +1121,7 @@ class WowMigratorCard extends HTMLElement {
     else if (a === "cat") {
       const k = b.dataset.k; this.s.cats[k] = !this.s.cats[k];
       b.classList.toggle("on", this.s.cats[k]); b.setAttribute("aria-pressed", this.s.cats[k]);
-      // al volver a activar una categoría se marcan sus tarjetas seguras (las que no has tocado tú)
+      // re-enabling a category selects its safe cards (except those the user changed manually)
       if (this.s.cats[k]) this._all().forEach(({ it, x }) => { if (it.cat === k && !it.touched && !it.low && !it.missing && !x.ro) { it.sel = true; this.shadowRoot.querySelector(`.cb[data-id="${it.id}"]`)?.classList.add("on"); } });
       this.shadowRoot.querySelectorAll(".row").forEach((r) => { const f = this._find(r.dataset.id); if (f) { r.classList.toggle("hid", !this.s.cats[f.it.cat]); if (!this.s.cats[f.it.cat]) { r.classList.remove("open"); this.shadowRoot.querySelector(`[data-pv="${r.dataset.id}"]`)?.classList.remove("open"); } } });
       this._sum();
@@ -1134,7 +1135,7 @@ class WowMigratorCard extends HTMLElement {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* =====================================================================
- * Editor visual
+ * Visual editor
  * ===================================================================== */
 const ED_SEL = (opts, extra = {}) => ({ select: { mode: "dropdown", ...extra, options: opts.map(([value, label]) => ({ value, label })) } });
 const ED_DEF = { group_by: "dashboard", size: "full", max_height: 0, theme: "auto" };
@@ -1176,7 +1177,7 @@ class WowMigratorEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
-      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* sin ayuda */ }
+      try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
@@ -1185,7 +1186,7 @@ class WowMigratorEditor extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
-        // todas las categorías marcadas = lo de siempre: no hace falta guardarlo
+        // all categories selected is the default, so nothing is stored
         if (Array.isArray(v.categories) && v.categories.length === Object.keys(CATS).length) delete v.categories;
         Object.keys(v).forEach((k) => { const x = v[k]; if (x === "" || x === undefined || x === null || (Array.isArray(x) && !x.length) || ED_DEF[k] === x) delete v[k]; });
         this._config = v;
