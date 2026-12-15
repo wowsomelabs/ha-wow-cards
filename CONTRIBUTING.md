@@ -5,12 +5,12 @@ Thanks for helping. A few minutes of setup and you're ready.
 ## Setup
 
 ```bash
-npm ci
-npx playwright install chromium
-npm run check      # build + lint + size + all tests
+make install
+make check         # build + lint + security + size + browser tests (same as CI)
+make               # every recipe: test-ha (real Home Assistant), new-card, pr…
 ```
 
-`npm run serve` serves the test page at http://localhost:8767/tests/harness/index.html?c=door-wow-card&theme=light
+`make serve` serves the test page at http://localhost:8767/tests/harness/index.html?c=door-wow-card&theme=light
 (change `c` to any card, `theme` to `dark` or `light`).
 
 ## Layout

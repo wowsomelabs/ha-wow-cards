@@ -6,3 +6,4 @@ ha-config/
 ha-smoke.png
 *.zip
 .DS_Store
+.ha-local/

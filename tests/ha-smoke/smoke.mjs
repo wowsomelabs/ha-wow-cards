@@ -28,7 +28,7 @@ async function onboard() {
   const u = await fetch(BASE + "/api/onboarding/users", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ client_id: CLIENT, name: "WOW", username: "wow", password: "wow-pruebas-" + Date.now(), language: "es" }),
+    body: JSON.stringify({ client_id: CLIENT, name: "WOW", username: "wow", password: process.env.HA_PASSWORD || "wow-pruebas-" + Date.now(), language: "es" }),
   });
   if (!u.ok) throw new Error("onboarding/users: " + u.status + " " + (await u.text()));
   const { auth_code } = await u.json();

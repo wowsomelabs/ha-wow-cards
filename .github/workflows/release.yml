@@ -34,9 +34,8 @@ jobs:
       - id: rp
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
-          # Con el token por defecto, la PR de la versión no dispara la CI y, si main está
-          # protegida, no se puede fusionar. Un token propio (secreto RELEASE_TOKEN, ver
-          # PUBLICAR.md) lo resuelve. Sin él, todo funciona igual salvo eso.
+          # Opcional: con un token propio (secreto RELEASE_TOKEN) los commits salen a tu nombre.
+          # No hace falta: el paso «Lanzar la CI» de abajo ya deja la PR lista para fusionar.
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
@@ -49,6 +48,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      actions: write
+    env:
+      BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,6 +75,10 @@ jobs:
           if git diff --cached --quiet; then echo "dist/ ya estaba al día"; exit 0; fi
           git commit -m "chore: compilar dist para la versión"
           git push
+      - name: Lanzar la CI sobre la PR de versión (para que se pueda fusionar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$BRANCH"
 
   publicar:
     name: Publicar la versión
