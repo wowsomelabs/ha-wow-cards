@@ -1,6 +1,6 @@
 {
   "version": "0.9.0",
-  "docs": "https://github.com/YOUR_GITHUB_USER/ha-wow-cards#",
+  "docs": "https://github.com/wowsomelabs/ha-wow-cards#",
   "chunks": {
     "energy": {
       "file": "wow-energy.9db93ed093.js",

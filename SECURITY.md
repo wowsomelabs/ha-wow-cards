@@ -5,7 +5,7 @@ WOW Cards run inside your Home Assistant dashboard, so we take security seriousl
 ## Reporting a problem
 
 Please **don't open a public issue**. Report it privately via
-[GitHub security advisories](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/security/advisories/new).
+[GitHub security advisories](https://github.com/wowsomelabs/ha-wow-cards/security/advisories/new).
 You'll get an answer within 7 days. Once it's fixed we publish a release and credit you, if you want.
 
 ## Supported versions

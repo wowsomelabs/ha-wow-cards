@@ -7,7 +7,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YOUR_GITHUB_USER/ha-wow-cards.git"
+    "url": "git+https://github.com/wowsomelabs/ha-wow-cards.git"
   },
   "engines": {
     "node": ">=20"

@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=YOUR_GITHUB_USER&repository=ha-wow-cards&category=plugin"><img src="https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg?style=for-the-badge" alt="Marketplace"></a>
-  <a href="https://github.com/YOUR_GITHUB_USER/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/YOUR_GITHUB_USER/ha-wow-cards?style=for-the-badge" alt="Release"></a>
-  <a href="https://github.com/YOUR_GITHUB_USER/ha-wow-cards/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/ha-wow-cards/ci.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/YOUR_GITHUB_USER/ha-wow-cards"><img src="https://img.shields.io/ossf-scorecard/github.com/YOUR_GITHUB_USER/ha-wow-cards?style=for-the-badge&label=security" alt="OpenSSF Scorecard"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=wowsomelabs&repository=ha-wow-cards&category=plugin"><img src="https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg?style=for-the-badge" alt="Marketplace"></a>
+  <a href="https://github.com/wowsomelabs/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/wowsomelabs/ha-wow-cards?style=for-the-badge" alt="Release"></a>
+  <a href="https://github.com/wowsomelabs/ha-wow-cards/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wowsomelabs/ha-wow-cards/ci.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/wowsomelabs/ha-wow-cards"><img src="https://img.shields.io/ossf-scorecard/github.com/wowsomelabs/ha-wow-cards?style=for-the-badge&label=security" alt="OpenSSF Scorecard"></a>
 </p>
 
 ---
@@ -27,7 +27,7 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
-> **Language:** most cards speak Spanish today. Radar and Consumption already speak English, Catalan, German, Dutch and Simplified Chinese too, and the rest are on the way. [Vote or help here](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/issues).
+> **Language:** most cards speak Spanish today. Radar and Consumption already speak English, Catalan, German, Dutch and Simplified Chinese too, and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
 
@@ -57,17 +57,17 @@
 
 ### Home Assistant Marketplace (recommended)
 
-[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=YOUR_GITHUB_USER&repository=ha-wow-cards&category=plugin)
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wowsomelabs&repository=ha-wow-cards&category=plugin)
 
 1. Click the button. On Home Assistant 2026.11 or newer it opens **Settings → Marketplace**; on older versions it opens HACS.
-   Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/YOUR_GITHUB_USER/ha-wow-cards` (type *Dashboard*).
+   Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
 The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 19 cards.
 
 ### Manual
 
-1. Download `wow-cards-vX.Y.Z.zip` from the [latest release](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/releases/latest) and unzip **all** the files into `/config/www/wow-cards/`.
+1. Download `wow-cards-vX.Y.Z.zip` from the [latest release](https://github.com/wowsomelabs/ha-wow-cards/releases/latest) and unzip **all** the files into `/config/www/wow-cards/`.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource**: `/local/wow-cards/wow-cards.js`, type *JavaScript module*.
 3. Reload. In the companion app: *App settings → Debugging → Reset frontend cache*.
 
@@ -403,7 +403,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
 - **Real Home Assistant.** Every night all 19 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
-- **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R YOUR_GITHUB_USER/ha-wow-cards`.
+- **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`.
 
 Known issues that are being worked on are listed openly in [`tests/known-issues.json`](tests/known-issues.json).
 
@@ -420,11 +420,11 @@ WOW Cards are free and will stay free. If they made your dashboard better:
 
 - ⭐ **Star the repo.** It helps other people find it.
 - ☕ **[Buy me a coffee on Ko-fi](https://ko-fi.com/YOUR_KOFI_USER)**, one-off.
-- ❤️ **[Become a GitHub Sponsor](https://github.com/sponsors/YOUR_GITHUB_USER)**, monthly.
+- ❤️ **[Become a GitHub Sponsor](https://github.com/sponsors/wowsomelabs)**, monthly.
 
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](https://github.com/YOUR_GITHUB_USER/ha-wow-cards/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
+Bug reports and ideas are welcome in [Issues](https://github.com/wowsomelabs/ha-wow-cards/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

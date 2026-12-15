@@ -9,14 +9,10 @@ DESC="19 animated dashboard cards for Home Assistant: energy, weather, climate, 
 api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
 
 step "1/7 Repositorio $SLUG"
-if gh repo view "$SLUG" >/dev/null 2>&1; then
-  ok "Ya existe"
-else
-  confirm "Crear github.com/$SLUG como PÚBLICO y subir main?" || die "Cancelado"
-  [[ -n "$(git status --porcelain)" ]] && { git add -A; git commit -qm "chore: preparar publicación"; }
-  gh repo create "$SLUG" --public --description "$DESC" --source . --remote origin --push
-  ok "Creado y subido"
-fi
+# En Wowsome los repos los crea OpenTofu (wowsome-infra), nunca este script.
+gh repo view "$SLUG" >/dev/null 2>&1 \
+  || die "github.com/$SLUG no existe. Lo crea OpenTofu: wowsome-infra → ./tf plan / ./tf apply"
+ok "Existe"
 git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://github.com/$SLUG.git"
 
 step "2/7 Descripción, temas, Issues y Discussions"
