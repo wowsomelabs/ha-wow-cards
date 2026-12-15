@@ -14,7 +14,7 @@ check "git" 'git --version' "instala git"
 step "Para publicar y vigilar"
 soft "GitHub CLI (gh)" 'command -v gh' "https://cli.github.com"
 soft "Sesión de gh" 'gh auth status' "gh auth login"
-soft "Remoto origin" 'git remote get-url origin' "make github-setup lo crea"
+soft "Remoto origin" 'git remote get-url origin' "lo añade make github-setup cuando OpenTofu haya creado el repo"
 if grep -rq YOUR_GITHUB_USER README.md package.json 2>/dev/null; then warn "Marcadores sin rellenar — make init"; else ok "Marcadores rellenados"; fi
 
 step "Para probar en Home Assistant real (make test-ha)"

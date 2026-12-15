@@ -9,11 +9,12 @@ Casi todo es una receta. Con Claude Code abierto en esta carpeta puedes decirlo 
 make doctor          # qué te falta (Node, gh, Docker o uv)
 make install
 gh auth login        # si aún no tienes sesión en GitHub CLI
-make init KOFI=tuusuario     # tu usuario, nombre y Ko-fi en todo el repo (sin KOFI quita sus enlaces)
-make github-setup    # crea el repo público y lo configura: permisos, seguridad, protección de main, etiquetas
+# El repo lo crea OpenTofu: wowsome-infra → make plan → make apply (comunidad.tf)
+git remote add origin https://github.com/wowsomelabs/ha-wow-cards.git && git push -u origin main
+make github-setup    # comprueba que todo está bien y activa los avisos privados de vulnerabilidades
 ```
 
-A mano solo quedan: activar **GitHub Sponsors** y **Ko-fi** (piden datos bancarios) y grabar los GIF (`docs/images/README.md`).
+A mano solo quedan: activar **GitHub Sponsors** (pide datos bancarios; Ko-fi ya está hecho) y grabar los GIF (`docs/images/README.md`).
 
 ## El día a día
 

@@ -8,7 +8,7 @@ SLUG=$(repo_slug)
 
 step "Requisitos"
 [[ $(gh api "repos/$SLUG" -q .visibility) == public ]] || die "El repositorio tiene que ser público"
-[[ -n $(gh api "repos/$SLUG" -q .description) ]] || die "Falta la descripción (make github-setup)"
+[[ -n $(gh api "repos/$SLUG" -q .description) ]] || die "Falta la descripción (wowsome-infra/comunidad.tf)"
 gh release list -R "$SLUG" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName' | grep -q . || die "Hace falta al menos una versión estable (make release)"
 v=$(gh run list -R "$SLUG" --workflow ci.yml --branch main --limit 1 --json conclusion -q '.[0].conclusion')
 [[ "$v" == success ]] || die "La CI de main (incluida la validación HACS) tiene que estar en verde"

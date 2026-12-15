@@ -27,7 +27,7 @@ install: ## Instala dependencias y el navegador de pruebas
 init: ## Pone tu usuario de GitHub, nombre y Ko-fi en todo el repo (KOFI=usuario opcional)
 	@$(OPS)/init.sh "$(KOFI)"
 
-github-setup: ## Crea y configura el repo en GitHub (permisos, protección de main, seguridad, etiquetas)
+github-setup: ## Comprueba el repo en GitHub (lo crea OpenTofu en wowsome-infra)
 	@$(OPS)/github-setup.sh
 
 ##@ Desarrollo
