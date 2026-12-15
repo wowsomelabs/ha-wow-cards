@@ -21,8 +21,8 @@ if git ls-remote --exit-code --heads origin main >/dev/null 2>&1; then ok "main 
 else warn "main aún no está en GitHub. Primer push (pide confirmación): git push -u origin main"; fi
 
 step "3/6 Permisos de GitHub Actions"
-[[ "$(api "repos/$SLUG/actions/permissions/workflow" -q .default_workflow_permissions)" == "write" ]] \
-  && ok "Las pipelines pueden abrir la PR de cada versión" || bad "Actions sin permiso de escritura ($FIX)"
+[[ "$(api "repos/$SLUG/actions/permissions/workflow" -q .can_approve_pull_request_reviews)" == "true" ]] \
+  && ok "Las pipelines pueden abrir la PR de cada versión" || bad "Actions no puede crear PR ($FIX)"
 
 step "4/6 Seguridad"
 api "repos/$SLUG/vulnerability-alerts" >/dev/null 2>&1 && ok "Alertas de Dependabot" || bad "Alertas de Dependabot desactivadas ($FIX)"
