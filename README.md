@@ -419,7 +419,7 @@ Known issues that are being worked on are listed openly in [`tests/known-issues.
 WOW Cards are free and will stay free. If they made your dashboard better:
 
 - ⭐ **Star the repo.** It helps other people find it.
-- ☕ **[Buy me a coffee on Ko-fi](https://ko-fi.com/YOUR_KOFI_USER)**, one-off.
+- ☕ **[Support us on Ko-fi](https://ko-fi.com/wowsomelabs)**, one-off.
 - ❤️ **[Become a GitHub Sponsor](https://github.com/sponsors/wowsomelabs)**, monthly.
 
 ## Contributing
