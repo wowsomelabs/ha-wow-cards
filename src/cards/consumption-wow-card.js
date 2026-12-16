@@ -1321,7 +1321,7 @@ class ConsumptionWowCard extends HTMLElement {
     try {
       const proxy = document.createElement("energy-wow-card");
       const own = cwOwnPrice(c) || {};
-      proxy.setConfig({ entity: id, name: this._name(id), kind: "consumption", color: this._color(id), idle_threshold: this._thr, theme: c.theme, ...own, ...(c.default_range ? { default_range: c.default_range } : {}) });
+      proxy.setConfig({ entity: id, name: this._name(id), kind: "consumption", color: this._color(id), idle_threshold: this._thr, theme: c.theme, ...(c.language ? { language: c.language } : {}), ...own, ...(c.default_range ? { default_range: c.default_range } : {}) });
       if (this._pts[id]) proxy._pts = { [id]: this._pts[id].slice() };
       proxy.hass = this._hass;
       proxy._card.getBoundingClientRect = () => el.getBoundingClientRect();
@@ -1332,7 +1332,7 @@ class ConsumptionWowCard extends HTMLElement {
       document.body.appendChild(d);
       d.open(proxy, el.getBoundingClientRect());
     } catch (err) {
-      console.warn("consumption-wow-card: sin historial a pantalla completa", err);
+      console.warn("consumption-wow-card: fullscreen history unavailable", err);
       this._dlg = null; this._proxy = null;
       this._moreInfo(id);
     }

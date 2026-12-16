@@ -1,9 +1,4 @@
 {
-  "i18n:en:energy-wow-card": "I18N · Spanish strings still hard-coded in the energy card; translated card by card before 1.0.",
-  "i18n:en:battery-wow-card": "I18N · Spanish strings still hard-coded in the energy card; translated card by card before 1.0.",
-  "i18n:en:energy-flow-wow-card": "I18N · Spanish strings still hard-coded in the energy card; translated card by card before 1.0.",
-  "i18n:en:battery-health-wow-card": "I18N · Spanish strings still hard-coded in the energy card; translated card by card before 1.0.",
-  "i18n:en:consumption-wow-card": "I18N · Spanish strings still hard-coded in the consumption (its fullscreen view comes from energy) card; translated card by card before 1.0.",
   "i18n:en:climate-wow-card": "I18N · Spanish strings still hard-coded in the climate card; translated card by card before 1.0.",
   "i18n:en:weather-wow-card": "I18N · Spanish strings still hard-coded in the weather card; translated card by card before 1.0.",
   "i18n:en:temperature-wow-card": "I18N · Spanish strings still hard-coded in the temperature card; translated card by card before 1.0.",

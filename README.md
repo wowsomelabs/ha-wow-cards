@@ -27,7 +27,7 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
-> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover, Light, Scene and Radar already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
+> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover, Light, Scene, Radar, Consumption and the energy cards (Energy, Battery, Energy Flow and Battery Health) already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
 
@@ -134,6 +134,7 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `hours_to_show` | `24` | Hours in the mini chart |
 | `default_range` | `24h` | `6h`, `24h`, `7d`, `30d` |
 | `tap_action` | `history` | `history`, `more-info`, `none` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 7 and 30 day ranges use long-term statistics (`state_class: measurement`).
 
@@ -148,6 +149,7 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `capacity_kwh` | – | Usable capacity, for a better time estimate |
 | `reserve` | `0` | Minimum % used to compute "empty at" |
 | `idle_threshold` | `20` | W to consider idle |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### energy-flow-wow-card
 
@@ -160,12 +162,13 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `home_entity` | Home consumption (otherwise calculated) |
 | `max_power` | Scale for dot speed, default 6000 W |
 | `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
+| `language` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 The tariff you set here (fixed price, 3 periods or a price sensor) is shared with the other energy cards. Tap any node to open its history.
 
 ### battery-health-wow-card
 
-Needs at least one of `soh_entity`, `cell_voltage_min_entity` / `cell_voltage_max_entity`, `cell_temp_max_entity` or `cell_entities`. Main extras: `chemistry` (`lfp` or `nmc`), `soc_entity`, `cycles_entity`, cell temperature min/max and their IDs, pack `voltage_entity` and `current_entity`, capacity, charged/discharged energy, BMS limits (CCL, DCL, CVL), module counts and `alarm_entities`. Thresholds: `delta_warn` 30 / `delta_alert` 60 mV, `temp_warn` 38 / `temp_alert` 45 °C, `cold_warn` 8 / `cold_alert` 0 °C, `soh_warn` 85 / `soh_alert` 70 %. `compact: true` gives a 6 × 2 version. Layout per device: `layout_phone`, `layout_tablet`, `layout_desktop`.
+Needs at least one of `soh_entity`, `cell_voltage_min_entity` / `cell_voltage_max_entity`, `cell_temp_max_entity` or `cell_entities`. Main extras: `chemistry` (`lfp` or `nmc`), `soc_entity`, `cycles_entity`, cell temperature min/max and their IDs, pack `voltage_entity` and `current_entity`, capacity, charged/discharged energy, BMS limits (CCL, DCL, CVL), module counts and `alarm_entities`. Thresholds: `delta_warn` 30 / `delta_alert` 60 mV, `temp_warn` 38 / `temp_alert` 45 °C, `cold_warn` 8 / `cold_alert` 0 °C, `soh_warn` 85 / `soh_alert` 70 %. `compact: true` gives a 6 × 2 version. Layout per device: `layout_phone`, `layout_tablet`, `layout_desktop`. `language`: `auto` (Home Assistant's), `en`, `es`, `ca`.
 
 ### consumption-wow-card
 
