@@ -1137,14 +1137,38 @@ class LightWowCard extends HTMLElement {
     } catch (e) { console.warn("light-wow-card: history not available", e); this._fetchedAt = Date.now(); this._rows = null; this._histErr = true; this._dlg?.refresh(); }
     this._fetching = false;
   }
+  /*
+   * Public: opens the fullscreen view, for other cards too (radar-wow-card uses it). `from` is
+   * the element the open and close animations start from (the card by default); `onClose` runs
+   * when the view closes. Returns false when there is no fullscreen view to open.
+   */
+  openFullscreen({ from, onClose } = {}) {
+    if (this._dlg) return true;
+    this._origin = from || null;
+    this._originRect = from?.getBoundingClientRect?.() || null;
+    this._onClose = typeof onClose === "function" ? onClose : null;
+    this._openDlg();
+    if (!this._dlg) { this._origin = this._originRect = this._onClose = null; return false; }
+    return true;
+  }
+  /* Where the fullscreen view opens from and closes to. */
+  _anchorRect() {
+    if (this._origin) return this._origin.isConnected ? this._origin.getBoundingClientRect() : this._originRect;
+    return this._card?.getBoundingClientRect();
+  }
   _openDlg() {
     if (this._dlg) return;
     if (!this._hass?.states[this._config.entity]) { this._moreInfo(); return; }
     const d = document.createElement("light-wow-dialog");
     this._dlg = d;
-    d.addEventListener("lwc-closed", () => { this._dlg = null; });
+    d.addEventListener("lwc-closed", () => {
+      this._dlg = null;
+      const cb = this._onClose;
+      this._origin = this._originRect = this._onClose = null;
+      cb?.();
+    });
     document.body.appendChild(d);
-    d.open(this, this._card.getBoundingClientRect());
+    d.open(this, this._anchorRect());
     this._histErr = false;
     this._fetch();
   }
@@ -1423,7 +1447,7 @@ class LightWowDialog extends HTMLElement {
     };
     if (instant || !this._from || !this._el.ov.animate) return done();
     this._el.ov.classList.add("closing");
-    const rect = this._card?._card?.getBoundingClientRect();
+    const rect = this._card?._anchorRect?.();
     let to = this._from;
     if (rect && rect.width) { const W = window.innerWidth, H = window.innerHeight; to = `inset(${Math.max(0, rect.top)}px ${Math.max(0, W - rect.right)}px ${Math.max(0, H - rect.bottom)}px ${Math.max(0, rect.left)}px round 14px)`; }
     const a = this._el.ov.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 }, { clipPath: to, opacity: 0.4 }], { duration: 300, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" });

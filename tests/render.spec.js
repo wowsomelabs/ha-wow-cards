@@ -55,3 +55,36 @@ test("battery-health-wow-card · adapts after being moved between columns", asyn
   expect(size.h).toBeLessThanOrEqual(150);
   expect(size.cls, "a short card uses the compact layout").toContain("sz-s");
 });
+
+/*
+ * Cards talk to each other only through public methods: radar-wow-card opens the Door and Light
+ * fullscreen views with openFullscreen(), never through their internals.
+ */
+test("radar-wow-card · opens the door fullscreen view through openFullscreen()", async ({ page }) => {
+  await openCard(page, { card: "radar-wow-card", lang: "en" });
+  const row = page.locator("radar-wow-card").locator(".row").first();
+  await row.click();
+  await expect(page.locator("door-wow-dialog")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("door-wow-dialog")).toHaveCount(0);
+  // The hidden door card that opened the view is removed after it closes.
+  await expect.poll(() => page.evaluate(() => window.__card.shadowRoot.querySelectorAll("door-wow-card").length)).toBe(0);
+});
+
+for (const [card, dialog] of [["door-wow-card", "door-wow-dialog"], ["light-wow-card", "light-wow-dialog"]]) {
+  test(`${card} · openFullscreen() opens from the given element and reports the close`, async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    const opened = await page.evaluate(() => {
+      const from = document.createElement("div");
+      from.style.cssText = "position:fixed;left:20px;top:20px;width:200px;height:60px";
+      document.body.appendChild(from);
+      window.__closed = 0;
+      return window.__card.openFullscreen({ from, onClose: () => window.__closed++ });
+    });
+    expect(opened).toBe(true);
+    await expect(page.locator(dialog)).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(dialog)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__closed)).toBe(1);
+  });
+}
