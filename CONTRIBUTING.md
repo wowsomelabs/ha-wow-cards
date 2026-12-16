@@ -46,7 +46,7 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 - Cards follow Home Assistant's language (or the card's `language` option) and fall back to English. Every visible string, including editor labels, helpers, options, errors and the card picker description, lives in the card's translation table with at least `en`, `es` and `ca`.
 - `src/cards/wow-core.js` provides the helpers (`lang`, `t`, `dur`, `ago`, currency) and the strings shared by every card; cards load it through `deps: ["core"]`.
 - Configuration values are English (`door_type: sliding`). When one is renamed, the old value keeps working through an alias map.
-- `tests/i18n.spec.js` renders every card, its fullscreen view and its editor in English and fails on Spanish text. Cards not translated yet are listed in `tests/known-issues.json`.
+- `tests/i18n.spec.js` renders every card, its fullscreen view and its editor in English and fails on Spanish text. A new card must pass it from its first PR.
 
 ## Commits and releases
 

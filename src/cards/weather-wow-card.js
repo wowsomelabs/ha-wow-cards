@@ -574,6 +574,8 @@ class WeatherWowCard extends HTMLElement {
       this._applyMode();
     });
     this._hostRo.observe(this);
+    // Home Assistant moves cards between columns; resume the chart's size observer after every reconnect.
+    if (this._ro && this._el?.wwc) this._ro.observe(this._el.wwc);
     this._onWin = () => { clearTimeout(this._winT); this._winT = setTimeout(() => this._applyMode(), 200); };
     window.addEventListener("resize", this._onWin);
     this._io.observe(this);

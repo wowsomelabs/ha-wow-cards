@@ -27,3 +27,31 @@ for (const { type } of ALL_CARDS) {
     });
   }
 }
+
+/*
+ * Home Assistant builds cards in a hidden column and then moves them into place. A card must keep
+ * adapting to its size after being moved, not keep the layout it measured while hidden.
+ */
+test("battery-health-wow-card · adapts after being moved between columns", async ({ page }) => {
+  await openCard(page, { card: "battery-health-wow-card", lang: "en" });
+  const size = await page.evaluate(async () => {
+    const el = window.__card, slot = document.getElementById("slot");
+    const hidden = document.createElement("div");
+    hidden.style.display = "none";
+    document.body.appendChild(hidden);
+    slot.style.width = "420px";
+    // First placement: a tall cell, so the card picks its large layout.
+    el.style.height = "320px";
+    await new Promise((r) => setTimeout(r, 300));
+    hidden.appendChild(el);
+    await new Promise((r) => setTimeout(r, 300));
+    // Final placement: a short cell.
+    el.style.height = "";
+    slot.appendChild(el);
+    await new Promise((r) => setTimeout(r, 500));
+    const card = el.shadowRoot.querySelector("ha-card");
+    return { h: card.clientHeight, cls: card.className };
+  });
+  expect(size.h).toBeLessThanOrEqual(150);
+  expect(size.cls, "a short card uses the compact layout").toContain("sz-s");
+});

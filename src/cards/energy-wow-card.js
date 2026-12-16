@@ -949,6 +949,8 @@ class EwcBase extends HTMLElement {
   getLayoutOptions() { return { grid_columns: 2, grid_rows: 2, grid_min_rows: 2 }; }
 
   connectedCallback() {
+    // Home Assistant builds cards detached and moves them between columns; observe again after every reconnect.
+    if (this._ro && this._roEl) this._ro.observe(this._roEl);
     this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._pause(); });
     this._io.observe(this);
     this._onVis = () => { this._pause(); if (!document.hidden && Date.now() - (this._fetchedAt || 0) > 10 * MIN) this._fetch(); };
@@ -961,6 +963,13 @@ class EwcBase extends HTMLElement {
     document.removeEventListener("visibilitychange", this._onVis);
     clearInterval(this._refT);
     if (this._dlg) this._dlg.close(true);
+  }
+  /* One size observer per card; disconnectedCallback stops it and connectedCallback resumes it. */
+  _watch(el, fn) {
+    this._ro?.disconnect();
+    this._ro = new ResizeObserver(fn);
+    this._roEl = el;
+    this._ro.observe(el);
   }
   _pause() { this._card?.classList.toggle("paused", !this._visible || document.hidden || !!this._dlg); }
   /* Restarts the finite "go" animations; called when the card's own readings change. */
@@ -1058,9 +1067,7 @@ class EwcBase extends HTMLElement {
   }
 
   _observe() {
-    this._ro?.disconnect();
-    this._ro = new ResizeObserver(() => { const w = this._card.clientWidth; if (w && w !== this._lw) { this._lw = w; this._renderSpark(false); } });
-    this._ro.observe(this._card);
+    this._watch(this._card, () => { const w = this._card.clientWidth; if (w && w !== this._lw) { this._lw = w; this._renderSpark(false); } });
   }
 }
 
@@ -2356,9 +2363,7 @@ class BatteryHealthWowCard extends EwcBase {
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
     this._sz = null; this._pkh = null; this._cch = null;
-    this._ro?.disconnect();
-    this._ro = new ResizeObserver(() => this._sizeClass());
-    this._ro.observe(this._card);
+    this._watch(this._card, () => this._sizeClass());
     this._sizeClass();
     this._el = { cvn: $(".cvn"), cc: $(".cc"), name: $(".name"), hpt: $(".hpt"), soh: $(".soh"), ar: $(".ar"), sv: $(".sv"), sl2: $(".sl2"), cy: $(".cy"), mv1: $(".mv1"), mt1: $(".mt1"), dch: $(".dch"), vv: $(".vv"), di: $(".di"), tch: $(".tch"), tv: $(".tv"), ti: $(".ti"), tb1: $(".tb1"), tb2: $(".tb2"), pk: $(".pk2"), cells: [...this.shadowRoot.querySelectorAll(".cellv i")] };
     this._card.addEventListener("click", () => this._onTap());
@@ -2918,9 +2923,7 @@ class EnergyFlowWowCard extends EwcBase {
       if (!was && !e.target.closest(".seg2,.nh")) this._openPanel();
     });
     this._money();
-    this._ro?.disconnect();
-    this._ro = new ResizeObserver(() => this._draw(this._shownV || this._target()));
-    this._ro.observe(this._el.stage);
+    this._watch(this._el.stage, () => this._draw(this._shownV || this._target()));
     this._markSeg();
   }
   _markSeg() { this._el.segs.forEach((b) => { const on = b.dataset.v === this._view; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); }

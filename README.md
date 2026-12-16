@@ -27,7 +27,7 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
-> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover, Light, Scene, Radar, Consumption and the energy cards (Energy, Battery, Energy Flow and Battery Health) already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
+> **Language:** every card speaks English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese). Cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Missing your language? [Ask or help translate here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
 
