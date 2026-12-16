@@ -417,7 +417,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
 - **Real Home Assistant.** Every night all 19 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
-- **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`.
+- **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.
 
 Known issues that are being worked on are listed openly in [`tests/known-issues.json`](tests/known-issues.json).
 
