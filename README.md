@@ -14,6 +14,7 @@
   <a href="https://github.com/wowsomelabs/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/wowsomelabs/ha-wow-cards?include_prereleases&style=for-the-badge" alt="Release"></a>
   <a href="https://github.com/wowsomelabs/ha-wow-cards/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wowsomelabs/ha-wow-cards/ci.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/wowsomelabs/ha-wow-cards"><img src="https://img.shields.io/ossf-scorecard/github.com/wowsomelabs/ha-wow-cards?style=for-the-badge&label=security" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/18266"><img src="https://img.shields.io/cii/level/18266?style=for-the-badge&label=openssf%20best%20practices" alt="OpenSSF Best Practices"></a>
 </p>
 
 ---
