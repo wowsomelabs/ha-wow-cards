@@ -1,7 +1,7 @@
 {
   "core": 3,
   "energy": 77,
-  "consumption": 40,
+  "consumption": 38,
   "climate": 32,
   "weather": 47,
   "temperature": 28,
@@ -11,6 +11,6 @@
   "alarm": 22,
   "control": 36,
   "person": 24,
-  "radar": 47,
+  "radar": 45,
   "migrator": 30
 }

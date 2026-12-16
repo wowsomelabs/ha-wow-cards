@@ -11,9 +11,6 @@
  *   dur(ms, lang)            "less than 1 min", "12 min", "2 h 05 min", "3 days".
  *   ago(ms, lang)            "just now", "12 min ago", "yesterday", "3 days ago".
  *   currency, money, minUnit, curSym   currency helpers (see below).
- *
- * Version 1 of this object is still embedded in the consumption and radar cards, which create
- * it when they load first. This file then extends it in place: every v1 call keeps working.
  */
 (() => {
   const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
@@ -121,5 +118,5 @@
   /* Currency symbol for editor units (€/kWh, $/kWh) */
   const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
 
-  globalThis.__wowI18n = Object.assign(globalThis.__wowI18n || {}, { v: 2, LANGS, NAMES, COMMON, lang, fmtLang, haLang, t, dur, ago, currency, money, minUnit, curSym });
+  globalThis.__wowI18n = { v: 2, LANGS, NAMES, COMMON, lang, fmtLang, haLang, t, dur, ago, currency, money, minUnit, curSym };
 })();
