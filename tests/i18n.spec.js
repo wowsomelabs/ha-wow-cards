@@ -2,11 +2,26 @@ import { test, expect } from "@playwright/test";
 import { ALL_CARDS, openCard, known } from "./helpers.js";
 
 /*
- * Every card speaks the user's language: rendered in English, neither the card, its fullscreen
- * view nor its editor may show Spanish text. Visible text, aria-label, title and placeholder are
+ * Every card speaks the user's language: rendered in English (or in I18N_LANG), neither the card,
+ * its fullscreen views nor its editor may show Spanish text. Visible text, aria-label, title and placeholder are
  * collected through every shadow root, plus the labels, helpers and options of the editor form.
  */
-const SPANISH = /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|en|con|sin|para|por|hace|hoy|ayer|desde|abierta|cerrada|toca|mant[eé]n|pulsado|ninguna|aperturas?|veces)\b/i; // lang-allow
+const ES_WORDS = ["de", "del", "la", "las", "los", "el", "en", "con", "sin", "para", "por", "hace", "hoy", "ayer", "desde", "abierta", "cerrada", "toca", "mant[eé]n", "pulsado", "ninguna", "aperturas?", "veces"]; // lang-allow
+/* Words that also exist in the language under test, and accents it uses itself, so neither proves Spanish. */
+const SHARED = {
+  ca: { words: ["de", "del", "la", "el", "en", "toca", "mant[eé]n"], accents: "éíóú" }, // lang-allow
+  de: { words: ["los"], accents: "" }, // lang-allow
+  nl: { words: ["de", "en"], accents: "é" }, // lang-allow
+};
+const LANG = process.env.I18N_LANG || "en";
+const spanishIn = (lang) => {
+  const sh = SHARED[lang] || { words: [], accents: "" };
+  const accents = [..."áéíóúñ¿¡"].filter((c) => !sh.accents.includes(c)).join(""); // lang-allow
+  const words = ES_WORDS.filter((w) => !sh.words.includes(w));
+  // Letter-aware boundaries: \b treats ß, ä or ç as word breaks and would find "en" in "ausschließen".
+  return new RegExp(`[${accents}]|(?<!\\p{L})(${words.join("|")})(?!\\p{L})`, "iu");
+};
+const SPANISH = spanishIn(LANG);
 
 /* Text and accessible labels in a DOM tree, shadow roots included. */
 const COLLECT = () => {
@@ -28,10 +43,46 @@ const COLLECT = () => {
   return out;
 };
 
+/*
+ * Views that neither a double tap nor a long press always reaches. `open` opens the view, `shown`
+ * is an element that only exists once it is open, and its text is collected like the rest.
+ */
+const EXTRA_VIEWS = {
+  // The statistics fullscreen view opens from its own button.
+  "energy-flow-wow-card": {
+    shown: "energy-wow-dialog",
+    open: (page) => page.locator("energy-flow-wow-card button.money").click(),
+  },
+  // The alarm panel opens from the card header.
+  "alarm-wow-card": {
+    shown: "alarm-wow-dialog",
+    open: (page) => page.locator("alarm-wow-card .hd[data-a='open']").first().click(),
+  },
+  // The review screen needs dashboards with cards to replace.
+  "wow-migrator-card": {
+    shown: "wow-migrator-card [data-a='apply']",
+    open: async (page) => {
+      await page.evaluate(() => {
+        const view = { title: "Home", cards: [
+          { type: "light", entity: "light.l" }, { type: "thermostat", entity: "climate.c" },
+          { type: "entities", title: "Blinds", entities: ["cover.v", "cover.w"] }, { type: "alarm-panel", entity: "alarm_control_panel.a" },
+        ] };
+        const base = window.__hass;
+        window.__card.hass = { ...base, callWS: async (m) => {
+          if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+          if (m.type === "lovelace/config") return { views: [view] };
+          return base.callWS(m);
+        } };
+      });
+      await page.locator("wow-migrator-card button[data-a='scan']").click();
+    },
+  },
+};
+
 for (const { type } of ALL_CARDS) {
-  test(`${type} · English`, async ({ page }) => {
+  test(`${type} · ${LANG === "en" ? "English" : LANG}`, async ({ page }) => {
     known(test, `i18n:en:${type}`);
-    await openCard(page, { card: type, lang: process.env.I18N_LANG || "en" });
+    await openCard(page, { card: type, lang: LANG });
     const card = await page.evaluate(COLLECT);
 
     // Fullscreen view: a double tap opens it on most cards; the light cards use a long press.
@@ -50,6 +101,16 @@ for (const { type } of ALL_CARDS) {
     }
     await page.waitForTimeout(1200);
     const dialog = await page.evaluate(COLLECT);
+
+    let extra = [];
+    if (EXTRA_VIEWS[type]) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      await EXTRA_VIEWS[type].open(page);
+      await expect(page.locator(EXTRA_VIEWS[type].shown).first(), `${type}: the extra view did not open`).toBeAttached();
+      await page.waitForTimeout(1000);
+      extra = await page.evaluate(COLLECT);
+    }
 
     // Editor: labels, helpers, option labels and section titles of its ha-form schema.
     const editor = await page.evaluate(async () => {
@@ -78,10 +139,10 @@ for (const { type } of ALL_CARDS) {
     });
     const editorDom = await page.evaluate(COLLECT);
 
-    const all = [...new Set([...card, ...dialog, ...editor, ...editorDom])];
+    const all = [...new Set([...card, ...dialog, ...extra, ...editor, ...editorDom])];
     // Language names in the language selector are written in their own language on purpose.
     const OWN_NAMES = ["Español", "Català"]; // lang-allow
     const spanish = all.filter((t) => !OWN_NAMES.includes(t) && SPANISH.test(t.replace(/Living room/g, "")));
-    expect(spanish, "Spanish text in the English card").toEqual([]);
+    expect(spanish, `Spanish text in the ${LANG} card`).toEqual([]);
   });
 }
