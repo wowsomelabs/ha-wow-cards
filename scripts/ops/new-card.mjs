@@ -33,8 +33,16 @@ writeFileSync(path(`src/cards/${file}`), `/*
  *
  * Repository rules (CONTRIBUTING.md): escape everything that comes from Home Assistant, no
  * decorative infinite animations, pause when off-screen, re-render only when own data changes.
+ * Every visible string lives in ${P}_I18N (en · es · ca); shared ones come from wow-core.js.
  */
 const ${P}_VERSION = "0.1.0";
+const ${P}_WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const ${P}_I18N = {
+  en: { l_entity: "Entity", err_entity: "Select an entity for this card.", not_found: "Entity not found: {id}", card_desc: "TODO: one sentence on what it solves" },
+  es: { l_entity: "Entidad", err_entity: "Elige una entidad para esta tarjeta.", not_found: "No encuentro la entidad {id}", card_desc: "TODO" }, // lang-allow
+  ca: { l_entity: "Entitat", err_entity: "Tria una entitat per a aquesta targeta.", not_found: "No trobo l'entitat {id}", card_desc: "TODO" }, // lang-allow
+};
+const ${P}_T = (lg, k, v) => ${P}_WI.t(${P}_I18N, lg, k, v);
 const ${P}_ESC = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ${P}_REDUCED = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -45,10 +53,11 @@ class ${cls} extends HTMLElement {
       schema: [
         { name: "entity", required: true, selector: { entity: {} } },
         { name: "name", selector: { text: {} } },
-        { name: "theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"] } } },
+        { name: "theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"].map((v) => ({ value: v, label: ${P}_T(${P}_WI.haLang(), v === "auto" ? "o_auto_theme" : \`o_\${v}\`) })) } } },
+        { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: ${P}_T(${P}_WI.haLang(), "o_auto_lang") }, ...["en", "es", "ca"].map((v) => ({ value: v, label: ${P}_WI.NAMES[v] }))] } } },
         { name: "animations", selector: { boolean: {} } },
       ],
-      computeLabel: (s) => ({ entity: "Entity", name: "Name", theme: "Theme", animations: "Animations" })[s.name],
+      computeLabel: (s) => ${P}_T(${P}_WI.haLang(), \`l_\${s.name}\`),
     };
   }
 
@@ -58,7 +67,7 @@ class ${cls} extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config?.entity) throw new Error("Select an entity for this card.");
+    if (!config?.entity) throw new Error(${P}_T(${P}_WI.lang(this._hass, config), "err_entity"));
     this._config = { theme: "auto", animations: true, ...config };
     this._key = null;
     if (this._hass) this._render();
@@ -95,6 +104,8 @@ class ${cls} extends HTMLElement {
     return t === "dark" || (t === "auto" && !!this._hass?.themes?.darkMode);
   }
 
+  _t(k, v) { return ${P}_T(${P}_WI.lang(this._hass, this._config), k, v); }
+
   _render(changed = false) {
     if (!this._config || !this._hass) return;
     if (!this.shadowRoot) {
@@ -128,8 +139,8 @@ class ${cls} extends HTMLElement {
     // Home Assistant data is always written with textContent (use ${P}_ESC only when HTML is unavoidable).
     $(".name").textContent = this._config.name || st?.attributes?.friendly_name || this._config.entity;
     const value = $(".value");
-    if (!st) value.textContent = "Entity not found: " + this._config.entity;
-    else if (st.state === "unavailable" || st.state === "unknown") value.textContent = "Unavailable";
+    if (!st) value.textContent = this._t("not_found", { id: this._config.entity });
+    else if (st.state === "unavailable" || st.state === "unknown") value.textContent = this._t("unavailable");
     else value.textContent = this._hass.formatEntityState ? this._hass.formatEntityState(st) : st.state;
     $("ha-card").setAttribute("aria-label", \`\${$(".name").textContent}: \${value.textContent}\`);
 
@@ -146,7 +157,7 @@ class ${cls} extends HTMLElement {
 if (!customElements.get("${tag}")) {
   customElements.define("${tag}", ${cls});
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "${tag}", name: "${Cap} WOW Card", description: "TODO: one sentence on what it solves", preview: true });
+  window.customCards.push({ type: "${tag}", name: "${Cap} WOW Card", description: ${P}_T(${P}_WI.haLang(), "card_desc"), preview: true });
   console.info(\`%c ${Cap.toUpperCase()}-WOW-CARD %c v\${${P}_VERSION} \`, "background:#FF7A00;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#0f172a;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 // Kept available for cards that need to build HTML from data.
@@ -159,7 +170,7 @@ edit("src/cards.config.mjs", (s) => {
     id: "${id}",
     file: "${file}",
     tags: ["${tag}"],
-    deps: [],
+    deps: ["core"],
     cards: [{ type: "${tag}", name: "${Cap} WOW Card", description: "TODO: one sentence on what it solves" }],
   },
 `;

@@ -7,13 +7,13 @@
  * ghost line, and the drawing then travels at the cover's real speed (learned from past
  * runs) with the remaining time. Venetian blinds tilt with a sideways drag; curtains
  * drag horizontally. Usual positions are learned from history and act as snap points
- * alongside 0 % and 100 %. Supported cover_type values: persiana, estor, veneciana,
- * cortina and toldo. Layouts: compact, row, tile and wide; layout: auto adapts. Tapping
+ * alongside 0 % and 100 %. Supported cover_type values: roller_shutter, roller_blind,
+ * venetian, curtain and awning (the Spanish names of earlier versions are still accepted). Layouts: compact, row, tile and wide; layout: auto adapts. Tapping
  * opens a fullscreen dialog with a large control, history (24 h / 7 days) and habits.
  *
  * type: custom:cover-wow-card
  * entity: cover.office_shutter
- * cover_type: persiana
+ * cover_type: roller_shutter
  *
  * The group card shows several windows on one facade. With linked mode on (linked: true,
  * toggled in the UI), dragging one moves them all and a single ghost line spans every window.
@@ -23,6 +23,7 @@
  */
 (() => {
 const CWC_VERSION = "1.2.1";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,23 +38,6 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
 };
-function fDur(ms) {
-  const m = Math.max(0, Math.round(ms / MIN));
-  if (m < 1) return "menos de 1 min";
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 48) return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
-  return `${Math.round(h / 24)} días`;
-}
-function fAgo(ms) {
-  const m = Math.floor(ms / MIN);
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `hace ${h} h`;
-  const d = Math.floor(h / 24);
-  return d === 1 ? "desde ayer" : `hace ${d} días`;
-}
 const capFirst = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
 const fMinOfDay = (m) => { const r = Math.round(m / 5) * 5; return `${Math.floor(r / 60) % 24}:${String(r % 60).padStart(2, "0")}`; };
 
@@ -67,28 +51,178 @@ const BAD = ["unavailable", "unknown"];
 const F = { OPEN: 1, CLOSE: 2, SET: 4, STOP: 8, TOPEN: 16, TCLOSE: 32, TSTOP: 64, TSET: 128 };
 
 /* ---------- cover types ---------- */
+/* Drawing and behaviour of each type; its texts live in C_I18N (t_, th_, on_, off_, ing0_, ing1_, ao_, ac_, vo_, vc_, pr_) */
 const TYPES = {
-  persiana: { label: "Persiana", hint: "Exterior, de lamas que se enrollan en un cajón", on: "Subida", off: "Bajada", ing: ["Subiendo…", "Bajando…"], a: { open: "Subir", close: "Bajar" }, v: ["subir", "bajar"], pr: "la", fab: "#b4bcc8", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
-  estor: { label: "Estor", hint: "Tela enrollable por dentro de la ventana", on: "Subido", off: "Bajado", ing: ["Subiendo…", "Bajando…"], a: { open: "Subir", close: "Bajar" }, v: ["subir", "bajar"], pr: "lo", fab: "#d8cbb2", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
-  veneciana: { label: "Veneciana", hint: "Lamas que suben, bajan y se giran", on: "Subida", off: "Bajada", ing: ["Subiendo…", "Bajando…"], a: { open: "Subir", close: "Bajar" }, v: ["subir", "bajar"], pr: "la", fab: "#e4dfd6", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
-  cortina: { label: "Cortina", hint: "Tela que se recoge a los lados", on: "Abierta", off: "Cerrada", ing: ["Abriendo…", "Cerrando…"], a: { open: "Abrir", close: "Cerrar" }, v: ["abrir", "cerrar"], pr: "la", fab: "#c9b49e", axis: "x", ic: { open: "apart", close: "join" }, order: ["open", "stop", "close"] },
-  toldo: { label: "Toldo", hint: "Lona exterior que da sombra", on: "Extendido", off: "Recogido", ing: ["Extendiendo…", "Recogiendo…"], a: { open: "Extender", close: "Recoger" }, v: ["extender", "recoger"], pr: "lo", fab: "#c8643a", axis: "y", ic: { open: "down", close: "up" }, order: ["close", "stop", "open"] },
+  roller_shutter: { fab: "#b4bcc8", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
+  roller_blind: { fab: "#d8cbb2", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
+  venetian: { fab: "#e4dfd6", axis: "y", ic: { open: "up", close: "down" }, order: ["open", "stop", "close"] },
+  curtain: { fab: "#c9b49e", axis: "x", ic: { open: "apart", close: "join" }, order: ["open", "stop", "close"] },
+  awning: { fab: "#c8643a", axis: "y", ic: { open: "down", close: "up" }, order: ["close", "stop", "open"] },
 };
-const OPENINGS = { center: "Al centro (dos hojas)", left: "Se recoge a la izquierda", right: "Se recoge a la derecha" };
+/* cover_type values of earlier versions, accepted forever so existing dashboards keep working */
+const TYPE_ALIAS = { persiana: "roller_shutter", estor: "roller_blind", veneciana: "venetian", cortina: "curtain", toldo: "awning" }; // lang-allow
+const normType = (t) => (TYPES[t] ? t : TYPE_ALIAS[t] || null);
+const OPENINGS = ["center", "left", "right"];
+
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const C_I18N = {
+  en: {
+    t_roller_shutter: "Roller shutter", th_roller_shutter: "Outdoor, with slats that roll up into a box", on_roller_shutter: "Up", off_roller_shutter: "Down", ing0_roller_shutter: "Raising…", ing1_roller_shutter: "Lowering…", ao_roller_shutter: "Raise", ac_roller_shutter: "Lower", vo_roller_shutter: "raise it", vc_roller_shutter: "lower it", pr_roller_shutter: "it",
+    t_roller_blind: "Roller blind", th_roller_blind: "Fabric that rolls up inside the window", on_roller_blind: "Up", off_roller_blind: "Down", ing0_roller_blind: "Raising…", ing1_roller_blind: "Lowering…", ao_roller_blind: "Raise", ac_roller_blind: "Lower", vo_roller_blind: "raise it", vc_roller_blind: "lower it", pr_roller_blind: "it",
+    t_venetian: "Venetian blind", th_venetian: "Slats that go up, down and tilt", on_venetian: "Up", off_venetian: "Down", ing0_venetian: "Raising…", ing1_venetian: "Lowering…", ao_venetian: "Raise", ac_venetian: "Lower", vo_venetian: "raise it", vc_venetian: "lower it", pr_venetian: "it",
+    t_curtain: "Curtain", th_curtain: "Fabric drawn to the sides", on_curtain: "Open", off_curtain: "Closed", ing0_curtain: "Opening…", ing1_curtain: "Closing…", ao_curtain: "Open", ac_curtain: "Close", vo_curtain: "open it", vc_curtain: "close it", pr_curtain: "it",
+    t_awning: "Awning", th_awning: "Outdoor canvas that gives shade", on_awning: "Extended", off_awning: "Retracted", ing0_awning: "Extending…", ing1_awning: "Retracting…", ao_awning: "Extend", ac_awning: "Retract", vo_awning: "extend it", vc_awning: "retract it", pr_awning: "it",
+    o_center: "From the centre (two panels)", o_left: "Gathers to the left", o_right: "Gathers to the right",
+    err_entity: 'Set "entity" (cover.*)', err_domain: "The entity must be a cover.*",
+    err_entities: 'Set "entities" to one or more covers', err_all_cover: "Every entity must be a cover.*",
+    no_reply: "No response. Check that nothing is blocking it.", send_fail_retry: "The command could not be sent. Please try again.", send_fail: "The command could not be sent.",
+    on_pct: "{n} % {sl}", not_found: "{id} not found", slats_w: "Slats {w}", slats_hint: "Slats {w} · swipe sideways to tilt them", slats_pct: "Slats {n} %",
+    tw_closed: "closed", tw_open: "open", tw_ajar: "half open", since_t: "since {t}", arriving: "arriving",
+    usual_card: "You usually {v} around {t}", act_open: "Open", act_close: "Close", act_stop: "Stop",
+    art_aria: ". Drag or use the arrow keys to move it", art_tilt: ". Swipe sideways to tilt the slats", kb_details: ". Enter: details",
+    title_x: "Drag sideways on the illustration · tap for details", title_y: "Drag up or down on the illustration · tap for details",
+    slats: "Slats", sl_closed: "Closed", sl_half: "Half", sl_open: "Open", last_change: "Last change {t}",
+    since_state: "{s} since {t}", as_is: "In this position", until_on: "Until fully {sl}", until_pct: "To {n} %", eta_left: "≈ {n} s left",
+    usual_pos: "Usual position", back_online: "You can move it from here once the connection is back.",
+    drag_hint_x: "Drag sideways on the illustration to leave it where you want", drag_hint_y: "Drag up or down on the illustration to leave it where you want",
+    drag_tilt: " · sideways tilts the slats", tap_art: "Tap the illustration to open or close",
+    empty: "There is no history yet. As soon as you move {pr}, you will see here when and how far.",
+    ins_moved: { one: "In {r} it moved <b>{n} time</b>.", other: "In {r} it moved <b>{n} times</b>." }, ins_still: "It has not moved in {r}.",
+    ins_state_off: "{sl} for <b>{d}</b>", ins_full_on: "fully {sl} for <b>{d}</b>", ins_half: "half-way for <b>{d}</b>", ins_been: " It has been {l}.", and: " and ",
+    hab_part: "{v} around <b>{t}</b>", hab_usual: " You usually {l}.", ins_off: " It was offline for {d}.",
+    moves: "Moves", s_time_off: "Time {sl}", s_full_on: "Fully {sl}", avg_pos: "Average position", at_pct: "At {n} %", from_pct: "from {n} %",
+    position: "Position", summary: "Summary", no_data: "no data", off_l: "offline", moving_l: "moving",
+    l_entity: "Shutter, blind, curtain or awning", l_opening: "How the curtain opens", l_invert_position: "Invert the position", l_travel_time: "Time from end to end",
+    l_show_buttons: "Raise, stop and lower buttons", l_fabric_color: "Fabric colour", l_sun_entity: "Sun (day and night in the illustration)",
+    h_invert_position: "For motors that report 100 % when closed.", h_travel_time: "Only until the card learns the real speed from the first long run.",
+    h_fabric_color: "In hexadecimal, for example #2F6B5E. Empty: the default colour.", h_tap_action: "The illustration can always be dragged; this is for the rest of the card.",
+    o_auto_fit: "Automatic (adapts)", o_compact: "Compact · 6 × 2", o_row: "Row · 6 × 1", o_tile: "Tile · 6 × 4", o_wide: "Wide · 12 × 2", o_toggle: "Open or close",
+    type: "Type", type_hint: "Hover to see it move", auto_hint: "From the name and device type: {t}",
+    card_desc: "Shutters, blinds, venetians, curtains and awnings: drag the illustration and the window moves at its real speed.",
+    g_hint_linked: "Together: drag one and they all move", g_hint_apart: "Separately: each one on its own", g_windows: "Windows",
+    g_drag: ". Drag to move it", g_linked: " (they all move together)", g_title: "{w} · drag to move it{l} · tap for details", g_title_l: " (and the others)", g_off: "{w} · offline",
+    g_all: "all", g_n_windows: "{n} windows", g_all_moving: "All moving", g_m_moving: "{m} of {n} moving", g_ready_in: " · ready in ≈ {s} s", g_arriving: " · arriving",
+    g_all_closed: "All closed", g_closed: "Closed", g_all_open: "All open", g_some_open: "{o} of {n} open · average {a} %", g_n_off: " · {n} offline",
+    g_together: "Together", g_separate: "Separate", g_lk_on: "Dragging one window moves them all. Tap to move them separately", g_lk_off: "Each window moves on its own. Tap to move them all together",
+    g_btn: "{a} all", g_stop_all: "Stop all",
+    gl_entities: "Windows", gl_linked: "Start with “Together” on", gl_show_buttons: "Buttons for all", gl_travel_time: "Time they take from end to end",
+    gh_name: "Empty: the word they all share, for example “Office”.", gh_entities: "In the order they are on the wall, from left to right.", gh_travel_time: "Only until the card learns the real speed of each motor.",
+    o_g_split: "Windows on one side, controls on the other", o_g_stacked: "Controls on top, windows below",
+    card_desc_group: "Every shutter, blind or curtain in a room on one facade. With “Together”, drag one and they all move.",
+  },
+  es: {
+    t_roller_shutter: "Persiana", th_roller_shutter: "Exterior, de lamas que se enrollan en un cajón", on_roller_shutter: "Subida", off_roller_shutter: "Bajada", ing0_roller_shutter: "Subiendo…", ing1_roller_shutter: "Bajando…", ao_roller_shutter: "Subir", ac_roller_shutter: "Bajar", vo_roller_shutter: "subirla", vc_roller_shutter: "bajarla", pr_roller_shutter: "la",
+    t_roller_blind: "Estor", th_roller_blind: "Tela enrollable por dentro de la ventana", on_roller_blind: "Subido", off_roller_blind: "Bajado", ing0_roller_blind: "Subiendo…", ing1_roller_blind: "Bajando…", ao_roller_blind: "Subir", ac_roller_blind: "Bajar", vo_roller_blind: "subirlo", vc_roller_blind: "bajarlo", pr_roller_blind: "lo",
+    t_venetian: "Veneciana", th_venetian: "Lamas que suben, bajan y se giran", on_venetian: "Subida", off_venetian: "Bajada", ing0_venetian: "Subiendo…", ing1_venetian: "Bajando…", ao_venetian: "Subir", ac_venetian: "Bajar", vo_venetian: "subirla", vc_venetian: "bajarla", pr_venetian: "la",
+    t_curtain: "Cortina", th_curtain: "Tela que se recoge a los lados", on_curtain: "Abierta", off_curtain: "Cerrada", ing0_curtain: "Abriendo…", ing1_curtain: "Cerrando…", ao_curtain: "Abrir", ac_curtain: "Cerrar", vo_curtain: "abrirla", vc_curtain: "cerrarla", pr_curtain: "la",
+    t_awning: "Toldo", th_awning: "Lona exterior que da sombra", on_awning: "Extendido", off_awning: "Recogido", ing0_awning: "Extendiendo…", ing1_awning: "Recogiendo…", ao_awning: "Extender", ac_awning: "Recoger", vo_awning: "extenderlo", vc_awning: "recogerlo", pr_awning: "lo",
+    o_center: "Al centro (dos hojas)", o_left: "Se recoge a la izquierda", o_right: "Se recoge a la derecha",
+    err_entity: 'Indica "entity" (cover.*)', err_domain: "La entidad tiene que ser un cover.*",
+    err_entities: 'Indica "entities" con una o más covers', err_all_cover: "Todas las entidades tienen que ser cover.*",
+    no_reply: "No ha respondido. Revisa que nada {pr} bloquee.", send_fail_retry: "No se ha podido enviar la orden. Inténtalo de nuevo.", send_fail: "No se ha podido enviar la orden.",
+    on_pct: "{s} al {n} %", not_found: "No encuentro {id}", slats_w: "Lamas {w}", slats_hint: "Lamas {w} · desliza de lado para girarlas", slats_pct: "Lamas {n} %",
+    tw_closed: "cerradas", tw_open: "abiertas", tw_ajar: "entreabiertas", since_t: "desde las {t}", arriving: "llegando",
+    usual_card: "Sueles {v} sobre las {t}", act_open: "Abrir", act_close: "Cerrar", act_stop: "Parar",
+    art_aria: ". Arrastra o usa las flechas para moverla", art_tilt: ". Desliza de lado para girar las lamas", kb_details: ". Intro: detalles",
+    title_x: "Arrastra de lado en el dibujo · toca para ver los detalles", title_y: "Arrastra arriba o abajo en el dibujo · toca para ver los detalles",
+    slats: "Lamas", sl_closed: "Cerradas", sl_half: "A medias", sl_open: "Abiertas", last_change: "Último cambio {t}",
+    since_state: "{s} desde las {t}", as_is: "Así", until_on: "Hasta {sl}", until_pct: "Hasta el {n} %", eta_left: "faltan ≈ {n} s",
+    usual_pos: "Posición habitual", back_online: "Cuando vuelva la conexión podrás moverla desde aquí.",
+    drag_hint_x: "Arrastra de lado en el dibujo para dejarla donde quieras", drag_hint_y: "Arrastra arriba o abajo en el dibujo para dejarla donde quieras",
+    drag_tilt: " · de lado gira las lamas", tap_art: "Toca el dibujo para abrir o cerrar",
+    empty: "Todavía no hay historial. En cuanto {pr} muevas, verás aquí cuándo y hasta dónde.",
+    ins_moved: { one: "En {r} se ha movido <b>{n} vez</b>.", other: "En {r} se ha movido <b>{n} veces</b>." }, ins_still: "En {r} no se ha movido.",
+    ins_state_off: "{sl} <b>{d}</b>", ins_full_on: "{sl} del todo <b>{d}</b>", ins_half: "a medias <b>{d}</b>", ins_been: " Ha estado {l}.", and: " y ",
+    hab_part: "{v} sobre las <b>{t}</b>", hab_usual: " Sueles {l}.", ins_off: " Estuvo sin conexión {d}.",
+    moves: "Movimientos", s_time_off: "Tiempo {sl}", s_full_on: "{s} del todo", avg_pos: "Posición media", at_pct: "Al {n} %", from_pct: "desde {n} %",
+    position: "Posición", summary: "Resumen", no_data: "sin datos", off_l: "sin conexión", moving_l: "moviéndose",
+    l_entity: "Persiana, estor, cortina o toldo", l_opening: "Cómo se abre la cortina", l_invert_position: "Invertir la posición", l_travel_time: "Lo que tarda de punta a punta",
+    l_show_buttons: "Botones de subir, parar y bajar", l_fabric_color: "Color de la tela", l_sun_entity: "Sol (día y noche en el dibujo)",
+    h_invert_position: "Para motores que dicen 100 % cuando está cerrada.", h_travel_time: "Solo hasta que la tarjeta aprenda la velocidad real con el primer recorrido largo.",
+    h_fabric_color: "En hexadecimal, por ejemplo #2F6B5E. Vacío: el color de serie.", h_tap_action: "El dibujo siempre se arrastra; esto es para el resto de la tarjeta.",
+    o_auto_fit: "Automático (se adapta)", o_compact: "Compacto · 6 × 2", o_row: "Fila · 6 × 1", o_tile: "Tarjeta · 6 × 4", o_wide: "Ancho · 12 × 2", o_toggle: "Abrir o cerrar",
+    type: "Tipo", type_hint: "Pasa por encima para verla moverse", auto_hint: "Según el nombre y el tipo de dispositivo: {t}",
+    card_desc: "Persianas, estores, venecianas, cortinas y toldos: arrastra en el dibujo y la ventana viaja a su velocidad real.",
+    g_hint_linked: "Juntas: arrastra una y se mueven todas", g_hint_apart: "Por separado: cada una a su aire", g_windows: "Ventanas",
+    g_drag: ". Arrastra para moverla", g_linked: " (se mueven todas juntas)", g_title: "{w} · arrastra para moverla{l} · toca para ver detalles", g_title_l: " (y las demás)", g_off: "{w} · sin conexión",
+    g_all: "todas", g_n_windows: "{n} ventanas", g_all_moving: "Todas en marcha", g_m_moving: "{m} de {n} en marcha", g_ready_in: " · listas en ≈ {s} s", g_arriving: " · llegando",
+    g_all_closed: "Todas cerradas", g_closed: "Cerradas", g_all_open: "Todas abiertas", g_some_open: "{o} de {n} abiertas · media {a} %", g_n_off: " · {n} sin conexión",
+    g_together: "Juntas", g_separate: "Separadas", g_lk_on: "Arrastrar una ventana mueve todas. Toca para moverlas por separado", g_lk_off: "Cada ventana se mueve sola. Toca para moverlas todas juntas",
+    g_btn: "{a} todas", g_stop_all: "Parar todas",
+    gl_entities: "Ventanas", gl_linked: "Empezar con «Juntas» activado", gl_show_buttons: "Botones para todas", gl_travel_time: "Lo que tardan de punta a punta",
+    gh_name: "Vacío: la palabra que comparten todas, por ejemplo «Despacho».", gh_entities: "En el orden en que están en la pared, de izquierda a derecha.", gh_travel_time: "Solo hasta que la tarjeta aprenda la velocidad real de cada motor.",
+    o_g_split: "Ventanas a un lado, mandos al otro", o_g_stacked: "Mandos arriba, ventanas debajo",
+    card_desc_group: "Todas las persianas, estores o cortinas de una habitación en una fachada. Con «Juntas», arrastras una y se mueven todas.",
+  },
+  ca: {
+    t_roller_shutter: "Persiana", th_roller_shutter: "Exterior, de lames que s'enrotllen en un calaix", on_roller_shutter: "Pujada", off_roller_shutter: "Baixada", ing0_roller_shutter: "Pujant…", ing1_roller_shutter: "Baixant…", ao_roller_shutter: "Pujar", ac_roller_shutter: "Baixar", vo_roller_shutter: "pujar-la", vc_roller_shutter: "baixar-la", pr_roller_shutter: "la",
+    t_roller_blind: "Estor", th_roller_blind: "Tela enrotllable per dins de la finestra", on_roller_blind: "Pujat", off_roller_blind: "Baixat", ing0_roller_blind: "Pujant…", ing1_roller_blind: "Baixant…", ao_roller_blind: "Pujar", ac_roller_blind: "Baixar", vo_roller_blind: "pujar-lo", vc_roller_blind: "baixar-lo", pr_roller_blind: "el",
+    t_venetian: "Veneciana", th_venetian: "Lames que pugen, baixen i giren", on_venetian: "Pujada", off_venetian: "Baixada", ing0_venetian: "Pujant…", ing1_venetian: "Baixant…", ao_venetian: "Pujar", ac_venetian: "Baixar", vo_venetian: "pujar-la", vc_venetian: "baixar-la", pr_venetian: "la",
+    t_curtain: "Cortina", th_curtain: "Tela que es recull als costats", on_curtain: "Oberta", off_curtain: "Tancada", ing0_curtain: "Obrint…", ing1_curtain: "Tancant…", ao_curtain: "Obrir", ac_curtain: "Tancar", vo_curtain: "obrir-la", vc_curtain: "tancar-la", pr_curtain: "la",
+    t_awning: "Tendal", th_awning: "Lona exterior que fa ombra", on_awning: "Estès", off_awning: "Recollit", ing0_awning: "Estenent…", ing1_awning: "Recollint…", ao_awning: "Estendre", ac_awning: "Recollir", vo_awning: "estendre'l", vc_awning: "recollir-lo", pr_awning: "el",
+    o_center: "Al centre (dues fulles)", o_left: "Es recull a l'esquerra", o_right: "Es recull a la dreta",
+    err_entity: 'Indica "entity" (cover.*)', err_domain: "L'entitat ha de ser un cover.*",
+    err_entities: 'Indica "entities" amb un o més covers', err_all_cover: "Totes les entitats han de ser cover.*",
+    no_reply: "No ha respost. Comprova que res no {pr} bloquegi.", send_fail_retry: "No s'ha pogut enviar l'ordre. Torna-ho a provar.", send_fail: "No s'ha pogut enviar l'ordre.",
+    on_pct: "{s} al {n} %", not_found: "No trobo {id}", slats_w: "Lames {w}", slats_hint: "Lames {w} · llisca de costat per girar-les", slats_pct: "Lames {n} %",
+    tw_closed: "tancades", tw_open: "obertes", tw_ajar: "entreobertes", since_t: "des de les {t}", arriving: "arribant",
+    usual_card: "Acostumes a {v} cap a les {t}", act_open: "Obrir", act_close: "Tancar", act_stop: "Aturar",
+    art_aria: ". Arrossega o fes servir les fletxes per moure-la", art_tilt: ". Llisca de costat per girar les lames", kb_details: ". Retorn: detalls",
+    title_x: "Arrossega de costat al dibuix · toca per veure els detalls", title_y: "Arrossega amunt o avall al dibuix · toca per veure els detalls",
+    slats: "Lames", sl_closed: "Tancades", sl_half: "A mitges", sl_open: "Obertes", last_change: "Últim canvi {t}",
+    since_state: "{s} des de les {t}", as_is: "Així", until_on: "Fins a {sl}", until_pct: "Fins al {n} %", eta_left: "falten ≈ {n} s",
+    usual_pos: "Posició habitual", back_online: "Quan torni la connexió la podràs moure des d'aquí.",
+    drag_hint_x: "Arrossega de costat al dibuix per deixar-la on vulguis", drag_hint_y: "Arrossega amunt o avall al dibuix per deixar-la on vulguis",
+    drag_tilt: " · de costat gira les lames", tap_art: "Toca el dibuix per obrir o tancar",
+    empty: "Encara no hi ha historial. Quan {pr} moguis, veuràs aquí quan i fins on.",
+    ins_moved: { one: "En {r} s'ha mogut <b>{n} vegada</b>.", other: "En {r} s'ha mogut <b>{n} vegades</b>." }, ins_still: "En {r} no s'ha mogut.",
+    ins_state_off: "{sl} <b>{d}</b>", ins_full_on: "{sl} del tot <b>{d}</b>", ins_half: "a mitges <b>{d}</b>", ins_been: " Ha estat {l}.", and: " i ",
+    hab_part: "{v} cap a les <b>{t}</b>", hab_usual: " Acostumes a {l}.", ins_off: " Va estar sense connexió {d}.",
+    moves: "Moviments", s_time_off: "Temps {sl}", s_full_on: "{s} del tot", avg_pos: "Posició mitjana", at_pct: "Al {n} %", from_pct: "des de {n} %",
+    position: "Posició", summary: "Resum", no_data: "sense dades", off_l: "sense connexió", moving_l: "movent-se",
+    l_entity: "Persiana, estor, cortina o tendal", l_opening: "Com s'obre la cortina", l_invert_position: "Invertir la posició", l_travel_time: "El que triga d'una punta a l'altra",
+    l_show_buttons: "Botons de pujar, aturar i baixar", l_fabric_color: "Color de la tela", l_sun_entity: "Sol (dia i nit al dibuix)",
+    h_invert_position: "Per a motors que diuen 100 % quan és tancada.", h_travel_time: "Només fins que la targeta aprengui la velocitat real amb el primer recorregut llarg.",
+    h_fabric_color: "En hexadecimal, per exemple #2F6B5E. Buit: el color de sèrie.", h_tap_action: "El dibuix sempre es pot arrossegar; això és per a la resta de la targeta.",
+    o_auto_fit: "Automàtic (s'adapta)", o_compact: "Compacte · 6 × 2", o_row: "Fila · 6 × 1", o_tile: "Targeta · 6 × 4", o_wide: "Ample · 12 × 2", o_toggle: "Obrir o tancar",
+    type: "Tipus", type_hint: "Passa-hi per sobre per veure-la moure's", auto_hint: "Segons el nom i el tipus de dispositiu: {t}",
+    card_desc: "Persianes, estors, venecianes, cortines i tendals: arrossega al dibuix i la finestra es mou a la seva velocitat real.",
+    g_hint_linked: "Juntes: n'arrossegues una i es mouen totes", g_hint_apart: "Per separat: cadascuna al seu aire", g_windows: "Finestres",
+    g_drag: ". Arrossega per moure-la", g_linked: " (es mouen totes juntes)", g_title: "{w} · arrossega per moure-la{l} · toca per veure detalls", g_title_l: " (i les altres)", g_off: "{w} · sense connexió",
+    g_all: "totes", g_n_windows: "{n} finestres", g_all_moving: "Totes en marxa", g_m_moving: "{m} de {n} en marxa", g_ready_in: " · llestes en ≈ {s} s", g_arriving: " · arribant",
+    g_all_closed: "Totes tancades", g_closed: "Tancades", g_all_open: "Totes obertes", g_some_open: "{o} de {n} obertes · mitjana {a} %", g_n_off: " · {n} sense connexió",
+    g_together: "Juntes", g_separate: "Separades", g_lk_on: "Arrossegar una finestra les mou totes. Toca per moure-les per separat", g_lk_off: "Cada finestra es mou sola. Toca per moure-les totes juntes",
+    g_btn: "{a} totes", g_stop_all: "Aturar totes",
+    gl_entities: "Finestres", gl_linked: "Començar amb «Juntes» activat", gl_show_buttons: "Botons per a totes", gl_travel_time: "El que triguen d'una punta a l'altra",
+    gh_name: "Buit: la paraula que comparteixen totes, per exemple «Despatx».", gh_entities: "En l'ordre en què són a la paret, d'esquerra a dreta.", gh_travel_time: "Només fins que la targeta aprengui la velocitat real de cada motor.",
+    o_g_split: "Finestres a un costat, comandaments a l'altre", o_g_stacked: "Comandaments a dalt, finestres a sota",
+    card_desc_group: "Totes les persianes, estors o cortines d'una habitació en una façana. Amb «Juntes», n'arrossegues una i es mouen totes.",
+  },
+};
+const T = (lg, k, v) => WI.t(C_I18N, lg, k, v);
+const typeLabel = (lg, t) => T(lg, `t_${t}`);
+/* A type's drawing data plus its texts in one language (cached) */
+const TT = {};
+function typeT(type, lg) {
+  const k = `${type}|${lg}`;
+  if (TT[k]) return TT[k];
+  const f = (p) => T(lg, `${p}_${type}`);
+  return (TT[k] = { ...TYPES[type], label: f("t"), hint: f("th"), on: f("on"), off: f("off"), ing: [f("ing0"), f("ing1")], a: { open: f("ao"), close: f("ac") }, vo: f("vo"), vc: f("vc"), pr: f("pr") });
+}
 function guessType(st, id, name) {
   const s = `${name || ""} ${id || ""} ${st?.attributes?.friendly_name || ""}`.toLowerCase();
-  if (/toldo|awning|pergol|parasol/.test(s)) return "toldo";
-  if (/cortin|curtain|drape/.test(s)) return "cortina";
-  if (/venec|venet|lama|slat/.test(s)) return "veneciana";
-  if (/estor|\bstor|screen|roller blind|shade|blind/.test(s)) return "estor";
-  if (/persian|shutter|rollo/.test(s)) return "persiana";
+  if (/toldo|awning|pergol|parasol/.test(s)) return "awning";
+  if (/cortin|curtain|drape/.test(s)) return "curtain";
+  if (/venec|venet|lama|slat/.test(s)) return "venetian";
+  if (/estor|\bstor|screen|roller blind|shade|blind/.test(s)) return "roller_blind";
+  if (/persian|shutter|rollo/.test(s)) return "roller_shutter";
   const dc = st?.attributes?.device_class, feat = num(st?.attributes?.supported_features) || 0;
-  if (dc === "awning") return "toldo";
-  if (dc === "curtain") return "cortina";
-  if (feat & (F.TSET | F.TOPEN)) return "veneciana";
-  if (dc === "shade") return "estor";
-  if (dc === "blind") return "estor";
-  return "persiana";
+  if (dc === "awning") return "awning";
+  if (dc === "curtain") return "curtain";
+  if (feat & (F.TSET | F.TOPEN)) return "venetian";
+  if (dc === "shade") return "roller_blind";
+  if (dc === "blind") return "roller_blind";
+  return "roller_shutter";
 }
 
 /* ---------- icons (viewBox 24) ---------- */
@@ -109,12 +243,12 @@ const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hi
  * ===================================================================== */
 const GEO = {
   win: { x: 21, y: 15, w: 58, h: 60 },
-  toldo: { x: 29, y: 41, w: 42, h: 36 },
+  awning: { x: 29, y: 41, w: 42, h: 36 },
   aw: { top: 15, len: 52 },
   cur: { l: 15, r: 85, c: 50, min: 0.16 },
 };
 function winSvg(type, u, opening = "center") {
-  const G = type === "toldo" ? GEO.toldo : GEO.win;
+  const G = type === "awning" ? GEO.awning : GEO.win;
   const X2 = G.x + G.w, Y2 = G.y + G.h;
   let defs = `<linearGradient id="sk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>`
     + `<linearGradient id="lp${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:rgba(255,200,95,.8)"/><stop offset="1" style="stop-color:rgba(255,200,95,0)"/></linearGradient>`
@@ -127,18 +261,18 @@ function winSvg(type, u, opening = "center") {
   let body = "", ghost = "", edge = "", head = "";
   const vert = (inner) => `<g clip-path="url(#cp${u})"><g class="sh"><g class="mvY">${inner}</g></g><g class="gw"><g class="gh mvY"><rect class="ghf" x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/></g></g></g>`;
   switch (type) {
-    case "estor":
+    case "roller_blind":
       body = vert(`<rect class="fb tr" x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/><path class="tx" d="M${G.x} ${G.y + 20}h${G.w}M${G.x} ${G.y + 40}h${G.w}"/><rect class="bar" x="${G.x - 1}" y="${Y2 - 2.6}" width="${G.w + 2}" height="2.6" rx="1.3"/><rect class="bar" x="47" y="${Y2 - 1.2}" width="6" height="2.2" rx="1"/>`);
       head = `<rect class="box" x="${G.x - 2}" y="${G.y - 4.5}" width="${G.w + 4}" height="5" rx="2.5"/>`;
       break;
-    case "veneciana": {
+    case "venetian": {
       let sl = "";
       for (let y = G.y + 2.6; y < Y2 - 3; y += 3.9) sl += `<rect class="sl2" x="${G.x}" y="${f1(y - 1.7)}" width="${G.w}" height="3.4" rx="1.1"/>`;
       body = vert(`<path class="ld" d="M33 ${G.y}v${G.h}M67 ${G.y}v${G.h}"/>${sl}<rect class="bar" x="${G.x}" y="${Y2 - 2.8}" width="${G.w}" height="2.8" rx="1"/>`);
       head = `<rect class="box" x="${G.x - 2}" y="${G.y - 4.5}" width="${G.w + 4}" height="5" rx="1.5"/>`;
       break;
     }
-    case "cortina": {
+    case "curtain": {
       const C = GEO.cur, top = 12, H = 72;
       const folds = (a, b) => { let d = ""; for (let x = a + 3.5; x < b - 1; x += 3.5) d += `M${f1(x)} ${top}v${H}`; return d; };
       const panel = (a, b, cls) => `<g class="${cls}"><rect class="fb" x="${a}" y="${top}" width="${b - a}" height="${H}"/><path class="fold" vector-effect="non-scaling-stroke" d="${folds(a, b)}"/></g>`;
@@ -150,7 +284,7 @@ function winSvg(type, u, opening = "center") {
       head = `<path class="rod" d="M10 10.5h80"/><circle class="fin" cx="10" cy="10.5" r="2"/><circle class="fin" cx="90" cy="10.5" r="2"/>`;
       return wrap(type, u, defs, `<path class="lp" d="M${G.x + 2} ${Y2 + 7}h${G.w - 4}l11 15H${G.x - 9}z" fill="url(#lp${u})"/>${glass}${sill}${body}${ghost}${head}`);
     }
-    case "toldo": {
+    case "awning": {
       const A = GEO.aw;
       defs += `<pattern id="st${u}" width="9.5" height="10" patternUnits="userSpaceOnUse"><rect width="9.5" height="10" class="stA"/><rect x="4.75" width="4.75" height="10" class="stB"/></pattern>`;
       let val = `M12 ${A.top}h76v3`;
@@ -163,7 +297,7 @@ function winSvg(type, u, opening = "center") {
         + `<rect class="box" x="9" y="${A.top - 6}" width="82" height="6.5" rx="2.2"/>`;
       return wrap(type, u, defs, body);
     }
-    default: { // persiana (roller shutter)
+    default: { // roller_shutter
       let sl = "";
       for (let y = G.y + 3.8; y < Y2 - 3; y += 3.8) sl += `M${G.x} ${f1(y)}h${G.w}`;
       body = vert(`<rect class="fb" x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/><path class="sl" d="${sl}"/><rect class="bar" x="${G.x}" y="${Y2 - 3}" width="${G.w}" height="3" rx="1"/>`);
@@ -178,8 +312,8 @@ function wrap(type, u, defs, body) {
 }
 /* Maps a point on the illustration to % open */
 function valueAt(type, opening, x, y) {
-  if (type === "toldo") return clamp((y - GEO.aw.top - 3) / GEO.aw.len, 0, 1);
-  if (type === "cortina") {
+  if (type === "awning") return clamp((y - GEO.aw.top - 3) / GEO.aw.len, 0, 1);
+  if (type === "curtain") {
     const C = GEO.cur, half = C.c - C.l, full = C.r - C.l;
     let frac;
     if (opening === "left") frac = (x - C.l) / full;
@@ -236,11 +370,11 @@ svg.win.nt{transition:none}
 .win .gw{opacity:0;transition:opacity .2s}
 .win.g-on .gw{opacity:1}
 .win .ghf{fill:rgba(var(--gc),.16)}
-.win.t-cortina .ghf,.win.t-toldo .ghf{fill:rgba(var(--gc),.08)}
+.win.t-curtain .ghf,.win.t-awning .ghf{fill:rgba(var(--gc),.08)}
 .win .ge{fill:none;stroke:rgb(var(--gc));stroke-width:1.6;stroke-dasharray:3 2.2;stroke-linecap:round}
 .win.day{--sky1:#5aaef0;--sky2:#cfe8fb;--sun:1}
 .win.night{--sky1:#070d24;--sky2:#22305c;--sun:0}
-.win.t-toldo .lp{display:none}
+.win.t-awning .lp{display:none}
 .win.off{filter:grayscale(1);opacity:.5}
 `;
 const INK_CSS = `
@@ -438,7 +572,7 @@ function bindArt(art, card, svgOf) {
       if (Math.hypot(dx, dy) < 6) return;
       const S = card.state();
       s.drag = true;
-      s.axis = S.type === "veneciana" && S.canTilt && Math.abs(dx) > Math.abs(dy) * 1.3 ? "tilt" : "pos";
+      s.axis = S.type === "venetian" && S.canTilt && Math.abs(dx) > Math.abs(dy) * 1.3 ? "tilt" : "pos";
       if (s.axis === "pos" && !S.canPos) { s.drag = false; s = null; card._inner(false); return; }
       card._dragStart(s.axis);
     }
@@ -487,12 +621,12 @@ class CoverWowCard extends HTMLElement {
   static getStubConfig(hass) {
     const st = hass?.states || {}, ids = Object.keys(st);
     const e = ids.find((id) => id.startsWith("cover.") && !/garage|gate|door/.test(st[id]?.attributes?.device_class || "")) || ids.find((id) => id.startsWith("cover."));
-    return { entity: e || "cover.persiana" };
+    return { entity: e || "cover.office_shutter" };
   }
   static getConfigElement() { return document.createElement("cover-wow-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (cover.*)');
-    if (!/^cover\./.test(c.entity)) throw new Error("La entidad tiene que ser un cover.*");
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
+    if (!/^cover\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config;
     this._config = { layout: "auto", cover_type: "auto", opening: "center", travel_time: 20, tap_action: "fullscreen", show_buttons: true, default_range: "24h", animations: true, ...c };
     if (!prev || prev.entity !== c.entity) {
@@ -503,8 +637,11 @@ class CoverWowCard extends HTMLElement {
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
-  get _opening() { return OPENINGS[this._config.opening] ? this._config.opening : "center"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
+  get _opening() { return OPENINGS.includes(this._config.opening) ? this._config.opening : "center"; }
   get _rowsDef() { const L = this._config?.layout; return L === "row" ? 1 : L === "tile" ? 4 : 2; }
   getCardSize() { return this._rowsDef; }
   getGridOptions() { return { columns: this._config?.layout === "wide" ? 12 : 6, rows: this._rowsDef, min_columns: 3, min_rows: 1 }; }
@@ -604,9 +741,7 @@ class CoverWowCard extends HTMLElement {
     if (!this._lay) this._card.classList.add("l-compact");
   }
   _type() {
-    const t = this._config.cover_type;
-    if (TYPES[t]) return t;
-    return guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
+    return normType(this._config.cover_type) || guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
   }
   _day() {
     const sun = this._hass?.states[this._config.sun_entity || "sun.sun"];
@@ -618,9 +753,9 @@ class CoverWowCard extends HTMLElement {
 
   /* ---------- state ---------- */
   state() {
-    const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type(), T = TYPES[type];
+    const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type(), T = typeT(type, this._tl);
     const name = c.name ?? capFirst(st?.attributes?.friendly_name ?? id), lang = this._lang, day = this._day();
-    if (!st) return { missing: true, unavail: true, kind: "off", label: "Sin conexión", name, type, T, lang, pos: this._lastPos ?? 0, est: this._lastPos ?? 0, day, ctlOk: false, feat: 0 };
+    if (!st) return { missing: true, unavail: true, kind: "off", label: this._t("unavailable"), name, type, T, lang, pos: this._lastPos ?? 0, est: this._lastPos ?? 0, day, ctlOk: false, feat: 0 };
     const a = st.attributes || {}, feat = num(a.supported_features) ?? 15, unavail = BAD.includes(st.state);
     let pos = num(a.current_position);
     const hasPos = pos !== null;
@@ -641,7 +776,7 @@ class CoverWowCard extends HTMLElement {
       if (unavail || (!moving && Math.abs(pos - tg.p) <= 2) || settled) { this._target = tg = null; }
       else if (now - tg.at > (tg.exp + 25) * 1000) {
         this._target = tg = null;
-        if (st.last_updated === this._lastSentLu) setTimeout(() => this._msg(`No ha respondido. Revisa que nada ${type === "toldo" ? "lo" : "la"} bloquee.`, "err", 8000));
+        if (st.last_updated === this._lastSentLu) setTimeout(() => this._msg(this._t("no_reply", { pr: T.pr }), "err", 8000));
       }
     }
     const canPos = !!(feat & F.SET) && hasPos;
@@ -654,7 +789,7 @@ class CoverWowCard extends HTMLElement {
     }
     const eta = dir && goal !== null ? Math.abs(goal - est) / this._spd : null;
     const kind = unavail ? "off" : dir ? "moving" : pos <= 1 ? "closed" : "open";
-    const label = unavail ? "Sin conexión" : dir === "opening" ? T.ing[0] : dir === "closing" ? T.ing[1] : pos >= 99 ? T.on : pos <= 1 ? T.off : `${T.on} al ${pos} %`;
+    const label = unavail ? this._t("unavailable") : dir === "opening" ? T.ing[0] : dir === "closing" ? T.ing[1] : pos >= 99 ? T.on : pos <= 1 ? T.off : this._t("on_pct", { s: T.on, sl: T.on.toLowerCase(), n: pos });
     return {
       st, a, feat, lang, name, type, T, day, unavail, pos, hasPos, canPos, canTilt, tilt, tiltV, moving, dir, goal, est, eta, kind, label,
       since: Date.parse(st.last_changed) || now, ctlOk: !unavail, pending: !!tg,
@@ -691,8 +826,8 @@ class CoverWowCard extends HTMLElement {
   _call(svc, data = {}) {
     try {
       const r = this._hass.callService("cover", svc, { entity_id: this._config.entity, ...data });
-      if (r && r.catch) r.catch((e) => { console.warn("cover-wow-card", e); this._target = null; this._msg("No se ha podido enviar la orden. Inténtalo de nuevo.", "err", 6000); });
-    } catch (e) { console.warn("cover-wow-card", e); this._target = null; this._msg("No se ha podido enviar la orden.", "err", 6000); }
+      if (r && r.catch) r.catch((e) => { console.warn("cover-wow-card", e); this._target = null; this._msg(this._t("send_fail_retry"), "err", 6000); });
+    } catch (e) { console.warn("cover-wow-card", e); this._target = null; this._msg(this._t("send_fail"), "err", 6000); }
   }
   /* Moves the cover to a given % open */
   setPos(p) {
@@ -819,22 +954,21 @@ class CoverWowCard extends HTMLElement {
 
   _etaText(S) {
     if (this._m && Date.now() < this._m.until) return { t: this._m.text, cls: this._m.kind };
-    if (S.missing) return { t: `No encuentro ${this._config.entity}`, cls: "" };
+    if (S.missing) return { t: this._t("not_found", { id: this._config.entity }), cls: "" };
     if (this._drag && this._drag.v !== null) return { t: `→ ${this._drag.v} %`, cls: "go" };
-    if (this._tiltDrag !== null && this._tiltDrag !== undefined) return { t: `Lamas ${tiltWord(this._tiltDrag)}`, cls: "go" };
-    if (S.unavail) return { t: `desde las ${fTime(S.since, S.lang)}`, cls: "" };
+    if (this._tiltDrag !== null && this._tiltDrag !== undefined) return { t: this._t("slats_w", { w: tiltWord(this._tiltDrag, this._tl) }), cls: "go" };
+    if (S.unavail) return { t: this._t("since_t", { t: fTime(S.since, S.lang) }), cls: "" };
     if (S.dir) {
-      const to = S.goal === 100 ? "" : S.goal === 0 ? "" : ` al ${S.goal} %`;
-      const e = S.eta === null ? "" : S.eta < 1 ? "llegando" : `≈ ${Math.ceil(S.eta)} s`;
+      const e = S.eta === null ? "" : S.eta < 1 ? this._t("arriving") : `≈ ${Math.ceil(S.eta)} s`;
       return { t: [S.goal !== null ? `→ ${S.goal} %` : "", e].filter(Boolean).join(" · "), cls: "" };
     }
-    return { t: fAgo(Date.now() - S.since), cls: "" };
+    return { t: WI.ago(Date.now() - S.since, this._tl), cls: "" };
   }
   _extraText(S) {
     const hb = this._hab, T = S.T;
-    if (hb?.closeAt != null) return `Sueles ${T.v[1]}${T.pr} sobre las ${fMinOfDay(hb.closeAt)}`;
-    if (hb?.openAt != null) return `Sueles ${T.v[0]}${T.pr} sobre las ${fMinOfDay(hb.openAt)}`;
-    if (S.canTilt) return `Lamas ${tiltWord(S.tiltV)} · desliza de lado para girarlas`;
+    if (hb?.closeAt != null) return this._t("usual_card", { v: T.vc, t: fMinOfDay(hb.closeAt) });
+    if (hb?.openAt != null) return this._t("usual_card", { v: T.vo, t: fMinOfDay(hb.openAt) });
+    if (S.canTilt) return this._t("slats_hint", { w: tiltWord(S.tiltV, this._tl) });
     return "";
   }
   _update() {
@@ -857,14 +991,14 @@ class CoverWowCard extends HTMLElement {
     e.eta.textContent = et.t;
     e.eta.className = `eta ${et.cls}`;
     e.extra.textContent = this._extraText(S);
-    e.bub.textContent = dv != null ? `${dv} %` : this._tiltDrag != null ? `Lamas ${this._tiltDrag} %` : "";
+    e.bub.textContent = dv != null ? `${dv} %` : this._tiltDrag != null ? this._t("slats_pct", { n: this._tiltDrag }) : "";
     // buttons
     const showB = c.show_buttons !== false;
     e.ctl.style.display = showB ? "" : "none";
     if (showB) {
       const order = T.order.join();
       if (order !== this._ordK) { this._ordK = order; T.order.forEach((a) => e.ctl.appendChild(e.b[a])); }
-      const lab = { open: T.a.open, close: T.a.close, stop: "Parar" };
+      const lab = { open: T.a.open, close: T.a.close, stop: this._t("act_stop") };
       ["open", "stop", "close"].forEach((a) => {
         const b = e.b[a], icK = a === "stop" ? "stop" : T.ic[a];
         if (b._ic !== icK) { b._ic = icK; b.innerHTML = ico(icK); }
@@ -884,10 +1018,10 @@ class CoverWowCard extends HTMLElement {
     art.classList.toggle("ro", !S.ctlOk);
     art.setAttribute("aria-valuenow", String(S.pos));
     art.setAttribute("aria-valuetext", S.label);
-    art.setAttribute("aria-label", `${S.name}. Arrastra o usa las flechas para moverla${S.canTilt ? ". Desliza de lado para girar las lamas" : ""}`);
+    art.setAttribute("aria-label", `${S.name}${this._t("art_aria")}${S.canTilt ? this._t("art_tilt") : ""}`);
     card.classList.toggle("notap", c.tap_action === "none");
-    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}. Intro: detalles`);
-    card.title = S.ctlOk ? `Arrastra ${T.axis === "x" ? "de lado" : "arriba o abajo"} en el dibujo · toca para ver los detalles` : "";
+    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}${this._t("kb_details")}`);
+    card.title = S.ctlOk ? this._t(T.axis === "x" ? "title_x" : "title_y") : "";
     this._onChange?.();
   }
   async _fetch() {
@@ -901,7 +1035,7 @@ class CoverWowCard extends HTMLElement {
       store.set(`cwc-hab:${this._config.entity}`, this._hab);
       this._update();
       this._dlg?.refresh();
-    } catch (e) { console.warn("cover-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
+    } catch (e) { console.warn("cover-wow-card: history unavailable", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
   _onTap() {
@@ -924,12 +1058,12 @@ class CoverWowCard extends HTMLElement {
     d.open(this, rect || this._card.getBoundingClientRect());
   }
 }
-const tiltWord = (v) => (v <= 15 ? "cerradas" : v >= 85 ? "abiertas" : "entreabiertas");
+const tiltWord = (v, lg) => T(lg, v <= 15 ? "tw_closed" : v >= 85 ? "tw_open" : "tw_ajar");
 
 /* =====================================================================
  * Fullscreen dialog
  * ===================================================================== */
-const RANGES = { "24h": { label: "24 horas", long: "las últimas 24 horas" }, "7d": { label: "7 días", long: "los últimos 7 días" } };
+const RANGES = { "24h": 1, "7d": 1 };
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
 .ov{position:absolute;inset:0;background:#0a0c11;color:#fff;font-family:var(--ha-font-family-body,var(--primary-font-family,Roboto,-apple-system,"Segoe UI",sans-serif));-webkit-font-smoothing:antialiased;overflow:hidden;--acc:rgb(var(--rgb))}
@@ -1051,6 +1185,8 @@ const DLG_CSS = `
 class CoverWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; this._uid = ++CWC_UID; }
   get lang() { return this._card._lang; }
+  get tl() { return this._card._tl; }
+  _t(k, v) { return this._card._t(k, v); }
   get ink() { return this._lt ? "15,23,42" : "255,255,255"; }
   theme() {
     if (!this._el) return;
@@ -1073,19 +1209,19 @@ class CoverWowDialog extends HTMLElement {
   <div class="aur"><i></i><i></i></div>
   <div class="scroll"><div class="in">
     <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
-      <button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x" aria-label="${card._t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hero">
       <div class="art hart" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><span class="dw"></span><span class="ob">${ico("off")}</span></div>
       <div class="hpct"></div>
       <div class="hst"></div><div class="hsub" aria-live="polite"></div>
       <div class="hctl">${hb("open")}${hb("stop")}${hb("close")}</div>
       <div class="pres"></div>
-      <div class="tilt"><span>Lamas</span><button class="pr" data-t="0">Cerradas</button><button class="pr" data-t="50">A medias</button><button class="pr" data-t="100">Abiertas</button></div>
+      <div class="tilt"><span>${card._t("slats")}</span><button class="pr" data-t="0">${card._t("sl_closed")}</button><button class="pr" data-t="50">${card._t("sl_half")}</button><button class="pr" data-t="100">${card._t("sl_open")}</button></div>
       <div class="phint"></div>
     </div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${card._t(`r_${k}`)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${card._t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -1144,7 +1280,7 @@ class CoverWowDialog extends HTMLElement {
     ["closed", "open", "moving", "off"].forEach((k) => ov.classList.toggle(`k-${k}`, k === S.kind));
     e.nm.textContent = S.name;
     e.dt.textContent = `${T.label} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
-    if (S.st) e.upd.textContent = `Último cambio ${fTime(S.since, lang)}`;
+    if (S.st) e.upd.textContent = this._t("last_change", { t: fTime(S.since, lang) });
     card.paint(e.svg, S);
     const dv = card._drag?.v;
     e.pct.innerHTML = S.unavail ? "–" : `${dv ?? Math.round(S.dir ? S.est : S.pos)}<small>%</small>`;
@@ -1153,14 +1289,14 @@ class CoverWowDialog extends HTMLElement {
     if (hs !== this._hsH) { this._hsH = hs; e.hst.innerHTML = hs; }
     const et = card._etaText(S);
     let sub = et.t;
-    if (!S.dir && !card._drag && !et.cls && !S.unavail) sub = `${S.pos <= 1 ? T.off : S.pos >= 99 ? T.on : "Así"} desde las ${fTime(S.since, lang)}`;
-    if (S.dir && !et.cls) sub = `${S.goal === 100 ? `Hasta ${T.on.toLowerCase()}` : S.goal === 0 ? `Hasta ${T.off.toLowerCase()}` : `Hasta el ${S.goal} %`}${S.eta !== null ? ` · ${S.eta < 1 ? "llegando" : `faltan ≈ ${Math.ceil(S.eta)} s`}` : ""}`;
+    if (!S.dir && !card._drag && !et.cls && !S.unavail) sub = this._t("since_state", { s: S.pos <= 1 ? T.off : S.pos >= 99 ? T.on : this._t("as_is"), t: fTime(S.since, lang) });
+    if (S.dir && !et.cls) sub = `${S.goal === 100 ? this._t("until_on", { sl: T.on.toLowerCase() }) : S.goal === 0 ? this._t("until_on", { sl: T.off.toLowerCase() }) : this._t("until_pct", { n: S.goal })}${S.eta !== null ? ` · ${S.eta < 1 ? this._t("arriving") : this._t("eta_left", { n: Math.ceil(S.eta) })}` : ""}`;
     e.hsub.textContent = sub;
     e.hsub.className = `hsub ${et.cls}`;
     // large buttons
     const order = T.order.join();
     if (order !== this._ordK) { this._ordK = order; T.order.forEach((a) => e.hctl.appendChild(e.hb[a])); }
-    const lab = { open: T.a.open, close: T.a.close, stop: "Parar" };
+    const lab = { open: T.a.open, close: T.a.close, stop: this._t("act_stop") };
     ["open", "stop", "close"].forEach((a) => {
       const b = e.hb[a], icK = a === "stop" ? "stop" : T.ic[a];
       if (b._ic !== icK) { b._ic = icK; b.querySelector(".hi").innerHTML = ico(icK); b.querySelector(".hl").textContent = lab[a]; }
@@ -1178,17 +1314,17 @@ class CoverWowDialog extends HTMLElement {
     const pk = `${pts.join()}|${favs.join()}|${S.canPos}`;
     if (pk !== this._pk) {
       this._pk = pk;
-      e.pres.innerHTML = pts.map((p) => `<button class="pr" data-p="${p}" ${favs.includes(p) ? 'title="Posición habitual"' : ""}>${favs.includes(p) ? ico("star") : ""}${p === 0 ? T.off : p === 100 ? T.on : `${p} %`}</button>`).join("");
+      e.pres.innerHTML = pts.map((p) => `<button class="pr" data-p="${p}" ${favs.includes(p) ? `title="${this._t("usual_pos")}"` : ""}>${favs.includes(p) ? ico("star") : ""}${p === 0 ? T.off : p === 100 ? T.on : `${p} %`}</button>`).join("");
     }
     e.pres.querySelectorAll(".pr").forEach((b) => { const p = +b.dataset.p, at = (S.goal ?? S.pos); b.classList.toggle("on", Math.abs(p - at) <= 2); b.toggleAttribute("disabled", !S.ctlOk); });
     e.tilt.classList.toggle("on", !!S.canTilt);
     if (S.canTilt) e.tilt.querySelectorAll(".pr").forEach((b) => b.classList.toggle("on", Math.abs(+b.dataset.t - S.tiltV) <= 15));
-    e.phint.textContent = S.unavail ? "Cuando vuelva la conexión podrás moverla desde aquí." : S.canPos ? `Arrastra ${T.axis === "x" ? "de lado" : "arriba o abajo"} en el dibujo para dejarla donde quieras${S.canTilt ? " · de lado gira las lamas" : ""}` : "Toca el dibujo para abrir o cerrar";
+    e.phint.textContent = S.unavail ? this._t("back_online") : S.canPos ? `${this._t(T.axis === "x" ? "drag_hint_x" : "drag_hint_y")}${S.canTilt ? this._t("drag_tilt") : ""}` : this._t("tap_art");
     const art = e.art;
     art.classList.toggle("ax-x", T.axis === "x");
     art.setAttribute("aria-valuenow", String(S.pos));
     art.setAttribute("aria-valuetext", S.label);
-    art.setAttribute("aria-label", `${S.name}. Arrastra o usa las flechas para moverla`);
+    art.setAttribute("aria-label", `${S.name}${this._t("art_aria")}`);
     // new history when the parent card reloads it
     if (card._fetchedAt !== this._fa) { this._fa = card._fetchedAt; if (this._loaded) this._render(true); }
   }
@@ -1203,7 +1339,7 @@ class CoverWowDialog extends HTMLElement {
     const card = this._card, p = this._el.panel;
     if (!card._rows) {
       p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div>`;
-      if (!card._fetching) card._fetch().then(() => { if (!card._rows && !this._closing) p.innerHTML = `<div class="card"><div class="empty">No he podido cargar el historial. Puede que la conexión con Home Assistant se haya cortado un momento.</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}Reintentar</button></div></div>`; p.querySelector(".retry")?.addEventListener("click", () => { card._fetchedAt = 0; this._render(); }); });
+      if (!card._fetching) card._fetch().then(() => { if (!card._rows && !this._closing) p.innerHTML = `<div class="card"><div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}${this._t("retry")}</button></div></div>`; p.querySelector(".retry")?.addEventListener("click", () => { card._fetchedAt = 0; this._render(); }); });
       return;
     }
     this._loaded = true;
@@ -1216,41 +1352,41 @@ class CoverWowDialog extends HTMLElement {
   }
   _box(title, body) { return `<div class="card">${title ? `<h3>${title}</h3>` : ""}${body}</div>`; }
   _build(rows) {
-    const card = this._card, lang = this.lang, rg = RANGES[this._r], S = card.state(), T = S.T;
+    const card = this._card, lang = this.lang, tl = this.tl, L = (k, v) => this._t(k, v), D = (ms) => WI.dur(ms, tl), rg = L(`r_${this._r}_long`), S = card.state(), T = S.T;
     const now = Date.now(), t0 = this._r === "7d" ? startOfDay(now) - 6 * DAY : now - 24 * HR;
     this._span = { t0, t1: now };
     const A = analyze(rows, t0, now);
     this._A = A;
-    if (!A.segs.length) return this._box("", `<div class="empty">Todavía no hay historial. En cuanto ${T.pr} muevas, verás aquí cuándo y hasta dónde.</div>`);
+    if (!A.segs.length) return this._box("", `<div class="empty">${L("empty", { pr: T.pr })}</div>`);
     const n = A.moves.length, hb = card._hab || {};
-    let ins = n ? `En ${rg.long} se ha movido <b>${n} ${n === 1 ? "vez" : "veces"}</b>.` : `En ${rg.long} no se ha movido.`;
+    let ins = n ? L("ins_moved", { r: rg, n }) : L("ins_still", { r: rg });
     const parts = [];
-    if (A.closed > MIN) parts.push(`${T.off.toLowerCase()} <b>${fDur(A.closed)}</b>`);
-    if (A.open > MIN) parts.push(`${T.on.toLowerCase()} del todo <b>${fDur(A.open)}</b>`);
-    if (A.part > MIN) parts.push(`a medias <b>${fDur(A.part)}</b>`);
-    if (parts.length) ins += ` Ha estado ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}` : parts[0]}.`;
+    if (A.closed > MIN) parts.push(L("ins_state_off", { sl: T.off.toLowerCase(), d: D(A.closed) }));
+    if (A.open > MIN) parts.push(L("ins_full_on", { sl: T.on.toLowerCase(), d: D(A.open) }));
+    if (A.part > MIN) parts.push(L("ins_half", { d: D(A.part) }));
+    if (parts.length) ins += L("ins_been", { l: parts.length > 1 ? `${parts.slice(0, -1).join(", ")}${L("and")}${parts[parts.length - 1]}` : parts[0] });
     const hab = [];
-    if (hb.closeAt != null) hab.push(`${T.v[1]}${T.pr} sobre las <b>${fMinOfDay(hb.closeAt)}</b>`);
-    if (hb.openAt != null) hab.push(`${T.v[0]}${T.pr} sobre las <b>${fMinOfDay(hb.openAt)}</b>`);
-    if (hab.length) ins += ` Sueles ${hab.join(" y ")}.`;
-    if (A.off > MIN) ins += ` Estuvo sin conexión ${fDur(A.off)}.`;
+    if (hb.closeAt != null) hab.push(L("hab_part", { v: T.vc, t: fMinOfDay(hb.closeAt) }));
+    if (hb.openAt != null) hab.push(L("hab_part", { v: T.vo, t: fMinOfDay(hb.openAt) }));
+    if (hab.length) ins += L("hab_usual", { l: hab.join(L("and")) });
+    if (A.off > MIN) ins += L("ins_off", { d: D(A.off) });
     const stat = (l, v, c) => `<div class="sx" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
     const stats = [
-      stat("Movimientos", `${n}`, RGB.moving),
-      stat(`Tiempo ${T.off.toLowerCase()}`, fDur(A.closed), RGB.closed),
-      stat(`${T.on} del todo`, fDur(A.open), RGB.open),
-      A.avg !== null ? stat("Posición media", `${Math.round(A.avg)} %`, RGB.open) : "",
+      stat(L("moves"), `${n}`, RGB.moving),
+      stat(L("s_time_off", { sl: T.off.toLowerCase() }), D(A.closed), RGB.closed),
+      stat(L("s_full_on", { s: T.on, sl: T.on.toLowerCase() }), D(A.open), RGB.open),
+      A.avg !== null ? stat(L("avg_pos"), `${Math.round(A.avg)} %`, RGB.open) : "",
     ].join("");
     const evs = A.moves.slice(-12).reverse().map((m) => {
       const up = m.to > m.from, c = m.to <= 2 ? RGB.closed : RGB.open;
-      const lab = m.to <= 1 ? T.off : m.to >= 99 ? T.on : `Al ${m.to} %`;
+      const lab = m.to <= 1 ? T.off : m.to >= 99 ? T.on : L("at_pct", { n: m.to });
       const day = this._r === "7d" || startOfDay(m.t) !== startOfDay(now) ? `${fWd(m.t, lang)} ${fDay(m.t, lang)} · ` : "";
-      return `<div class="e" style="--c:${c}"><span class="d">${ico(up ? T.ic.open : T.ic.close)}</span><span class="w">${lab}<small>${day}desde ${m.from} %</small></span><span class="r">${fTime(m.t, lang)}</span></div>`;
+      return `<div class="e" style="--c:${c}"><span class="d">${ico(up ? T.ic.open : T.ic.close)}</span><span class="w">${lab}<small>${day}${L("from_pct", { n: m.from })}</small></span><span class="r">${fTime(m.t, lang)}</span></div>`;
     }).join("");
     return this._box("", `<div class="ins">${ins}</div>`)
-      + this._box("Posición", `<div class="chart ch"></div>`)
-      + this._box("Resumen", `<div class="stats">${stats}</div>`)
-      + (evs ? this._box("Movimientos", `<div class="ev">${evs}</div>`) : "");
+      + this._box(L("position"), `<div class="chart ch"></div>`)
+      + this._box(L("summary"), `<div class="stats">${stats}</div>`)
+      + (evs ? this._box(L("moves"), `<div class="ev">${evs}</div>`) : "");
   }
   _draw() {
     const host = this._el?.panel.querySelector(".ch");
@@ -1265,13 +1401,13 @@ class CoverWowDialog extends HTMLElement {
     [0, 50, 100].forEach((p) => { s += `<line x1="${padL}" x2="${W - padR}" y1="${f1(Y(p))}" y2="${f1(Y(p))}" stroke="rgba(${INK},.08)"/><text class="ax" x="${padL - 6}" y="${f1(Y(p) + 3.5)}" text-anchor="end">${p}%</text>`; });
     // day or hour separators
     if (week) {
-      for (let d = startOfDay(t0); d < t1; d += DAY) { const x = X(d); if (x >= padL) s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${top}" y2="${top + ph}" stroke="rgba(${INK},.1)"/>`; const xm = X(Math.min(d + DAY / 2, t1 - HR)); s += `<text class="ax" x="${f1(xm)}" y="${H - 6}" text-anchor="middle">${startOfDay(d) === startOfDay(t1) ? "Hoy" : fWd(d, lang)}</text>`; }
+      for (let d = startOfDay(t0); d < t1; d += DAY) { const x = X(d); if (x >= padL) s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${top}" y2="${top + ph}" stroke="rgba(${INK},.1)"/>`; const xm = X(Math.min(d + DAY / 2, t1 - HR)); s += `<text class="ax" x="${f1(xm)}" y="${H - 6}" text-anchor="middle">${startOfDay(d) === startOfDay(t1) ? this._t("today") : fWd(d, lang)}</text>`; }
     } else {
       const d0 = new Date(t0); d0.setMinutes(0, 0, 0);
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
       for (; t < t1 - 40 * MIN; t += 3 * HR) { const x = X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${f1(x)}" y="${H - 6}" text-anchor="middle">${new Date(t).getHours()}h</text>`; }
-      s += `<text class="ax" x="${W - padR}" y="${H - 6}" text-anchor="end">ahora</text>`;
+      s += `<text class="ax" x="${W - padR}" y="${H - 6}" text-anchor="end">${this._t("now")}</text>`;
     }
     // stepped position line
     let d = "", area = "";
@@ -1289,7 +1425,7 @@ class CoverWowDialog extends HTMLElement {
       const rc = svg.getBoundingClientRect(), x = clamp(e.clientX - rc.left, padL, W - padR), t = t0 + ((x - padL) / pw) * (t1 - t0);
       const g = A.segs.find((q) => t >= q.a && t < q.b);
       cur.style.display = ""; cur.setAttribute("x1", f1(x)); cur.setAttribute("x2", f1(x));
-      tip.innerHTML = `<b>${week ? `${fWd(t, lang)} ` : ""}${fTime(t, lang)}</b> · ${!g ? "sin datos" : g.k === "off" ? "sin conexión" : g.k === "mv" ? "moviéndose" : `${g.p} %`}`;
+      tip.innerHTML = `<b>${week ? `${fWd(t, lang)} ` : ""}${fTime(t, lang)}</b> · ${!g ? this._t("no_data") : g.k === "off" ? this._t("off_l") : g.k === "mv" ? this._t("moving_l") : `${g.p} %`}`;
       tip.style.display = "";
       tip.style.top = `${g && g.k !== "off" ? Y(g.p) : top}px`;
       const tw = tip.offsetWidth; tip.style.left = `${clamp(x, tw / 2, W - tw / 2)}px`;
@@ -1304,18 +1440,7 @@ class CoverWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const E_LABELS = {
-  entity: "Persiana, estor, cortina o toldo", name: "Nombre", layout: "Formato", tap_action: "Al tocar la tarjeta", opening: "Cómo se abre la cortina",
-  invert_position: "Invertir la posición", travel_time: "Lo que tarda de punta a punta", show_buttons: "Botones de subir, parar y bajar", fabric_color: "Color de la tela",
-  sun_entity: "Sol (día y noche en el dibujo)", default_range: "Historial al abrir", theme: "Tema", animations: "Animaciones",
-};
-const E_HELP = {
-  invert_position: "Para motores que dicen 100 % cuando está cerrada.",
-  travel_time: "Solo hasta que la tarjeta aprenda la velocidad real con el primer recorrido largo.",
-  fabric_color: "En hexadecimal, por ejemplo #2F6B5E. Vacío: el color de serie.",
-  tap_action: "El dibujo siempre se arrastra; esto es para el resto de la tarjeta.",
-};
-const ED_DEF = { layout: "auto", tap_action: "fullscreen", opening: "center", travel_time: 20, show_buttons: true, animations: true, default_range: "24h", theme: "auto", invert_position: false };
+const ED_DEF = { language: "auto", layout: "auto", tap_action: "fullscreen", opening: "center", travel_time: 20, show_buttons: true, animations: true, default_range: "24h", theme: "auto", invert_position: false };
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -1343,6 +1468,7 @@ class CoverWowEditor extends HTMLElement {
   }
   async _render() {
     if (!this._hass || !this._config) return;
+    const lg = WI.lang(this._hass, this._config), O = (k) => T(lg, k);
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
@@ -1350,7 +1476,9 @@ class CoverWowEditor extends HTMLElement {
     if (!this._pick) {
       this._pick = document.createElement("div");
       const sr = this._pick.attachShadow({ mode: "open" });
-      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl">Tipo <small>Pasa por encima para verla moverse</small></div><div class="grid" role="radiogroup" aria-label="Tipo"></div><div class="desc"></div>`;
+      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl"><span class="tt"></span> <small></small></div><div class="grid" role="radiogroup"></div><div class="desc"></div>`;
+      this._tt = sr.querySelector(".tt");
+      this._tth = sr.querySelector(".tl small");
       this._grid = sr.querySelector(".grid");
       this._desc = sr.querySelector(".desc");
       this._grid.addEventListener("click", (e) => { const b = e.target.closest(".o"); if (b) this._emit({ ...this._config, cover_type: b.dataset.t === "auto" ? undefined : b.dataset.t }); });
@@ -1358,40 +1486,44 @@ class CoverWowEditor extends HTMLElement {
     }
     const dark = isDark(this._hass, {});
     const guess = guessType(this._hass.states[this._config.entity], this._config.entity, this._config.name);
-    const sel = TYPES[this._config.cover_type] ? this._config.cover_type : "auto";
+    const sel = normType(this._config.cover_type) || "auto";
     const eff = sel === "auto" ? guess : sel;
-    const key = `${sel}|${guess}|${dark}|${this._config.opening}`;
+    const key = `${sel}|${guess}|${dark}|${this._config.opening}|${lg}`;
     if (key !== this._pk) {
       this._pk = key;
+      this._tt.textContent = O("type");
+      this._tth.textContent = O("type_hint");
+      this._grid.setAttribute("aria-label", O("type"));
       this._grid.className = `grid ${dark ? "dk" : "lt"}`;
-      const opts = [["auto", { label: "Auto", hint: `Según el nombre y el tipo de dispositivo: ${TYPES[guess].label.toLowerCase()}` }], ...Object.entries(TYPES)];
-      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${winSvg(k === "auto" ? guess : k, `e${i}`, this._config.opening || "center")}</span>${v.label}${k === "auto" ? `<small>${TYPES[guess].label}</small>` : ""}</button>`).join("");
+      const opts = [["auto", { label: "Auto", hint: T(lg, "auto_hint", { t: typeLabel(lg, guess).toLowerCase() }) }], ...Object.keys(TYPES).map((k) => [k, { label: typeLabel(lg, k), hint: T(lg, `th_${k}`) }])];
+      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${winSvg(k === "auto" ? guess : k, `e${i}`, this._config.opening || "center")}</span>${v.label}${k === "auto" ? `<small>${typeLabel(lg, guess)}</small>` : ""}</button>`).join("");
       this._grid.querySelectorAll("svg.win").forEach((s, i) => { const k = opts[i][0] === "auto" ? guess : opts[i][0]; s.classList.add("day"); s.style.setProperty("--fabc", TYPES[k].fab); s.style.setProperty("--t", ".6"); });
-      this._desc.textContent = (sel === "auto" ? opts[0][1] : TYPES[sel]).hint;
+      this._desc.textContent = opts.find(([k]) => k === sel)[1].hint;
     }
     const schema = [
       { name: "entity", required: true, selector: { entity: { domain: "cover" } } },
       { name: "name", selector: { text: {} } },
       { type: "grid", name: "", flatten: true, schema: [
-        { name: "layout", selector: S_SEL([["auto", "Automático (se adapta)"], ["compact", "Compacto · 6 × 2"], ["row", "Fila · 6 × 1"], ["tile", "Tarjeta · 6 × 4"], ["wide", "Ancho · 12 × 2"]]) },
-        { name: "tap_action", selector: S_SEL([["fullscreen", "Pantalla completa"], ["toggle", "Abrir o cerrar"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+        { name: "layout", selector: S_SEL([["auto", O("o_auto_fit")], ["compact", O("o_compact")], ["row", O("o_row")], ["tile", O("o_tile")], ["wide", O("o_wide")]]) },
+        { name: "tap_action", selector: S_SEL([["fullscreen", O("o_fullscreen")], ["toggle", O("o_toggle")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
       ] },
-      ...(eff === "cortina" ? [{ name: "opening", selector: S_SEL(Object.entries(OPENINGS)) }] : []),
-      { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
+      ...(eff === "curtain" ? [{ name: "opening", selector: S_SEL(OPENINGS.map((k) => [k, O(`o_${k}`)])) }] : []),
+      { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
         { name: "fabric_color", selector: { text: {} } },
         { name: "invert_position", selector: { boolean: {} } },
         { name: "travel_time", selector: { number: { min: 2, max: 180, step: 1, mode: "box", unit_of_measurement: "s" } } },
         { name: "show_buttons", selector: { boolean: {} } },
         { name: "sun_entity", selector: { entity: { domain: "sun" } } },
-        { name: "default_range", selector: S_SEL(Object.entries(RANGES).map(([k, v]) => [k, v.label])) },
-        { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+        { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
+        { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+        { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
         { name: "animations", selector: { boolean: {} } },
       ] },
     ];
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => E_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => E_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
       this.appendChild(this._form);
     }
@@ -1406,7 +1538,7 @@ if (!customElements.get("cover-wow-dialog")) customElements.define("cover-wow-di
 if (!customElements.get("cover-wow-card")) {
   customElements.define("cover-wow-card", CoverWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "cover-wow-card", name: "Cover WOW Card", description: "Persianas, estores, venecianas, cortinas y toldos: arrastra en el dibujo y la ventana viaja a su velocidad real.", preview: true });
+  window.customCards.push({ type: "cover-wow-card", name: "Cover WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
   console.info(`%c COVER-WOW-CARD %c v${CWC_VERSION} `, "background:#FBBF24;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#818CF8;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 
@@ -1489,13 +1621,13 @@ class CoverWowGroupCard extends HTMLElement {
   static getStubConfig(hass) {
     const st = hass?.states || {};
     const ids = Object.keys(st).filter((id) => id.startsWith("cover.") && !/garage|gate|door/.test(st[id]?.attributes?.device_class || "")).slice(0, 4);
-    return { entities: ids.length ? ids : ["cover.persiana_1", "cover.persiana_2"] };
+    return { entities: ids.length ? ids : ["cover.left_blind", "cover.right_blind"] };
   }
   static getConfigElement() { return document.createElement("cover-wow-group-editor"); }
   setConfig(c) {
-    if (!c || !Array.isArray(c.entities) || !c.entities.length) throw new Error('Indica "entities" con una o más covers');
+    if (!c || !Array.isArray(c.entities) || !c.entities.length) throw new Error(T(WI.lang(this._hass, c), "err_entities"));
     const list = c.entities.map((e) => (typeof e === "string" ? { entity: e } : e));
-    if (list.some((e) => !/^cover\./.test(e?.entity || ""))) throw new Error("Todas las entidades tienen que ser cover.*");
+    if (list.some((e) => !/^cover\./.test(e?.entity || ""))) throw new Error(T(WI.lang(this._hass, c), "err_all_cover"));
     this._config = { layout: "auto", show_buttons: true, linked: true, animations: true, ...c };
     this._list = list;
     const key = `cwc-link:${list.map((e) => e.entity).join(",")}`;
@@ -1507,7 +1639,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._E = list.map((x) => {
       const e = document.createElement("cover-wow-card");
       e._headless = true;
-      e.setConfig({ theme: this._config.theme, animations: this._config.animations, travel_time: this._config.travel_time, ...x });
+      e.setConfig({ theme: this._config.theme, animations: this._config.animations, travel_time: this._config.travel_time, language: this._config.language, ...x });
       e._onChange = () => this._schedule();
       if (this._hass) e.hass = this._hass;
       return e;
@@ -1516,6 +1648,8 @@ class CoverWowGroupCard extends HTMLElement {
     if (this._hass) this._update();
   }
   getCardSize() { return 3; }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   getGridOptions() { return { columns: this._list?.length > 2 ? 12 : 6, rows: 3, min_columns: 6, min_rows: 2 }; }
   getLayoutOptions() { return { grid_columns: this._list?.length > 2 ? 4 : 2, grid_rows: 3 }; }
   set hass(h) {
@@ -1582,7 +1716,7 @@ class CoverWowGroupCard extends HTMLElement {
       this._linked = !this._linked;
       store.set(this._linkKey, this._linked);
       vibrate(8);
-      this._hint(this._linked ? "Juntas: arrastra una y se mueven todas" : "Por separado: cada una a su aire", 2600);
+      this._hint(this._t(this._linked ? "g_hint_linked" : "g_hint_apart"), 2600);
     });
     this._el.ctl.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1695,7 +1829,7 @@ class CoverWowGroupCard extends HTMLElement {
     const SS = this._E.map((en) => en.state());
     const n = SS.length, ok = SS.filter((S) => !S.unavail);
     const names = shortNames(SS.map((S) => S.name));
-    e.name.textContent = c.name || names.common || "Ventanas";
+    e.name.textContent = c.name || names.common || this._t("g_windows");
     // color and brightness based on the combined incoming light
     const avg = ok.length ? ok.reduce((a, S) => a + S.pos, 0) / ok.length : 0;
     const moving = SS.filter((S) => S.dir), kind = !ok.length ? "off" : moving.length ? "moving" : avg <= 1 ? "closed" : "open";
@@ -1711,34 +1845,34 @@ class CoverWowGroupCard extends HTMLElement {
       w.classList.toggle("k-off", !!S.unavail);
       w._wl.textContent = names.names[i];
       const dv = en._drag?.v;
-      w._wp.textContent = S.unavail ? "Sin conexión" : dv != null ? `→ ${dv} %` : S.dir ? `${Math.round(S.est)} % ${S.dir === "opening" ? "↑" : "↓"}` : S.pos >= 99 ? S.T.on : S.pos <= 1 ? S.T.off : `${S.pos} %`;
+      w._wp.textContent = S.unavail ? this._t("unavailable") : dv != null ? `→ ${dv} %` : S.dir ? `${Math.round(S.est)} % ${S.dir === "opening" ? "↑" : "↓"}` : S.pos >= 99 ? S.T.on : S.pos <= 1 ? S.T.off : `${S.pos} %`;
       w._wp.classList.toggle("go", dv != null);
       w.style.setProperty("--c", S.unavail ? RGB.off : S.dir ? RGB.moving : S.pos <= 1 ? RGB.closed : RGB.open);
-      w._bub.textContent = this._dragI === i && dv != null ? `${dv} %` : en._tiltDrag != null ? `Lamas ${en._tiltDrag} %` : "";
+      w._bub.textContent = this._dragI === i && dv != null ? `${dv} %` : en._tiltDrag != null ? this._t("slats_pct", { n: en._tiltDrag }) : "";
       const art = w._art;
       art.classList.toggle("ax-x", S.T.axis === "x");
       art.classList.toggle("ro", !S.ctlOk);
       art.setAttribute("aria-valuenow", String(S.pos));
       art.setAttribute("aria-valuetext", `${names.names[i]}: ${S.label}`);
-      art.setAttribute("aria-label", `${S.name}. Arrastra para moverla${this._linked ? " (se mueven todas juntas)" : ""}. Intro: detalles`);
-      art.title = S.ctlOk ? `${names.names[i]} · arrastra para moverla${this._linked ? " (y las demás)" : ""} · toca para ver detalles` : `${names.names[i]} · sin conexión`;
+      art.setAttribute("aria-label", `${S.name}${this._t("g_drag")}${this._linked ? this._t("g_linked") : ""}${this._t("kb_details")}`);
+      art.title = S.ctlOk ? this._t("g_title", { w: names.names[i], l: this._linked ? this._t("g_title_l") : "" }) : this._t("g_off", { w: names.names[i] });
     });
     // summary
     let sum = "", cls = "";
     const err = this._E.find((en) => en._m && Date.now() < en._m.until && en._m.kind === "err");
     const dragE = this._dragI != null ? this._E[this._dragI] : null;
     if (err) { sum = `${shortNames([err.state().name]).names[0]}: ${err._m.text}`; cls = "err"; }
-    else if (dragE && dragE._drag?.v != null) { sum = `→ ${dragE._drag.v} %${this._set && this._set.length > 1 ? ` · ${this._set.length === n ? "todas" : `${this._set.length} ventanas`}` : ""}`; cls = "go"; }
+    else if (dragE && dragE._drag?.v != null) { sum = `→ ${dragE._drag.v} %${this._set && this._set.length > 1 ? ` · ${this._set.length === n ? this._t("g_all") : this._t("g_n_windows", { n: this._set.length })}` : ""}`; cls = "go"; }
     else if (this._hm && Date.now() < this._hm.until) { sum = this._hm.text; cls = "go"; }
     else if (moving.length) {
       const eta = Math.max(0, ...moving.map((S) => S.eta || 0));
-      sum = `${moving.length === n ? "Todas en marcha" : `${moving.length} de ${n} en marcha`}${eta >= 1 ? ` · listas en ≈ ${Math.ceil(eta)} s` : " · llegando"}`;
+      sum = `${moving.length === n ? this._t("g_all_moving") : this._t("g_m_moving", { m: moving.length, n })}${eta >= 1 ? this._t("g_ready_in", { s: Math.ceil(eta) }) : this._t("g_arriving")}`;
       cls = "mv";
-    } else if (!ok.length) sum = "Sin conexión";
+    } else if (!ok.length) sum = this._t("unavailable");
     else {
       const open = ok.filter((S) => S.pos > 1).length;
-      sum = open === 0 ? (ok.length === n ? "Todas cerradas" : "Cerradas") : ok.every((S) => S.pos >= 99) ? "Todas abiertas" : `${open} de ${ok.length} abiertas · media ${Math.round(avg)} %`;
-      if (ok.length < n) sum += ` · ${n - ok.length} sin conexión`;
+      sum = open === 0 ? this._t(ok.length === n ? "g_all_closed" : "g_closed") : ok.every((S) => S.pos >= 99) ? this._t("g_all_open") : this._t("g_some_open", { o: open, n: ok.length, a: Math.round(avg) });
+      if (ok.length < n) sum += this._t("g_n_off", { n: n - ok.length });
     }
     e.sum.textContent = sum;
     e.sum.className = `sum ${cls}`;
@@ -1746,9 +1880,9 @@ class CoverWowGroupCard extends HTMLElement {
     if (fk !== this._fk) { this._fk = fk; requestAnimationFrame(() => this._fit()); }
     // link toggle
     e.lk.setAttribute("aria-pressed", String(this._linked));
-    const lkH = `${ico(this._linked ? "link" : "unlink")}<span>${this._linked ? "Juntas" : "Separadas"}</span>`;
+    const lkH = `${ico(this._linked ? "link" : "unlink")}<span>${this._t(this._linked ? "g_together" : "g_separate")}</span>`;
     if (lkH !== this._lkH) { this._lkH = lkH; e.lk.innerHTML = lkH; }
-    e.lk.title = this._linked ? "Arrastrar una ventana mueve todas. Toca para moverlas por separado" : "Cada ventana se mueve sola. Toca para moverlas todas juntas";
+    e.lk.title = this._t(this._linked ? "g_lk_on" : "g_lk_off");
     e.lk.style.display = n > 1 ? "" : "none";
     e.row.classList.toggle("linked", this._linked && n > 1);
     // group buttons
@@ -1756,7 +1890,7 @@ class CoverWowGroupCard extends HTMLElement {
     e.ctl.style.display = showB ? "" : "none";
     if (showB) {
       const same = SS.every((S) => S.T.a.open === SS[0].T.a.open);
-      const lab = { open: `${same ? SS[0].T.a.open : "Abrir"} todas`, close: `${same ? SS[0].T.a.close : "Cerrar"} todas`, stop: "Parar todas" };
+      const lab = { open: this._t("g_btn", { a: same ? SS[0].T.a.open : this._t("act_open") }), close: this._t("g_btn", { a: same ? SS[0].T.a.close : this._t("act_close") }), stop: this._t("g_stop_all") };
       const icn = { open: same ? SS[0].T.ic.open : "up", close: same ? SS[0].T.ic.close : "down", stop: "stop" };
       ["open", "stop", "close"].forEach((a) => {
         const b = e.b[a];
@@ -1776,25 +1910,23 @@ class CoverWowGroupCard extends HTMLElement {
 }
 
 /* Group editor */
-const GE_LABELS = { entities: "Ventanas", name: "Nombre", layout: "Formato", linked: "Empezar con «Juntas» activado", show_buttons: "Botones para todas", travel_time: "Lo que tardan de punta a punta", theme: "Tema", animations: "Animaciones" };
-const GE_HELP = {
-  name: "Vacío: la palabra que comparten todas, por ejemplo «Despacho».",
-  entities: "En el orden en que están en la pared, de izquierda a derecha.",
-  travel_time: "Solo hasta que la tarjeta aprenda la velocidad real de cada motor.",
-};
+/* Group editor labels: gl_ / gh_ keys first, then the shared l_ / h_ ones */
+const gLabel = (lg, name) => { for (const k of [`gl_${name}`, `l_${name}`]) { const v = T(lg, k); if (v !== k) return v; } return name; };
+const gHelp = (lg, name) => { const k = `gh_${name}`, v = T(lg, k); return v === k ? undefined : v; };
 class CoverWowGroupEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
   async _render() {
     if (!this._hass || !this._config) return;
+    const O = (k) => T(WI.lang(this._hass, this._config), k);
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => GE_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => GE_HELP[s.name];
+      this._form.computeLabel = (s) => gLabel(WI.lang(this._hass, this._config), s.name);
+      this._form.computeHelper = (s) => gHelp(WI.lang(this._hass, this._config), s.name);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
@@ -1807,6 +1939,7 @@ class CoverWowGroupEditor extends HTMLElement {
         if (v.animations === true) delete v.animations;
         if (v.theme === "auto") delete v.theme;
         if (v.layout === "auto") delete v.layout;
+        if (v.language === "auto") delete v.language;
         this._config = v;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
       });
@@ -1816,24 +1949,25 @@ class CoverWowGroupEditor extends HTMLElement {
     this._form.schema = [
       { name: "entities", required: true, selector: { entity: { domain: "cover", multiple: true } } },
       { name: "name", selector: { text: {} } },
-      { name: "layout", selector: S_SEL([["auto", "Automático (se adapta al tamaño)"], ["split", "Ventanas a un lado, mandos al otro"], ["stacked", "Mandos arriba, ventanas debajo"]]) },
+      { name: "layout", selector: S_SEL([["auto", O("o_auto_size")], ["split", O("o_g_split")], ["stacked", O("o_g_stacked")]]) },
       { type: "grid", name: "", flatten: true, schema: [
         { name: "linked", selector: { boolean: {} } },
         { name: "show_buttons", selector: { boolean: {} } },
       ] },
-      { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
+      { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
         { name: "travel_time", selector: { number: { min: 2, max: 180, step: 1, mode: "box", unit_of_measurement: "s" } } },
-        { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+        { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+        { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
         { name: "animations", selector: { boolean: {} } },
       ] },
     ];
-    this._form.data = { layout: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) };
+    this._form.data = { layout: "auto", language: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) };
   }
 }
 if (!customElements.get("cover-wow-group-editor")) customElements.define("cover-wow-group-editor", CoverWowGroupEditor);
 if (!customElements.get("cover-wow-group-card")) {
   customElements.define("cover-wow-group-card", CoverWowGroupCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "cover-wow-group-card", name: "Cover WOW Group", description: "Todas las persianas, estores o cortinas de una habitación en una fachada. Con «Juntas», arrastras una y se mueven todas.", preview: true });
+  window.customCards.push({ type: "cover-wow-group-card", name: "Cover WOW Group", description: T(WI.haLang(), "card_desc_group"), preview: true });
 }
 })();

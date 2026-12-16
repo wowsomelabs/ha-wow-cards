@@ -17,8 +17,8 @@ export function known(test, key) {
   if (why) test.fail(true, `Known issue: ${why}`);
 }
 
-export async function openCard(page, { card, mode = "plain", theme = "dark" }) {
-  await page.goto(`/tests/harness/index.html?c=${card}&m=${mode}&theme=${theme}`);
+export async function openCard(page, { card, mode = "plain", theme = "dark", lang = "es" }) {
+  await page.goto(`/tests/harness/index.html?c=${card}&m=${mode}&theme=${theme}&lang=${lang}`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 20_000 });
   await page.waitForTimeout(600);
 }

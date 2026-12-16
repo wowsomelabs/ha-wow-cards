@@ -87,9 +87,17 @@ if (!g.__wowLoader) {
   };
 
   /* If a chunk fails to load (offline, partial update), define placeholder cards
-     that show a readable error instead of an empty slot. */
+     that show a readable error instead of an empty slot, in the user's language. */
+  const LOAD_ERR = {
+    en: ["This card could not be loaded", "This usually happens right after an update. Reload the page; in the app: App settings → Debugging → Reset frontend cache."],
+    es: ["Esta tarjeta no ha podido cargarse", "Suele pasar justo después de actualizar. Recarga la página; en la app: Ajustes de la app → Depuración → Restablecer caché del frontend."],
+    ca: ["Aquesta targeta no s'ha pogut carregar", "Sol passar just després d'actualitzar. Torna a carregar la pàgina; a l'app: Configuració de l'app → Depuració → Restableix la memòria cau del frontend."],
+  };
   function showLoadError(chunk, err) {
-    console.warn(`WOW Cards: no se pudo cargar ${chunk.file}`, err);
+    console.warn(`WOW Cards: ${chunk.file} could not be loaded`, err);
+    const hass = document.querySelector("home-assistant")?.hass;
+    const lang = String(hass?.locale?.language || hass?.language || navigator.language || "en").slice(0, 2).toLowerCase();
+    const [title, help] = LOAD_ERR[lang] || LOAD_ERR.en;
     for (const tag of chunk.tags) {
       if (customElements.get(tag) || !MANIFEST.cards.some((c) => c.type === tag)) continue;
       customElements.define(tag, class extends HTMLElement {
@@ -102,10 +110,10 @@ if (!g.__wowLoader) {
           const box = document.createElement("ha-card");
           box.style.cssText = "display:block;padding:16px;line-height:1.45";
           const t = document.createElement("strong");
-          t.textContent = "Esta tarjeta no ha podido cargarse";
+          t.textContent = title;
           const p = document.createElement("div");
           p.style.cssText = "opacity:.75;margin-top:4px";
-          p.textContent = "Suele pasar justo después de actualizar. Recarga la página; en la app: Ajustes de la app → Depuración → Restablecer caché del frontend.";
+          p.textContent = help;
           box.append(t, p);
           r.append(box);
         }

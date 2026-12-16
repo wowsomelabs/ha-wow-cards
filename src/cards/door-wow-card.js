@@ -4,8 +4,8 @@
  *                          or a switch/button/script/lock in latch mode)
  *
  * Animated door illustration that follows the real state. Supported door_type values:
- * basculante, seccional, enrollable, corredera, batiente, peatonal, peatonal_ext,
- * entrada and barrera. mode: latch targets electric strikes: open only, no close
+ * tilt, sectional, roller, sliding, swing, pedestrian, pedestrian_outer, entrance and
+ * barrier (the Spanish names of earlier versions are still accepted). mode: latch targets electric strikes: open only, no close
  * and no left-open warning. States: closed, open, open too long, moving and
  * unavailable. Layouts: compact, tile, row and wide; layout: auto adapts to the
  * grid size. A tap toggles the door (opening requires a press-and-hold); a double
@@ -14,11 +14,12 @@
  *
  * type: custom:door-wow-card
  * entity: binary_sensor.driveway_gate
- * door_type: corredera
+ * door_type: sliding
  * control_entity: switch.driveway_gate_relay
  */
 (() => {
 const DWC_VERSION = "1.3.0";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5, HOLD_MS = 600, DBL_MS = 260;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,23 +30,6 @@ const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { week
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration unsupported */ } };
-function fDur(ms) {
-  const m = Math.max(0, Math.round(ms / MIN));
-  if (m < 1) return "menos de 1 min";
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 48) return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
-  return `${Math.round(h / 24)} días`;
-}
-function fAgo(ms) {
-  const m = Math.floor(ms / MIN);
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return m % 60 && h < 2 ? `hace ${h} h ${m % 60} min` : `hace ${h} h`;
-  const d = Math.floor(h / 24);
-  return d === 1 ? "desde ayer" : `hace ${d} días`;
-}
 
 /* Registered CSS property so the illustration can transition: --dp goes from 0 (closed) to 1 (open) */
 try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, initialValue: "0" }); } catch (e) { /* already registered or unsupported */ }
@@ -54,36 +38,206 @@ try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, i
 const RGB = { closed: "52,211,153", open: "251,146,60", alert: "239,68,68", moving: "56,189,248", off: "148,163,184" };
 const C2 = { closed: "#0EA5E9", open: "#F43F5E", alert: "#F97316", moving: "#6366F1", off: "#475569" };
 const BAD = ["unavailable", "unknown"];
-const OPEN_STATES = ["on", "open", "opening", "true", "1", "abierta", "abierto"];
+const OPEN_STATES = ["on", "open", "opening", "true", "1", "abierta", "abierto"]; // lang-allow: values some integrations report
 
 /* ---------- door types ---------- */
-const TYPES = {
-  basculante: { label: "Basculante", hint: "Garaje de una pieza que sube inclinándose" },
-  seccional: { label: "Seccional", hint: "Garaje de paneles que suben al techo" },
-  enrollable: { label: "Enrollable", hint: "Persiana metálica que se enrolla arriba" },
-  corredera: { label: "Corredera", hint: "Verja que se desliza sobre un raíl" },
-  batiente: { label: "Batiente", hint: "Verja de dos hojas" },
-  peatonal: { label: "Peatonal", hint: "Cancela de paso en un muro" },
-  peatonal_ext: { label: "Peatonal exterior", hint: "Cancela entre pilares en el muro de fuera, a juego con la corredera" },
-  entrada: { label: "Entrada", hint: "Puerta de casa" },
-  barrera: { label: "Barrera", hint: "Brazo de parking" },
+const TYPES = ["tilt", "sectional", "roller", "sliding", "swing", "pedestrian", "pedestrian_outer", "entrance", "barrier"];
+/* door_type values of earlier versions, accepted forever so existing dashboards keep working */
+const TYPE_ALIAS = { basculante: "tilt", seccional: "sectional", enrollable: "roller", corredera: "sliding", batiente: "swing", peatonal: "pedestrian", peatonal_ext: "pedestrian_outer", entrada: "entrance", barrera: "barrier" }; // lang-allow
+const normType = (t) => (TYPES.includes(t) ? t : TYPE_ALIAS[t] || null);
+
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const D_I18N = {
+  en: {
+    t_tilt: "Up-and-over", th_tilt: "One-piece garage door that tilts up",
+    t_sectional: "Sectional", th_sectional: "Garage door with panels that slide up to the ceiling",
+    t_roller: "Roller", th_roller: "Metal shutter that rolls up",
+    t_sliding: "Sliding", th_sliding: "Gate that slides along a rail",
+    t_swing: "Swing", th_swing: "Two-leaf gate",
+    t_pedestrian: "Pedestrian", th_pedestrian: "Pedestrian gate in a wall",
+    t_pedestrian_outer: "Outer pedestrian", th_pedestrian_outer: "Gate between pillars on the outer wall, matching the sliding gate",
+    t_entrance: "Entrance", th_entrance: "Front door",
+    t_barrier: "Barrier", th_barrier: "Parking barrier arm",
+    err_entity: 'Set "entity" (binary_sensor.* or cover.*)', err_domain: "The entity must be a door sensor, a cover or the button that opens it",
+    no_reply_door: "No response. Check that nothing is blocking the door.", no_reply_barrier: "No response. Check that nothing is blocking the barrier.",
+    opening: "Opening…", closing: "Closing…", ajar: "Partly open", open: "Open", closed: "Closed", latch_open: "Latch open", latched: "Latched",
+    hold_open: "Press and hold to open", hold_close: "Press and hold to close", hold_s_open: "Hold to open", hold_s_close: "Hold to close",
+    hold_suffix: " (press and hold)", tap_open: "Tap to open", tap_close: "Tap to close", tap_stop: "Tap to stop",
+    act_open: "Open", act_close: "Close", act_stop: "Stop",
+    send_fail_retry: "The command could not be sent. Please try again.", send_fail: "The command could not be sent.", open_fail: "It could not be opened. Please try again.",
+    not_found: "{id} not found", push_s: "push · {s} s", push: "push the door", last_use: "last used {ago}", cmd_sent: "command sent",
+    today_n: { one: "Today: {n} opening", other: "Today: {n} openings" }, today_n_open: { one: "Today: {n} opening · open {d}", other: "Today: {n} openings · open {d}" },
+    today_none: "Not opened today", last_open: "Last seen: open", last_closed: "Last seen: closed",
+    kb_how: ". Enter: {a}. Space or double tap: details", title_how: "{a} · double tap: details",
+    last_change: "Last change {t}", push_now: "You can push the door now", push_now_s: "You can push the door now · {s} s",
+    last_use_t: "Last used at {t}", last_use_d: "Last used on {wd} {d} at {t}", no_opens_24h: "No openings in the last 24 hours",
+    no_data_since: "No data since {t}", was_open: " · it was open", was_closed: " · it was closed",
+    pct_open: "{n} % open", cmd_wait: "Command sent, waiting for the door…",
+    open_since: "Open since {t} · {d}", warns_after: " · warning after {n} min", closed_since_t: "Closed since {t}", closed_since_d: "Closed since {wd} {d}, {t}",
+    hold_latch: "Press and hold to open the latch", tap_latch: "Tap to open the latch", tap_stop_it: "Tap to stop it",
+    hold_m_open: "Press and hold for a moment to open", hold_m_close: "Press and hold for a moment to close", back_online: "You can open it from here once the connection is back.",
+    empty: "There is no history for this door yet. As soon as it opens or closes, you will see it here.",
+    at_t: "at {t}", on_wd_at: "on {wd} at {t}",
+    ins_none: "It has not opened once in {r}.", ins_count: { one: "In {r} it opened <b>{n} time</b> and was open for <b>{d}</b> in total.", other: "In {r} it opened <b>{n} times</b> and was open for <b>{d}</b> in total." },
+    ins_longest: " The longest opening was {w} and lasted {d}.", ins_late: { one: " Once it was left open for more than {m} min.", other: " {n} times it was left open for more than {m} min." },
+    ins_off: " It was offline for {d}.", ins_now: " It has now been open for {d}.",
+    more_than: "Over {n} min", s_opens: "Openings", s_last: "last {t}", s_none: "none", s_open_time: "Time open", s_pct: "{n} % of the time",
+    s_avg: "Average per opening", s_longest: "Longest", now_d: "now · {d}", summary: "Summary", recent: "Recent openings",
+    ins_latch: { one: "In {r} the latch was opened <b>{n} time</b>. The last one {w}.", other: "In {r} the latch was opened <b>{n} times</b>. The last one {w}." },
+    ins_latch_none: "In {r} the latch was not opened from Home Assistant.", leg_opening: "Opening", per_day: "{n} a day", s_last_one: "Last",
+    s_busiest: "Busiest hour", times: { one: "{n} time", other: "{n} times" }, no_opens: "No openings",
+    o_toggle: "Open or close", o_mode_sensor: "With a door sensor (opens and closes)", o_mode_latch: "Button only (opens the latch)",
+    o_compact: "Compact · 6 × 2", o_tile: "Tile · 6 × 3", o_row: "Row · 6 × 1", o_wide: "Wide · 12 × 2",
+    o_confirm_open: "Only to open", o_confirm_always: "To open and close", o_confirm_never: "Never", o_yes_open: "Yes, to open", o_no: "No",
+    l_entity: "Door (sensor, cover or button)", l_mode: "How it works", l_latch_time: "Time to push", l_control_entity: "What opens it (optional)",
+    l_confirm: "Press and hold", l_warn_after: "Warn if left open for more than", l_invert: "Invert the sensor", l_travel_time: "Time it takes to open or close",
+    l_show_button: "Open and close button",
+    h_control_entity: "Switch, button, script or cover that moves it. Not needed when the entity is already a cover.",
+    h_confirm: "Prevents opening with an accidental tap.",
+    h_mode: "“Button only” is for doors opened with a button and closed by hand: no close button and no left-open warning.",
+    h_latch_time: "Button only: how long the latch is shown as open.",
+    h_warn_after: "Turns red if left open longer. 0 = no warning.",
+    h_invert: "For sensors that report “on” while the door is closed.",
+    h_travel_time: "Only for the illustration while it moves.",
+    h_tap_action: "“Open or close” uses the whole card as a button.",
+    h_double_tap_action: "Only when a tap opens or closes.",
+    h_show_button: "Action label, or a corner button when a tap opens the fullscreen view.",
+    door_type: "Door type", door_type_hint: "Hover to see it open", auto_hint: "From the name and sensor type: {t}",
+    card_desc: "Doors, gates and barriers that really open in the illustration, with left-open warnings and history.",
+  },
+  es: {
+    t_tilt: "Basculante", th_tilt: "Garaje de una pieza que sube inclinándose",
+    t_sectional: "Seccional", th_sectional: "Garaje de paneles que suben al techo",
+    t_roller: "Enrollable", th_roller: "Persiana metálica que se enrolla arriba",
+    t_sliding: "Corredera", th_sliding: "Verja que se desliza sobre un raíl",
+    t_swing: "Batiente", th_swing: "Verja de dos hojas",
+    t_pedestrian: "Peatonal", th_pedestrian: "Cancela de paso en un muro",
+    t_pedestrian_outer: "Peatonal exterior", th_pedestrian_outer: "Cancela entre pilares en el muro de fuera, a juego con la corredera",
+    t_entrance: "Entrada", th_entrance: "Puerta de casa",
+    t_barrier: "Barrera", th_barrier: "Brazo de parking",
+    err_entity: 'Indica "entity" (binary_sensor.* o cover.*)', err_domain: "La entidad tiene que ser un sensor de puerta, un cover o el pulsador que la abre",
+    no_reply_door: "No ha respondido. Revisa que nada bloquee la puerta.", no_reply_barrier: "No ha respondido. Revisa que nada bloquee la barrera.",
+    opening: "Abriendo…", closing: "Cerrando…", ajar: "Entreabierta", open: "Abierta", closed: "Cerrada", latch_open: "Pestillo abierto", latched: "Con pestillo",
+    hold_open: "Mantén pulsado para abrir", hold_close: "Mantén pulsado para cerrar", hold_s_open: "Mantén para abrir", hold_s_close: "Mantén para cerrar",
+    hold_suffix: " (mantén pulsado)", tap_open: "Toca para abrir", tap_close: "Toca para cerrar", tap_stop: "Toca para parar",
+    act_open: "Abrir", act_close: "Cerrar", act_stop: "Parar",
+    send_fail_retry: "No se ha podido enviar la orden. Inténtalo de nuevo.", send_fail: "No se ha podido enviar la orden.", open_fail: "No se ha podido abrir. Inténtalo de nuevo.",
+    not_found: "No encuentro {id}", push_s: "empuja · {s} s", push: "empuja la puerta", last_use: "último uso {ago}", cmd_sent: "orden enviada",
+    today_n: { one: "Hoy: {n} apertura", other: "Hoy: {n} aperturas" }, today_n_open: { one: "Hoy: {n} apertura · {d} abierta", other: "Hoy: {n} aperturas · {d} abierta" },
+    today_none: "Hoy no se ha abierto", last_open: "Última vez: abierta", last_closed: "Última vez: cerrada",
+    kb_how: ". Intro: {a}. Espacio o doble toque: detalles", title_how: "{a} · doble toque: detalles",
+    last_change: "Último cambio {t}", push_now: "Ya puedes empujar la puerta", push_now_s: "Ya puedes empujar la puerta · {s} s",
+    last_use_t: "Último uso a las {t}", last_use_d: "Último uso el {wd} {d} a las {t}", no_opens_24h: "Sin aperturas en las últimas 24 horas",
+    no_data_since: "Sin datos desde las {t}", was_open: " · estaba abierta", was_closed: " · estaba cerrada",
+    pct_open: "{n} % abierta", cmd_wait: "Orden enviada, esperando a la puerta…",
+    open_since: "Abierta desde las {t} · {d}", warns_after: " · avisa a partir de {n} min", closed_since_t: "Cerrada desde las {t}", closed_since_d: "Cerrada desde el {wd} {d} {t}",
+    hold_latch: "Mantén pulsado para abrir el pestillo", tap_latch: "Toca para abrir el pestillo", tap_stop_it: "Toca para detenerla",
+    hold_m_open: "Mantén pulsado un momento para abrir", hold_m_close: "Mantén pulsado un momento para cerrar", back_online: "Cuando vuelva la conexión podrás abrirla desde aquí.",
+    empty: "Todavía no hay historial de esta puerta. En cuanto se abra o se cierre, lo verás aquí.",
+    at_t: "a las {t}", on_wd_at: "el {wd} a las {t}",
+    ins_none: "En {r} no se ha abierto ni una vez.", ins_count: { one: "En {r} se ha abierto <b>{n} vez</b> y ha estado abierta <b>{d}</b> en total.", other: "En {r} se ha abierto <b>{n} veces</b> y ha estado abierta <b>{d}</b> en total." },
+    ins_longest: " La apertura más larga fue {w} y duró {d}.", ins_late: { one: " Una vez se quedó abierta más de {m} min.", other: " {n} veces se quedó abierta más de {m} min." },
+    ins_off: " Estuvo sin conexión {d}.", ins_now: " Ahora lleva abierta {d}.",
+    more_than: "Más de {n} min", s_opens: "Aperturas", s_last: "última {t}", s_none: "ninguna", s_open_time: "Tiempo abierta", s_pct: "{n} % del tiempo",
+    s_avg: "Media por apertura", s_longest: "La más larga", now_d: "ahora · {d}", summary: "Resumen", recent: "Aperturas recientes",
+    ins_latch: { one: "En {r} se ha abierto el pestillo <b>{n} vez</b>. La última, {w}.", other: "En {r} se ha abierto el pestillo <b>{n} veces</b>. La última, {w}." },
+    ins_latch_none: "En {r} no se ha abierto el pestillo desde Home Assistant.", leg_opening: "Apertura", per_day: "{n} al día", s_last_one: "Última",
+    s_busiest: "Hora con más uso", times: { one: "{n} vez", other: "{n} veces" }, no_opens: "Sin aperturas",
+    o_toggle: "Abrir o cerrar", o_mode_sensor: "Con sensor de puerta (abre y cierra)", o_mode_latch: "Solo pulsador (abre el pestillo)",
+    o_compact: "Compacto · 6 × 2", o_tile: "Tarjeta · 6 × 3", o_row: "Fila · 6 × 1", o_wide: "Ancho · 12 × 2",
+    o_confirm_open: "Solo para abrir", o_confirm_always: "Para abrir y cerrar", o_confirm_never: "Nunca", o_yes_open: "Sí, para abrir", o_no: "No",
+    l_entity: "Puerta (sensor, cover o pulsador)", l_mode: "Cómo funciona", l_latch_time: "Tiempo para empujar", l_control_entity: "Qué la abre (opcional)",
+    l_confirm: "Mantener pulsado", l_warn_after: "Avisar si sigue abierta más de", l_invert: "Invertir el sensor", l_travel_time: "Lo que tarda en abrirse o cerrarse",
+    l_show_button: "Botón de abrir y cerrar",
+    h_control_entity: "Interruptor, botón, script o cover que la mueve. Si la entidad ya es un cover, no hace falta.",
+    h_confirm: "Evita abrir por un toque sin querer.",
+    h_mode: "«Solo pulsador» es para puertas que se abren con un pulsador y se cierran a mano: sin botón de cerrar ni aviso de abierta.",
+    h_latch_time: "Solo pulsador: cuánto rato se muestra el pestillo abierto.",
+    h_warn_after: "Se pone en rojo si se queda abierta más tiempo. 0 = no avisar.",
+    h_invert: "Para sensores que marcan «encendido» con la puerta cerrada.",
+    h_travel_time: "Solo para el dibujo mientras se mueve.",
+    h_tap_action: "«Abrir o cerrar» usa toda la tarjeta como botón.",
+    h_double_tap_action: "Solo cuando al tocar se abre o se cierra.",
+    h_show_button: "Etiqueta de la acción, o botón en la esquina si al tocar se abre la pantalla completa.",
+    door_type: "Tipo de puerta", door_type_hint: "Pasa por encima para verla abrirse", auto_hint: "Según el nombre y el tipo de sensor: {t}",
+    card_desc: "Puertas, portones y barreras que se abren de verdad en el dibujo, con aviso si se quedan abiertas e historial.",
+  },
+  ca: {
+    t_tilt: "Basculant", th_tilt: "Garatge d'una peça que puja inclinant-se",
+    t_sectional: "Seccional", th_sectional: "Garatge de panells que pugen al sostre",
+    t_roller: "Enrotllable", th_roller: "Persiana metàl·lica que s'enrotlla a dalt",
+    t_sliding: "Corredissa", th_sliding: "Reixa que llisca sobre un rail",
+    t_swing: "Batent", th_swing: "Reixa de dues fulles",
+    t_pedestrian: "De vianants", th_pedestrian: "Portella de pas en un mur",
+    t_pedestrian_outer: "De vianants exterior", th_pedestrian_outer: "Portella entre pilars al mur de fora, a joc amb la corredissa",
+    t_entrance: "Entrada", th_entrance: "Porta de casa",
+    t_barrier: "Barrera", th_barrier: "Braç d'aparcament",
+    err_entity: 'Indica "entity" (binary_sensor.* o cover.*)', err_domain: "L'entitat ha de ser un sensor de porta, un cover o el polsador que l'obre",
+    no_reply_door: "No ha respost. Comprova que res no bloquegi la porta.", no_reply_barrier: "No ha respost. Comprova que res no bloquegi la barrera.",
+    opening: "Obrint…", closing: "Tancant…", ajar: "Entreoberta", open: "Oberta", closed: "Tancada", latch_open: "Pestell obert", latched: "Amb pestell",
+    hold_open: "Mantén premut per obrir", hold_close: "Mantén premut per tancar", hold_s_open: "Mantén per obrir", hold_s_close: "Mantén per tancar",
+    hold_suffix: " (mantén premut)", tap_open: "Toca per obrir", tap_close: "Toca per tancar", tap_stop: "Toca per aturar",
+    act_open: "Obrir", act_close: "Tancar", act_stop: "Aturar",
+    send_fail_retry: "No s'ha pogut enviar l'ordre. Torna-ho a provar.", send_fail: "No s'ha pogut enviar l'ordre.", open_fail: "No s'ha pogut obrir. Torna-ho a provar.",
+    not_found: "No trobo {id}", push_s: "empeny · {s} s", push: "empeny la porta", last_use: "últim ús {ago}", cmd_sent: "ordre enviada",
+    today_n: { one: "Avui: {n} obertura", other: "Avui: {n} obertures" }, today_n_open: { one: "Avui: {n} obertura · {d} oberta", other: "Avui: {n} obertures · {d} oberta" },
+    today_none: "Avui no s'ha obert", last_open: "Última vegada: oberta", last_closed: "Última vegada: tancada",
+    kb_how: ". Retorn: {a}. Espai o doble toc: detalls", title_how: "{a} · doble toc: detalls",
+    last_change: "Últim canvi {t}", push_now: "Ja pots empènyer la porta", push_now_s: "Ja pots empènyer la porta · {s} s",
+    last_use_t: "Últim ús a les {t}", last_use_d: "Últim ús el {wd} {d} a les {t}", no_opens_24h: "Cap obertura en les últimes 24 hores",
+    no_data_since: "Sense dades des de les {t}", was_open: " · estava oberta", was_closed: " · estava tancada",
+    pct_open: "{n} % oberta", cmd_wait: "Ordre enviada, esperant la porta…",
+    open_since: "Oberta des de les {t} · {d}", warns_after: " · avisa a partir de {n} min", closed_since_t: "Tancada des de les {t}", closed_since_d: "Tancada des del {wd} {d} {t}",
+    hold_latch: "Mantén premut per obrir el pestell", tap_latch: "Toca per obrir el pestell", tap_stop_it: "Toca per aturar-la",
+    hold_m_open: "Mantén premut un moment per obrir", hold_m_close: "Mantén premut un moment per tancar", back_online: "Quan torni la connexió la podràs obrir des d'aquí.",
+    empty: "Encara no hi ha historial d'aquesta porta. Quan s'obri o es tanqui, ho veuràs aquí.",
+    at_t: "a les {t}", on_wd_at: "el {wd} a les {t}",
+    ins_none: "En {r} no s'ha obert ni una vegada.", ins_count: { one: "En {r} s'ha obert <b>{n} vegada</b> i ha estat oberta <b>{d}</b> en total.", other: "En {r} s'ha obert <b>{n} vegades</b> i ha estat oberta <b>{d}</b> en total." },
+    ins_longest: " L'obertura més llarga va ser {w} i va durar {d}.", ins_late: { one: " Una vegada es va quedar oberta més de {m} min.", other: " {n} vegades es va quedar oberta més de {m} min." },
+    ins_off: " Va estar sense connexió {d}.", ins_now: " Ara fa {d} que és oberta.",
+    more_than: "Més de {n} min", s_opens: "Obertures", s_last: "última {t}", s_none: "cap", s_open_time: "Temps oberta", s_pct: "{n} % del temps",
+    s_avg: "Mitjana per obertura", s_longest: "La més llarga", now_d: "ara · {d}", summary: "Resum", recent: "Obertures recents",
+    ins_latch: { one: "En {r} s'ha obert el pestell <b>{n} vegada</b>. L'última, {w}.", other: "En {r} s'ha obert el pestell <b>{n} vegades</b>. L'última, {w}." },
+    ins_latch_none: "En {r} no s'ha obert el pestell des de Home Assistant.", leg_opening: "Obertura", per_day: "{n} al dia", s_last_one: "Última",
+    s_busiest: "Hora amb més ús", times: { one: "{n} vegada", other: "{n} vegades" }, no_opens: "Cap obertura",
+    o_toggle: "Obrir o tancar", o_mode_sensor: "Amb sensor de porta (obre i tanca)", o_mode_latch: "Només polsador (obre el pestell)",
+    o_compact: "Compacte · 6 × 2", o_tile: "Targeta · 6 × 3", o_row: "Fila · 6 × 1", o_wide: "Ample · 12 × 2",
+    o_confirm_open: "Només per obrir", o_confirm_always: "Per obrir i tancar", o_confirm_never: "Mai", o_yes_open: "Sí, per obrir", o_no: "No",
+    l_entity: "Porta (sensor, cover o polsador)", l_mode: "Com funciona", l_latch_time: "Temps per empènyer", l_control_entity: "Què l'obre (opcional)",
+    l_confirm: "Mantenir premut", l_warn_after: "Avisar si segueix oberta més de", l_invert: "Invertir el sensor", l_travel_time: "El que triga a obrir-se o tancar-se",
+    l_show_button: "Botó d'obrir i tancar",
+    h_control_entity: "Interruptor, botó, script o cover que la mou. Si l'entitat ja és un cover, no cal.",
+    h_confirm: "Evita obrir amb un toc sense voler.",
+    h_mode: "«Només polsador» és per a portes que s'obren amb un polsador i es tanquen a mà: sense botó de tancar ni avís d'oberta.",
+    h_latch_time: "Només polsador: quanta estona es mostra el pestell obert.",
+    h_warn_after: "Es posa vermella si es queda oberta més temps. 0 = no avisar.",
+    h_invert: "Per a sensors que marquen «encès» amb la porta tancada.",
+    h_travel_time: "Només per al dibuix mentre es mou.",
+    h_tap_action: "«Obrir o tancar» fa servir tota la targeta com a botó.",
+    h_double_tap_action: "Només quan en tocar s'obre o es tanca.",
+    h_show_button: "Etiqueta de l'acció, o botó a la cantonada si en tocar s'obre la pantalla completa.",
+    door_type: "Tipus de porta", door_type_hint: "Passa-hi per sobre per veure-la obrir-se", auto_hint: "Segons el nom i el tipus de sensor: {t}",
+    card_desc: "Portes, portals i barreres que s'obren de debò al dibuix, amb avís si es queden obertes i historial.",
+  },
 };
+const T = (lg, k, v) => WI.t(D_I18N, lg, k, v);
+const typeLabel = (lg, t) => T(lg, `t_${t}`);
 function guessType(st, id, name) {
   const s = `${name || ""} ${id || ""} ${st?.attributes?.friendly_name || ""}`.toLowerCase();
-  if (/barrer|barrier|boom/.test(s)) return "barrera";
-  if (/enroll|persian|roll|shutter|cierre met/.test(s)) return "enrollable";
-  if (/corred|slid|verja|reja/.test(s)) return "corredera";
-  if (/batient|swing|dos hojas|abatib/.test(s)) return "batiente";
-  if (/(peaton|cancela|pedestr|wicket|portillo).*(ext|calle|fuera|street)|(ext|calle|fuera|street).*(peaton|cancela|pedestr|wicket|portillo)/.test(s)) return "peatonal_ext";
-  if (/peaton|cancela|pedestr|wicket|portillo/.test(s)) return "peatonal";
-  if (/seccion|section/.test(s)) return "seccional";
-  if (/bascul|tilt/.test(s)) return "basculante";
-  if (/garaj|garage|parqu|parking|cochera|aparcam/.test(s)) return "seccional";
+  if (/barrer|barrier|boom/.test(s)) return "barrier";
+  if (/enroll|persian|roll|shutter|cierre met/.test(s)) return "roller";
+  if (/corred|slid|verja|reja/.test(s)) return "sliding";
+  if (/batient|swing|dos hojas|abatib/.test(s)) return "swing";
+  if (/(peaton|cancela|pedestr|wicket|portillo).*(ext|calle|fuera|street)|(ext|calle|fuera|street).*(peaton|cancela|pedestr|wicket|portillo)/.test(s)) return "pedestrian_outer";
+  if (/peaton|cancela|pedestr|wicket|portillo/.test(s)) return "pedestrian";
+  if (/seccion|section/.test(s)) return "sectional";
+  if (/bascul|tilt/.test(s)) return "tilt";
+  if (/garaj|garage|parqu|parking|cochera|aparcam/.test(s)) return "sectional";
   const dc = st?.attributes?.device_class;
-  if (dc === "garage_door" || dc === "garage") return "seccional";
-  if (dc === "gate") return "corredera";
-  if (dc === "shutter") return "enrollable";
-  return "entrada";
+  if (dc === "garage_door" || dc === "garage") return "sectional";
+  if (dc === "gate") return "sliding";
+  if (dc === "shutter") return "roller";
+  return "entrance";
 }
 
 /* ---------- icons (viewBox 24) ---------- */
@@ -102,7 +256,6 @@ const IC = {
 };
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 const ACT_IC = { open: "a_open", close: "a_close", stop: "a_stop" };
-const ACT_L = { open: "Abrir", close: "Cerrar", stop: "Parar" };
 
 /* ---------- door illustrations (viewBox 64) ---------- */
 function doorSvg(type, u) {
@@ -115,16 +268,16 @@ function doorSvg(type, u) {
   const PILL = (x) => `<rect class="pil" x="${x}" y="20" width="6" height="35.5" rx="1"/><path class="fr" d="M${x - 1} 19.5h8"/>`;
   let defs = "", body = "";
   switch (type) {
-    case "basculante":
+    case "tilt":
       body = GARAGE + hole(13, 25, 38, 30.5)
         + `<g class="mv bas"><rect class="pn" ${NS} x="13" y="25" width="38" height="30.5" rx="1"/><path class="ln" ${NS} d="M20.6 25v30.5M28.2 25v30.5M35.8 25v30.5M43.4 25v30.5"/></g>` + GD;
       break;
-    case "seccional":
+    case "sectional":
       defs = clip(13, 25, 38, 30.5);
       body = GARAGE + hole(13, 25, 38, 30.5)
         + `<g clip-path="url(#cp${u})"><g class="mv sec"><rect class="pn" x="13" y="25" width="38" height="30.5"/><path class="ln" d="M13 32.6h38M13 40.2h38M13 47.9h38"/><path class="ln" d="M17 28.8h5.5M25 28.8h5.5M33.5 28.8h5.5M41.5 28.8h5.5" opacity=".55"/><path class="ln" d="M29 52h6"/></g></g>` + GD;
       break;
-    case "enrollable": {
+    case "roller": {
       defs = clip(13, 25, 38, 30.5);
       let sl = "";
       for (let y = 27.5; y < 53; y += 2.5) sl += `M13 ${y}h38`;
@@ -133,7 +286,7 @@ function doorSvg(type, u) {
         + `<rect class="pn box" x="11" y="20.5" width="42" height="5.5" rx="2.2"/>` + GD;
       break;
     }
-    case "corredera": {
+    case "sliding": {
       defs = clip(11, 14, 51, 44);
       let bars = "";
       for (let x = 15; x <= 49.5; x += 4.25) bars += `M${f1(x)} 24.5V52`;
@@ -142,20 +295,20 @@ function doorSvg(type, u) {
         + PILL(5) + PILL(53) + GD;
       break;
     }
-    case "batiente":
+    case "swing":
       body = lit(11, 22, 42, 33.5)
         + `<g class="mv bl"><path class="gt" d="M11 29.5Q21.5 24 32 27.4V53H11Z"/><path class="br" d="M14.5 28.2V53M18 27V53M21.5 26.4V53M25 26.3V53M28.5 26.7V53"/><path class="pn" d="M11 29.5Q21.5 24 32 27.4" fill="none"/><path class="pn" d="M11 51.5h21"/><path class="ln" d="M11 44h21"/></g>`
         + `<g class="mv brr"><path class="gt" d="M53 29.5Q42.5 24 32 27.4V53H53Z"/><path class="br" d="M49.5 28.2V53M46 27V53M42.5 26.4V53M39 26.3V53M35.5 26.7V53"/><path class="pn" d="M53 29.5Q42.5 24 32 27.4" fill="none"/><path class="pn" d="M53 51.5H32"/><path class="ln" d="M53 44H32"/></g>`
         + PILL(5) + PILL(53) + GD;
       break;
-    case "peatonal":
+    case "pedestrian":
       body = '<path class="wall" d="M7 55.5V20h50v35.5z"/><path class="fr" d="M5 20h54"/>'
         + hole(23, 27, 18, 28.5)
         + `<g class="mv pe"><rect class="gt" x="23" y="27" width="18" height="28.5" rx=".6"/><path class="br" d="M26.6 27v28.5M30.2 27v28.5M33.8 27v28.5M37.4 27v28.5"/><rect class="pn" x="23" y="27" width="18" height="28.5" rx=".6" fill="none"/><path class="pn" d="M23 41h18"/><circle class="f" cx="38.8" cy="44" r="1.2"/></g>`
         + '<path class="fr" d="M20 23.5h24"/><rect class="fr thin" x="46" y="35" width="4.5" height="6.5" rx="1"/>' + GD;
       break;
-    case "peatonal_ext": {
-      // low wall with railings on both sides, two pillars and the gate in the middle (matches corredera)
+    case "pedestrian_outer": {
+      // low wall with railings on both sides, two pillars and the gate in the middle (matches the sliding gate)
       let bars = "", fence = "";
       for (let x = 28.3; x < 44; x += 3.3) bars += `M${f1(x)} 25V52.8`;
       for (let x = 4.5; x < 18; x += 3.2) fence += `M${f1(x)} 33V41.5`;
@@ -168,14 +321,14 @@ function doorSvg(type, u) {
         + '<rect class="fr thin" x="46.6" y="32" width="2.8" height="4.6" rx=".8"/><rect class="fr thin" x="54" y="45" width="6" height="4.5" rx="1"/><path class="fr thin" d="M55.5 46.6h3"/>' + GD;
       break;
     }
-    case "barrera":
+    case "barrier":
       body = lit(16, 42, 40, 13.5)
         + '<path class="fr" d="M50 55.5V44.5M47 44.5h6"/>'
         + '<rect class="pil" x="5.5" y="38" width="11" height="17.5" rx="2"/>'
         + `<g class="mv ba"><rect class="pn" x="11" y="39.6" width="42" height="3.8" rx="1.9"/><path class="stripe" d="M19 41.5h4.5M29 41.5h4.5M39 41.5h4.5"/></g>`
         + '<circle class="pil" cx="11" cy="41.5" r="2.7"/>' + GD;
       break;
-    default: // entrada (front door)
+    default: // entrance (front door)
       body = '<path class="fr" d="M8 27.5 32 12.5l24 15"/><path class="fr" d="M13 24.4v31.1M51 24.4v31.1"/>'
         + hole(24, 29, 16, 26.5)
         + `<g class="mv en"><rect class="pn" x="24" y="29" width="16" height="26.5" rx=".6"/><rect class="ln" x="27" y="32" width="10" height="9" rx="1"/><rect class="ln" x="27" y="44" width="10" height="8.5" rx="1"/><circle class="f" cx="37.4" cy="42.6" r="1.2"/></g>`
@@ -442,12 +595,12 @@ class DoorWowCard extends HTMLElement {
     const e = ids.find((id) => id.startsWith("cover.") && /garage|gate/.test(dc(id)))
       || ids.find((id) => id.startsWith("binary_sensor.") && /door|garage_door|opening/.test(dc(id)))
       || ids.find((id) => id.startsWith("cover."));
-    return { entity: e || "binary_sensor.puerta" };
+    return { entity: e || "binary_sensor.front_door" };
   }
   static getConfigElement() { return document.createElement("door-wow-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (binary_sensor.* o cover.*)');
-    if (!/^(binary_sensor|cover|input_boolean|switch|button|input_button|script|lock)\./.test(c.entity)) throw new Error("La entidad tiene que ser un sensor de puerta, un cover o el pulsador que la abre");
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
+    if (!/^(binary_sensor|cover|input_boolean|switch|button|input_button|script|lock)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config;
     this._config = { layout: "auto", door_type: "auto", confirm: "open", warn_after: 10, travel_time: 15, tap_action: "toggle", double_tap_action: "fullscreen", show_button: true, default_range: "24h", animations: true, ...c };
     if (prev && prev.entity !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = null; }
@@ -455,7 +608,10 @@ class DoorWowCard extends HTMLElement {
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
   get _dom() { return this._config.entity.split(".")[0]; }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   get _latch() { const m = this._config.mode; return m === "latch" || (m !== "sensor" && /^(switch|button|input_button|script|lock)\./.test(this._config.entity)); }
   get _ctl() {
     if (this._config.control_entity) return this._config.control_entity;
@@ -631,9 +787,7 @@ class DoorWowCard extends HTMLElement {
   }
 
   _type() {
-    const t = this._config.door_type;
-    if (TYPES[t]) return t;
-    return guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
+    return normType(this._config.door_type) || guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
   }
   _cls(s) {
     if (BAD.includes(s) || s === undefined || s === null) return "off";
@@ -648,7 +802,7 @@ class DoorWowCard extends HTMLElement {
     const c = this._config, h = this._hass, id = c.entity, st = h?.states[id], now = Date.now(), type = this._type();
     const name = c.name ?? st?.attributes?.friendly_name ?? id, lang = this._lang;
     const travel = clamp(num(c.travel_time) ?? 15, 2, 120);
-    if (!st) return { missing: true, unavail: true, kind: "off", label: "Sin conexión", name, type, lang, dp: 0, dur: 0, since: now, next: null, travel };
+    if (!st) return { missing: true, unavail: true, kind: "off", label: this._t("unavailable"), name, type, lang, dp: 0, dur: 0, since: now, next: null, travel };
     if (this._latch) return this._latchState(c, h, st, now, type, name, lang, travel);
     const a = st.attributes || {}, dom = this._dom, unavail = BAD.includes(st.state);
     let open = false, moving = null, pos = null;
@@ -663,7 +817,7 @@ class DoorWowCard extends HTMLElement {
       if (st.last_changed !== p.lc || unavail) this._pend = null;
       else if (now - p.at > (travel + 25) * 1000) {
         this._pend = null;
-        this._msg(`No ha respondido. Revisa que nada bloquee la ${type === "barrera" ? "barrera" : "puerta"}.`, "err", 8000);
+        this._msg(this._t(type === "barrier" ? "no_reply_barrier" : "no_reply_door"), "err", 8000);
       }
     }
     const pend = this._pend;
@@ -672,7 +826,7 @@ class DoorWowCard extends HTMLElement {
     const warn = num(c.warn_after) ?? 0;
     const alert = !unavail && open && !dir && warn > 0 && dur >= warn * MIN;
     const kind = unavail ? "off" : dir ? "moving" : alert ? "alert" : open ? "open" : "closed";
-    const label = unavail ? "Sin conexión" : dir === "opening" ? "Abriendo…" : dir === "closing" ? "Cerrando…" : open ? (dom === "cover" && pos !== null && pos > 0 && pos < 100 ? "Entreabierta" : "Abierta") : "Cerrada";
+    const label = this._t(unavail ? "unavailable" : dir || (open ? (dom === "cover" && pos !== null && pos > 0 && pos < 100 ? "ajar" : "open") : "closed"));
     // illustration position
     let dp, slow = false;
     if (unavail) dp = this._lastDp ?? (this._lastKnown() === "open" ? 1 : 0);
@@ -700,7 +854,7 @@ class DoorWowCard extends HTMLElement {
     return {
       latch: true, st, a: st.attributes || {}, dom: this._dom, lang, name, type, unavail, open: active, moving: null, dir: null, pos: null,
       since: last || Date.parse(st.last_changed) || now, dur: last ? now - last : 0, warn: 0, alert: false,
-      kind: unavail ? "off" : active ? "open" : "closed", label: unavail ? "Sin conexión" : active ? "Pestillo abierto" : "Con pestillo",
+      kind: unavail ? "off" : active ? "open" : "closed", label: this._t(unavail ? "unavailable" : active ? "latch_open" : "latched"),
       dp: active ? 0.32 : 0, slow: false, travel, ctl, cdom, next: !unavail && cst ? "open" : null, pending: false,
       last, left: timer ? Math.max(1, Math.ceil((lt - (now - this._unlockAt)) / 1000)) : 0, lt,
     };
@@ -721,7 +875,7 @@ class DoorWowCard extends HTMLElement {
     if (!S.next || S.next === "stop") return;
     const a = this._el?.act;
     if (this._tapMode && a && !a.classList.contains("hide")) { a.classList.remove("nudge"); void a.offsetWidth; a.classList.add("nudge"); }
-    if (!(this._tapMode && this._lay !== "row" && this._card.clientHeight > 150)) this._msg(`Mantén pulsado para ${S.next === "open" ? "abrir" : "cerrar"}`, "hint", 2200);
+    if (!(this._tapMode && this._lay !== "row" && this._card.clientHeight > 150)) this._msg(this._t(`hold_${S.next}`), "hint", 2200);
     this._dlg?.hint();
   }
   _msg(text, kind, ms) {
@@ -750,14 +904,14 @@ class DoorWowCard extends HTMLElement {
     this._dlg?.refresh();
     try {
       const r = this._hass.callService(call[0], call[1], { entity_id: ctl });
-      if (r && r.catch) r.catch((e) => { console.warn("door-wow-card", e); this._pend = null; this._msg("No se ha podido enviar la orden. Inténtalo de nuevo.", "err", 6000); });
-    } catch (e) { console.warn("door-wow-card", e); this._pend = null; this._msg("No se ha podido enviar la orden.", "err", 6000); }
+      if (r && r.catch) r.catch((e) => { console.warn("door-wow-card", e); this._pend = null; this._msg(this._t("send_fail_retry"), "err", 6000); });
+    } catch (e) { console.warn("door-wow-card", e); this._pend = null; this._msg(this._t("send_fail"), "err", 6000); }
   }
 
   /* Releases the latch: pulses a relay (on then off), presses a button or unlocks a lock */
   _release(S) {
     const ctl = S.ctl, d = S.cdom, hass = this._hass;
-    const fail = (e) => { console.warn("door-wow-card", e); this._unlockAt = null; clearInterval(this._latchT); this._msg("No se ha podido abrir. Inténtalo de nuevo.", "err", 6000); };
+    const fail = (e) => { console.warn("door-wow-card", e); this._unlockAt = null; clearInterval(this._latchT); this._msg(this._t("open_fail"), "err", 6000); };
     const call = (dm, sv) => { try { const r = hass.callService(dm, sv, { entity_id: ctl }); if (r && r.catch) r.catch(fail); return true; } catch (e) { fail(e); return false; } };
     let ok;
     if (d === "button" || d === "input_button") ok = call(d, "press");
@@ -787,22 +941,22 @@ class DoorWowCard extends HTMLElement {
   }
   _sinceText(S) {
     if (this._m && Date.now() < this._m.until) return { t: this._m.text, cls: this._m.kind };
-    if (S.missing) return { t: `No encuentro ${this._config.entity}`, cls: "" };
-    if (S.latch && !S.unavail) return S.open ? { t: S.left ? `empuja · ${S.left} s` : "empuja la puerta", cls: "hot" } : { t: S.last ? `último uso ${fAgo(S.dur)}` : "", cls: "" };
-    if (S.dir) return { t: S.pos !== null && S.dom === "cover" ? `${Math.round(S.pos)} %` : S.pending ? "orden enviada" : "", cls: "" };
-    return { t: fAgo(S.dur), cls: S.alert ? "hot" : "" };
+    if (S.missing) return { t: this._t("not_found", { id: this._config.entity }), cls: "" };
+    if (S.latch && !S.unavail) return S.open ? { t: S.left ? this._t("push_s", { s: S.left }) : this._t("push"), cls: "hot" } : { t: S.last ? this._t("last_use", { ago: WI.ago(S.dur, this._tl) }) : "", cls: "" };
+    if (S.dir) return { t: S.pos !== null && S.dom === "cover" ? `${Math.round(S.pos)} %` : S.pending ? this._t("cmd_sent") : "", cls: "" };
+    return { t: WI.ago(S.dur, this._tl), cls: S.alert ? "hot" : "" };
   }
   _extraText(S) {
     if (S.latch) {
       if (S.unavail || !this._presses) return "";
       const n = this._presses.filter((t) => t >= startOfDay(Date.now())).length;
-      return n ? `Hoy: ${n} ${n === 1 ? "apertura" : "aperturas"}` : "Hoy no se ha abierto";
+      return n ? this._t("today_n", { n }) : this._t("today_none");
     }
-    if (S.unavail) { const k = this._lastKnown(); return k ? `Última vez: ${k === "open" ? "abierta" : "cerrada"}` : ""; }
+    if (S.unavail) { const k = this._lastKnown(); return k ? this._t(k === "open" ? "last_open" : "last_closed") : ""; }
     if (!this._rows) return "";
     const now = Date.now(), t0 = startOfDay(now), st = statsOf(segsOf(this._rows, t0, now, (s) => this._cls(s)), t0);
-    if (!st.count && !st.total) return "Hoy no se ha abierto";
-    return `Hoy: ${st.count} ${st.count === 1 ? "apertura" : "aperturas"} · ${fDur(st.total)} abierta`;
+    if (!st.count && !st.total) return this._t("today_none");
+    return this._t("today_n_open", { n: st.count, d: WI.dur(st.total, this._tl) });
   }
 
   _update() {
@@ -840,16 +994,16 @@ class DoorWowCard extends HTMLElement {
       card.style.setProperty("--b", S.next === "open" ? RGB.open : S.next === "close" ? RGB.closed : RGB.moving);
       if (this._aiK !== S.next) { this._aiK = S.next; e.ai.innerHTML = ico(ACT_IC[S.next]); }
       const need = this._needHold(S.next);
-      e.al.textContent = need ? `Mantén para ${S.next === "open" ? "abrir" : "cerrar"}` : ACT_L[S.next];
-      const tl = `${ACT_L[S.next]} ${S.name}${need ? " (mantén pulsado)" : ""}`;
+      e.al.textContent = this._t(need ? `hold_s_${S.next}` : `act_${S.next}`);
+      const tl = `${this._t(`act_${S.next}`)} ${S.name}${need ? this._t("hold_suffix") : ""}`;
       e.act.setAttribute("aria-label", tl);
       e.act.title = tl;
     }
     card.classList.toggle("notap", c.tap_action === "none");
     card.classList.toggle("tap", this._tapMode);
-    const how = this._tapMode && S.next ? `. Intro: ${ACT_L[S.next].toLowerCase()}. Espacio o doble toque: detalles` : "";
+    const how = this._tapMode && S.next ? this._t("kb_how", { a: this._t(`act_${S.next}`).toLowerCase() }) : "";
     card.setAttribute("aria-label", `${S.name}: ${S.label}${si.t ? `, ${si.t}` : ""}${how}`);
-    card.title = this._tapMode && S.next ? `${this._needHold(S.next) ? "Mantén pulsado" : "Toca"} para ${S.next === "open" ? "abrir" : S.next === "close" ? "cerrar" : "parar"} · doble toque: detalles` : "";
+    card.title = this._tapMode && S.next ? this._t("title_how", { a: this._t(`${this._needHold(S.next) ? "hold" : "tap"}_${S.next}`) }) : "";
   }
   async _fetch() {
     if (!this._hass || this._fetching || !this.isConnected || !this._hass.states[this._config.entity] || !this._hass.callWS) return;
@@ -864,7 +1018,7 @@ class DoorWowCard extends HTMLElement {
       } else this._rows = await fetchRows(this._hass, this._config.entity, now - 24 * HR, now);
       this._fetchedAt = now;
       this._update();
-    } catch (e) { console.warn("door-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
+    } catch (e) { console.warn("door-wow-card: history unavailable", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
 
@@ -891,10 +1045,7 @@ class DoorWowCard extends HTMLElement {
 /* =====================================================================
  * Fullscreen dialog
  * ===================================================================== */
-const RANGES = {
-  "24h": { label: "24 horas", long: "las últimas 24 horas" },
-  "7d": { label: "7 días", long: "los últimos 7 días" },
-};
+const RANGES = { "24h": 1, "7d": 1 };
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
 .ov{position:absolute;inset:0;background:#0a0c11;color:#fff;font-family:var(--ha-font-family-body,var(--primary-font-family,Roboto,-apple-system,"Segoe UI",sans-serif));-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -1008,6 +1159,10 @@ const DLG_CSS = `
 class DoorWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; this._uid = ++DWC_UID; }
   get lang() { return this._card._lang; }
+  get tl() { return this._card._tl; }
+  _t(k, v) { return this._card._t(k, v); }
+  /* Weekday inside a sentence: lower case except in English */
+  _wd(t) { const s = fWd(t, this.lang); return this.tl === "en" ? s : s.toLowerCase(); }
   get ink() { return this._lt ? "15,23,42" : "255,255,255"; }
   theme() {
     if (!this._el) return;
@@ -1027,16 +1182,16 @@ class DoorWowDialog extends HTMLElement {
   <div class="aur"><i></i><i></i></div>
   <div class="scroll"><div class="in">
     <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
-      <button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x" aria-label="${card._t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hero">
       <div class="hart"><span class="dw"></span><span class="ob">${ico("off")}</span></div>
       <div class="hst"></div><div class="hsince"></div>
       <button class="bigact"><span class="fill"></span><span class="bi"></span><span class="bl"></span></button>
       <div class="hhint"></div>
     </div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${card._t(`r_${k}`)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${card._t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -1116,8 +1271,8 @@ class DoorWowDialog extends HTMLElement {
     ov.style.setProperty("--c2", C2[S.kind]);
     ["closed", "open", "alert", "moving", "off"].forEach((k) => ov.classList.toggle(`k-${k}`, k === S.kind));
     e.nm.textContent = S.name;
-    e.dt.textContent = `${TYPES[S.type].label} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
-    if (S.st) e.upd.textContent = `Último cambio ${fTime(S.since, lang)}`;
+    e.dt.textContent = `${typeLabel(this.tl, S.type)} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
+    if (S.st) e.upd.textContent = this._t("last_change", { t: fTime(S.since, lang) });
     e.svg.classList.toggle("slow", S.slow);
     e.svg.style.setProperty("--travel", `${S.travel}s`);
     if (!e.svg.classList.contains("nt")) e.svg.style.setProperty("--dp", S.dp.toFixed(3));
@@ -1128,15 +1283,15 @@ class DoorWowDialog extends HTMLElement {
     let st = "", cls = "";
     const m = card._m && Date.now() < card._m.until ? card._m : null;
     if (m && m.kind === "err") { st = m.text; cls = "err"; }
-    else if (S.missing) st = `No encuentro ${card._config.entity}`;
+    else if (S.missing) st = this._t("not_found", { id: card._config.entity });
     else if (S.latch && !S.unavail) {
-      if (S.open) { st = S.left ? `Ya puedes empujar la puerta · ${S.left} s` : "Ya puedes empujar la puerta"; cls = "hot"; }
-      else st = S.last ? `Último uso ${S.dur > DAY ? `el ${fWd(S.last, lang).toLowerCase()} ${fDay(S.last, lang)} a las` : "a las"} ${fTime(S.last, lang)}` : "Sin aperturas en las últimas 24 horas";
+      if (S.open) { st = S.left ? this._t("push_now_s", { s: S.left }) : this._t("push_now"); cls = "hot"; }
+      else st = S.last ? (S.dur > DAY ? this._t("last_use_d", { wd: this._wd(S.last), d: fDay(S.last, lang), t: fTime(S.last, lang) }) : this._t("last_use_t", { t: fTime(S.last, lang) })) : this._t("no_opens_24h");
     }
-    else if (S.unavail) { const k = card._lastKnown(); st = `Sin datos desde las ${fTime(S.since, lang)}${k ? ` · estaba ${k === "open" ? "abierta" : "cerrada"}` : ""}`; }
-    else if (S.dir) st = S.pos !== null && S.dom === "cover" ? `${Math.round(S.pos)} % abierta` : S.pending ? "Orden enviada, esperando a la puerta…" : "";
-    else if (S.open) { st = `Abierta desde las ${fTime(S.since, lang)} · ${fDur(S.dur)}`; if (S.alert) { st += ` · avisa a partir de ${S.warn} min`; cls = "hot"; } }
-    else st = `Cerrada desde ${S.dur > DAY ? `el ${fWd(S.since, lang).toLowerCase()} ${fDay(S.since, lang)}` : "las"} ${fTime(S.since, lang)}`;
+    else if (S.unavail) { const k = card._lastKnown(); st = this._t("no_data_since", { t: fTime(S.since, lang) }) + (k ? this._t(k === "open" ? "was_open" : "was_closed") : ""); }
+    else if (S.dir) st = S.pos !== null && S.dom === "cover" ? this._t("pct_open", { n: Math.round(S.pos) }) : S.pending ? this._t("cmd_wait") : "";
+    else if (S.open) { st = this._t("open_since", { t: fTime(S.since, lang), d: WI.dur(S.dur, this.tl) }); if (S.alert) { st += this._t("warns_after", { n: S.warn }); cls = "hot"; } }
+    else st = S.dur > DAY ? this._t("closed_since_d", { wd: this._wd(S.since), d: fDay(S.since, lang), t: fTime(S.since, lang) }) : this._t("closed_since_t", { t: fTime(S.since, lang) });
     e.hsince.textContent = st;
     e.hsince.className = `hsince ${cls}`;
     // large button
@@ -1146,11 +1301,11 @@ class DoorWowDialog extends HTMLElement {
       e.act.style.setProperty("--b", S.next === "open" ? RGB.open : S.next === "close" ? RGB.closed : RGB.moving);
       const need = card._needHold(S.next);
       const k = `${S.next}${need}`;
-      if (k !== this._bk) { this._bk = k; e.bi.innerHTML = ico(ACT_IC[S.next]); e.bl.textContent = ACT_L[S.next]; }
-      e.act.setAttribute("aria-label", `${ACT_L[S.next]} ${S.name}${need ? " (mantén pulsado)" : ""}`);
-      if (!e.hhint.classList.contains("on")) e.hhint.textContent = S.latch ? (need ? "Mantén pulsado para abrir el pestillo" : "Toca para abrir el pestillo") : need ? `Mantén pulsado para ${S.next === "open" ? "abrir" : "cerrar"}` : S.next === "stop" ? "Toca para detenerla" : "";
-      else e.hhint.textContent = `Mantén pulsado un momento para ${S.next === "open" ? "abrir" : "cerrar"}`;
-    } else e.hhint.textContent = S.unavail ? "Cuando vuelva la conexión podrás abrirla desde aquí." : !S.ctl ? "" : "";
+      if (k !== this._bk) { this._bk = k; e.bi.innerHTML = ico(ACT_IC[S.next]); e.bl.textContent = this._t(`act_${S.next}`); }
+      e.act.setAttribute("aria-label", `${this._t(`act_${S.next}`)} ${S.name}${need ? this._t("hold_suffix") : ""}`);
+      if (!e.hhint.classList.contains("on")) e.hhint.textContent = S.latch ? this._t(need ? "hold_latch" : "tap_latch") : need ? this._t(`hold_${S.next}`) : S.next === "stop" ? this._t("tap_stop_it") : "";
+      else e.hhint.textContent = this._t(`hold_m_${S.next === "open" ? "open" : "close"}`);
+    } else e.hhint.textContent = S.unavail ? this._t("back_online") : "";
     // reload history when the state has changed
     const sig = S.st ? `${S.st.state}|${S.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
@@ -1174,14 +1329,14 @@ class DoorWowDialog extends HTMLElement {
     let out;
     try {
       const now = Date.now(), t0 = this._r === "7d" ? startOfDay(now) - 6 * DAY : now - 24 * HR;
-      if (!card._hass.callWS) throw new Error("sin websocket");
+      if (!card._hass.callWS) throw new Error("no websocket");
       const hid = card._histId;
       const rows = card._hass.states[hid] ? await fetchRows(card._hass, card._latch ? hid : id, t0, now) : [];
       if (tok !== this._tok || this._closing) return;
       out = card._latch ? this._buildLatch(pressesOf(rows, hid.split(".")[0], t0), t0, now) : this._build(rows, t0, now);
     } catch (e) {
       console.error("door-wow-card", e);
-      out = { html: `<div class="card"><div class="empty">No he podido cargar el historial. Puede que la conexión con Home Assistant se haya cortado un momento.</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}Reintentar</button></div></div>`, charts: [] };
+      out = { html: `<div class="card"><div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}${this._t("retry")}</button></div></div>`, charts: [] };
     }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
@@ -1195,37 +1350,37 @@ class DoorWowDialog extends HTMLElement {
   _box(title, body, extra = "") { return `<div class="card">${title ? `<h3>${title}${extra}</h3>` : ""}${body}</div>`; }
 
   _build(rows, t0, t1) {
-    const card = this._card, lang = this.lang, rg = RANGES[this._r], S = card.state();
+    const card = this._card, lang = this.lang, tl = this.tl, T = (k, v) => this._t(k, v), D = (ms) => WI.dur(ms, tl), rg = T(`r_${this._r}_long`), S = card.state();
     const segs = segsOf(rows, t0, t1, (s) => card._cls(s));
-    if (!segs.length) return { html: this._box("", `<div class="empty">Todavía no hay historial de esta puerta. En cuanto se abra o se cierre, lo verás aquí.</div>`), charts: [] };
+    if (!segs.length) return { html: this._box("", `<div class="empty">${T("empty")}</div>`), charts: [] };
     const warn = num(card._config.warn_after) ?? 0;
     const st = statsOf(segs, t0), span = t1 - Math.max(t0, rows[0]?.t ?? t0);
-    const when = (t) => (this._r === "24h" ? `a las ${fTime(t, lang)}` : `el ${fWd(t, lang).toLowerCase()} a las ${fTime(t, lang)}`);
+    const when = (t) => (this._r === "24h" ? T("at_t", { t: fTime(t, lang) }) : T("on_wd_at", { wd: this._wd(t), t: fTime(t, lang) }));
     // summary sentence
     let ins;
-    if (!st.count && !st.total) ins = `En ${rg.long} no se ha abierto ni una vez.`;
+    if (!st.count && !st.total) ins = T("ins_none", { r: rg });
     else {
-      ins = `En ${rg.long} se ha abierto <b>${st.count} ${st.count === 1 ? "vez" : "veces"}</b> y ha estado abierta <b>${fDur(st.total)}</b> en total.`;
-      if (st.longest && st.count > 1) ins += ` La apertura más larga fue ${when(st.longest.a)} y duró ${fDur(st.longest.b - st.longest.a)}.`;
+      ins = T("ins_count", { r: rg, n: st.count, d: D(st.total) });
+      if (st.longest && st.count > 1) ins += T("ins_longest", { w: when(st.longest.a), d: D(st.longest.b - st.longest.a) });
       const late = st.opens.filter((s) => warn > 0 && s.b - s.a > warn * MIN).length;
-      if (late) ins += ` ${late === 1 ? "Una vez se quedó" : `${late} veces se quedó`} abierta más de ${warn} min.`;
+      if (late) ins += T("ins_late", { n: late, m: warn });
     }
-    if (st.off > MIN) ins += ` Estuvo sin conexión ${fDur(st.off)}.`;
-    if (S.open && !S.unavail && !S.dir) ins += ` Ahora lleva abierta ${fDur(S.dur)}.`;
+    if (st.off > MIN) ins += T("ins_off", { d: D(st.off) });
+    if (S.open && !S.unavail && !S.dir) ins += T("ins_now", { d: D(S.dur) });
     // timeline
     let days;
-    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWd(a, lang) }); } }
+    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? this._t("today") : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
     const charts = [{ sel: ".tl", spec: { days, segs, warn, t1, week: this._r === "7d" } }];
-    const leg = `<span class="leg"><span><b style="background:rgb(${RGB.open})"></b>Abierta</span>${warn > 0 ? `<span><b style="background:rgb(${RGB.alert})"></b>Más de ${warn} min</span>` : ""}${st.off ? `<span><b style="background:rgba(${RGB.off},.55)"></b>Sin conexión</span>` : ""}</span>`;
+    const leg = `<span class="leg"><span><b style="background:rgb(${RGB.open})"></b>${T("open")}</span>${warn > 0 ? `<span><b style="background:rgb(${RGB.alert})"></b>${T("more_than", { n: warn })}</span>` : ""}${st.off ? `<span><b style="background:rgba(${RGB.off},.55)"></b>${T("unavailable")}</span>` : ""}</span>`;
     // stats
     const stat = (l, v, s, c) => `<div class="st" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
     const stats = [
-      stat("Aperturas", `${st.count}`, st.last ? `última ${this._r === "24h" ? fTime(st.last.a, lang) : `${fWd(st.last.a, lang)} ${fTime(st.last.a, lang)}`}` : "ninguna", RGB.open),
-      stat("Tiempo abierta", fDur(st.total), `${Math.round((st.total / Math.max(span, 1)) * 100)} % del tiempo`, st.total ? RGB.open : RGB.closed),
-      st.count ? stat("Media por apertura", fDur(st.total / Math.max(1, st.opens.length)), "", RGB.moving) : "",
-      st.longest ? stat("La más larga", fDur(st.longest.b - st.longest.a), this._r === "24h" ? fTime(st.longest.a, lang) : `${fWd(st.longest.a, lang)} ${fTime(st.longest.a, lang)}`, warn && st.longest.b - st.longest.a > warn * MIN ? RGB.alert : RGB.open) : "",
-      st.off > MIN ? stat("Sin conexión", fDur(st.off), "", RGB.off) : "",
+      stat(T("s_opens"), `${st.count}`, st.last ? T("s_last", { t: this._r === "24h" ? fTime(st.last.a, lang) : `${fWd(st.last.a, lang)} ${fTime(st.last.a, lang)}` }) : T("s_none"), RGB.open),
+      stat(T("s_open_time"), D(st.total), T("s_pct", { n: Math.round((st.total / Math.max(span, 1)) * 100) }), st.total ? RGB.open : RGB.closed),
+      st.count ? stat(T("s_avg"), D(st.total / Math.max(1, st.opens.length)), "", RGB.moving) : "",
+      st.longest ? stat(T("s_longest"), D(st.longest.b - st.longest.a), this._r === "24h" ? fTime(st.longest.a, lang) : `${fWd(st.longest.a, lang)} ${fTime(st.longest.a, lang)}`, warn && st.longest.b - st.longest.a > warn * MIN ? RGB.alert : RGB.open) : "",
+      st.off > MIN ? stat(T("unavailable"), D(st.off), "", RGB.off) : "",
     ].join("");
     // recent openings
     const evs = segs.filter((s) => s.k !== "closed" && (s.k === "open" || s.b - s.a > MIN)).slice(-12).reverse();
@@ -1233,44 +1388,44 @@ class DoorWowDialog extends HTMLElement {
       const live = s.b >= t1 - 2000, d = s.b - s.a;
       const c = s.k === "off" ? RGB.off : warn && d > warn * MIN ? RGB.alert : RGB.open;
       const day = this._r === "7d" || startOfDay(s.a) !== startOfDay(t1) ? `${fWd(s.a, lang)} ${fDay(s.a, lang)} · ` : "";
-      const t = s.k === "off" ? "Sin conexión" : "Abierta";
+      const t = T(s.k === "off" ? "unavailable" : "open");
       const sub = `${day}${fTime(s.a, lang)}${live ? "" : ` – ${fTime(s.b, lang)}`}`;
-      return `<div class="e" style="--c:${c}"><span class="d">${ico(s.k === "off" ? "off" : warn && d > warn * MIN ? "alert" : "open")}</span><span class="w">${t}<small>${sub}</small></span><span class="r${live ? " now" : ""}">${live ? `ahora · ${fDur(d)}` : fDur(d)}</span></div>`;
+      return `<div class="e" style="--c:${c}"><span class="d">${ico(s.k === "off" ? "off" : warn && d > warn * MIN ? "alert" : "open")}</span><span class="w">${t}<small>${sub}</small></span><span class="r${live ? " now" : ""}">${live ? T("now_d", { d: D(d) }) : D(d)}</span></div>`;
     }).join("");
     const html = this._box("", `<div class="ins">${ins}</div>`)
-      + this._box(this._r === "7d" ? "Cada día" : "Línea de tiempo", `<div class="chart tl"></div>`, leg)
-      + this._box("Resumen", `<div class="stats">${stats}</div>`)
-      + (evH ? this._box("Aperturas recientes", `<div class="ev">${evH}</div>`) : "");
+      + this._box(T(this._r === "7d" ? "each_day" : "timeline"), `<div class="chart tl"></div>`, leg)
+      + this._box(T("summary"), `<div class="stats">${stats}</div>`)
+      + (evH ? this._box(T("recent"), `<div class="ev">${evH}</div>`) : "");
     return { html, charts };
   }
 
   /* Latch mode: how many times and when the latch was released */
   _buildLatch(presses, t0, t1) {
-    const lang = this.lang, rg = RANGES[this._r], lt = this._card.state().lt || 5000;
+    const lang = this.lang, T = (k, v) => this._t(k, v), rg = T(`r_${this._r}_long`), lt = this._card.state().lt || 5000;
     const n = presses.length, last = presses[n - 1];
     const ins = n
-      ? `En ${rg.long} se ha abierto el pestillo <b>${n} ${n === 1 ? "vez" : "veces"}</b>. La última, ${this._r === "24h" || startOfDay(last) === startOfDay(t1) ? `a las ${fTime(last, lang)}` : `el ${fWd(last, lang).toLowerCase()} a las ${fTime(last, lang)}`}.`
-      : `En ${rg.long} no se ha abierto el pestillo desde Home Assistant.`;
+      ? T("ins_latch", { r: rg, n, w: this._r === "24h" || startOfDay(last) === startOfDay(t1) ? T("at_t", { t: fTime(last, lang) }) : T("on_wd_at", { wd: this._wd(last), t: fTime(last, lang) }) })
+      : T("ins_latch_none", { r: rg });
     const segs = presses.map((t) => ({ a: t, b: Math.min(t + lt, t1), k: "open" }));
     let days;
-    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWd(a, lang) }); } }
+    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? this._t("today") : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
     const charts = [{ sel: ".tl", spec: { days, segs, warn: 0, t1, week: this._r === "7d", latch: true } }];
-    const leg = `<span class="leg"><span><b style="background:rgb(${RGB.open})"></b>Apertura</span></span>`;
+    const leg = `<span class="leg"><span><b style="background:rgb(${RGB.open})"></b>${T("leg_opening")}</span></span>`;
     const byH = new Array(24).fill(0); presses.forEach((t) => byH[new Date(t).getHours()]++);
     const top = n ? byH.indexOf(Math.max(...byH)) : -1;
     const stat = (l, v, sb, c) => `<div class="st" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div>${sb ? `<div class="s">${sb}</div>` : ""}</div>`;
-    const stats = stat("Aperturas", `${n}`, this._r === "7d" ? `${(n / 7).toLocaleString(lang, { maximumFractionDigits: 1 })} al día` : "", RGB.open)
-      + (last ? stat("Última", fTime(last, lang), this._r === "7d" ? `${fWd(last, lang)} ${fDay(last, lang)}` : fAgo(t1 - last), RGB.moving) : "")
-      + (n > 2 && byH[top] > 1 ? stat("Hora con más uso", `${top}–${top + 1} h`, `${byH[top]} ${byH[top] === 1 ? "vez" : "veces"}`, RGB.closed) : "");
+    const stats = stat(T("s_opens"), `${n}`, this._r === "7d" ? T("per_day", { n: (n / 7).toLocaleString(lang, { maximumFractionDigits: 1 }) }) : "", RGB.open)
+      + (last ? stat(T("s_last_one"), fTime(last, lang), this._r === "7d" ? `${fWd(last, lang)} ${fDay(last, lang)}` : WI.ago(t1 - last, this.tl), RGB.moving) : "")
+      + (n > 2 && byH[top] > 1 ? stat(T("s_busiest"), `${top}–${top + 1} h`, T("times", { n: byH[top] }), RGB.closed) : "");
     const evH = presses.slice(-12).reverse().map((t) => {
-      const day = this._r === "7d" || startOfDay(t) !== startOfDay(t1) ? `${fWd(t, lang)} ${fDay(t, lang)}` : "Hoy";
-      return `<div class="e" style="--c:${RGB.open}"><span class="d">${ico("open")}</span><span class="w">Pestillo abierto<small>${day}</small></span><span class="r">${fTime(t, lang)}</span></div>`;
+      const day = this._r === "7d" || startOfDay(t) !== startOfDay(t1) ? `${fWd(t, lang)} ${fDay(t, lang)}` : T("today");
+      return `<div class="e" style="--c:${RGB.open}"><span class="d">${ico("open")}</span><span class="w">${T("latch_open")}<small>${day}</small></span><span class="r">${fTime(t, lang)}</span></div>`;
     }).join("");
     const html = this._box("", `<div class="ins">${ins}</div>`)
-      + this._box(this._r === "7d" ? "Cada día" : "Línea de tiempo", `<div class="chart tl"></div>`, leg)
-      + this._box("Resumen", `<div class="stats">${stats}</div>`)
-      + (evH ? this._box("Aperturas recientes", `<div class="ev">${evH}</div>`) : "");
+      + this._box(T(this._r === "7d" ? "each_day" : "timeline"), `<div class="chart tl"></div>`, leg)
+      + this._box(T("summary"), `<div class="stats">${stats}</div>`)
+      + (evH ? this._box(T("recent"), `<div class="ev">${evH}</div>`) : "");
     return { html, charts };
   }
 
@@ -1308,7 +1463,7 @@ class DoorWowDialog extends HTMLElement {
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
       for (; t < r0.b - 30 * MIN; t += step) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${r0.y + rowH}" y2="${r0.y + rowH + 4}" stroke="rgba(${INK},.3)"/><text class="ax" x="${f1(x)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : `${hh}h`}</text>`; }
-      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">ahora</text>`;
+      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">${this._t("now")}</text>`;
     }
     s += `<line class="cur" x1="0" x2="0" y1="0" y2="0" style="display:none"/>`;
     host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;
@@ -1319,12 +1474,12 @@ class DoorWowDialog extends HTMLElement {
       const t = r.a + ((x - padL) / plotW) * (r.b - r.a);
       cur.style.display = ""; cur.setAttribute("x1", f1(x)); cur.setAttribute("x2", f1(x)); cur.setAttribute("y1", r.y - 3); cur.setAttribute("y2", r.y + rowH + 3);
       let h;
-      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · todavía no ha llegado`;
+      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · ${this._t("not_yet")}`;
       else {
         const g = spec.segs.find((q) => t >= q.a && t < q.b);
         const k = g ? g.k : "closed", c = k === "off" ? RGB.off : k === "open" ? (spec.warn && g.b - g.a > spec.warn * MIN ? RGB.alert : RGB.open) : RGB.closed;
-        const lab = spec.latch ? (k === "open" ? "Pestillo abierto" : "Sin aperturas") : k === "off" ? "Sin conexión" : k === "open" ? "Abierta" : "Cerrada";
-        const rng = !g ? "" : spec.latch ? ` a las ${fTime(g.a, lang)}` : ` · ${fTime(g.a, lang)}–${g.b >= spec.t1 - 2000 ? "ahora" : fTime(g.b, lang)} (${fDur(g.b - g.a)})`;
+        const lab = this._t(spec.latch ? (k === "open" ? "latch_open" : "no_opens") : k === "off" ? "unavailable" : k);
+        const rng = !g ? "" : spec.latch ? ` ${this._t("at_t", { t: fTime(g.a, lang) })}` : ` · ${fTime(g.a, lang)}–${g.b >= spec.t1 - 2000 ? this._t("now") : fTime(g.b, lang)} (${WI.dur(g.b - g.a, this.tl)})`;
         h = `<b>${week ? `${fWd(t, lang)} ` : ""}${fTime(t, lang)}</b><i style="background:rgb(${c})"></i>${lab}${rng}`;
       }
       tip.innerHTML = h; tip.style.display = "";
@@ -1342,46 +1497,34 @@ class DoorWowDialog extends HTMLElement {
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const DOMS = ["binary_sensor", "cover", "switch", "button", "input_button", "script", "lock"];
-const D_SCHEMA = [
-  { name: "entity", required: true, selector: { entity: { domain: DOMS } } },
-  { name: "mode", selector: S_SEL([["auto", "Automático"], ["sensor", "Con sensor de puerta (abre y cierra)"], ["latch", "Solo pulsador (abre el pestillo)"]]) },
-  { name: "name", selector: { text: {} } },
-  { name: "control_entity", selector: { entity: { domain: ["cover", "switch", "button", "input_button", "script", "input_boolean", "lock", "automation"] } } },
-  { type: "grid", name: "", flatten: true, schema: [
-    { name: "tap_action", selector: S_SEL([["toggle", "Abrir o cerrar"], ["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
-    { name: "double_tap_action", selector: S_SEL([["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
-  ] },
-  { type: "grid", name: "", flatten: true, schema: [
-    { name: "layout", selector: S_SEL([["auto", "Automático (se adapta al tamaño)"], ["compact", "Compacto · 6 × 2"], ["tile", "Tarjeta · 6 × 3"], ["row", "Fila · 6 × 1"], ["wide", "Ancho · 12 × 2"]]) },
-    { name: "confirm", selector: S_SEL([["open", "Solo para abrir"], ["always", "Para abrir y cerrar"], ["never", "Nunca"]]) },
-  ] },
-  { name: "warn_after", selector: { number: { min: 0, max: 240, step: 1, mode: "box", unit_of_measurement: "min" } } },
-  { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
-    { name: "invert", selector: { boolean: {} } },
-    { name: "latch_time", selector: { number: { min: 1, max: 60, step: 1, mode: "box", unit_of_measurement: "s" } } },
-    { name: "travel_time", selector: { number: { min: 2, max: 120, step: 1, mode: "box", unit_of_measurement: "s" } } },
-    { name: "show_button", selector: { boolean: {} } },
-    { name: "default_range", selector: S_SEL(Object.entries(RANGES).map(([k, v]) => [k, v.label])) },
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
-    { name: "animations", selector: { boolean: {} } },
-  ] },
-];
-const D_LABELS = {
-  entity: "Puerta (sensor, cover o pulsador)", mode: "Cómo funciona", latch_time: "Tiempo para empujar", name: "Nombre", control_entity: "Qué la abre (opcional)", layout: "Formato", confirm: "Mantener pulsado",
-  warn_after: "Avisar si sigue abierta más de", invert: "Invertir el sensor", travel_time: "Lo que tarda en abrirse o cerrarse", show_button: "Botón de abrir y cerrar",
-  default_range: "Historial al abrir", tap_action: "Al tocar la tarjeta", double_tap_action: "Doble toque", theme: "Tema", animations: "Animaciones",
-};
-const D_HELP = {
-  control_entity: "Interruptor, botón, script o cover que la mueve. Si la entidad ya es un cover, no hace falta.",
-  confirm: "Evita abrir por un toque sin querer.",
-  mode: "«Solo pulsador» es para puertas que se abren con un pulsador y se cierran a mano: sin botón de cerrar ni aviso de abierta.",
-  latch_time: "Solo pulsador: cuánto rato se muestra el pestillo abierto.",
-  warn_after: "Se pone en rojo si se queda abierta más tiempo. 0 = no avisar.",
-  invert: "Para sensores que marcan «encendido» con la puerta cerrada.",
-  travel_time: "Solo para el dibujo mientras se mueve.",
-  tap_action: "«Abrir o cerrar» usa toda la tarjeta como botón.",
-  double_tap_action: "Solo cuando al tocar se abre o se cierra.",
-  show_button: "Etiqueta de la acción, o botón en la esquina si al tocar se abre la pantalla completa.",
+/* Editor form, in the editor's language */
+const dSchema = (lg) => {
+  const O = (k) => T(lg, k);
+  return [
+    { name: "entity", required: true, selector: { entity: { domain: DOMS } } },
+    { name: "mode", selector: S_SEL([["auto", O("o_auto")], ["sensor", O("o_mode_sensor")], ["latch", O("o_mode_latch")]]) },
+    { name: "name", selector: { text: {} } },
+    { name: "control_entity", selector: { entity: { domain: ["cover", "switch", "button", "input_button", "script", "input_boolean", "lock", "automation"] } } },
+    { type: "grid", name: "", flatten: true, schema: [
+      { name: "tap_action", selector: S_SEL([["toggle", O("o_toggle")], ["fullscreen", O("o_fullscreen")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
+      { name: "double_tap_action", selector: S_SEL([["fullscreen", O("o_fullscreen")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
+    ] },
+    { type: "grid", name: "", flatten: true, schema: [
+      { name: "layout", selector: S_SEL([["auto", O("o_auto_size")], ["compact", O("o_compact")], ["tile", O("o_tile")], ["row", O("o_row")], ["wide", O("o_wide")]]) },
+      { name: "confirm", selector: S_SEL([["open", O("o_confirm_open")], ["always", O("o_confirm_always")], ["never", O("o_confirm_never")]]) },
+    ] },
+    { name: "warn_after", selector: { number: { min: 0, max: 240, step: 1, mode: "box", unit_of_measurement: "min" } } },
+    { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
+      { name: "invert", selector: { boolean: {} } },
+      { name: "latch_time", selector: { number: { min: 1, max: 60, step: 1, mode: "box", unit_of_measurement: "s" } } },
+      { name: "travel_time", selector: { number: { min: 2, max: 120, step: 1, mode: "box", unit_of_measurement: "s" } } },
+      { name: "show_button", selector: { boolean: {} } },
+      { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
+      { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+      { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
+      { name: "animations", selector: { boolean: {} } },
+    ] },
+  ];
 };
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
@@ -1400,8 +1543,13 @@ const ED_CSS = `
 ${DOOR_CSS}${INK_CSS}`;
 
 const LATCH_HIDE = ["warn_after", "invert", "travel_time"];
-const schemaFor = (latch) => (latch ? D_SCHEMA.filter((x) => !LATCH_HIDE.includes(x.name)).map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => !LATCH_HIDE.includes(y.name)).map((y) => (y.name === "confirm" ? { ...y, selector: S_SEL([["open", "Sí, para abrir"], ["never", "No"]]) } : y)) } : x)) : D_SCHEMA.map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => y.name !== "latch_time") } : x)));
-const ED_DEF = { mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, show_button: true, animations: true, default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
+const schemaFor = (latch, lg) => {
+  const sc = dSchema(lg);
+  return latch
+    ? sc.filter((x) => !LATCH_HIDE.includes(x.name)).map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => !LATCH_HIDE.includes(y.name)).map((y) => (y.name === "confirm" ? { ...y, selector: S_SEL([["open", T(lg, "o_yes_open")], ["never", T(lg, "o_no")]]) } : y)) } : x))
+    : sc.map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => y.name !== "latch_time") } : x));
+};
+const ED_DEF = { language: "auto", mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, show_button: true, animations: true, default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
 class DoorWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -1413,6 +1561,7 @@ class DoorWowEditor extends HTMLElement {
   }
   async _render() {
     if (!this._hass || !this._config) return;
+    const lg = WI.lang(this._hass, this._config);
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
@@ -1420,7 +1569,9 @@ class DoorWowEditor extends HTMLElement {
     if (!this._pick) {
       this._pick = document.createElement("div");
       const sr = this._pick.attachShadow({ mode: "open" });
-      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl">Tipo de puerta <small>Pasa por encima para verla abrirse</small></div><div class="grid" role="radiogroup" aria-label="Tipo de puerta"></div><div class="desc"></div>`;
+      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl"><span class="tt"></span> <small></small></div><div class="grid" role="radiogroup"></div><div class="desc"></div>`;
+      this._tt = sr.querySelector(".tt");
+      this._tth = sr.querySelector(".tl small");
       this._grid = sr.querySelector(".grid");
       this._desc = sr.querySelector(".desc");
       this._grid.addEventListener("click", (e) => { const b = e.target.closest(".o"); if (b) this._emit({ ...this._config, door_type: b.dataset.t === "auto" ? undefined : b.dataset.t }); });
@@ -1428,25 +1579,28 @@ class DoorWowEditor extends HTMLElement {
     }
     const dark = isDark(this._hass, {});
     const guess = guessType(this._hass.states[this._config.entity], this._config.entity, this._config.name);
-    const sel = TYPES[this._config.door_type] ? this._config.door_type : "auto";
-    const key = `${sel}|${guess}|${dark}`;
+    const sel = normType(this._config.door_type) || "auto";
+    const key = `${sel}|${guess}|${dark}|${lg}`;
     if (key !== this._pk) {
       this._pk = key;
+      this._tt.textContent = T(lg, "door_type");
+      this._tth.textContent = T(lg, "door_type_hint");
+      this._grid.setAttribute("aria-label", T(lg, "door_type"));
       this._grid.className = `grid ${dark ? "dk" : "lt"}`;
-      const opts = [["auto", { label: "Auto", hint: `Según el nombre y el tipo de sensor: ${TYPES[guess].label.toLowerCase()}` }], ...Object.entries(TYPES)];
-      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${doorSvg(k === "auto" ? guess : k, `e${i}`)}</span>${v.label}${k === "auto" ? `<small>${TYPES[guess].label}</small>` : ""}</button>`).join("");
-      this._desc.textContent = (sel === "auto" ? opts[0][1] : TYPES[sel]).hint;
+      const opts = [["auto", { label: "Auto", hint: T(lg, "auto_hint", { t: typeLabel(lg, guess).toLowerCase() }) }], ...TYPES.map((k) => [k, { label: typeLabel(lg, k), hint: T(lg, `th_${k}`) }])];
+      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${doorSvg(k === "auto" ? guess : k, `e${i}`)}</span>${v.label}${k === "auto" ? `<small>${typeLabel(lg, guess)}</small>` : ""}</button>`).join("");
+      this._desc.textContent = opts.find(([k]) => k === sel)[1].hint;
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => D_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => D_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
     const m = this._config.mode, latch = m === "latch" || (m !== "sensor" && /^(switch|button|input_button|script|lock)\./.test(this._config.entity || ""));
-    this._form.schema = schemaFor(latch);
+    this._form.schema = schemaFor(latch, lg);
     this._form.data = { ...ED_DEF, ...this._config };
   }
 }
@@ -1456,7 +1610,7 @@ if (!customElements.get("door-wow-dialog")) customElements.define("door-wow-dial
 if (!customElements.get("door-wow-card")) {
   customElements.define("door-wow-card", DoorWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "door-wow-card", name: "Door WOW Card", description: "Puertas, portones y barreras que se abren de verdad en el dibujo, con aviso si se quedan abiertas e historial.", preview: true });
+  window.customCards.push({ type: "door-wow-card", name: "Door WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
   console.info(`%c DOOR-WOW-CARD %c v${DWC_VERSION} `, "background:#34D399;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#FB923C;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

@@ -3,7 +3,8 @@
  *
  * - file:  source file in src/cards/
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
- * - deps:  chunks that must be loaded BEFORE this one. Currently: energy provides
+ * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
+ *          shared translation helpers and defines no card. Besides that, energy provides
  *          the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
  *          dialogs; the migrator needs all of them. Most of these go away once a
@@ -16,6 +17,13 @@
  * pick them up automatically.
  */
 export const CARDS = [
+  {
+    id: "core",
+    file: "wow-core.js",
+    tags: [],
+    deps: [],
+    cards: [],
+  },
   {
     id: "energy",
     file: "energy-wow-card.js",
@@ -70,7 +78,7 @@ export const CARDS = [
     id: "cover",
     file: "cover-wow-card.js",
     tags: ["cover-wow-card", "cover-wow-dialog", "cover-wow-editor", "cover-wow-group-card", "cover-wow-group-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [
       { type: "cover-wow-card", name: "Cover WOW Card", description: "Roller shutters, blinds, venetians, curtains and awnings: drag the illustration and it moves at its real speed." },
       { type: "cover-wow-group-card", name: "Cover WOW Group", description: "Every shutter, blind or curtain in a room on one facade. In linked mode, dragging one moves them all." },
@@ -80,7 +88,7 @@ export const CARDS = [
     id: "door",
     file: "door-wow-card.js",
     tags: ["door-wow-card", "door-wow-dialog", "door-wow-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [{ type: "door-wow-card", name: "Door WOW Card", description: "Doors, gates and barriers that open in the illustration, with left-open warnings and history." }],
   },
   {

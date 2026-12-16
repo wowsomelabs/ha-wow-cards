@@ -27,7 +27,7 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
-> **Language:** most cards speak Spanish today. Radar and Consumption already speak English, Catalan, German, Dutch and Simplified Chinese too, and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
+> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover and Radar already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
 
@@ -274,7 +274,7 @@ One scene (`entity`) or a room's mood picker (`entities`, two or more). Each lam
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | `cover.*` |
-| `cover_type` | `auto` | `persiana` (roller shutter), `estor` (roller blind), `veneciana` (venetian, with tilt), `cortina` (curtain), `toldo` (awning) |
+| `cover_type` | `auto` | `roller_shutter`, `roller_blind`, `venetian` (with tilt), `curtain`, `awning`. The Spanish names of earlier versions still work |
 | `opening` | `center` | Curtains only: `center`, `left` or `right` |
 | `layout` | `auto` | `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4) or `wide` (12 × 2) |
 | `tap_action` | `fullscreen` | Tap outside the drawing: `fullscreen`, `toggle`, `more-info`, `none` |
@@ -284,19 +284,20 @@ One scene (`entity`) or a room's mood picker (`entities`, two or more). Each lam
 | `travel_time` | `20` | Seconds end to end, until the card learns the real speed |
 | `sun_entity` | `sun.sun` | Day and night sky in the drawing |
 | `default_range` | `24h` | `24h` or `7d` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 Drag on the drawing to set the position (sent on release). Venetians: drag sideways to tilt. Snaps to 0 %, 100 % and your usual positions.
 
 ### cover-wow-group-card
 
-`entities` (left to right; each item can be an object with any `cover-wow-card` option), `name` (default: the words all names share), `layout` (`auto`, `split`, `stacked`), `linked` (`true`: start with *Together* on), `show_buttons`, `travel_time`. Tap a window to open its fullscreen view.
+`entities` (left to right; each item can be an object with any `cover-wow-card` option), `name` (default: the words all names share), `layout` (`auto`, `split`, `stacked`), `linked` (`true`: start with *Together* on), `show_buttons`, `travel_time`, `language`. Tap a window to open its fullscreen view.
 
 ### door-wow-card
 
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | `binary_sensor.*` (on = open) or `cover.*` |
-| `door_type` | `auto` | `basculante` (tilt-up garage), `seccional` (sectional garage), `enrollable` (roller shutter), `corredera` (sliding gate), `batiente` (double swing gate), `peatonal` (pedestrian gate), `peatonal_ext` (pedestrian gate in the outer wall), `entrada` (front door), `barrera` (parking barrier) |
+| `door_type` | `auto` | `tilt` (up-and-over garage), `sectional` (sectional garage), `roller` (roller shutter), `sliding` (sliding gate), `swing` (double swing gate), `pedestrian` (pedestrian gate), `pedestrian_outer` (pedestrian gate in the outer wall), `entrance` (front door), `barrier` (parking barrier). The Spanish names of earlier versions still work |
 | `control_entity` | – | What moves it: `switch`, `button`, `input_button`, `script`, `cover`, `lock`, `input_boolean` or `automation`. Not needed when `entity` is a cover |
 | `confirm` | `open` | Hold to confirm: `open`, `always` or `never` |
 | `warn_after` | `10` | Minutes open before the card turns red; `0` turns it off |
@@ -307,6 +308,7 @@ Drag on the drawing to set the position (sent on release). Venetians: drag sidew
 | `layout` | `auto` | `compact` (6 × 2), `tile` (6 × 3), `row` (6 × 1) or `wide` (12 × 2) |
 | `show_button` | `true` | Action label |
 | `default_range` | `24h` | `24h` or `7d` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### alarm-wow-card
 
