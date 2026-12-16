@@ -347,7 +347,7 @@ class ControlWowCard extends HTMLElement {
     this._observe();
   }
   disconnectedCallback() {
-    this._io?.disconnect(); this._ro?.disconnect();
+    this._io?.disconnect(); this._ro?.disconnect(); cancelAnimationFrame(this._roRaf); this._roRaf = 0;
     this._dlg?.close(true);
     document.removeEventListener("visibilitychange", this._onVis);
     try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
@@ -406,16 +406,23 @@ class ControlWowCard extends HTMLElement {
   /* Standalone control layout: button, row or wide; auto picks one from the card size */
   _observe() {
     this._ro?.disconnect(); this._ro = null; this._lay = null;
+    cancelAnimationFrame(this._roRaf); this._roRaf = 0;
     if (!this._solo || !this._card) return;
     const L = this._config.layout, fixed = LAYS.includes(L);
     const set = (lay) => { if (lay === this._lay) return; LAYS.forEach((k) => this._card.classList.toggle(`l-${k}`, k === lay)); this._lay = lay; };
     set(fixed ? L : "button");
-    this._ro = new ResizeObserver(() => {
+    // Applied on the next frame and only when the size really changed: writing --fs or the layout
+    // class inside the callback resizes the card and re-triggers the observer in the same frame.
+    let lw = 0, lh = 0;
+    const apply = () => {
+      this._roRaf = 0;
       const w = this._card.clientWidth, h = this._card.clientHeight;
-      if (!w || !h) return;
+      if (!w || !h || (w === lw && h === lh)) return;
+      lw = w; lh = h;
       this._card.style.setProperty("--fs", (Math.hypot(w, h) / 4.5).toFixed(1));
       if (!fixed) set(h < 100 ? "row" : w >= 2.2 * h && w >= 420 ? "wide" : "button");
-    });
+    };
+    this._ro = new ResizeObserver(() => { if (!this._roRaf) this._roRaf = requestAnimationFrame(apply); });
     this._ro.observe(this._card);
   }
   _flood(el) {

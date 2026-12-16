@@ -1,4 +1,1 @@
-{
-  "render:dark:control-wow-button": "R1 · ResizeObserver loop (console warning): resizing retriggers the observer.",
-  "render:light:control-wow-button": "R1 · same ResizeObserver loop in the light theme."
-}
+{}
