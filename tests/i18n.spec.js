@@ -34,9 +34,20 @@ for (const { type } of ALL_CARDS) {
     await openCard(page, { card: type, lang: process.env.I18N_LANG || "en" });
     const card = await page.evaluate(COLLECT);
 
-    // Fullscreen view: a double tap opens it on every card (a single tap may toggle a device).
+    // Fullscreen view: a double tap opens it on most cards; the light cards use a long press.
     const box = await page.locator("#slot > *").boundingBox();
-    if (box) await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    const before = await page.evaluate(() => document.body.children.length);
+    if (box) {
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.dblclick(x, y);
+      await page.waitForTimeout(600);
+      if ((await page.evaluate(() => document.body.children.length)) === before) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.waitForTimeout(900);
+        await page.mouse.up();
+      }
+    }
     await page.waitForTimeout(1200);
     const dialog = await page.evaluate(COLLECT);
 

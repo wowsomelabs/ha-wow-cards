@@ -27,7 +27,7 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
-> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover and Radar already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
+> **Language:** cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Door, Cover, Light, Scene and Radar already speak English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese), and the rest are on the way. [Vote or help here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
 
@@ -242,17 +242,18 @@ Works with `light.*`, and with `switch.*` / `input_boolean.*` that drive a light
 |---|---|---|
 | `entity` | required | `light.*`, `switch.*` or `input_boolean.*` |
 | `name` | entity name | Text on the card |
-| `light_type` | `auto` | 19 drawings: `bombilla`, `grupo`, `plafon`, `ojo_buey`, `foco`, `arana`, `colgante`, `ventilador`, `panel`, `lampara_pie`, `lampara_mesa`, `flexo`, `aplique`, `escalera`, `tira`, `proyector`, `farola`, `guirnalda`, `piscina` (guessed from the name) |
+| `light_type` | `auto` | 19 drawings: `bulb`, `group`, `ceiling`, `downlight`, `spotlight`, `chandelier`, `pendant`, `ceiling_fan`, `panel`, `floor_lamp`, `table_lamp`, `desk_lamp`, `wall_light`, `stair_light`, `led_strip`, `floodlight`, `lantern`, `string_lights`, `pool` (guessed from the name). The Spanish names of earlier versions still work |
 | `layout` | `auto` | `mini` (3 × 2), `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4), `wide` (12 × 2); per device with `layout_mobile` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `toggle` | `toggle`, `fullscreen`, `more-info`, `none` |
 | `hold_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
-| `color` | `auto` | Drawing colour for lights without colour: `calida`, `neutra`, `fria`, `ambar`, `roja`, `verde`, `azul`, `morada`, `rosa`, `cian` or `#hex` |
+| `color` | `auto` | Drawing colour for lights without colour: `warm_white`, `neutral_white`, `cool_white`, `amber`, `red`, `green`, `blue`, `purple`, `pink`, `cyan` or `#hex`. The Spanish names of earlier versions still work |
 | `icon` | – | An `mdi:` icon instead of the drawing |
 | `scenes` | – | `{ name, brightness, color_temp }`, `{ name, brightness, color }` or `scene.xxx` |
 | `scene_entities` | – | Home Assistant scenes |
 | `default_scenes` / `show_scenes` | `true` | Built-in scenes / scenes on the card (`tile`, `wide`) |
 | `transition` | – | Seconds to change |
 | `live_drag` | `true` | The light follows your finger while dragging (sends every 350 ms). Turn off if your Zigbee network struggles |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### scene-wow-card
 
@@ -268,6 +269,7 @@ One scene (`entity`) or a room's mood picker (`entities`, two or more). Each lam
 | `tap_action` | `activate` | `activate`, `more-info`, `none` |
 | `hold_action` | `more-info` | `more-info`, `activate`, `none` |
 | `transition` | `1` | Seconds the lights take; `0` for none |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### cover-wow-card
 

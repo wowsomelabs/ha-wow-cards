@@ -5,15 +5,20 @@
  *   (also defines light-wow-dialog, light-wow-editor and scene-wow-editor)
  *
  * The drawn lamp lights up with the real colour, white temperature and brightness.
- * Dragging sideways across the card dims or brightens the light live. Includes 14 lamp
+ * Dragging sideways across the card dims or brightens the light live. Includes 19 lamp
  * types, default scenes based on each bulb's capabilities and per-device layouts.
+ * light_type values: bulb, group, ceiling, downlight, spotlight, chandelier, pendant,
+ * ceiling_fan, panel, floor_lamp, table_lamp, desk_lamp, wall_light, stair_light, led_strip,
+ * floodlight, lantern, string_lights and pool. Named colours: warm_white, neutral_white,
+ * cool_white, amber, red, green, blue, purple, pink and cyan. The Spanish names of earlier
+ * versions are still accepted for both.
  * Layouts: mini (3x2), compact (6x2), row (6x1), tile (6x4) and wide (12x2); auto adapts
  * to the card size. Tap toggles; hold (or right-click) opens a full-screen view with
  * brightness, white, colour, scenes and the day's history.
  *
  * type: custom:light-wow-card
  * entity: light.living_room
- * light_type: colgante
+ * light_type: pendant
  * layout: compact
  * layout_mobile: row        # per-device layout (also layout_tablet and layout_desktop)
  * scenes:
@@ -33,6 +38,7 @@
  */
 (() => {
 const LWC_VERSION = "1.0.0";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,21 +52,16 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage not available */ } },
 };
-function fDur(ms) {
-  const m = Math.max(0, Math.round(ms / MIN));
-  if (m < 1) return "menos de 1 min";
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
-}
-function fAgo(ms) {
+/* Relative time in whole hours (WI.ago adds minutes below 2 h, which this card never showed).
+ * pre: key prefix, "ago" (shared strings) or "used" (scene card). */
+function fAgo(ms, lg, pre = "ago") {
   const m = Math.floor(ms / MIN);
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
+  if (m < 1) return T(lg, `${pre}_now`);
+  if (m < 60) return T(lg, `${pre}_m`, { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `hace ${h} h`;
+  if (h < 24) return T(lg, `${pre}_h`, { h });
   const d = Math.floor(h / 24);
-  return d === 1 ? "desde ayer" : `hace ${d} días`;
+  return d === 1 ? T(lg, `${pre}_yday`) : T(lg, `${pre}_d`, { n: d });
 }
 const BAD = ["unavailable", "unknown"];
 const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
@@ -69,6 +70,245 @@ const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 [["--lwc", "<color>", "#ffbe70"], ["--lwg", "<number>", "0"], ["--lwo", "<number>", "0"], ["--lwb", "<number>", "0"]].forEach(([name, syntax, initialValue]) => {
   try { window.CSS.registerProperty({ name, syntax, inherits: true, initialValue }); } catch (e) { /* already registered */ }
 });
+
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const L_I18N = {
+  en: {
+    card_desc: "Lights that glow in the illustration with their real colour and brightness. Swipe to dim, long-press for colour and scenes.",
+    scene_desc: "Scenes shown in the colours of their lights, which cascade on when tapped; the card knows whether the scene is still active. With several, a room mood selector.",
+    err_entity: 'Set "entity" (light.* or switch.*)', err_domain: "The entity must be a light (light.*) or a plug (switch.*)",
+    err_scene_entity: 'Set "entity" (scene.*) or "entities" with several scenes', err_scene_domain: "The entities must be scenes (scene.*)",
+    t_bulb: "Bulb", th_bulb: "Just a plain bulb",
+    t_group: "Group", th_group: "Several lights that turn on together",
+    t_ceiling: "Ceiling light", th_ceiling: "Flush-mounted on the ceiling",
+    t_downlight: "Downlight", th_downlight: "Round, recessed into the ceiling",
+    t_spotlight: "Spotlight", th_spotlight: "Adjustable spot, on its own or on a track",
+    t_chandelier: "Chandelier", th_chandelier: "Ceiling lamp with arms and candles",
+    t_pendant: "Pendant", th_pendant: "Lamp hanging over the table",
+    t_ceiling_fan: "Fan with light", th_ceiling_fan: "Ceiling fan with its lamp",
+    t_panel: "Panel or tube", th_panel: "Fluorescent tube, LED panel or batten",
+    t_floor_lamp: "Floor lamp", th_floor_lamp: "Standing, next to the sofa",
+    t_table_lamp: "Table lamp", th_table_lamp: "Bedside table, desk or sideboard",
+    t_desk_lamp: "Desk lamp", th_desk_lamp: "For the desk, with an arm",
+    t_wall_light: "Wall light", th_wall_light: "On the wall, shining up and down",
+    t_stair_light: "Stairs", th_stair_light: "Step lights in the wall",
+    t_led_strip: "LED strip", th_led_strip: "Under cabinets, on the ceiling or behind the TV",
+    t_floodlight: "Floodlight", th_floodlight: "Outdoor light for a facade or garden",
+    t_lantern: "Lantern", th_lantern: "Street lamp or garden bollard",
+    t_string_lights: "String lights", th_string_lights: "Bulbs hanging in a row",
+    t_pool: "Pool", th_pool: "Underwater light",
+    c_warm_white: "Warm white", c_neutral_white: "Neutral white", c_cool_white: "Cool white", c_amber: "Amber", c_red: "Red",
+    c_green: "Green", c_blue: "Blue", c_purple: "Purple", c_pink: "Pink", c_cyan: "Cyan",
+    hue_white: "White", hue_red: "Red", hue_orange: "Orange", hue_amber: "Amber", hue_yellow: "Yellow", hue_green: "Green", hue_turquoise: "Turquoise", hue_blue: "Blue", hue_purple: "Purple", hue_pink: "Pink",
+    k_warm: "Warm white", k_neutral: "Neutral white", k_cool: "Cool white", cap_warm: "Warm", cap_neutral: "Neutral", cap_cool: "Cool",
+    dev_mobile: "Phone", dev_tablet: "Tablet", dev_desktop: "Computer",
+    lay_auto: "Automatic (adapts)", lay_mini: "Mini · 3 × 2", lay_compact: "Compact · 6 × 2", lay_row: "Row · 6 × 1", lay_tile: "Tile · 6 × 4", lay_wide: "Wide · 12 × 2",
+    pr_focus: "Focus", pr_read: "Reading", pr_cosy: "Cosy", pr_night: "Night", pr_full: "Full", pr_medium: "Medium", pr_dim: "Dim",
+    pr_sunset: "Sunset", pr_relax: "Relax", pr_cinema: "Cinema", pr_forest: "Forest",
+    scene_n: "Scene {n}", sub_scene_off: "Scene · turns it off", sub_ha_scene: "Home Assistant scene", sub_scene: "Scene",
+    on_o: "On", on_a: "On", off_o: "Off", off_a: "Off",
+    more_opts: "More options", more_opts_title: "Brightness, colour and scenes",
+    no_reply: "It didn't respond. Check that it has power.", send_fail_retry: "The command could not be sent. Try again.", send_fail: "The command could not be sent.",
+    not_found: "Can't find {id}", will_off: "Will turn off", since_t: "since {t}", group_on: "{n} of {m} on",
+    ta_toggle: "turn on or off", ta_fullscreen: "see details", "ta_more-info": "more info", aria_enter: " Enter: {a}.", aria_arrows: " Arrows: brightness.",
+    title_drag: "Swipe sideways for brightness · ", title_tap: "tap to turn on or off · ", title_hold: "hold for more options",
+    bri: "Brightness", tab_white: "White", tab_color: "Colour", ct_aria: "White temperature", ct_warm: "Warm", ct_cool: "Cool", color: "Colour",
+    d_scenes: "Scenes", d_effects: "Effects", d_last24: "Last 24 hours",
+    turn_on_n: "Turn on {name}", turn_off_n: "Turn off {name}", tap_on: "Tap to turn on", tap_off: "Tap to turn off", turn_on: "Turn on", turn_off: "Turn off",
+    unav_sub: "Once the connection is back you can control it from here · {t}",
+    on_since_o: "on since {t}", on_since_a: "on since {t}", off_since_o: "Off since {t}", off_since_a: "Off since {t}",
+    slide_on: "Slide to turn on", last_change: "Last change {t}",
+    hist_empty: "No history yet. As soon as you turn it on, you'll see here when and for how long.",
+    ins_none: "It hasn't been on in the last 24 hours.",
+    ins_on_o: "It has been on for <b>{d}</b>{times}.", ins_on_a: "It has been on for <b>{d}</b>{times}.", ins_times: ", across <b>{n}</b> sessions",
+    ins_still_o: " On since <b>{t}</b>.", ins_still_a: " On since <b>{t}</b>.", ins_off_at: " It turned off at <b>{t}</b>.",
+    no_data: "no data", at_pct: "at {n} %",
+    l_entity: "Light", l_tap_action: "On tap", l_hold_action: "On hold", l_per_device: "Different layout per device",
+    l_layout_mobile: "On phones", l_layout_tablet: "On tablets", l_layout_desktop: "On computers", l_color: "Light colour", l_icon: "Icon instead of the drawing",
+    l_show_scenes: "Scenes on the card", l_default_scenes: "Built-in scenes", l_scene_entities: "Home Assistant scenes", l_transition: "Transition",
+    l_live_drag: "The light follows your finger while dragging", l_entities: "Scenes", l_lights: "Scene lights",
+    lamp_type: "Lamp type", lamp_type_hint: "Hover to light it up", auto_hint: "From the light's name: {t}",
+    o_inherit: "Same as the layout", o_toggle: "Turn on or off", appearance: "Appearance", o_color_auto: "Automatic (the bulb's)", o_activate: "Activate",
+    h_per_device: "This device is: {d}. If you resize the card by hand in the Layout tab, that size applies everywhere.",
+    h_color: "For lights that only turn on and off, or to give the drawing the bulb's real colour.",
+    h_icon: "Empty: the lamp type drawing, which lights up in its colour.",
+    h_default_scenes: "Based on what the bulb can do: brightness, whites or colours.",
+    h_show_scenes: "In the tile and wide layouts.",
+    h_transition: "Seconds it takes to change. Empty: whatever the bulb does (scenes use 0.8 s).",
+    h_live_drag: "Turn it off if your lights are on a slow network and get stuck.",
+    add_scene: "+ Add scene", cap_scene: "+ Save it as it is now", change_color: "Change the colour", scene_name_ph: "Scene name", remove_n: "Remove {name}", scene_word: "scene",
+    light_kind: "Kind of light", m_2200: "Very warm", m_2700: "Warm", m_4000: "Neutral", m_6000: "Cool", m_color: "Colour…", m_none: "Brightness only",
+    cap_on: "Creates a scene with the light's current brightness and colour", cap_off: "Set the light the way you like and press here to save it",
+    sc_hint: "They come first on the card and in the fullscreen view.", sc_hint_empty: "Set the light the way you like and press “Save it as it is now”. You can also create them by hand.",
+    hs_entities: "One: a scene card. Several: a room mood selector, with the active one highlighted.",
+    hs_name_multi: "Empty: the word they all share, for example “Bedroom”.", hs_name: "Empty: the scene's name.", hs_per_device: "This device is: {d}.",
+    hs_transition: "Seconds the lights take to reach the scene.",
+    hs_lights: "Only if the card can't find them by itself (Hue, Zigbee2MQTT or other integrations' scenes). Empty: the scene's lights or those in its room.",
+    used_now: "Used just now", used_m: "Used {n} min ago", used_h: "Used {h} h ago", used_yday: "Used yesterday", used_d: "Used {n} days ago",
+    sc_fail_retry: "It could not be activated. Try again.", sc_fail: "It could not be activated.",
+    activating: "Activating…", active: "On", never_used: "Not used yet", no_lights_short: "Its lights are missing: edit it", no_lights: "Choose its lights in the editor to see their colours",
+    learn: " · activate it once and I'll learn its colours", light_off: "off", lights: { one: "{n} light", other: "{n} lights" },
+    and: " and ", others: { one: "{n} other thing", other: "{n} other things" }, sc_aria: "Scene {name}: {s}. {det}. Enter: activate",
+    tap_activate: "Tap to activate", moods: "Moods", sum_pend: "Activating <b>{name}</b>…", sum_act: "<b>{name}</b> on", sum_last: "Last one: {name}", sum_tap: "Tap one to activate it", active_suffix: ", on",
+  },
+  es: {
+    card_desc: "Luces que se encienden de verdad en el dibujo, con su color y su brillo. Desliza de lado para regular y mantén pulsado para color y escenas.",
+    scene_desc: "Escenas con los colores de sus luces: se encienden en cascada al tocarla y la tarjeta sabe si sigue puesta. Con varias, selector de ambientes de la habitación.",
+    err_entity: 'Indica "entity" (light.* o switch.*)', err_domain: "La entidad tiene que ser una luz (light.*) o un enchufe (switch.*)",
+    err_scene_entity: 'Indica "entity" (scene.*) o "entities" con varias escenas', err_scene_domain: "Las entidades tienen que ser escenas (scene.*)",
+    t_bulb: "Bombilla", th_bulb: "Una bombilla sin más",
+    t_group: "Grupo", th_group: "Varias luces que se encienden juntas",
+    t_ceiling: "Plafón", th_ceiling: "Luz de techo pegada al techo",
+    t_downlight: "Ojo de buey", th_downlight: "Redondo, empotrado en el techo",
+    t_spotlight: "Foco orientable", th_spotlight: "Foco que se gira, suelto o en carril",
+    t_chandelier: "Araña", th_chandelier: "Lámpara de techo con brazos y velas",
+    t_pendant: "Colgante", th_pendant: "Lámpara que cuelga sobre la mesa",
+    t_ceiling_fan: "Ventilador con luz", th_ceiling_fan: "Ventilador de techo con su lámpara",
+    t_panel: "Panel o tubo", th_panel: "Fluorescente, panel LED o regleta",
+    t_floor_lamp: "Lámpara de pie", th_floor_lamp: "De suelo, junto al sofá",
+    t_table_lamp: "Lámpara de mesa", th_table_lamp: "Mesita de noche, escritorio o aparador",
+    t_desk_lamp: "Flexo", th_desk_lamp: "De escritorio, con brazo",
+    t_wall_light: "Aplique", th_wall_light: "De pared, con luz arriba y abajo",
+    t_stair_light: "Escalera", th_stair_light: "Balizas de peldaño en la pared",
+    t_led_strip: "Tira LED", th_led_strip: "Bajo muebles, en el techo o detrás de la tele",
+    t_floodlight: "Proyector", th_floodlight: "Foco exterior de fachada o jardín",
+    t_lantern: "Farol", th_lantern: "Farola o baliza de jardín",
+    t_string_lights: "Guirnalda", th_string_lights: "Bombillas colgadas en hilera",
+    t_pool: "Piscina", th_pool: "Luz bajo el agua",
+    c_warm_white: "Blanco cálido", c_neutral_white: "Blanco neutro", c_cool_white: "Blanco frío", c_amber: "Ámbar", c_red: "Roja",
+    c_green: "Verde", c_blue: "Azul", c_purple: "Morada", c_pink: "Rosa", c_cyan: "Cian",
+    hue_white: "Blanco", hue_red: "Rojo", hue_orange: "Naranja", hue_amber: "Ámbar", hue_yellow: "Amarillo", hue_green: "Verde", hue_turquoise: "Turquesa", hue_blue: "Azul", hue_purple: "Morado", hue_pink: "Rosa",
+    k_warm: "Blanco cálido", k_neutral: "Blanco neutro", k_cool: "Blanco frío", cap_warm: "Cálido", cap_neutral: "Neutro", cap_cool: "Frío",
+    dev_mobile: "Móvil", dev_tablet: "Tablet", dev_desktop: "Ordenador",
+    lay_auto: "Automático (se adapta)", lay_mini: "Mini · 3 × 2", lay_compact: "Compacto · 6 × 2", lay_row: "Fila · 6 × 1", lay_tile: "Tarjeta · 6 × 4", lay_wide: "Ancho · 12 × 2",
+    pr_focus: "Concentración", pr_read: "Lectura", pr_cosy: "Acogedora", pr_night: "Noche", pr_full: "Máxima", pr_medium: "Media", pr_dim: "Tenue",
+    pr_sunset: "Atardecer", pr_relax: "Relax", pr_cinema: "Cine", pr_forest: "Bosque",
+    scene_n: "Escena {n}", sub_scene_off: "Escena · la apaga", sub_ha_scene: "Escena de Home Assistant", sub_scene: "Escena",
+    on_o: "Encendido", on_a: "Encendida", off_o: "Apagado", off_a: "Apagada",
+    more_opts: "Más opciones", more_opts_title: "Brillo, color y escenas",
+    no_reply: "No ha respondido. Revisa que tenga corriente.", send_fail_retry: "No se ha podido enviar la orden. Inténtalo de nuevo.", send_fail: "No se ha podido enviar la orden.",
+    not_found: "No encuentro {id}", will_off: "Se apagará", since_t: "desde las {t}", group_on: "{n} de {m} encendidas",
+    ta_toggle: "encender o apagar", ta_fullscreen: "ver detalles", "ta_more-info": "más información", aria_enter: " Intro: {a}.", aria_arrows: " Flechas: brillo.",
+    title_drag: "Desliza de lado para el brillo · ", title_tap: "toca para encender o apagar · ", title_hold: "mantén pulsado para más opciones",
+    bri: "Brillo", tab_white: "Blanco", tab_color: "Color", ct_aria: "Temperatura de blanco", ct_warm: "Cálida", ct_cool: "Fría", color: "Color",
+    d_scenes: "Escenas", d_effects: "Efectos", d_last24: "Últimas 24 horas",
+    turn_on_n: "Encender {name}", turn_off_n: "Apagar {name}", tap_on: "Toca para encender", tap_off: "Toca para apagar", turn_on: "Encender", turn_off: "Apagar",
+    unav_sub: "Cuando vuelva la conexión podrás manejarla desde aquí · {t}",
+    on_since_o: "encendido desde las {t}", on_since_a: "encendida desde las {t}", off_since_o: "Apagado desde las {t}", off_since_a: "Apagada desde las {t}",
+    slide_on: "Desliza para encender", last_change: "Último cambio {t}",
+    hist_empty: "Todavía no hay historial. En cuanto la enciendas, aquí verás cuándo y cuánto rato.",
+    ins_none: "No se ha encendido en las últimas 24 horas.",
+    ins_on_o: "Ha estado encendido <b>{d}</b>{times}.", ins_on_a: "Ha estado encendida <b>{d}</b>{times}.", ins_times: ", en <b>{n}</b> ratos",
+    ins_still_o: " Lleva encendido desde las <b>{t}</b>.", ins_still_a: " Lleva encendida desde las <b>{t}</b>.", ins_off_at: " Se apagó a las <b>{t}</b>.",
+    no_data: "sin datos", at_pct: "al {n} %",
+    l_entity: "Luz", l_tap_action: "Al tocar", l_hold_action: "Al mantener pulsado", l_per_device: "Formato distinto según el dispositivo",
+    l_layout_mobile: "En el móvil", l_layout_tablet: "En la tablet", l_layout_desktop: "En el ordenador", l_color: "Color de la luz", l_icon: "Icono en lugar del dibujo",
+    l_show_scenes: "Escenas en la tarjeta", l_default_scenes: "Escenas de serie", l_scene_entities: "Escenas de Home Assistant", l_transition: "Transición",
+    l_live_drag: "La luz sigue al dedo mientras arrastras", l_entities: "Escenas", l_lights: "Luces de la escena",
+    lamp_type: "Tipo de lámpara", lamp_type_hint: "Pasa por encima para encenderla", auto_hint: "Según el nombre de la luz: {t}",
+    o_inherit: "Igual que el formato", o_toggle: "Encender o apagar", appearance: "Aspecto", o_color_auto: "Automático (la de la bombilla)", o_activate: "Ponerla",
+    h_per_device: "Este dispositivo es: {d}. Si cambias el tamaño a mano en la pestaña Diseño, ese tamaño manda en todos.",
+    h_color: "Para luces que solo encienden y apagan, o para que el dibujo tenga el color real de la bombilla.",
+    h_icon: "Vacío: el dibujo del tipo de lámpara, que se enciende con su color.",
+    h_default_scenes: "Según lo que sepa hacer la bombilla: brillo, blancos o colores.",
+    h_show_scenes: "En los formatos tarjeta y ancho.",
+    h_transition: "Segundos que tarda en cambiar. Vacío: lo que haga la bombilla (las escenas usan 0,8 s).",
+    h_live_drag: "Desactívalo si tus luces van por una red lenta y se atascan.",
+    add_scene: "+ Añadir escena", cap_scene: "+ Guardar cómo está ahora", change_color: "Cambiar el color", scene_name_ph: "Nombre de la escena", remove_n: "Quitar {name}", scene_word: "escena",
+    light_kind: "Tipo de luz", m_2200: "Muy cálida", m_2700: "Cálida", m_4000: "Neutra", m_6000: "Fría", m_color: "Color…", m_none: "Solo brillo",
+    cap_on: "Crea una escena con el brillo y el color que tiene ahora la luz", cap_off: "Enciende la luz como te guste y pulsa aquí para guardarla",
+    sc_hint: "Se ven primero en la tarjeta y en la pantalla completa.", sc_hint_empty: "Pon la luz como te guste y pulsa «Guardar cómo está ahora». También puedes crearlas a mano.",
+    hs_entities: "Una: tarjeta de escena. Varias: selector de ambientes de una habitación, con la que está puesta marcada.",
+    hs_name_multi: "Vacío: la palabra que comparten todas, por ejemplo «Dormitorio».", hs_name: "Vacío: el nombre de la escena.", hs_per_device: "Este dispositivo es: {d}.",
+    hs_transition: "Segundos que tardan las luces en llegar a la escena.",
+    hs_lights: "Solo si la tarjeta no las encuentra sola (escenas de Hue, Zigbee2MQTT u otras integraciones). Vacío: las de la escena o las de su habitación.",
+    used_now: "Usada ahora mismo", used_m: "Usada hace {n} min", used_h: "Usada hace {h} h", used_yday: "Usada ayer", used_d: "Usada hace {n} días",
+    sc_fail_retry: "No se ha podido poner. Inténtalo de nuevo.", sc_fail: "No se ha podido poner.",
+    activating: "Poniendo…", active: "Puesta", never_used: "Sin usar todavía", no_lights_short: "Faltan sus luces: edítala", no_lights: "Elige sus luces en el editor para ver sus colores",
+    learn: " · ponla una vez y aprenderé sus colores", light_off: "apagada", lights: { one: "{n} luz", other: "{n} luces" },
+    and: " y ", others: { one: "{n} cosa más", other: "{n} cosas más" }, sc_aria: "Escena {name}: {s}. {det}. Intro: ponerla",
+    tap_activate: "Toca para ponerla", moods: "Ambientes", sum_pend: "Poniendo <b>{name}</b>…", sum_act: "<b>{name}</b> puesta", sum_last: "La última, {name}", sum_tap: "Toca una para ponerla", active_suffix: ", puesta",
+  },
+  ca: {
+    card_desc: "Llums que s'encenen de debò al dibuix, amb el seu color i la seva brillantor. Llisca de costat per regular-los i mantén premut per al color i les escenes.",
+    scene_desc: "Escenes amb els colors dels seus llums: s'encenen en cascada en tocar-la i la targeta sap si encara està posada. Amb diverses, selector d'ambients de l'habitació.",
+    err_entity: 'Indica "entity" (light.* o switch.*)', err_domain: "L'entitat ha de ser un llum (light.*) o un endoll (switch.*)",
+    err_scene_entity: 'Indica "entity" (scene.*) o "entities" amb diverses escenes', err_scene_domain: "Les entitats han de ser escenes (scene.*)",
+    t_bulb: "Bombeta", th_bulb: "Una bombeta i prou",
+    t_group: "Grup", th_group: "Diversos llums que s'encenen alhora",
+    t_ceiling: "Plafó", th_ceiling: "Enganxat al sostre",
+    t_downlight: "Ull de bou", th_downlight: "Rodó, encastat al sostre",
+    t_spotlight: "Focus orientable", th_spotlight: "Focus que es gira, solt o en carril",
+    t_chandelier: "Aranya", th_chandelier: "Làmpada de sostre amb braços i espelmes",
+    t_pendant: "Làmpada penjant", th_pendant: "Làmpada que penja sobre la taula",
+    t_ceiling_fan: "Ventilador amb llum", th_ceiling_fan: "Ventilador de sostre amb el seu llum",
+    t_panel: "Panell o tub", th_panel: "Fluorescent, panell LED o regleta",
+    t_floor_lamp: "Làmpada de peu", th_floor_lamp: "De terra, al costat del sofà",
+    t_table_lamp: "Làmpada de taula", th_table_lamp: "Tauleta de nit, escriptori o bufet",
+    t_desk_lamp: "Flexo", th_desk_lamp: "D'escriptori, amb braç",
+    t_wall_light: "Aplic", th_wall_light: "De paret, amb llum cap amunt i cap avall",
+    t_stair_light: "Escala", th_stair_light: "Balises de graó a la paret",
+    t_led_strip: "Tira LED", th_led_strip: "Sota els mobles, al sostre o darrere la tele",
+    t_floodlight: "Projector", th_floodlight: "Focus exterior de façana o jardí",
+    t_lantern: "Fanal", th_lantern: "Fanal de carrer o balisa de jardí",
+    t_string_lights: "Garlanda", th_string_lights: "Bombetes penjades en filera",
+    t_pool: "Piscina", th_pool: "Llum sota l'aigua",
+    c_warm_white: "Blanc càlid", c_neutral_white: "Blanc neutre", c_cool_white: "Blanc fred", c_amber: "Ambre", c_red: "Vermella",
+    c_green: "Verda", c_blue: "Blava", c_purple: "Morada", c_pink: "Rosa", c_cyan: "Cian",
+    hue_white: "Blanc", hue_red: "Vermell", hue_orange: "Taronja", hue_amber: "Ambre", hue_yellow: "Groc", hue_green: "Verd", hue_turquoise: "Turquesa", hue_blue: "Blau", hue_purple: "Morat", hue_pink: "Rosa",
+    k_warm: "Blanc càlid", k_neutral: "Blanc neutre", k_cool: "Blanc fred", cap_warm: "Càlid", cap_neutral: "Neutre", cap_cool: "Fred",
+    dev_mobile: "Mòbil", dev_tablet: "Tauleta", dev_desktop: "Ordinador",
+    lay_auto: "Automàtic (s'adapta)", lay_mini: "Mini · 3 × 2", lay_compact: "Compacte · 6 × 2", lay_row: "Fila · 6 × 1", lay_tile: "Targeta · 6 × 4", lay_wide: "Ample · 12 × 2",
+    pr_focus: "Concentració", pr_read: "Lectura", pr_cosy: "Acollidora", pr_night: "Nit", pr_full: "Màxima", pr_medium: "Mitjana", pr_dim: "Tènue",
+    pr_sunset: "Posta de sol", pr_relax: "Relax", pr_cinema: "Cinema", pr_forest: "Bosc",
+    scene_n: "Escena {n}", sub_scene_off: "Escena · l'apaga", sub_ha_scene: "Escena de Home Assistant", sub_scene: "Escena",
+    on_o: "Encès", on_a: "Encesa", off_o: "Apagat", off_a: "Apagada",
+    more_opts: "Més opcions", more_opts_title: "Brillantor, color i escenes",
+    no_reply: "No ha respost. Comprova que tingui corrent.", send_fail_retry: "No s'ha pogut enviar l'ordre. Torna-ho a provar.", send_fail: "No s'ha pogut enviar l'ordre.",
+    not_found: "No trobo {id}", will_off: "S'apagarà", since_t: "des de les {t}", group_on: "{n} de {m} encesos",
+    ta_toggle: "encendre o apagar", ta_fullscreen: "veure'n els detalls", "ta_more-info": "més informació", aria_enter: " Intro: {a}.", aria_arrows: " Fletxes: brillantor.",
+    title_drag: "Llisca de costat per a la brillantor · ", title_tap: "toca per encendre o apagar · ", title_hold: "mantén premut per a més opcions",
+    bri: "Brillantor", tab_white: "Blanc", tab_color: "Color", ct_aria: "Temperatura del blanc", ct_warm: "Càlida", ct_cool: "Freda", color: "Color",
+    d_scenes: "Escenes", d_effects: "Efectes", d_last24: "Últimes 24 hores",
+    turn_on_n: "Encén {name}", turn_off_n: "Apaga {name}", tap_on: "Toca per encendre", tap_off: "Toca per apagar", turn_on: "Encén", turn_off: "Apaga",
+    unav_sub: "Quan torni la connexió el podràs controlar des d'aquí · {t}",
+    on_since_o: "encès des de les {t}", on_since_a: "encesa des de les {t}", off_since_o: "Apagat des de les {t}", off_since_a: "Apagada des de les {t}",
+    slide_on: "Llisca per encendre", last_change: "Últim canvi {t}",
+    hist_empty: "Encara no hi ha historial. Quan l'encenguis, aquí veuràs quan i quanta estona.",
+    ins_none: "No s'ha encès en les últimes 24 hores.",
+    ins_on_o: "Ha estat encès <b>{d}</b>{times}.", ins_on_a: "Ha estat encesa <b>{d}</b>{times}.", ins_times: ", en <b>{n}</b> estones",
+    ins_still_o: " Està encès des de les <b>{t}</b>.", ins_still_a: " Està encesa des de les <b>{t}</b>.", ins_off_at: " S'ha apagat a les <b>{t}</b>.",
+    no_data: "sense dades", at_pct: "al {n} %",
+    l_entity: "Llum", l_tap_action: "En tocar", l_hold_action: "En mantenir premut", l_per_device: "Format diferent segons el dispositiu",
+    l_layout_mobile: "Al mòbil", l_layout_tablet: "A la tauleta", l_layout_desktop: "A l'ordinador", l_color: "Color de la llum", l_icon: "Icona en lloc del dibuix",
+    l_show_scenes: "Escenes a la targeta", l_default_scenes: "Escenes de sèrie", l_scene_entities: "Escenes de Home Assistant", l_transition: "Transició",
+    l_live_drag: "La llum segueix el dit mentre arrossegues", l_entities: "Escenes", l_lights: "Llums de l'escena",
+    lamp_type: "Tipus de llum", lamp_type_hint: "Passa-hi per sobre per encendre'l", auto_hint: "Segons el nom del llum: {t}",
+    o_inherit: "Igual que el format", o_toggle: "Encendre o apagar", appearance: "Aspecte", o_color_auto: "Automàtic (el de la bombeta)", o_activate: "Posar-la",
+    h_per_device: "Aquest dispositiu és: {d}. Si canvies la mida a mà a la pestanya Disseny, aquesta mida mana en tots.",
+    h_color: "Per a llums que només s'encenen i s'apaguen, o perquè el dibuix tingui el color real de la bombeta.",
+    h_icon: "Buit: el dibuix del tipus de llum, que s'encén amb el seu color.",
+    h_default_scenes: "Segons el que sàpiga fer la bombeta: brillantor, blancs o colors.",
+    h_show_scenes: "En els formats targeta i ample.",
+    h_transition: "Segons que triga a canviar. Buit: el que faci la bombeta (les escenes fan servir 0,8 s).",
+    h_live_drag: "Desactiva-ho si els teus llums van per una xarxa lenta i s'encallen.",
+    add_scene: "+ Afegeix una escena", cap_scene: "+ Desa-la com està ara", change_color: "Canvia el color", scene_name_ph: "Nom de l'escena", remove_n: "Treu {name}", scene_word: "escena",
+    light_kind: "Tipus de llum", m_2200: "Molt càlida", m_2700: "Càlida", m_4000: "Neutra", m_6000: "Freda", m_color: "Color…", m_none: "Només brillantor",
+    cap_on: "Crea una escena amb la brillantor i el color que té ara el llum", cap_off: "Encén el llum com t'agradi i prem aquí per desar-lo",
+    sc_hint: "Es veuen primer a la targeta i a la pantalla completa.", sc_hint_empty: "Posa el llum com t'agradi i prem «Desa-la com està ara». També les pots crear a mà.",
+    hs_entities: "Una: targeta d'escena. Diverses: selector d'ambients d'una habitació, amb la que està posada marcada.",
+    hs_name_multi: "Buit: la paraula que comparteixen totes, per exemple «Dormitori».", hs_name: "Buit: el nom de l'escena.", hs_per_device: "Aquest dispositiu és: {d}.",
+    hs_transition: "Segons que triguen els llums a arribar a l'escena.",
+    hs_lights: "Només si la targeta no els troba sola (escenes de Hue, Zigbee2MQTT o altres integracions). Buit: els de l'escena o els de la seva habitació.",
+    used_now: "Posada ara mateix", used_m: "Posada fa {n} min", used_h: "Posada fa {h} h", used_yday: "Posada ahir", used_d: "Posada fa {n} dies",
+    sc_fail_retry: "No s'ha pogut posar. Torna-ho a provar.", sc_fail: "No s'ha pogut posar.",
+    activating: "Posant…", active: "Posada", never_used: "Encara no s'ha fet servir", no_lights_short: "Li falten els llums: edita-la", no_lights: "Tria els seus llums a l'editor per veure'n els colors",
+    learn: " · posa-la un cop i n'aprendré els colors", light_off: "apagat", lights: { one: "{n} llum", other: "{n} llums" },
+    and: " i ", others: { one: "{n} cosa més", other: "{n} coses més" }, sc_aria: "Escena {name}: {s}. {det}. Intro: posar-la",
+    tap_activate: "Toca per posar-la", moods: "Ambients", sum_pend: "Posant <b>{name}</b>…", sum_act: "<b>{name}</b> posada", sum_last: "L'última, {name}", sum_tap: "Toca'n una per posar-la", active_suffix: ", posada",
+  },
+};
+const T = (lg, k, v) => WI.t(L_I18N, lg, k, v);
 
 /* ---------- colour ---------- */
 function k2rgb(k) {
@@ -92,16 +332,19 @@ function rgb2hs([r, g, b]) {
 }
 const toHex = (rgb) => "#" + rgb.map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("");
 const css = (rgb) => `rgb(${rgb.map((v) => Math.round(v)).join(",")})`;
+/* Named colours for `color`; labels come from the c_<key> strings */
 const NAMED = {
-  calida: { label: "Blanco cálido", rgb: [255, 178, 96] }, neutra: { label: "Blanco neutro", rgb: [255, 224, 178] }, fria: { label: "Blanco frío", rgb: [214, 232, 255] },
-  ambar: { label: "Ámbar", rgb: [255, 166, 38] }, roja: { label: "Roja", rgb: [255, 82, 82] }, verde: { label: "Verde", rgb: [64, 222, 122] },
-  azul: { label: "Azul", rgb: [82, 150, 255] }, morada: { label: "Morada", rgb: [170, 112, 255] }, rosa: { label: "Rosa", rgb: [255, 96, 186] }, cian: { label: "Cian", rgb: [56, 224, 232] },
+  warm_white: [255, 178, 96], neutral_white: [255, 224, 178], cool_white: [214, 232, 255], amber: [255, 166, 38], red: [255, 82, 82],
+  green: [64, 222, 122], blue: [82, 150, 255], purple: [170, 112, 255], pink: [255, 96, 186], cyan: [56, 224, 232],
 };
+/* colour names of earlier versions, accepted forever so existing dashboards keep working */
+const COLOR_ALIAS = { calida: "warm_white", neutra: "neutral_white", fria: "cool_white", ambar: "amber", roja: "red", verde: "green", azul: "blue", morada: "purple", rosa: "pink", cian: "cyan" }; // lang-allow
+const normColor = (v) => (typeof v === "string" ? COLOR_ALIAS[v.trim().toLowerCase()] || v : v);
 function parseColor(v) {
   if (Array.isArray(v) && v.length >= 3) return v.slice(0, 3).map(Number);
   if (typeof v !== "string") return null;
-  const s = v.trim().toLowerCase();
-  if (NAMED[s]) return NAMED[s].rgb;
+  const s = normColor(v.trim().toLowerCase());
+  if (NAMED[s]) return NAMED[s];
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
   if (!m) return null;
   let h = m[1];
@@ -109,16 +352,14 @@ function parseColor(v) {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
 const WARM = [255, 190, 112];
-function hueName(h, s) {
-  if (s < 16) return "Blanco";
-  const n = [[14, "Rojo"], [38, "Naranja"], [50, "Ámbar"], [70, "Amarillo"], [160, "Verde"], [200, "Turquesa"], [258, "Azul"], [292, "Morado"], [338, "Rosa"], [361, "Rojo"]];
-  return n.find(([lim]) => h < lim)[1];
-}
-const kName = (k) => (k < 3200 ? "Blanco cálido" : k < 4800 ? "Blanco neutro" : "Blanco frío");
+const HUES = [[14, "red"], [38, "orange"], [50, "amber"], [70, "yellow"], [160, "green"], [200, "turquoise"], [258, "blue"], [292, "purple"], [338, "pink"], [361, "red"]];
+const hueName = (h, s, lg) => T(lg, `hue_${s < 16 ? "white" : HUES.find(([lim]) => h < lim)[1]}`);
+const kKey = (k) => (k < 3200 ? "warm" : k < 4800 ? "neutral" : "cool");
+const kName = (k, lg) => T(lg, `k_${kKey(k)}`);
 const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
 /* ---------- device ---------- */
-const DEVS = { mobile: "Móvil", tablet: "Tablet", desktop: "Ordenador" };
+const DEVS = ["mobile", "tablet", "desktop"];
 function devKind() {
   try {
     const w = Math.min(window.screen?.width || innerWidth, window.screen?.height || innerHeight);
@@ -128,7 +369,7 @@ function devKind() {
   } catch (e) { return "desktop"; }
 }
 const LAYOUTS = { auto: [6, 2], mini: [3, 2], compact: [6, 2], row: [6, 1], tile: [6, 4], wide: [12, 2] };
-const LAYOUT_NAMES = { auto: "Automático (se adapta)", mini: "Mini · 3 × 2", compact: "Compacto · 6 × 2", row: "Fila · 6 × 1", tile: "Tarjeta · 6 × 4", wide: "Ancho · 12 × 2" };
+const layOpts = (lg) => Object.keys(LAYOUTS).map((k) => [k, T(lg, `lay_${k}`)]);
 
 /* =====================================================================
  * Lamps (64px viewBox). Part kinds: g lit glass, b body, l line, s strip, f filament
@@ -143,68 +384,74 @@ function bulb(cx, top, r, fil) {
   return p;
 }
 const cub = (p0, p1, p2, p3, t) => { const u = 1 - t; return [0, 1].map((i) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i]); };
-const TIRA = "M6 40C16 26 26 26 32 40S48 54 58 40";
-const TIRA_LEDS = [[[6, 40], [16, 26], [26, 26], [32, 40]], [[32, 40], [38, 54], [48, 54], [58, 40]]].flatMap((s) => [0.12, 0.37, 0.63, 0.88].map((t) => cub(...s, t)));
+const STRIP = "M6 40C16 26 26 26 32 40S48 54 58 40";
+const STRIP_LEDS = [[[6, 40], [16, 26], [26, 26], [32, 40]], [[32, 40], [38, 54], [48, 54], [58, 40]]].flatMap((s) => [0.12, 0.37, 0.63, 0.88].map((t) => cub(...s, t)));
 const quad = (t) => { const u = 1 - t; return [u * u * 3 + 2 * u * t * 32 + t * t * 61, u * u * 12 + 2 * u * t * 34 + t * t * 12]; };
-const GUIR = [0.1, 0.3, 0.5, 0.7, 0.9].map(quad);
+const STRING = [0.1, 0.3, 0.5, 0.7, 0.9].map(quad);
 const WAVES = "M5 11q6.75-4 13.5 0t13.5 0t13.5 0t13.5 0M5 19q6.75-4 13.5 0t13.5 0t13.5 0t13.5 0";
 
 const rotP = (pts, deg, tx, ty) => { const r = (deg * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r); return pts.map(([x, y]) => [tx + x * c - y * sn, ty + x * sn + y * c]); };
 const poly = (pts) => `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join("L")}Z`;
 /* adjustable spotlight: body rotated 24 degrees on its joint */
-const FOCO = (() => { const R = (p) => rotP(p, 24, 36, 15); return { body: poly(R([[-7, -1], [7, -1], [7, 16], [-7, 16]])), glass: poly(R([[-7, 16], [7, 16], [6, 19.5], [-6, 19.5]])), beam: poly(R([[-6, 19], [6, 19], [17, 50], [-17, 50]])), src: R([[0, 22]])[0] }; })();
+const SPOT = (() => { const R = (p) => rotP(p, 24, 36, 15); return { body: poly(R([[-7, -1], [7, -1], [7, 16], [-7, 16]])), glass: poly(R([[-7, 16], [7, 16], [6, 19.5], [-6, 19.5]])), beam: poly(R([[-6, 19], [6, 19], [17, 50], [-17, 50]])), src: R([[0, 22]])[0] }; })();
 /* desk lamp: head tilted towards the desk */
-const FLEXO = (() => { const R = (p) => rotP(p, -32, 47, 27); return { shade: poly(R([[-4, -9], [4, -9], [11, 5], [-11, 5]])), glass: poly(R([[-11, 5], [11, 5], [9, 8.5], [-9, 8.5]])), beam: poly(R([[-10, 8], [10, 8], [21, 31], [-21, 31]])), src: R([[0, 9]])[0] }; })();
+const DESK = (() => { const R = (p) => rotP(p, -32, 47, 27); return { shade: poly(R([[-4, -9], [4, -9], [11, 5], [-11, 5]])), glass: poly(R([[-11, 5], [11, 5], [9, 8.5], [-9, 8.5]])), beam: poly(R([[-10, 8], [10, 8], [21, 31], [-21, 31]])), src: R([[0, 9]])[0] }; })();
 const STEPS = [[4, 60], [16, 48], [28, 36], [40, 24]];
-const ARANA = [[13, 25], [22.5, 30.5], [41.5, 30.5], [51, 25]];
+const CHAND = [[13, 25], [22.5, 30.5], [41.5, 30.5], [51, 25]];
 const flame = (x, y) => `M${x} ${y - 12}c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z`;
+/* Lamp drawings; labels and hints come from the t_<key> and th_<key> strings. g: grammatical gender of the state in Spanish and Catalan ("o" or "a") */
 const TYPES = {
-  bombilla: { label: "Bombilla", hint: "Una bombilla sin más", g: "a", src: [32, 21, 30], parts: bulb(32, 5, 16, true) },
-  grupo: { label: "Grupo", hint: "Varias luces que se encienden juntas", g: "o", src: [32, 22, 34], parts: [...bulb(32, 3, 11), ...bulb(14, 16, 8.5), ...bulb(50, 16, 8.5)] },
-  plafon: { label: "Plafón", hint: "Luz de techo pegada al techo", g: "o", src: [32, 20, 30], beams: [{ d: "M13 25L3 62H61L51 25Z" }], parts: [["l", "M8 8h48"], ["b", rr(22, 8, 20, 5, 1.5)], ["g", "M10 14H54A22 13 0 0 1 10 14Z"]] },
-  colgante: { label: "Colgante", hint: "Lámpara que cuelga sobre la mesa", g: "a", src: [32, 35, 26], beams: [{ d: "M16 34L4 62H60L48 34Z" }], parts: [["l", "M32 1v11"], ["b", rr(29, 11, 6, 5, 1.2)], ["g", "M24 33a8 5 0 0 0 16 0z"], ["b", "M24 16h16l10 17H14z"]] },
-  ojo_buey: { label: "Ojo de buey", hint: "Redondo, empotrado en el techo", g: "o", src: [32, 32, 30], parts: [["b", circ(32, 32, 21)], ["l", circ(32, 32, 17.5)], ["g", circ(32, 32, 14)]] },
-  foco: { label: "Foco orientable", hint: "Foco que se gira, suelto o en carril", g: "o", src: [FOCO.src[0], FOCO.src[1], 26], beams: [{ d: FOCO.beam }], parts: [["l", "M14 5h36M36 5v7"], ["b", FOCO.body], ["g", FOCO.glass], ["b", circ(36, 14, 3)]] },
-  arana: { label: "Araña", hint: "Lámpara de techo con brazos y velas", g: "a", src: [32, 24, 34], flat: true, parts: [["l", "M32 1v11"], ["l", "M13 25c0 7 9 10 19 10s19-3 19-10M32 18v17"], ["b", rr(28.5, 11, 7, 9, 2.5)], ...ARANA.flatMap(([x, y]) => [["b", rr(x - 3, y, 6, 3, 1)], ["g", flame(x, y)]]), ["g", "M32 37l3.2 4.5-3.2 5.5-3.2-5.5z"]] },
-  ventilador: { label: "Ventilador con luz", hint: "Ventilador de techo con su lámpara", g: "o", src: [32, 25, 26], beams: [{ d: "M24 25L11 62H53L40 25Z" }], parts: [["l", "M14 3h36M32 3v9"], ["b", "M25 15L3 12.5v4.5L25 19z"], ["b", "M39 15l22-2.5v4.5L39 19z"], ["b", rr(23, 11, 18, 9, 3.5)], ["g", "M25 20h14a7 6 0 0 1-14 0z"]] },
-  proyector: { label: "Proyector", hint: "Foco exterior de fachada o jardín", g: "o", src: [32, 27, 34], beams: [{ d: "M14 34L3 63H61L50 34Z" }], parts: [["l", "M16 9v5M24 9v5M32 9v5M40 9v5M48 9v5"], ["l", "M32 40v10M22 52h20"], ["b", rr(9, 14, 46, 26, 4)], ["g", rr(14, 19, 36, 16, 2)]] },
-  tira: { label: "Tira LED", hint: "Bajo muebles, en el techo o detrás de la tele", g: "a", src: [32, 40, 36], aura: TIRA, flat: true, parts: [["s", TIRA], ...TIRA_LEDS.map(([x, y]) => ["g", circ(x, y, 2.5)])] },
-  lampara_pie: { label: "Lámpara de pie", hint: "De suelo, junto al sofá", g: "a", src: [32, 21, 30], beams: [{ d: "M17 25L7 59H57L47 25Z" }, { d: "M24 8L19 0H45L40 8Z", up: true }], parts: [["l", "M32 26v30"], ["l", "M22 57h20"], ["g", "M17 24h30a15 3.2 0 0 1-30 0z"], ["b", "M24 7h16l7 17H17z"]] },
-  lampara_mesa: { label: "Lámpara de mesa", hint: "Mesita de noche, escritorio o aparador", g: "a", src: [32, 22, 28], beams: [{ d: "M15 34L6 60H58L49 34Z" }, { d: "M22 11L18 1H46L42 11Z", up: true }], parts: [["b", rr(30.6, 33, 2.8, 16, 1.2)], ["b", rr(22, 48, 20, 5, 2.5)], ["g", "M22 11h20l7 22H15z"]] },
-  aplique: { label: "Aplique", hint: "De pared, con luz arriba y abajo", g: "o", src: [33, 32, 30], beams: [{ d: "M22 14L14 0H52L44 14Z", up: true }, { d: "M22 50L14 64H52L44 50Z" }], parts: [["b", rr(5, 12, 8, 40, 2.5)], ["l", "M13 32h8"], ["g", rr(21, 14, 24, 36, 6)]] },
-  flexo: { label: "Flexo", hint: "De escritorio, con brazo", g: "o", src: [FLEXO.src[0], FLEXO.src[1], 26], beams: [{ d: FLEXO.beam }], parts: [["l", "M19 54L24 33L42 21"], ["b", rr(8, 54, 23, 5, 2.5)], ["b", circ(24, 33, 2.6)], ["g", FLEXO.glass], ["b", FLEXO.shade]] },
-  escalera: { label: "Escalera", hint: "Balizas de peldaño en la pared", g: "a", src: [32, 38, 34], flat: true, beams: STEPS.map(([x, y]) => ({ d: `M${x + 3} ${y - 6}L${x + 1} ${y}H${x + 11}L${x + 9} ${y - 6}Z` })), parts: [["b", "M3 61H16V49H28V37H40V25H52V13H61V63H3Z"], ...STEPS.map(([x, y]) => ["g", rr(x + 3, y - 9, 6, 3, 1.2)])] },
-  farola: { label: "Farol", hint: "Farola o baliza de jardín", g: "o", src: [32, 21, 28], parts: [["b", rr(30, 30, 4, 26, 1)], ["l", "M23 57h18"], ["g", "M23 14h18v15H23z"], ["l", "M22 13v17M42 13v17M21 30h22"], ["b", "M19 14h26l-5-8H24z"], ["b", rr(30.5, 2.5, 3, 4, 1)]] },
-  guirnalda: { label: "Guirnalda", hint: "Bombillas colgadas en hilera", g: "a", src: [32, 28, 38], flat: true, parts: [["l", "M3 12Q32 34 61 12"], ...GUIR.flatMap(([x, y]) => [["b", rr(x - 1.9, y - 0.6, 3.8, 3.4, 0.9)], ["g", `M${f1(x - 1.7)} ${f1(y + 2.8)}h3.4l1.8 4.2a3.6 3.6 0 1 1-7 0z`]])] },
-  piscina: { label: "Piscina", hint: "Luz bajo el agua", g: "a", src: [32, 44, 26], beams: [{ d: "M24 40L11 24H53L40 40Z", up: true }], parts: [["l", WAVES], ["b", circ(32, 46, 12)], ["g", circ(32, 46, 8.5)]] },
-  panel: { label: "Panel o tubo", hint: "Fluorescente, panel LED o regleta", g: "o", src: [32, 25, 34], beams: [{ d: "M8 31L2 62H62L56 31Z" }], parts: [["l", "M10 10h44M18 10v10M46 10v10"], ["g", rr(6, 20, 52, 10, 5)]] },
+  bulb: { g: "a", src: [32, 21, 30], parts: bulb(32, 5, 16, true) },
+  group: { g: "o", src: [32, 22, 34], parts: [...bulb(32, 3, 11), ...bulb(14, 16, 8.5), ...bulb(50, 16, 8.5)] },
+  ceiling: { g: "o", src: [32, 20, 30], beams: [{ d: "M13 25L3 62H61L51 25Z" }], parts: [["l", "M8 8h48"], ["b", rr(22, 8, 20, 5, 1.5)], ["g", "M10 14H54A22 13 0 0 1 10 14Z"]] },
+  pendant: { g: "a", src: [32, 35, 26], beams: [{ d: "M16 34L4 62H60L48 34Z" }], parts: [["l", "M32 1v11"], ["b", rr(29, 11, 6, 5, 1.2)], ["g", "M24 33a8 5 0 0 0 16 0z"], ["b", "M24 16h16l10 17H14z"]] },
+  downlight: { g: "o", src: [32, 32, 30], parts: [["b", circ(32, 32, 21)], ["l", circ(32, 32, 17.5)], ["g", circ(32, 32, 14)]] },
+  spotlight: { g: "o", src: [SPOT.src[0], SPOT.src[1], 26], beams: [{ d: SPOT.beam }], parts: [["l", "M14 5h36M36 5v7"], ["b", SPOT.body], ["g", SPOT.glass], ["b", circ(36, 14, 3)]] },
+  chandelier: { g: "a", src: [32, 24, 34], flat: true, parts: [["l", "M32 1v11"], ["l", "M13 25c0 7 9 10 19 10s19-3 19-10M32 18v17"], ["b", rr(28.5, 11, 7, 9, 2.5)], ...CHAND.flatMap(([x, y]) => [["b", rr(x - 3, y, 6, 3, 1)], ["g", flame(x, y)]]), ["g", "M32 37l3.2 4.5-3.2 5.5-3.2-5.5z"]] },
+  ceiling_fan: { g: "o", src: [32, 25, 26], beams: [{ d: "M24 25L11 62H53L40 25Z" }], parts: [["l", "M14 3h36M32 3v9"], ["b", "M25 15L3 12.5v4.5L25 19z"], ["b", "M39 15l22-2.5v4.5L39 19z"], ["b", rr(23, 11, 18, 9, 3.5)], ["g", "M25 20h14a7 6 0 0 1-14 0z"]] },
+  floodlight: { g: "o", src: [32, 27, 34], beams: [{ d: "M14 34L3 63H61L50 34Z" }], parts: [["l", "M16 9v5M24 9v5M32 9v5M40 9v5M48 9v5"], ["l", "M32 40v10M22 52h20"], ["b", rr(9, 14, 46, 26, 4)], ["g", rr(14, 19, 36, 16, 2)]] },
+  led_strip: { g: "a", src: [32, 40, 36], aura: STRIP, flat: true, parts: [["s", STRIP], ...STRIP_LEDS.map(([x, y]) => ["g", circ(x, y, 2.5)])] },
+  floor_lamp: { g: "a", src: [32, 21, 30], beams: [{ d: "M17 25L7 59H57L47 25Z" }, { d: "M24 8L19 0H45L40 8Z", up: true }], parts: [["l", "M32 26v30"], ["l", "M22 57h20"], ["g", "M17 24h30a15 3.2 0 0 1-30 0z"], ["b", "M24 7h16l7 17H17z"]] },
+  table_lamp: { g: "a", src: [32, 22, 28], beams: [{ d: "M15 34L6 60H58L49 34Z" }, { d: "M22 11L18 1H46L42 11Z", up: true }], parts: [["b", rr(30.6, 33, 2.8, 16, 1.2)], ["b", rr(22, 48, 20, 5, 2.5)], ["g", "M22 11h20l7 22H15z"]] },
+  wall_light: { g: "o", src: [33, 32, 30], beams: [{ d: "M22 14L14 0H52L44 14Z", up: true }, { d: "M22 50L14 64H52L44 50Z" }], parts: [["b", rr(5, 12, 8, 40, 2.5)], ["l", "M13 32h8"], ["g", rr(21, 14, 24, 36, 6)]] },
+  desk_lamp: { g: "o", src: [DESK.src[0], DESK.src[1], 26], beams: [{ d: DESK.beam }], parts: [["l", "M19 54L24 33L42 21"], ["b", rr(8, 54, 23, 5, 2.5)], ["b", circ(24, 33, 2.6)], ["g", DESK.glass], ["b", DESK.shade]] },
+  stair_light: { g: "a", src: [32, 38, 34], flat: true, beams: STEPS.map(([x, y]) => ({ d: `M${x + 3} ${y - 6}L${x + 1} ${y}H${x + 11}L${x + 9} ${y - 6}Z` })), parts: [["b", "M3 61H16V49H28V37H40V25H52V13H61V63H3Z"], ...STEPS.map(([x, y]) => ["g", rr(x + 3, y - 9, 6, 3, 1.2)])] },
+  lantern: { g: "o", src: [32, 21, 28], parts: [["b", rr(30, 30, 4, 26, 1)], ["l", "M23 57h18"], ["g", "M23 14h18v15H23z"], ["l", "M22 13v17M42 13v17M21 30h22"], ["b", "M19 14h26l-5-8H24z"], ["b", rr(30.5, 2.5, 3, 4, 1)]] },
+  string_lights: { g: "a", src: [32, 28, 38], flat: true, parts: [["l", "M3 12Q32 34 61 12"], ...STRING.flatMap(([x, y]) => [["b", rr(x - 1.9, y - 0.6, 3.8, 3.4, 0.9)], ["g", `M${f1(x - 1.7)} ${f1(y + 2.8)}h3.4l1.8 4.2a3.6 3.6 0 1 1-7 0z`]])] },
+  pool: { g: "a", src: [32, 44, 26], beams: [{ d: "M24 40L11 24H53L40 40Z", up: true }], parts: [["l", WAVES], ["b", circ(32, 46, 12)], ["g", circ(32, 46, 8.5)]] },
+  panel: { g: "o", src: [32, 25, 34], beams: [{ d: "M8 31L2 62H62L56 31Z" }], parts: [["l", "M10 10h44M18 10v10M46 10v10"], ["g", rr(6, 20, 52, 10, 5)]] },
 };
-const TYPE_ORDER = ["bombilla", "grupo", "plafon", "ojo_buey", "foco", "arana", "colgante", "ventilador", "panel", "lampara_pie", "lampara_mesa", "flexo", "aplique", "escalera", "tira", "proyector", "farola", "guirnalda", "piscina"];
+const TYPE_ORDER = ["bulb", "group", "ceiling", "downlight", "spotlight", "chandelier", "pendant", "ceiling_fan", "panel", "floor_lamp", "table_lamp", "desk_lamp", "wall_light", "stair_light", "led_strip", "floodlight", "lantern", "string_lights", "pool"];
+/* light_type values of earlier versions, accepted forever so existing dashboards keep working */
+const TYPE_ALIAS = { bombilla: "bulb", grupo: "group", plafon: "ceiling", ojo_buey: "downlight", foco: "spotlight", arana: "chandelier", colgante: "pendant", ventilador: "ceiling_fan", lampara_pie: "floor_lamp", lampara_mesa: "table_lamp", flexo: "desk_lamp", aplique: "wall_light", escalera: "stair_light", tira: "led_strip", proyector: "floodlight", farola: "lantern", guirnalda: "string_lights", piscina: "pool" }; // lang-allow
+const normType = (t) => (TYPES[t] ? t : TYPE_ALIAS[t] || null);
+const typeLabel = (lg, t) => T(lg, `t_${t}`);
+/* Reads user entity names, so it matches Spanish and English words */
 function guessType(st, id, name) {
   const s = `${name || ""} ${id || ""} ${st?.attributes?.friendly_name || ""}`.toLowerCase();
-  if (Array.isArray(st?.attributes?.entity_id) && st.attributes.entity_id.length > 1) return "grupo";
-  if (/tira|strip|\bled\b|ambilight|neon|hue play|gradient/.test(s)) return "tira";
-  if (/guirnal|string|navid|christmas|xmas|fairy/.test(s)) return "guirnalda";
-  if (/piscina|pool|spa\b|jacuzzi/.test(s)) return "piscina";
-  if (/proyector|flood|reflector|fachada/.test(s)) return "proyector";
-  if (/ventilador|\bfan\b/.test(s)) return "ventilador";
-  if (/escalera|pelda|stair|\bstep/.test(s)) return "escalera";
-  if (/ojos? de buey|downlight|empotr/.test(s)) return "ojo_buey";
-  if (/foco|spot|carril|track|orientable|halog/.test(s)) return "foco";
-  if (/araña|arana|chandelier|lágrimas|lagrimas/.test(s)) return "arana";
-  if (/flexo|escritorio|desk lamp|estudio/.test(s)) return "flexo";
-  if (/colgante|pendant|suspens|\bmesa\b/.test(s)) return "colgante";
-  if (/mesita|bedside|table lamp|lámpara de mesa|lampara de mesa|noche/.test(s)) return "lampara_mesa";
-  if (/\bpie\b|floor|lampadaire/.test(s)) return "lampara_pie";
-  if (/aplique|pared|wall|sconce/.test(s)) return "aplique";
-  if (/farol|baliza|jard|garden|camino|path|bollard|poste/.test(s)) return "farola";
+  if (Array.isArray(st?.attributes?.entity_id) && st.attributes.entity_id.length > 1) return "group";
+  if (/tira|strip|\bled\b|ambilight|neon|hue play|gradient/.test(s)) return "led_strip";
+  if (/guirnal|string|navid|christmas|xmas|fairy/.test(s)) return "string_lights";
+  if (/piscina|pool|spa\b|jacuzzi/.test(s)) return "pool";
+  if (/proyector|flood|reflector|fachada/.test(s)) return "floodlight";
+  if (/ventilador|\bfan\b/.test(s)) return "ceiling_fan";
+  if (/escalera|pelda|stair|\bstep/.test(s)) return "stair_light";
+  if (/ojos? de buey|downlight|empotr/.test(s)) return "downlight";
+  if (/foco|spot|carril|track|orientable|halog/.test(s)) return "spotlight";
+  if (/araña|arana|chandelier|lágrimas|lagrimas/.test(s)) return "chandelier";
+  if (/flexo|escritorio|desk lamp|estudio/.test(s)) return "desk_lamp";
+  if (/colgante|pendant|suspens|\bmesa\b/.test(s)) return "pendant";
+  if (/mesita|bedside|table lamp|lámpara de mesa|lampara de mesa|noche/.test(s)) return "table_lamp";
+  if (/\bpie\b|floor|lampadaire/.test(s)) return "floor_lamp";
+  if (/aplique|pared|wall|sconce/.test(s)) return "wall_light";
+  if (/farol|lantern|baliza|jard|garden|camino|path|bollard|poste/.test(s)) return "lantern";
   if (/fluor|tubo|panel|regleta|garaje|garage|parking|parquing|trastero|taller/.test(s)) return "panel";
-  if (/plaf|techo|ceiling|central/.test(s)) return "plafon";
-  return "bombilla";
+  if (/plaf|techo|ceiling|central/.test(s)) return "ceiling";
+  return "bulb";
 }
 
 function lampSvg(type, u) {
-  const T = TYPES[type] || TYPES.bombilla, [cx, cy, r] = T.src;
+  const T = TYPES[type] || TYPES.bulb, [cx, cy, r] = T.src;
   const stop = (o, a) => `<stop offset="${o}" style="stop-color:var(--lwc);stop-opacity:${a}"/>`;
   let s = `<defs><radialGradient id="h${u}">${stop(0, 0.8)}${stop(0.42, 0.25)}${stop(1, 0)}</radialGradient>`
     + `<radialGradient id="gg${u}" cx=".5" cy=".38" r=".75"><stop offset="0" style="stop-color:color-mix(in srgb,var(--lwc) 30%,#fff)"/><stop offset="1" style="stop-color:var(--lwc)"/></radialGradient>`
@@ -256,13 +503,13 @@ function isDark(hass, cfg) {
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return true; }
 }
 
-/* ---------- default scenes, based on bulb capabilities ---------- */
+/* ---------- default scenes, based on bulb capabilities (names: pr_<n> strings) ---------- */
 const PRESETS = {
-  ct: [{ id: "p-conc", name: "Concentración", bri: 100, k: 5000 }, { id: "p-lect", name: "Lectura", bri: 80, k: 4000 }, { id: "p-acog", name: "Acogedora", bri: 45, k: 2700 }, { id: "p-noche", name: "Noche", bri: 5, k: 2200 }],
-  bri: [{ id: "p-max", name: "Máxima", bri: 100 }, { id: "p-media", name: "Media", bri: 50 }, { id: "p-tenue", name: "Tenue", bri: 20 }, { id: "p-noche", name: "Noche", bri: 4 }],
-  color: [{ id: "p-atar", name: "Atardecer", bri: 65, hs: [22, 82] }, { id: "p-relax", name: "Relax", bri: 35, hs: [34, 60] }, { id: "p-cine", name: "Cine", bri: 12, hs: [232, 72] }, { id: "p-bosque", name: "Bosque", bri: 45, hs: [140, 65] }],
+  ct: [{ id: "p-focus", n: "focus", bri: 100, k: 5000 }, { id: "p-read", n: "read", bri: 80, k: 4000 }, { id: "p-cosy", n: "cosy", bri: 45, k: 2700 }, { id: "p-night", n: "night", bri: 5, k: 2200 }],
+  bri: [{ id: "p-full", n: "full", bri: 100 }, { id: "p-medium", n: "medium", bri: 50 }, { id: "p-dim", n: "dim", bri: 20 }, { id: "p-night", n: "night", bri: 4 }],
+  color: [{ id: "p-sunset", n: "sunset", bri: 65, hs: [22, 82] }, { id: "p-relax", n: "relax", bri: 35, hs: [34, 60] }, { id: "p-cinema", n: "cinema", bri: 12, hs: [232, 72] }, { id: "p-forest", n: "forest", bri: 45, hs: [140, 65] }],
 };
-const sceneSub = (sc) => (sc.scene && sc.off ? "Escena · la apaga" : sc.scene && sc.bri == null ? "Escena de Home Assistant" : [sc.scene ? "Escena" : "", sc.bri != null ? `${sc.bri} %` : "", sc.k ? `${sc.k} K` : sc.hs ? hueName(...sc.hs) : ""].filter(Boolean).join(" · "));
+const sceneSub = (sc, lg) => (sc.scene && sc.off ? T(lg, "sub_scene_off") : sc.scene && sc.bri == null ? T(lg, "sub_ha_scene") : [sc.scene ? T(lg, "sub_scene") : "", sc.bri != null ? `${sc.bri} %` : "", sc.k ? `${sc.k} K` : sc.hs ? hueName(...sc.hs, lg) : ""].filter(Boolean).join(" · "));
 
 /* ---------- history ---------- */
 async function fetchRows(hass, id, t0, t1) {
@@ -422,12 +669,12 @@ class LightWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++LWC_UID; this._ov = {}; this._last = {}; this._dev = devKind(); }
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {});
-    return { entity: ids.find((id) => id.startsWith("light.")) || "light.salon" };
+    return { entity: ids.find((id) => id.startsWith("light.")) || "light.living_room" };
   }
   static getConfigElement() { return document.createElement("light-wow-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (light.* o switch.*)');
-    if (!/^(light|switch|input_boolean)\./.test(c.entity)) throw new Error("La entidad tiene que ser una luz (light.*) o un enchufe (switch.*)");
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
+    if (!/^(light|switch|input_boolean)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     c = normConfig(c);
     const prev = this._config;
     this._config = { layout: "auto", light_type: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: true, ...c };
@@ -438,7 +685,10 @@ class LightWowCard extends HTMLElement {
     this._build();
     if (this._hass) this._update();
   }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   /* Effective layout: the per-device one if set, otherwise the general one */
   get _layoutCfg() { const c = this._config || {}, d = c[`layout_${this._dev}`]; return LAYOUTS[d] ? d : LAYOUTS[c.layout] ? c.layout : "auto"; }
   getCardSize() { return LAYOUTS[this._layoutCfg][1]; }
@@ -448,11 +698,12 @@ class LightWowCard extends HTMLElement {
   set hass(h) {
     const old = this._hass;
     this._hass = h;
-    if (!this._card) this._build();
+    if (!this._card || this._bl !== this._tl) this._build();
     this._theme();
     const id = this._config.entity, st = h.states[id];
     const mem = Array.isArray(st?.attributes?.entity_id) ? st.attributes.entity_id : [];
-    if (!old || old.states[id] !== st || mem.some((m) => old.states[m] !== h.states[m])) {
+    if (!old || old.states[id] !== st || mem.some((m) => old.states[m] !== h.states[m]) || this._ul !== this._tl) {
+      this._ul = this._tl;
       this._update();
       this._dlg?.refresh();
       if (old && old.states[id]?.state !== st?.state && this._dlg) { clearTimeout(this._refT2); this._refT2 = setTimeout(() => this._fetch(), 1500); }
@@ -488,8 +739,9 @@ class LightWowCard extends HTMLElement {
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const tl = this._bl = this._tl;
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-<ha-card tabindex="0" role="button" lang="es">
+<ha-card tabindex="0" role="button" lang="${tl}">
   <div class="bg"></div><div class="glow"></div><div class="fill"></div><div class="lvl"></div>
   <div class="fg">
     <div class="art"><span class="dw"></span><span class="ob">${ico("off")}</span></div>
@@ -499,7 +751,7 @@ class LightWowCard extends HTMLElement {
     </div>
     <div class="pr"></div>
   </div>
-  <button class="more" aria-label="Más opciones" title="Brillo, color y escenas">${ico("tune")}</button>
+  <button class="more" aria-label="${T(tl, "more_opts")}" title="${T(tl, "more_opts_title")}">${ico("tune")}</button>
 </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
@@ -536,9 +788,7 @@ class LightWowCard extends HTMLElement {
     if (!this._lay) this._card.classList.add(`l-${this._layoutCfg === "auto" ? "compact" : this._layoutCfg}`);
   }
   _type() {
-    const t = this._config.light_type;
-    if (TYPES[t]) return t;
-    return guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
+    return normType(this._config.light_type) || guessType(this._hass?.states[this._config.entity], this._config.entity, this._config.name);
   }
 
   /* ---------- gestures: tap, hold and horizontal drag ---------- */
@@ -660,7 +910,7 @@ class LightWowCard extends HTMLElement {
       const p = this._pend;
       const ok = p.on === on && (!on || ((p.bri == null || Math.abs(bri - p.bri) <= 3) && (p.k == null || (mode === "ct" && Math.abs(kelvin - p.k) <= 150)) && (p.hs == null || (mode === "color" && hueDist(hs[0], p.hs[0]) <= 12 && Math.abs(hs[1] - p.hs[1]) <= 12))));
       if (ok || unavail || now - p.at > 9000) {
-        if (!ok && !unavail && st.last_updated === p.lu) setTimeout(() => this._msg("No ha respondido. Revisa que tenga corriente.", "err", 7000));
+        if (!ok && !unavail && st.last_updated === p.lu) setTimeout(() => this._msg(this._t("no_reply"), "err", 7000));
         this._pend = null;
       } else {
         pending = true;
@@ -682,9 +932,9 @@ class LightWowCard extends HTMLElement {
     const rgb = mode === "ct" ? k2rgb(kelvin) : mode === "color" ? rgbAttr || hs2rgb(hs[0], hs[1]) : base;
     const mem = dom === "light" && Array.isArray(a.entity_id) && a.entity_id.length > 1 ? a.entity_id : null;
     const gOn = mem ? mem.filter((m) => h.states[m]?.state === "on").length : 0;
-    const colorName = !on || !canDim ? "" : mode === "ct" ? kName(kelvin) : mode === "color" ? hueName(hs[0], hs[1]) : "";
-    const g = T.g;
-    const label = unavail ? "Sin conexión" : on ? `Encendid${g}` : `Apagad${g}`;
+    const tl = this._tl;
+    const colorName = !on || !canDim ? "" : mode === "ct" ? kName(kelvin, tl) : mode === "color" ? hueName(hs[0], hs[1], tl) : "";
+    const label = this._t(unavail ? "unavailable" : `${on ? "on" : "off"}_${T.g}`);
     return {
       st, a, dom, lang, name, type, T, unavail, on, bri, canDim, canCT, canColor, minK, maxK, kelvin, hs, rgb, base, mode, colorName, label, pending,
       group: mem, gOn, effects: Array.isArray(a.effect_list) ? a.effect_list.filter((x) => x && !/^(none|off|solid)$/i.test(x)) : [], effect: a.effect,
@@ -701,8 +951,8 @@ class LightWowCard extends HTMLElement {
   _call(domain, svc, data = {}, target) {
     try {
       const r = this._hass.callService(domain, svc, { entity_id: target || this._config.entity, ...data });
-      if (r && r.catch) r.catch((e) => { console.warn("light-wow-card", e); this._pend = null; this._msg("No se ha podido enviar la orden. Inténtalo de nuevo.", "err", 6000); });
-    } catch (e) { console.warn("light-wow-card", e); this._pend = null; this._msg("No se ha podido enviar la orden.", "err", 6000); }
+      if (r && r.catch) r.catch((e) => { console.warn("light-wow-card", e); this._pend = null; this._msg(this._t("send_fail_retry"), "err", 6000); });
+    } catch (e) { console.warn("light-wow-card", e); this._pend = null; this._msg(this._t("send_fail"), "err", 6000); }
   }
   _setPend(p) {
     const st = this._hass?.states[this._config.entity];
@@ -760,7 +1010,7 @@ class LightWowCard extends HTMLElement {
     const custom = Array.isArray(c.scenes) ? c.scenes : [];
     const ents = [...custom.filter((x) => typeof x === "string" || x?.scene), ...(c.scene_entities || [])];
     custom.filter((x) => x && typeof x === "object" && !x.scene).forEach((x, i) => {
-      const rgbC = parseColor(x.color), kk = num(x.color_temp), sc = { id: `c${i}`, name: x.name || `Escena ${i + 1}`, bri: num(x.brightness) };
+      const rgbC = parseColor(x.color), kk = num(x.color_temp), sc = { id: `c${i}`, name: x.name || this._t("scene_n", { n: i + 1 }), bri: num(x.brightness) };
       if (sc.bri !== null) sc.bri = clamp(Math.round(sc.bri), 1, 100); else delete sc.bri;
       if (rgbC && S.canColor) { sc.hs = rgb2hs(rgbC); sc.rgb = rgbC; }
       else if (kk && S.canCT) { sc.k = kc(kk); sc.rgb = k2rgb(sc.k); }
@@ -778,8 +1028,9 @@ class LightWowCard extends HTMLElement {
       out.push({ id: `e${i}`, scene: id, name: (typeof x === "object" && x.name) || st?.attributes?.friendly_name || id, rgb: parseColor(x?.color) || (tg?.on ? tg.rgb || S.base : null), bri: tg?.on ? tg.bri : undefined, off: tg && !tg.on, raw });
     });
     if (c.default_scenes !== false && S.dom === "light") {
-      const col = S.canColor ? PRESETS.color.map((p) => ({ ...p, rgb: hs2rgb(...p.hs) })) : [];
-      const wh = S.canCT ? PRESETS.ct.map((p) => ({ ...p, k: kc(p.k), rgb: k2rgb(kc(p.k)) })) : S.canDim ? PRESETS.bri.map((p) => ({ ...p, rgb: S.on ? S.rgb : S.base })) : [];
+      const nm = (p) => this._t(`pr_${p.n}`);
+      const col = S.canColor ? PRESETS.color.map((p) => ({ ...p, name: nm(p), rgb: hs2rgb(...p.hs) })) : [];
+      const wh = S.canCT ? PRESETS.ct.map((p) => ({ ...p, name: nm(p), k: kc(p.k), rgb: k2rgb(kc(p.k)) })) : S.canDim ? PRESETS.bri.map((p) => ({ ...p, name: nm(p), rgb: S.on ? S.rgb : S.base })) : [];
       out.push(...(S.canColor && !S.canCT ? [...col, ...wh] : [...wh, ...col]));
     }
     return out;
@@ -824,12 +1075,12 @@ class LightWowCard extends HTMLElement {
   }
   _etaText(S) {
     if (this._m && Date.now() < this._m.until) return { t: this._m.text, cls: this._m.kind };
-    if (S.missing) return { t: `No encuentro ${this._config.entity}`, cls: "err" };
-    if (this._drag && this._drag.v !== null) return { t: this._drag.v ? `${this._drag.v} %` : "Se apagará", cls: "go" };
-    if (S.unavail) return { t: `desde las ${fTime(S.since, S.lang)}`, cls: "" };
-    if (S.group && S.gOn) return { t: `${S.gOn} de ${S.group.length} encendidas`, cls: "" };
+    if (S.missing) return { t: this._t("not_found", { id: this._config.entity }), cls: "err" };
+    if (this._drag && this._drag.v !== null) return { t: this._drag.v ? `${this._drag.v} %` : this._t("will_off"), cls: "go" };
+    if (S.unavail) return { t: this._t("since_t", { t: fTime(S.since, S.lang) }), cls: "" };
+    if (S.group && S.gOn) return { t: this._t("group_on", { n: S.gOn, m: S.group.length }), cls: "" };
     if (S.on) return { t: [S.canDim ? `${S.bri} %` : "", S.colorName].filter(Boolean).join(" · "), cls: "" };
-    return { t: fAgo(Date.now() - S.since), cls: "" };
+    return { t: fAgo(Date.now() - S.since, this._tl), cls: "" };
   }
   _update() {
     if (!this._hass || !this._card) return;
@@ -845,7 +1096,7 @@ class LightWowCard extends HTMLElement {
     const et = this._etaText(S);
     // each layout shows only what it needs: the percentage is not repeated where it is already large
     const pctBig = lay === "wide" || lay === "row";
-    const cnt = S.group && !S.unavail && S.gOn ? `${S.gOn} de ${S.group.length} encendidas` : null;
+    const cnt = S.group && !S.unavail && S.gOn ? this._t("group_on", { n: S.gOn, m: S.group.length }) : null;
     let stl = cnt || (S.on && S.canDim && !pctBig ? `${S.bri} %` : S.label), eta = et.t;
     if (!et.cls && !S.unavail && S.on) eta = cnt ? (S.canDim && !pctBig ? `${S.bri} %` : "") : S.colorName;
     if (et.cls === "go") stl = "";
@@ -864,16 +1115,16 @@ class LightWowCard extends HTMLElement {
       const key = list.map((x) => `${x.id}${x.name}${x.rgb}`).join("|");
       if (key !== this._scKey) {
         this._scKey = key;
-        e.scs.innerHTML = list.map((x) => `<button class="sc" data-id="${x.id}" style="--c:${x.rgb ? css(x.rgb) : "var(--acc)"}" title="${esc(x.name)}${sceneSub(x) ? ` · ${esc(sceneSub(x))}` : ""}"><i>${x.scene && !x.rgb ? ico("scene") : ""}</i>${esc(x.name)}</button>`).join("");
+        e.scs.innerHTML = list.map((x) => `<button class="sc" data-id="${x.id}" style="--c:${x.rgb ? css(x.rgb) : "var(--acc)"}" title="${esc(x.name)}${sceneSub(x, this._tl) ? ` · ${esc(sceneSub(x, this._tl))}` : ""}"><i>${x.scene && !x.rgb ? ico("scene") : ""}</i>${esc(x.name)}</button>`).join("");
       }
       e.scs.querySelectorAll(".sc").forEach((b) => { b.classList.toggle("on", b.dataset.id === act); b.toggleAttribute("disabled", !S.ctlOk); });
       requestAnimationFrame(() => e.scs.classList.toggle("ovf", e.scs.scrollWidth > e.scs.clientWidth + 2 && e.scs.scrollLeft + e.scs.clientWidth < e.scs.scrollWidth - 4));
     }
     e.scs.style.display = showSc && this._scList?.length ? "" : "none";
-    const ta = { toggle: "encender o apagar", fullscreen: "ver detalles", "more-info": "más información", none: "" }[c.tap_action] || "";
-    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}.${ta ? ` Intro: ${ta}.` : ""}${S.canDim ? " Flechas: brillo." : ""}`);
+    const ta = ["toggle", "fullscreen", "more-info"].includes(c.tap_action) ? this._t(`ta_${c.tap_action}`) : "";
+    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}.${ta ? this._t("aria_enter", { a: ta }) : ""}${S.canDim ? this._t("aria_arrows") : ""}`);
     card.classList.toggle("notap", c.tap_action === "none");
-    card.title = S.ctlOk ? `${S.canDim ? "Desliza de lado para el brillo · " : ""}${c.tap_action === "toggle" ? "toca para encender o apagar · " : ""}mantén pulsado para más opciones` : "";
+    card.title = S.ctlOk ? `${S.canDim ? this._t("title_drag") : ""}${c.tap_action === "toggle" ? this._t("title_tap") : ""}${this._t("title_hold")}` : "";
   }
   async _fetch() {
     if (!this._hass || this._fetching || !this._hass.states[this._config.entity] || !this._hass.callWS) return;
@@ -883,7 +1134,7 @@ class LightWowCard extends HTMLElement {
       this._rows = await fetchRows(this._hass, this._config.entity, now - DAY, now);
       this._fetchedAt = now;
       this._dlg?.refresh();
-    } catch (e) { console.warn("light-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); this._rows = null; this._histErr = true; this._dlg?.refresh(); }
+    } catch (e) { console.warn("light-wow-card: history not available", e); this._fetchedAt = Date.now(); this._rows = null; this._histErr = true; this._dlg?.refresh(); }
     this._fetching = false;
   }
   _openDlg() {
@@ -902,7 +1153,7 @@ function normConfig(c) {
   c = { ...c };
   if (c.layout && typeof c.layout === "object") {
     const L = c.layout;
-    Object.keys(DEVS).forEach((d) => { if (L[d] && !c[`layout_${d}`]) c[`layout_${d}`] = L[d]; });
+    DEVS.forEach((d) => { if (L[d] && !c[`layout_${d}`]) c[`layout_${d}`] = L[d]; });
     c.layout = L.default || "auto";
   }
   return c;
@@ -1025,6 +1276,8 @@ const DLG_CSS = `
 class LightWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._uid = ++LWC_UID; }
   get lang() { return this._card._lang; }
+  get tl() { return this._card._tl; }
+  _t(k, v) { return this._card._t(k, v); }
   theme() {
     if (!this._el) return;
     const lt = this._card?._dark === false;
@@ -1035,24 +1288,24 @@ class LightWowDialog extends HTMLElement {
   }
   open(card, rect) {
     this._card = card;
-    const c = card._config, r = this.shadowRoot;
+    const c = card._config, r = this.shadowRoot, tl = card._tl, t = (k) => card._t(k);
     r.innerHTML = `<style>${CSS}${DLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true">
+<div class="ov" role="dialog" aria-modal="true" lang="${tl}">
   <div class="aur"><i></i><i></i></div>
   <div class="scroll"><div class="in">
-    <div class="top"><div><div class="nm"></div><div class="dt"></div></div><button class="x" aria-label="Cerrar">${ico("close")}</button></div>
+    <div class="top"><div><div class="nm"></div><div class="dt"></div></div><button class="x" aria-label="${t("close")}">${ico("close")}</button></div>
     <div class="hero">
       <button class="hl"><span class="dw art"></span><span class="ob">${ico("off")}</span></button>
       <div class="hpct"></div><div class="hst"></div><div class="hsub" aria-live="polite"></div>
     </div>
     <div class="ctl">
-      <div class="brow"><button class="pw">${ico("power")}</button><div class="sl bsl" tabindex="0" role="slider" aria-label="Brillo" aria-valuemin="0" aria-valuemax="100"><div class="sf"></div><span class="sv"></span></div></div>
-      <div class="seg" role="tablist"><button data-m="ct" role="tab">Blanco</button><button data-m="color" role="tab">Color</button></div>
-      <div class="sl ctsl" tabindex="0" role="slider" aria-label="Temperatura de blanco"><span class="cl">Cálida</span><span class="cr">Fría</span><div class="sk"></div></div>
-      <div class="cw"><div class="wheel" tabindex="0" role="slider" aria-label="Color"><div class="wk"></div></div><div class="sws">${SWATCHES.map(([h, s]) => `<button class="sw" data-h="${h}" data-s="${s}" style="--c:${css(hs2rgb(h, s))}" aria-label="${hueName(h, s)}" title="${hueName(h, s)}"></button>`).join("")}</div></div>
+      <div class="brow"><button class="pw">${ico("power")}</button><div class="sl bsl" tabindex="0" role="slider" aria-label="${t("bri")}" aria-valuemin="0" aria-valuemax="100"><div class="sf"></div><span class="sv"></span></div></div>
+      <div class="seg" role="tablist"><button data-m="ct" role="tab">${t("tab_white")}</button><button data-m="color" role="tab">${t("tab_color")}</button></div>
+      <div class="sl ctsl" tabindex="0" role="slider" aria-label="${t("ct_aria")}"><span class="cl">${t("ct_warm")}</span><span class="cr">${t("ct_cool")}</span><div class="sk"></div></div>
+      <div class="cw"><div class="wheel" tabindex="0" role="slider" aria-label="${t("color")}"><div class="wk"></div></div><div class="sws">${SWATCHES.map(([h, s]) => `<button class="sw" data-h="${h}" data-s="${s}" style="--c:${css(hs2rgb(h, s))}" aria-label="${hueName(h, s, tl)}" title="${hueName(h, s, tl)}"></button>`).join("")}</div></div>
     </div>
-    <div class="panel"><div class="card sccard"><h3>Escenas</h3><div class="scg"></div></div><div class="card fxcard"><h3>Efectos</h3><div class="fx"></div></div><div class="card hcard"><h3>Últimas 24 horas</h3><div class="hbody"></div></div></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="panel"><div class="card sccard"><h3>${t("d_scenes")}</h3><div class="scg"></div></div><div class="card fxcard"><h3>${t("d_effects")}</h3><div class="fx"></div></div><div class="card hcard"><h3>${t("d_last24")}</h3><div class="hbody"></div></div></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -1184,26 +1437,26 @@ class LightWowDialog extends HTMLElement {
     ov.classList.toggle("unav", !!S.unavail);
     ov.setAttribute("aria-label", S.name);
     e.nm.textContent = S.name;
-    e.dt.textContent = `${S.T.label} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
-    e.hl.setAttribute("aria-label", S.on ? `Apagar ${S.name}` : `Encender ${S.name}`);
-    e.hl.title = S.on ? "Toca para apagar" : "Toca para encender";
+    e.dt.textContent = `${typeLabel(this.tl, S.type)} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
+    e.hl.setAttribute("aria-label", this._t(S.on ? "turn_off_n" : "turn_on_n", { name: S.name }));
+    e.hl.title = this._t(S.on ? "tap_off" : "tap_on");
     e.pct.innerHTML = S.on && S.canDim ? `${S.bri}<small>%</small>` : "";
-    e.hst.textContent = S.group ? `${S.gOn} de ${S.group.length} encendidas` : S.label;
+    e.hst.textContent = S.group ? this._t("group_on", { n: S.gOn, m: S.group.length }) : S.label;
     const et = card._etaText(S);
     let sub;
     if (et.cls === "err") sub = et.t;
-    else if (S.unavail) sub = `Cuando vuelva la conexión podrás manejarla desde aquí · ${et.t}`;
-    else if (S.on) sub = [S.colorName, `encendid${S.T.g} desde las ${fTime(S.since, lang)}`].filter(Boolean).join(" · ");
-    else sub = `Apagad${S.T.g} desde las ${fTime(S.since, lang)}`;
+    else if (S.unavail) sub = this._t("unav_sub", { t: et.t });
+    else if (S.on) sub = [S.colorName, this._t(`on_since_${S.T.g}`, { t: fTime(S.since, lang) })].filter(Boolean).join(" · ");
+    else sub = this._t(`off_since_${S.T.g}`, { t: fTime(S.since, lang) });
     e.hsub.textContent = capFirst(sub);
     e.hsub.className = `hsub ${et.cls === "err" ? "err" : ""}`;
-    e.pw.setAttribute("aria-label", S.on ? "Apagar" : "Encender");
+    e.pw.setAttribute("aria-label", this._t(S.on ? "turn_off" : "turn_on"));
     e.pw.setAttribute("aria-pressed", String(S.on));
     e.pw.toggleAttribute("disabled", !S.ctlOk);
     // brightness
     e.bsl.style.display = S.canDim ? "" : "none";
     e.bsl.classList.toggle("dis", !S.ctlOk);
-    e.sv.textContent = S.on ? `${S.bri} %` : S.ctlOk ? "Desliza para encender" : "Sin conexión";
+    e.sv.textContent = S.on ? `${S.bri} %` : this._t(S.ctlOk ? "slide_on" : "unavailable");
     e.bsl.setAttribute("aria-valuenow", String(S.on ? S.bri : 0));
     // white and colour
     const both = S.canCT && S.canColor;
@@ -1217,7 +1470,7 @@ class LightWowDialog extends HTMLElement {
       const gk = `${S.minK}-${S.maxK}`;
       if (gk !== this._gk) { this._gk = gk; const st = [0, 0.2, 0.4, 0.6, 0.8, 1].map((x) => `${css(k2rgb(S.minK + x * (S.maxK - S.minK)))} ${x * 100}%`); e.ctsl.style.background = `linear-gradient(90deg,${st.join(",")})`; }
       e.csk.style.left = `${((S.kelvin - S.minK) / Math.max(1, S.maxK - S.minK)) * 100}%`;
-      e.ctsl.setAttribute("aria-valuetext", `${kName(S.kelvin)}, ${S.kelvin} K`);
+      e.ctsl.setAttribute("aria-valuetext", `${kName(S.kelvin, this.tl)}, ${S.kelvin} K`);
       e.ctsl.style.opacity = S.mode === "ct" || !S.on ? "" : ".75";
     }
     if (showC) {
@@ -1226,7 +1479,7 @@ class LightWowDialog extends HTMLElement {
       e.wk.style.top = `${50 - Math.cos(a) * (s / 2)}%`;
       e.wk.style.setProperty("--kc", css(hs2rgb(h, s)));
       e.wk.style.opacity = S.mode === "color" || !S.on ? "1" : ".55";
-      e.wheel.setAttribute("aria-valuetext", hueName(h, s));
+      e.wheel.setAttribute("aria-valuetext", hueName(h, s, this.tl));
       e.sws.querySelectorAll(".sw").forEach((b) => b.classList.toggle("on", S.on && S.mode === "color" && hueDist(+b.dataset.h, h) <= 6 && Math.abs(+b.dataset.s - s) <= 6));
     }
     // scenes
@@ -1236,7 +1489,7 @@ class LightWowDialog extends HTMLElement {
     const key = scs.map((x) => `${x.id}${x.name}${x.rgb}`).join("|");
     if (key !== this._sck) {
       this._sck = key;
-      e.scg.innerHTML = scs.map((x) => `<button class="sb" data-id="${x.id}" style="--c:${x.rgb ? css(x.rgb) : "var(--acc)"}"><i>${x.scene && !x.rgb ? ico("scene") : ""}</i><span><b>${esc(x.name)}</b><small>${esc(sceneSub(x))}</small></span></button>`).join("");
+      e.scg.innerHTML = scs.map((x) => `<button class="sb" data-id="${x.id}" style="--c:${x.rgb ? css(x.rgb) : "var(--acc)"}"><i>${x.scene && !x.rgb ? ico("scene") : ""}</i><span><b>${esc(x.name)}</b><small>${esc(sceneSub(x, this.tl))}</small></span></button>`).join("");
     }
     e.scg.querySelectorAll(".sb").forEach((b) => { const sc = scs.find((x) => x.id === b.dataset.id); b.classList.toggle("on", !!sc && card.sceneOn(S, sc)); b.toggleAttribute("disabled", !S.ctlOk); });
     // effects
@@ -1244,7 +1497,7 @@ class LightWowDialog extends HTMLElement {
     const fk = S.effects.join("|");
     if (fk !== this._fk) { this._fk = fk; e.fx.innerHTML = S.effects.slice(0, 24).map((f) => `<button class="fxb" data-fx="${esc(f)}">${esc(capFirst(f))}</button>`).join(""); }
     e.fx.querySelectorAll(".fxb").forEach((b) => b.classList.toggle("on", S.on && b.dataset.fx === S.effect));
-    e.upd.textContent = S.st ? `Último cambio ${fTime(S.since, lang)}` : "";
+    e.upd.textContent = S.st ? this._t("last_change", { t: fTime(S.since, lang) }) : "";
     // history
     const hk = `${card._fetchedAt}|${card._histErr}|${Math.floor(Date.now() / MIN)}`;
     if (hk !== this._hk) { this._hk = hk; this._hist(S); }
@@ -1252,21 +1505,21 @@ class LightWowDialog extends HTMLElement {
   _hist(S) {
     const card = this._card, body = this._el.hbody, lang = this.lang, g = S.T.g;
     if (card._histErr) {
-      body.innerHTML = `<div class="empty">No he podido cargar el historial. Puede que la conexión con Home Assistant se haya cortado un momento.</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}Reintentar</button></div>`;
+      body.innerHTML = `<div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}${this._t("retry")}</button></div>`;
       body.querySelector(".retry").addEventListener("click", () => { card._histErr = false; this._hk = null; this.refresh(); card._fetch(); });
       return;
     }
     if (!card._rows) { body.innerHTML = `<div class="skel"></div>`; return; }
     const now = Date.now(), t0 = now - DAY, segs = segments(card._rows, t0, now);
-    if (!segs.length) { body.innerHTML = `<div class="empty">Todavía no hay historial. En cuanto la enciendas, aquí verás cuándo y cuánto rato.</div>`; return; }
+    if (!segs.length) { body.innerHTML = '<div class="empty"></div>'; body.firstChild.textContent = this._t("hist_empty"); return; }
     let onT = 0, n = 0, lastOff = null;
     segs.forEach((s, i) => { if (s.k === "on") { onT += s.b - s.a; if (!i || segs[i - 1].k !== "on") n++; } if (s.k === "off" && i && segs[i - 1].k === "on") lastOff = s.a; });
     let ins;
-    if (onT < MIN) ins = `No se ha encendido en las últimas 24 horas.`;
+    if (onT < MIN) ins = this._t("ins_none");
     else {
-      ins = `Ha estado encendid${g} <b>${fDur(onT)}</b>${n > 1 ? `, en <b>${n}</b> ratos` : ""}.`;
-      if (S.on) ins += ` Lleva encendid${g} desde las <b>${fTime(S.since, lang)}</b>.`;
-      else if (lastOff) ins += ` Se apagó a las <b>${fTime(lastOff, lang)}</b>.`;
+      ins = this._t(`ins_on_${g}`, { d: WI.dur(onT, this.tl), times: n > 1 ? this._t("ins_times", { n }) : "" });
+      if (S.on) ins += this._t(`ins_still_${g}`, { t: fTime(S.since, lang) });
+      else if (lastOff) ins += this._t("ins_off_at", { t: fTime(lastOff, lang) });
     }
     const X = (t) => ((t - t0) / (now - t0)) * 100;
     const bars = segs.filter((s) => s.k !== "off").map((s) => {
@@ -1279,14 +1532,14 @@ class LightWowDialog extends HTMLElement {
     while (new Date(t).getHours() % 6) t += HR;
     let ax = "";
     for (; t < now - 1.5 * HR; t += 6 * HR) ax += `<span style="left:${X(t).toFixed(2)}%">${new Date(t).getHours()}h</span>`;
-    ax += `<span style="left:100%">ahora</span>`;
+    ax += `<span style="left:100%">${this._t("now")}</span>`;
     body.innerHTML = `<div class="ins">${ins}</div><div class="tl"><div class="tb">${bars}</div><div class="cur"></div><div class="tip"></div><div class="tax">${ax}</div></div>`;
     const tl = body.querySelector(".tl"), tip = body.querySelector(".tip"), cur = body.querySelector(".cur");
     const show = (ev) => {
       const r = tl.getBoundingClientRect(), x = clamp(ev.clientX - r.left, 0, r.width), tt = t0 + (x / r.width) * DAY;
       const sg = segs.find((q) => tt >= q.a && tt < q.b);
       cur.style.display = "block"; cur.style.left = `${x}px`;
-      tip.innerHTML = `<b>${fTime(tt, lang)}</b> · ${!sg ? "sin datos" : sg.k === "na" ? "sin conexión" : sg.k === "off" ? `apagad${g}` : S.canDim ? `al ${Math.max(1, Math.round(sg.bri * 100))} %` : `encendid${g}`}`;
+      tip.innerHTML = `<b>${fTime(tt, lang)}</b> · ${!sg ? this._t("no_data") : sg.k === "na" ? this._t("unavailable").toLowerCase() : sg.k === "off" ? this._t(`off_${g}`).toLowerCase() : S.canDim ? this._t("at_pct", { n: Math.max(1, Math.round(sg.bri * 100)) }) : this._t(`on_${g}`).toLowerCase()}`;
       tip.style.display = "block";
       const tw = tip.offsetWidth; tip.style.left = `${clamp(x, tw / 2, r.width - tw / 2)}px`;
     };
@@ -1300,14 +1553,13 @@ class LightWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const E_LABELS = {
-  entity: "Luz", name: "Nombre", layout: "Formato", tap_action: "Al tocar", hold_action: "Al mantener pulsado", per_device: "Formato distinto según el dispositivo",
-  layout_mobile: "En el móvil", layout_tablet: "En la tablet", layout_desktop: "En el ordenador", color: "Color de la luz", icon: "Icono en lugar del dibujo",
-  show_scenes: "Escenas en la tarjeta", default_scenes: "Escenas de serie", scene_entities: "Escenas de Home Assistant", transition: "Transición",
-  live_drag: "La luz sigue al dedo mientras arrastras", theme: "Tema", animations: "Animaciones",
-};
-const ED_DEF = { layout: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: true, theme: "auto", color: "auto" };
-const LAY_OPTS = Object.entries(LAYOUT_NAMES);
+/* ha-form label (l_<name>) and helper (<pre>_<name>) in the editor's language; vars fill {placeholders} */
+const formLabel = (lg) => (s) => { const k = `l_${s.name}`, v = T(lg(), k); return v === k ? s.name : v; };
+const formHelper = (lg, pre, vars) => (s) => { const k = `${pre}_${s.name}`, v = T(lg(), k, vars?.()); return v === k ? undefined : v; };
+const langSel = (lg) => ({ name: "language", selector: S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) });
+const themeSel = (lg) => ({ name: "theme", selector: S_SEL([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) });
+const devSel = (lg) => (d) => ({ name: `layout_${d}`, selector: S_SEL([["inherit", T(lg, "o_inherit")], ...layOpts(lg)]) });
+const ED_DEF = { layout: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: true, theme: "auto", color: "auto", language: "auto" };
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -1344,7 +1596,7 @@ const ED_CSS = `
 .ab[disabled]{opacity:.45;cursor:default}
 .hint{font-size:12px;color:var(--secondary-text-color);margin-top:6px}
 ${LAMP_CSS}`;
-const MODE_OPTS = [["2200", "Muy cálida"], ["2700", "Cálida"], ["4000", "Neutra"], ["6000", "Fría"], ["color", "Color…"], ["none", "Solo brillo"]];
+const MODE_OPTS = ["2200", "2700", "4000", "6000", "color", "none"];
 
 class LightWowEditor extends HTMLElement {
   setConfig(c) { this._config = normConfig(c || {}); this._render(); }
@@ -1354,9 +1606,10 @@ class LightWowEditor extends HTMLElement {
     const pd = v.per_device;
     delete v.per_device;
     if (pd !== undefined) this._pd = !!pd;
-    Object.keys(DEVS).forEach((d) => { if (!this._pd || v[`layout_${d}`] === "inherit") delete v[`layout_${d}`]; });
+    DEVS.forEach((d) => { if (!this._pd || v[`layout_${d}`] === "inherit") delete v[`layout_${d}`]; });
     Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || ED_DEF[k] === v[k] || (Array.isArray(v[k]) && !v[k].length)) delete v[k]; });
-    if (v.light_type === "auto") delete v.light_type;
+    if (v.light_type) { const t = normType(v.light_type); if (t) v.light_type = t; else delete v.light_type; }
+    if (v.color) v.color = normColor(v.color);
     this._config = v;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
     this._render();
@@ -1367,13 +1620,15 @@ class LightWowEditor extends HTMLElement {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
-    const c = this._config, dark = isDark(this._hass, {}), dev = devKind();
-    if (this._pd === undefined) this._pd = Object.keys(DEVS).some((d) => c[`layout_${d}`]);
+    const c = this._config, dark = isDark(this._hass, {}), dev = devKind(), lg = WI.lang(this._hass, c);
+    if (this._pd === undefined) this._pd = DEVS.some((d) => c[`layout_${d}`]);
     // lamp type picker with thumbnails that light up on hover
     if (!this._pick) {
       this._pick = document.createElement("div");
       const sr = this._pick.attachShadow({ mode: "open" });
-      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl">Tipo de lámpara <small>Pasa por encima para encenderla</small></div><div class="grid" role="radiogroup" aria-label="Tipo de lámpara"></div><div class="desc"></div>`;
+      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl"><span class="tt"></span> <small></small></div><div class="grid" role="radiogroup"></div><div class="desc"></div>`;
+      this._tt = sr.querySelector(".tt");
+      this._tth = sr.querySelector(".tl small");
       this._grid = sr.querySelector(".grid");
       this._desc = sr.querySelector(".desc");
       this._grid.addEventListener("click", (e) => { const b = e.target.closest(".o"); if (b) this._emit({ ...this._config, light_type: b.dataset.t }); });
@@ -1381,32 +1636,33 @@ class LightWowEditor extends HTMLElement {
     }
     const st = this._hass.states[c.entity];
     const guess = guessType(st, c.entity, c.name);
-    const sel = TYPES[c.light_type] ? c.light_type : "auto";
-    const key = `${sel}|${guess}|${dark}`;
+    const sel = normType(c.light_type) || "auto";
+    const key = `${sel}|${guess}|${dark}|${lg}`;
     if (key !== this._pk) {
       this._pk = key;
+      this._tt.textContent = T(lg, "lamp_type");
+      this._tth.textContent = T(lg, "lamp_type_hint");
+      this._grid.setAttribute("aria-label", T(lg, "lamp_type"));
       this._grid.className = `grid ${dark ? "dk" : "lt"}`;
-      const opts = [["auto", { label: "Auto", hint: `Según el nombre de la luz: ${TYPES[guess].label.toLowerCase()}` }], ...TYPE_ORDER.map((k) => [k, TYPES[k]])];
-      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${lampSvg(k === "auto" ? guess : k, `e${i}`)}</span>${v.label}${k === "auto" ? `<small>${TYPES[guess].label}</small>` : ""}</button>`).join("");
-      this._desc.textContent = (sel === "auto" ? opts[0][1] : TYPES[sel]).hint;
+      const opts = [["auto", { label: "Auto", hint: T(lg, "auto_hint", { t: typeLabel(lg, guess).toLowerCase() }) }], ...TYPE_ORDER.map((k) => [k, { label: typeLabel(lg, k), hint: T(lg, `th_${k}`) }])];
+      this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${lampSvg(k === "auto" ? guess : k, `e${i}`)}</span>${v.label}${k === "auto" ? `<small>${typeLabel(lg, guess)}</small>` : ""}</button>`).join("");
+      this._desc.textContent = opts.find(([k]) => k === sel)[1].hint;
     }
-    const devSel = (d) => ({ name: `layout_${d}`, selector: S_SEL([["inherit", "Igual que el formato"], ...LAY_OPTS]) });
+    const O = (k) => T(lg, k), LAY = layOpts(lg);
     const schemaA = [
       { name: "entity", required: true, selector: { entity: { domain: ["light", "switch", "input_boolean"] } } },
       { name: "name", selector: { text: {} } },
       { type: "grid", name: "", flatten: true, schema: [
-        { name: "layout", selector: S_SEL(LAY_OPTS) },
-        { name: "tap_action", selector: S_SEL([["toggle", "Encender o apagar"], ["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+        { name: "layout", selector: S_SEL(LAY) },
+        { name: "tap_action", selector: S_SEL([["toggle", O("o_toggle")], ["fullscreen", O("o_fullscreen")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
       ] },
       { name: "per_device", selector: { boolean: {} } },
-      ...(this._pd ? [{ type: "grid", name: "", flatten: true, column_min_width: "140px", schema: Object.keys(DEVS).map(devSel) }] : []),
-      { type: "expandable", name: "", flatten: true, title: "Aspecto", schema: [
-        { name: "color", selector: S_SEL([["auto", "Automático (la de la bombilla)"], ...Object.entries(NAMED).map(([k, v]) => [k, v.label])]) },
+      ...(this._pd ? [{ type: "grid", name: "", flatten: true, column_min_width: "140px", schema: DEVS.map(devSel(lg)) }] : []),
+      { type: "expandable", name: "", flatten: true, title: O("appearance"), schema: [
+        { name: "color", selector: S_SEL([["auto", O("o_color_auto")], ...Object.keys(NAMED).map((k) => [k, O(`c_${k}`)])]) },
         { name: "icon", selector: { icon: {} } },
-        { type: "grid", name: "", flatten: true, schema: [
-          { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
-          { name: "animations", selector: { boolean: {} } },
-        ] },
+        { type: "grid", name: "", flatten: true, schema: [themeSel(lg), langSel(lg)] },
+        { name: "animations", selector: { boolean: {} } },
       ] },
     ];
     const schemaB = [
@@ -1414,26 +1670,18 @@ class LightWowEditor extends HTMLElement {
       { name: "scene_entities", selector: { entity: { domain: "scene", multiple: true } } },
     ];
     const schemaC = [
-      { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
-        { name: "hold_action", selector: S_SEL([["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+      { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
+        { name: "hold_action", selector: S_SEL([["fullscreen", O("o_fullscreen")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
         { name: "transition", selector: { number: { min: 0, max: 10, step: 0.1, mode: "box", unit_of_measurement: "s" } } },
         { name: "live_drag", selector: { boolean: {} } },
       ] },
     ];
-    const help = {
-      per_device: () => `Este dispositivo es: ${DEVS[dev]}. Si cambias el tamaño a mano en la pestaña Diseño, ese tamaño manda en todos.`,
-      color: () => "Para luces que solo encienden y apagan, o para que el dibujo tenga el color real de la bombilla.",
-      icon: () => "Vacío: el dibujo del tipo de lámpara, que se enciende con su color.",
-      default_scenes: () => "Según lo que sepa hacer la bombilla: brillo, blancos o colores.",
-      show_scenes: () => "En los formatos tarjeta y ancho.",
-      transition: () => "Segundos que tarda en cambiar. Vacío: lo que haga la bombilla (las escenas usan 0,8 s).",
-      live_drag: () => "Desactívalo si tus luces van por una red lenta y se atascan.",
-    };
+    const elg = () => WI.lang(this._hass, this._config);
     const mkForm = (k) => {
       if (this[k]) return this[k];
       const f = document.createElement("ha-form");
-      f.computeLabel = (s) => E_LABELS[s.name] ?? s.name;
-      f.computeHelper = (s) => help[s.name]?.();
+      f.computeLabel = formLabel(elg);
+      f.computeHelper = formHelper(elg, "h", () => ({ d: T(elg(), `dev_${dev}`) }));
       f.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...this._config, ...ev.detail.value }); });
       this[k] = f;
       return f;
@@ -1443,15 +1691,15 @@ class LightWowEditor extends HTMLElement {
       this._scHead = document.createElement("div");
       this._scHead.className = "lwc-h";
       this._scHead.style.cssText = "font-size:14px;font-weight:500;margin:22px 0 8px;color:var(--primary-text-color)";
-      this._scHead.textContent = "Escenas";
       this._scBox = document.createElement("div");
       this._scBox.attachShadow({ mode: "open" });
       this.append(fA, this._scHead, fB, this._scBox, fC);
       this._bindScenes();
     }
+    this._scHead.textContent = T(lg, "d_scenes");
     const data = { ...ED_DEF, ...c, per_device: this._pd };
-    Object.keys(DEVS).forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
-    if (!data.color) data.color = "auto";
+    DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
+    data.color = normColor(data.color) || "auto";
     [fA, fB, fC].forEach((f) => { f.hass = this._hass; f.data = data; });
     fA.schema = schemaA; fB.schema = schemaB; fC.schema = schemaC;
     this._renderScenes();
@@ -1464,7 +1712,7 @@ class LightWowEditor extends HTMLElement {
   }
   _bindScenes() {
     const sr = this._scBox.shadowRoot;
-    sr.innerHTML = `<style>${ED_CSS}</style><div class="rows"></div><div class="acts"><button class="ab add">+ Añadir escena</button><button class="ab cap">+ Guardar cómo está ahora</button></div><div class="hint"></div>`;
+    sr.innerHTML = `<style>${ED_CSS}</style><div class="rows"></div><div class="acts"><button class="ab add"></button><button class="ab cap"></button></div><div class="hint"></div>`;
     const rows = sr.querySelector(".rows");
     const idx = (el) => +el.closest(".r").dataset.i;
     const upd = (i, patch) => { const list = this._customs().map((x) => ({ ...x })); Object.assign(list[i], patch); Object.keys(list[i]).forEach((k) => list[i][k] === undefined && delete list[i][k]); this._saveCustoms(list); };
@@ -1486,23 +1734,24 @@ class LightWowEditor extends HTMLElement {
       if (t.type === "color") r.querySelector(".sw").style.setProperty("--c", t.value);
     });
     rows.addEventListener("click", (e) => { const x = e.target.closest(".x"); if (x) { const list = this._customs(); list.splice(idx(x), 1); this._saveCustoms(list); } });
-    sr.querySelector(".add").addEventListener("click", () => this._saveCustoms([...this._customs(), { name: `Escena ${this._customs().length + 1}`, brightness: 60, color_temp: 2700 }]));
+    const lg = () => WI.lang(this._hass, this._config);
+    sr.querySelector(".add").addEventListener("click", () => this._saveCustoms([...this._customs(), { name: T(lg(), "scene_n", { n: this._customs().length + 1 }), brightness: 60, color_temp: 2700 }]));
     sr.querySelector(".cap").addEventListener("click", () => {
       const st = this._hass?.states[this._config.entity];
       if (st?.state !== "on") return;
       const a = st.attributes, b = Math.max(1, Math.round(((num(a.brightness) ?? 255) / 255) * 100)), sc = { brightness: b };
       let nm;
-      if (a.color_mode === "color_temp" && num(a.color_temp_kelvin)) { sc.color_temp = Math.round(num(a.color_temp_kelvin) / 50) * 50; nm = kName(sc.color_temp).replace("Blanco ", ""); }
-      else if (COLOR_MODES.includes(a.color_mode) && Array.isArray(a.rgb_color)) { sc.color = toHex(a.rgb_color); nm = hueName(...(a.hs_color || rgb2hs(a.rgb_color))); }
-      else nm = "Brillo";
+      if (a.color_mode === "color_temp" && num(a.color_temp_kelvin)) { sc.color_temp = Math.round(num(a.color_temp_kelvin) / 50) * 50; nm = T(lg(), `cap_${kKey(sc.color_temp)}`); }
+      else if (COLOR_MODES.includes(a.color_mode) && Array.isArray(a.rgb_color)) { sc.color = toHex(a.rgb_color); nm = hueName(...(a.hs_color || rgb2hs(a.rgb_color)), lg()); }
+      else nm = T(lg(), "bri");
       this._saveCustoms([...this._customs(), { name: `${capFirst(nm)} ${b} %`, ...sc }]);
     });
   }
   _renderScenes() {
     const sr = this._scBox?.shadowRoot;
     if (!sr) return;
-    const list = this._customs(), st = this._hass.states[this._config.entity];
-    const key = JSON.stringify(list);
+    const list = this._customs(), st = this._hass.states[this._config.entity], lg = WI.lang(this._hass, this._config), t = (k, v) => T(lg, k, v);
+    const key = `${lg}|${JSON.stringify(list)}`;
     const rows = sr.querySelector(".rows");
     const focused = sr.activeElement && rows.contains(sr.activeElement);
     if (key !== this._sk && !focused) {
@@ -1511,15 +1760,17 @@ class LightWowEditor extends HTMLElement {
         const col = parseColor(x.color), k = num(x.color_temp);
         const mode = col ? "color" : k ? String([2200, 2700, 4000, 6000].reduce((a, b) => (Math.abs(b - k) < Math.abs(a - k) ? b : a))) : "none";
         const rgb = col || (k ? k2rgb(k) : WARM), b = clamp(num(x.brightness) ?? 100, 1, 100);
-        return `<div class="r" data-i="${i}"><label class="sw${col ? "" : " ro"}" style="--c:${css(rgb)}" title="${col ? "Cambiar el color" : ""}"><input type="color" value="${toHex(rgb)}" aria-label="Color"></label><input class="nm" value="${esc(x.name || "")}" placeholder="Nombre de la escena" aria-label="Nombre"><button class="x" aria-label="Quitar ${esc(x.name || "escena")}">×</button>
-<div class="l2"><select aria-label="Tipo de luz">${MODE_OPTS.map(([v, l]) => `<option value="${v}"${v === mode ? " selected" : ""}>${l}</option>`).join("")}</select><input type="range" min="1" max="100" value="${b}" aria-label="Brillo"><span class="bv">${b} %</span></div></div>`;
+        return `<div class="r" data-i="${i}"><label class="sw${col ? "" : " ro"}" style="--c:${css(rgb)}" title="${col ? t("change_color") : ""}"><input type="color" value="${toHex(rgb)}" aria-label="${t("color")}"></label><input class="nm" value="${esc(x.name || "")}" placeholder="${t("scene_name_ph")}" aria-label="${t("l_name")}"><button class="x" aria-label="${esc(t("remove_n", { name: x.name || t("scene_word") }))}">×</button>
+<div class="l2"><select aria-label="${t("light_kind")}">${MODE_OPTS.map((v) => `<option value="${v}"${v === mode ? " selected" : ""}>${t(`m_${v}`)}</option>`).join("")}</select><input type="range" min="1" max="100" value="${b}" aria-label="${t("bri")}"><span class="bv">${b} %</span></div></div>`;
       }).join("");
     }
     const cap = sr.querySelector(".cap");
     const canCap = st?.state === "on";
+    sr.querySelector(".add").textContent = t("add_scene");
+    cap.textContent = t("cap_scene");
     cap.toggleAttribute("disabled", !canCap);
-    cap.title = canCap ? "Crea una escena con el brillo y el color que tiene ahora la luz" : "Enciende la luz como te guste y pulsa aquí para guardarla";
-    sr.querySelector(".hint").textContent = list.length ? "Se ven primero en la tarjeta y en la pantalla completa." : "Pon la luz como te guste y pulsa «Guardar cómo está ahora». También puedes crearlas a mano.";
+    cap.title = t(canCap ? "cap_on" : "cap_off");
+    sr.querySelector(".hint").textContent = t(list.length ? "sc_hint" : "sc_hint_empty");
   }
 }
 
@@ -1581,15 +1832,7 @@ function matchTarget(s, raw) {
   if (t.mode === "color" && t.hs && n.hs && (hueDist(n.hs[0], t.hs[0]) > 15 || Math.abs(n.hs[1] - t.hs[1]) > 15)) return false;
   return true;
 }
-function usedAgo(t) {
-  const m = Math.floor((Date.now() - t) / MIN);
-  if (m < 1) return "Usada ahora mismo";
-  if (m < 60) return `Usada hace ${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `Usada hace ${h} h`;
-  const d = Math.floor(h / 24);
-  return d === 1 ? "Usada ayer" : `Usada hace ${d} días`;
-}
+const usedAgo = (t, lg) => fAgo(Date.now() - t, lg, "used");
 /* Scene lights when the scene does not list them (Hue, Zigbee2MQTT, ...): the configured ones or those in its area */
 function areaOf(hass, id) {
   const e = hass?.entities?.[id];
@@ -1736,10 +1979,10 @@ class SceneWowCard extends HTMLElement {
   static getConfigElement() { return document.createElement("scene-wow-editor"); }
   setConfig(c) {
     const arr = Array.isArray(c?.entities) ? c.entities : null;
-    if (!c || (!c.entity && !arr?.length)) throw new Error('Indica "entity" (scene.*) o "entities" con varias escenas');
+    if (!c || (!c.entity && !arr?.length)) throw new Error(T(WI.lang(this._hass, c), "err_scene_entity"));
     c = normConfig(c);
     const list = (arr?.length ? arr : [c.entity]).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => x?.entity);
-    if (list.some((x) => !/^scene\./.test(x.entity))) throw new Error("Las entidades tienen que ser escenas (scene.*)");
+    if (list.some((x) => !/^scene\./.test(x.entity))) throw new Error(T(WI.lang(this._hass, c), "err_scene_domain"));
     this._config = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, ...c };
     this._list = list;
     this._multi = list.length > 1;
@@ -1747,6 +1990,9 @@ class SceneWowCard extends HTMLElement {
     if (this._hass) this._update();
   }
   get _layoutCfg() { const c = this._config || {}, d = c[`layout_${this._dev}`]; return LAYOUTS[d] ? d : LAYOUTS[c.layout] ? c.layout : "auto"; }
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   _gridSize() {
     if (!this._multi) return LAYOUTS[this._layoutCfg];
     const n = this._list.length, cols = n > 4 ? 12 : 6, per = cols === 12 ? 4 : 2;
@@ -1761,7 +2007,7 @@ class SceneWowCard extends HTMLElement {
     if (!this._card) this._build();
     this._theme();
     const ids = this._watch();
-    if (!old || ids.some((id) => old.states[id] !== h.states[id])) this._update();
+    if (!old || ids.some((id) => old.states[id] !== h.states[id]) || this._ul !== this._tl) { this._ul = this._tl; this._update(); }
   }
   _watch() {
     const ids = [];
@@ -1793,7 +2039,7 @@ class SceneWowCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const one = !this._multi;
     this.shadowRoot.innerHTML = `<style>${CSS}${SC_CSS}</style>
-<ha-card lang="es" class="scn${one ? "" : " multi notap"}" ${one ? 'tabindex="0" role="button"' : ""}>
+<ha-card lang="${this._tl}" class="scn${one ? "" : " multi notap"}" ${one ? 'tabindex="0" role="button"' : ""}>
   <div class="bg"></div><div class="sglow"></div>
   ${one ? `<div class="fg">
     <div class="art"><div class="orbs"></div><span class="ob">${ico("off")}</span></div>
@@ -1850,8 +2096,8 @@ class SceneWowCard extends HTMLElement {
     const tr = num(this._config.transition) ?? 1;
     try {
       const r = this._hass.callService("scene", "turn_on", { entity_id: sid, ...(tr > 0 ? { transition: tr } : {}) });
-      if (r && r.catch) r.catch((e) => { console.warn("scene-wow-card", e); delete this._pend[sid]; this._msg("No se ha podido poner. Inténtalo de nuevo."); });
-    } catch (e) { delete this._pend[sid]; this._msg("No se ha podido poner."); }
+      if (r && r.catch) r.catch((e) => { console.warn("scene-wow-card", e); delete this._pend[sid]; this._msg(this._t("sc_fail_retry")); });
+    } catch (e) { console.warn("scene-wow-card", e); delete this._pend[sid]; this._msg(this._t("sc_fail")); }
     this._update();
   }
   _msg(t) { this._m = { t, until: Date.now() + 6000 }; clearTimeout(this._msgT); this._msgT = setTimeout(() => { this._m = null; this._update(); }, 6000); this._update(); }
@@ -1881,7 +2127,8 @@ class SceneWowCard extends HTMLElement {
     if (this._multi) this._updMulti(models, act); else this._updOne(models[0]);
   }
   _updOne(m) {
-    const c = this._config, e = this._el, card = this._card, lay = this._lay, pend = !!this._pend[m.sid];
+    const c = this._config, e = this._el, card = this._card, lay = this._lay, pend = !!this._pend[m.sid], tl = this._tl, t = (k, v) => T(tl, k, v);
+    card.lang = tl;
     card.classList.toggle("unav", !!(m.unavail || m.missing));
     card.classList.toggle("pend", pend);
     const ok = `${m.items.map((x) => `${x.id}${JSON.stringify(x.t)}`).join("|")}|${m.icon}`;
@@ -1889,39 +2136,40 @@ class SceneWowCard extends HTMLElement {
     e.name.textContent = c.name || m.name;
     let stl = "", eta = "", err = false;
     if (this._m && Date.now() < this._m.until) { eta = this._m.t; err = true; }
-    else if (m.missing) { eta = `No encuentro ${m.sid}`; err = true; }
-    else if (m.unavail) { stl = "Sin conexión"; }
-    else if (pend) { stl = "Poniendo…"; }
-    else if (m.active) { stl = "Puesta"; eta = m.last && lay !== "mini" ? `desde las ${fTime(m.last, this._hass.locale?.language || "es")}` : ""; }
-    else eta = m.last ? usedAgo(m.last) : "Sin usar todavía";
-    if (!err && !m.unavail && !pend && !m.members.length && (lay === "tile" || lay === "wide" || lay === "compact")) eta = lay === "compact" ? "Faltan sus luces: edítala" : "Elige sus luces en el editor para ver sus colores";
-    else if (!err && !m.unavail && !pend && m.items.length && !m.known && !m.active && (lay === "tile" || lay === "wide")) eta = `${eta} · ponla una vez y aprenderé sus colores`;
+    else if (m.missing) { eta = t("not_found", { id: m.sid }); err = true; }
+    else if (m.unavail) { stl = t("unavailable"); }
+    else if (pend) { stl = t("activating"); }
+    else if (m.active) { stl = t("active"); eta = m.last && lay !== "mini" ? t("since_t", { t: fTime(m.last, this._lang) }) : ""; }
+    else eta = m.last ? usedAgo(m.last, tl) : t("never_used");
+    if (!err && !m.unavail && !pend && !m.members.length && (lay === "tile" || lay === "wide" || lay === "compact")) eta = t(lay === "compact" ? "no_lights_short" : "no_lights");
+    else if (!err && !m.unavail && !pend && m.items.length && !m.known && !m.active && (lay === "tile" || lay === "wide")) eta = `${eta}${t("learn")}`;
     e.stl.textContent = stl; e.stl.style.display = stl ? "" : "none";
     e.eta.textContent = eta; e.eta.className = `eta${err ? " err" : ""}`;
     card.classList.toggle("on", !!(m.active || pend));
     // plain-language description of the scene
     const nm = trimNames(m.items.map((x) => x.name)).names;
-    const parts = m.items.filter((x) => x.t).map((x, i) => `${nm[m.items.indexOf(x)] || x.name} ${x.t.on ? `${x.t.bri} %` : "apagada"}`);
+    const parts = m.items.filter((x) => x.t).map((x) => `${nm[m.items.indexOf(x)] || x.name} ${x.t.on ? `${x.t.bri} %` : t("light_off")}`);
     let det = parts.join(" · ");
-    if (!det) det = m.items.length ? `${m.items.length} ${m.items.length === 1 ? "luz" : "luces"}` : "";
-    if (m.others > 0) det += `${det ? " y " : ""}${m.others} ${m.others === 1 ? "cosa" : "cosas"} más`;
+    if (!det) det = m.items.length ? t("lights", { n: m.items.length }) : "";
+    if (m.others > 0) det += `${det ? t("and") : ""}${t("others", { n: m.others })}`;
     e.det.textContent = det;
     e.det.style.display = det && (lay === "tile" || lay === "wide") ? "-webkit-box" : "none";
-    card.setAttribute("aria-label", `Escena ${c.name || m.name}: ${stl || eta}. ${det}. Intro: ponerla`);
-    card.title = m.unavail ? "" : `${c.tap_action === "activate" ? "Toca para ponerla" : ""}${det ? ` · ${det}` : ""}`;
+    card.setAttribute("aria-label", t("sc_aria", { name: c.name || m.name, s: stl || eta, det }));
+    card.title = m.unavail ? "" : `${c.tap_action === "activate" ? t("tap_activate") : ""}${det ? ` · ${det}` : ""}`;
   }
   _updMulti(models, act) {
-    const c = this._config, e = this._el, lang = this._hass.locale?.language || "es";
+    const c = this._config, e = this._el, tl = this._tl, t = (k, v) => T(tl, k, v);
+    this._card.lang = tl;
     const tn = trimNames(models.map((m) => m.name));
-    e.name.textContent = c.name || tn.common || "Ambientes";
+    e.name.textContent = c.name || tn.common || t("moods");
     const pendM = models.find((m) => this._pend[m.sid]);
     const lastM = [...models].filter((m) => m.last).sort((a, b) => b.last - a.last)[0];
     const label = (m) => esc(this._list[models.indexOf(m)]?.name || tn.names[models.indexOf(m)]);
     if (this._m && Date.now() < this._m.until) e.sum.innerHTML = `<span style="color:#f87171">${esc(this._m.t)}</span>`;
-    else if (pendM) e.sum.innerHTML = `Poniendo <b>${label(pendM)}</b>…`;
-    else if (act) e.sum.innerHTML = `<b>${label(act)}</b> puesta`;
-    else if (lastM) e.sum.textContent = `La última, ${this._list[models.indexOf(lastM)]?.name || tn.names[models.indexOf(lastM)]}`;
-    else e.sum.textContent = "Toca una para ponerla";
+    else if (pendM) e.sum.innerHTML = t("sum_pend", { name: label(pendM) });
+    else if (act) e.sum.innerHTML = t("sum_act", { name: label(act) });
+    else if (lastM) e.sum.textContent = t("sum_last", { name: this._list[models.indexOf(lastM)]?.name || tn.names[models.indexOf(lastM)] });
+    else e.sum.textContent = t("sum_tap");
     e.g.querySelectorAll(".sb2").forEach((b, i) => {
       const m = models[i], it = m.items.filter((x) => x.t).slice(0, 3);
       const dk = `${it.map((x) => JSON.stringify(x.t)).join("|")}|${m.items.length}`;
@@ -1939,8 +2187,8 @@ class SceneWowCard extends HTMLElement {
       b.classList.toggle("pnd", !!this._pend[m.sid]);
       b.classList.toggle("un", !!(m.unavail || m.missing));
       b.setAttribute("aria-pressed", String(!!m.active));
-      b.setAttribute("aria-label", `${m.name}${m.active ? ", puesta" : ""}`);
-      b.title = m.missing ? `No encuentro ${m.sid}` : m.unavail ? "Sin conexión" : m.active ? "Puesta" : m.last ? usedAgo(m.last) : "Sin usar todavía";
+      b.setAttribute("aria-label", `${m.name}${m.active ? t("active_suffix") : ""}`);
+      b.title = m.missing ? t("not_found", { id: m.sid }) : m.unavail ? t("unavailable") : m.active ? t("active") : m.last ? usedAgo(m.last, tl) : t("never_used");
     });
   }
 }
@@ -1963,8 +2211,7 @@ function tapHold(el, onTap, onHold) {
 }
 
 /* Scene editor */
-const SE_LABELS = { entities: "Escenas", lights: "Luces de la escena", name: "Nombre", layout: "Formato", tap_action: "Al tocar", hold_action: "Al mantener pulsado", per_device: "Formato distinto según el dispositivo", layout_mobile: "En el móvil", layout_tablet: "En la tablet", layout_desktop: "En el ordenador", transition: "Transición", theme: "Tema", animations: "Animaciones" };
-const SE_DEF = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, theme: "auto", transition: 1 };
+const SE_DEF = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, theme: "auto", transition: 1, language: "auto" };
 class SceneWowEditor extends HTMLElement {
   setConfig(c) { this._config = normConfig(c || {}); this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -1975,18 +2222,15 @@ class SceneWowEditor extends HTMLElement {
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
     }
     const c = this._config, ents = (Array.isArray(c.entities) ? c.entities : c.entity ? [c.entity] : []).map((x) => (typeof x === "string" ? x : x.entity));
-    const one = ents.length <= 1, dev = devKind();
-    if (this._pd === undefined) this._pd = Object.keys(DEVS).some((d) => c[`layout_${d}`]);
+    const one = ents.length <= 1, dev = devKind(), lg = WI.lang(this._hass, c), O = (k) => T(lg, k), LAY = layOpts(lg);
+    if (this._pd === undefined) this._pd = DEVS.some((d) => c[`layout_${d}`]);
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => SE_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => ({
-        entities: "Una: tarjeta de escena. Varias: selector de ambientes de una habitación, con la que está puesta marcada.",
-        name: ents.length > 1 ? "Vacío: la palabra que comparten todas, por ejemplo «Dormitorio»." : "Vacío: el nombre de la escena.",
-        per_device: `Este dispositivo es: ${DEVS[dev]}.`,
-        transition: "Segundos que tardan las luces en llegar a la escena.",
-        lights: "Solo si la tarjeta no las encuentra sola (escenas de Hue, Zigbee2MQTT u otras integraciones). Vacío: las de la escena o las de su habitación.",
-      }[s.name]);
+      const elg = () => WI.lang(this._hass, this._config);
+      const multi = () => Array.isArray(this._config.entities) && this._config.entities.length > 1;
+      this._form.computeLabel = formLabel(elg);
+      const help = formHelper(elg, "hs", () => ({ d: T(elg(), `dev_${dev}`) }));
+      this._form.computeHelper = (s) => help(s.name === "name" && multi() ? { name: "name_multi" } : s);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
@@ -1997,7 +2241,7 @@ class SceneWowEditor extends HTMLElement {
         delete v.entities; delete v.entity;
         if (list.length === 1) v.entity = typeof list[0] === "string" ? list[0] : list[0].entity;
         else if (list.length > 1) v.entities = list;
-        Object.keys(DEVS).forEach((d) => { if (!this._pd || v[`layout_${d}`] === "inherit") delete v[`layout_${d}`]; });
+        DEVS.forEach((d) => { if (!this._pd || v[`layout_${d}`] === "inherit") delete v[`layout_${d}`]; });
         Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || SE_DEF[k] === v[k] || (Array.isArray(v[k]) && !v[k].length)) delete v[k]; });
         if (list.length > 1) ["layout", "layout_mobile", "layout_tablet", "layout_desktop"].forEach((k) => delete v[k]);
         this._config = v;
@@ -2006,7 +2250,6 @@ class SceneWowEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    const devSel = (d) => ({ name: `layout_${d}`, selector: S_SEL([["inherit", "Igual que el formato"], ...LAY_OPTS]) });
     this._form.hass = this._hass;
     this._form.schema = [
       { name: "entities", required: true, selector: { entity: { domain: "scene", multiple: true } } },
@@ -2014,23 +2257,21 @@ class SceneWowEditor extends HTMLElement {
       { name: "lights", selector: { entity: { domain: "light", multiple: true } } },
       ...(one ? [
         { type: "grid", name: "", flatten: true, schema: [
-          { name: "layout", selector: S_SEL(LAY_OPTS) },
-          { name: "tap_action", selector: S_SEL([["activate", "Ponerla"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+          { name: "layout", selector: S_SEL(LAY) },
+          { name: "tap_action", selector: S_SEL([["activate", O("o_activate")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
         ] },
         { name: "per_device", selector: { boolean: {} } },
-        ...(this._pd ? [{ type: "grid", name: "", flatten: true, column_min_width: "140px", schema: Object.keys(DEVS).map(devSel) }] : []),
-      ] : [{ name: "tap_action", selector: S_SEL([["activate", "Ponerla"], ["more-info", "Más información de HA"], ["none", "Nada"]]) }]),
-      { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
-        { name: "hold_action", selector: S_SEL([["more-info", "Más información de HA"], ["activate", "Ponerla"], ["none", "Nada"]]) },
+        ...(this._pd ? [{ type: "grid", name: "", flatten: true, column_min_width: "140px", schema: DEVS.map(devSel(lg)) }] : []),
+      ] : [{ name: "tap_action", selector: S_SEL([["activate", O("o_activate")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) }]),
+      { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
+        { name: "hold_action", selector: S_SEL([["more-info", O("o_more_info")], ["activate", O("o_activate")], ["none", O("o_none")]]) },
         { name: "transition", selector: { number: { min: 0, max: 10, step: 0.1, mode: "box", unit_of_measurement: "s" } } },
-        { type: "grid", name: "", flatten: true, schema: [
-          { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
-          { name: "animations", selector: { boolean: {} } },
-        ] },
+        { type: "grid", name: "", flatten: true, schema: [themeSel(lg), langSel(lg)] },
+        { name: "animations", selector: { boolean: {} } },
       ] },
     ];
     const data = { ...SE_DEF, ...c, entities: ents, per_device: this._pd };
-    Object.keys(DEVS).forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
+    DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
     this._form.data = data;
   }
 }
@@ -2038,7 +2279,7 @@ if (!customElements.get("scene-wow-editor")) customElements.define("scene-wow-ed
 if (!customElements.get("scene-wow-card")) {
   customElements.define("scene-wow-card", SceneWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "scene-wow-card", name: "Scene WOW Card", description: "Escenas con los colores de sus luces: se encienden en cascada al tocarla y la tarjeta sabe si sigue puesta. Con varias, selector de ambientes de la habitación.", preview: true });
+  window.customCards.push({ type: "scene-wow-card", name: "Scene WOW Card", description: T(WI.haLang(), "scene_desc"), preview: true });
 }
 
 if (!customElements.get("light-wow-editor")) customElements.define("light-wow-editor", LightWowEditor);
@@ -2046,7 +2287,7 @@ if (!customElements.get("light-wow-dialog")) customElements.define("light-wow-di
 if (!customElements.get("light-wow-card")) {
   customElements.define("light-wow-card", LightWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "light-wow-card", name: "Light WOW Card", description: "Luces que se encienden de verdad en el dibujo, con su color y su brillo. Desliza de lado para regular y mantén pulsado para color y escenas.", preview: true });
+  window.customCards.push({ type: "light-wow-card", name: "Light WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
   console.info(`%c LIGHT-WOW-CARD %c v${LWC_VERSION} `, "background:#FFC07A;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#818CF8;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

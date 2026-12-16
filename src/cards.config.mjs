@@ -68,7 +68,7 @@ export const CARDS = [
     id: "light",
     file: "light-wow-card.js",
     tags: ["light-wow-card", "light-wow-dialog", "light-wow-editor", "scene-wow-card", "scene-wow-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [
       { type: "light-wow-card", name: "Light WOW Card", description: "Lights that glow in the illustration with their real colour and brightness. Swipe to dim, long-press for colour and scenes." },
       { type: "scene-wow-card", name: "Scene WOW Card", description: "Scenes shown in the colours of their lights, which cascade on when tapped; the card knows whether the scene is still active. With several, a room mood selector." },
