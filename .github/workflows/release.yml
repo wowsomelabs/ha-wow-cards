@@ -108,6 +108,7 @@ jobs:
       - name: Package for manual installation
         run: cd dist && zip -9 -r "../wow-cards-${TAG}.zip" . -x manifest.json
       - name: Build provenance attestation
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -116,4 +117,8 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "wow-cards-${TAG}.zip" --clobber
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        # The signed provenance also goes on the release, where verifiers and OpenSSF Scorecard look for it.
+        run: |
+          cp "$BUNDLE" "wow-cards-${TAG}.sigstore.json"
+          gh release upload "$TAG" "wow-cards-${TAG}.zip" "wow-cards-${TAG}.sigstore.json" --clobber
