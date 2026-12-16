@@ -25,12 +25,16 @@ echo "  Beta:      ${beta:-none}"
 echo "  Pending:   ${pend:-nothing (no unreleased feat/fix)}"
 
 step "Security"
-cs=$(gh api "repos/$SLUG/code-scanning/alerts?state=open&per_page=100" -q length 2>/dev/null || echo "?")
+# Code scanning mixes CodeQL findings in the code with OpenSSF Scorecard checks on the repository.
+count_alerts() { gh api "repos/$SLUG/code-scanning/alerts?state=open&per_page=100" -q "[.[] | select($1)] | length" 2>/dev/null || echo "?"; }
+cs=$(count_alerts '.tool.name == "CodeQL"')
+sc=$(count_alerts '.tool.name != "CodeQL"')
 dep=$(gh api "repos/$SLUG/dependabot/alerts?state=open&per_page=100" -q length 2>/dev/null || echo "?")
 adv=$(gh api "repos/$SLUG/security-advisories?state=triage" -q length 2>/dev/null || echo "?")
 printf "  %s Open CodeQL alerts: %s   %s Dependabot: %s   %s Private advisories to triage: %s\n" \
   "$([[ $cs == 0 ]] && icon success || icon failure)" "$cs" "$([[ $dep == 0 ]] && icon success || icon failure)" "$dep" \
   "$([[ $adv == 0 ]] && icon success || icon failure)" "$adv"
+echo "  OpenSSF Scorecard checks below their maximum score: $sc (repository practices, not code findings)"
 known=$(node -p "Object.keys(require('./tests/known-issues.json')).length")
 echo "  Known issues tracked in tests/known-issues.json: $known"
 
