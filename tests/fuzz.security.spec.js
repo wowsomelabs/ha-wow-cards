@@ -28,7 +28,7 @@ const PAYLOADS = [
 /* Text that often breaks naive escaping or layout: quotes, entities, template syntax, RTL, emoji. */
 const NOISE = fc.oneof(
   fc.string({ maxLength: 12 }),
-  fc.constantFrom("&", "&amp;", "&lt;", "<", ">", '"', "'", "`", "${", "}", "\\", "/", "=", "‮", " ", " ", "🏠", "Salón", "", " "),
+  fc.constantFrom("&", "&amp;", "&lt;", "<", ">", '"', "'", "`", "${", "}", "\\", "/", "=", "‮", " ", " ", "🏠", "Salón", "", " "), // lang-allow
 );
 
 const nameArb = fc
