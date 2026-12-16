@@ -331,6 +331,7 @@ Drag on the drawing to set the position (sent on release). Venetians: drag sidew
 | `default_mode` | `away` | Mode armed by the compact card's quick button |
 | `sensors` | – | Door and window `binary_sensor`s to warn about before arming |
 | `exit_delay` / `entry_delay` | – | Countdown seconds if your alarm doesn't report them (Alarmo does) |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 
@@ -344,12 +345,13 @@ Switches (`input_boolean`, `switch`, `light`, `fan`, `automation`, `siren`, `hum
 | `title` | – | Title; with a title, the header shows the next timer to finish |
 | `double_tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` (`none` makes taps respond instantly) |
 | `default_range` | `24h` | `24h` or `7d` in the statistics panel |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 Row options: `entity`, `name`, `icon`, `color` (`blue`, `green`, `yellow`, `amber`, `red`, `pink`, `teal` or `#hex`), `confirm` (`auto`, `never`, `on`, `always`), `duration` (for timers, e.g. `"0:05:00"`). Rows whose name mentions alarm, police, fire, smoke, leaks, panic or sirens turn red and ask you to hold to activate.
 
 ### control-wow-button
 
-One control as a whole card: `entity`, `layout` (`auto`, `button`, `row`, `wide`) plus the row options of `control-wow-card`.
+One control as a whole card: `entity`, `layout` (`auto`, `button`, `row`, `wide`), `language` (`auto`, `en`, `es`, `ca`) plus the row options of `control-wow-card`.
 
 ### person-wow-card
 
@@ -358,13 +360,14 @@ With no options it shows everyone.
 | Option | Default | Description |
 |---|---|---|
 | `entities` | all | `person.*` list; each one a string or `{entity, name, image, battery_entity}` |
-| `title` | `Personas` | Title; `""` removes it |
+| `title` | *People*, in the card's language | Title; `""` removes it |
 | `layout` | `auto` | `auto`, `list` or `bubbles` |
 | `tap_action` | `details` | `details` (fullscreen day), `more-info`, `none` |
 | `show_summary` / `show_distance` / `show_battery` | `true` | Header summary / distance from home / low phone battery warning |
 | `battery_warn` | `20` | % below which it warns (not while charging) |
 | `just_minutes` | `10` | Minutes "Just arrived" is shown; `0` turns it off |
 | `default_range` | `24h` | `24h` or `7d` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### radar-wow-card
 
@@ -400,9 +403,10 @@ Scans every dashboard (including cards inside stacks, grids, sections, condition
 | `title` | WOW Migrator | Title |
 | `group_by` | `dashboard` | `dashboard` or `view` |
 | `dashboards` | all | Only these dashboards (`lovelace` is the main one) |
-| `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumo`, `radar`… |
+| `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumption` (formerly `consumo`, still accepted), `radar`… |
 | `size` | `full` | `full` (12 columns) or `half` (6) |
 | `max_height` | `0` | Max list height in px (0 = no limit) |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ## Quality you can check
 

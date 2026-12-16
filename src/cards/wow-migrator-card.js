@@ -12,6 +12,7 @@
 const WM_VERSION = "1.8.0";
 const WM_KEY = "wow_migrator";
 const WM_KEEP = 8;
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 const TARGETS = {
   "energy-wow-card": { label: "Energy WOW", file: "energy-wow-card.js", cat: "energy" },
@@ -23,9 +24,9 @@ const TARGETS = {
   "weather-wow-card": { label: "Weather WOW", file: "weather-wow-card.js", cat: "weather" },
   "battery-health-wow-card": { label: "Battery Health WOW", file: "energy-wow-card.js", cat: "battery" },
   "radar-wow-card": { label: "Radar WOW", file: "radar-wow-card.js", cat: "radar" },
-  "consumption-wow-card": { label: "Consumption WOW", file: "consumption-wow-card.js", cat: "consumo" },
+  "consumption-wow-card": { label: "Consumption WOW", file: "consumption-wow-card.js", cat: "consumption" },
   "cover-wow-card": { label: "Cover WOW", file: "cover-wow-card.js", cat: "cover" },
-  "cover-wow-group-card": { label: "Cover WOW · grupo", file: "cover-wow-card.js", cat: "cover" },
+  "cover-wow-group-card": { label: "Cover WOW Group", file: "cover-wow-card.js", cat: "cover" },
   "control-wow-card": { label: "Control WOW", file: "control-wow-card.js", cat: "control" },
   "alarm-wow-card": { label: "Alarm WOW", file: "alarm-wow-card.js", cat: "alarm" },
   "person-wow-card": { label: "Person WOW", file: "person-wow-card.js", cat: "person" },
@@ -35,33 +36,221 @@ const TARGETS = {
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
-  energy: { l: "Energía", rgb: "255,194,61" },
-  battery: { l: "Batería", rgb: "74,222,128" },
-  climate: { l: "Climatización", rgb: "255,122,61" },
-  temp: { l: "Temperatura", rgb: "56,189,248" },
-  door: { l: "Puertas", rgb: "250,204,21" },
-  weather: { l: "Tiempo", rgb: "125,180,250" },
-  consumo: { l: "Consumos", rgb: "255,176,32" },
-  radar: { l: "Radar", rgb: "52,211,153" },
-  cover: { l: "Persianas", rgb: "245,158,11" },
-  control: { l: "Controles", rgb: "96,165,250" },
-  alarm: { l: "Alarma", rgb: "239,68,68" },
-  person: { l: "Personas", rgb: "45,212,191" },
-  light: { l: "Luces", rgb: "250,204,21" },
-  scene: { l: "Escenas", rgb: "244,114,182" },
+  energy: { rgb: "255,194,61" },
+  battery: { rgb: "74,222,128" },
+  climate: { rgb: "255,122,61" },
+  temp: { rgb: "56,189,248" },
+  door: { rgb: "250,204,21" },
+  weather: { rgb: "125,180,250" },
+  consumption: { rgb: "255,176,32" },
+  radar: { rgb: "52,211,153" },
+  cover: { rgb: "245,158,11" },
+  control: { rgb: "96,165,250" },
+  alarm: { rgb: "239,68,68" },
+  person: { rgb: "45,212,191" },
+  light: { rgb: "250,204,21" },
+  scene: { rgb: "244,114,182" },
+};
+/* categories values of earlier versions, accepted forever so existing configs keep working */
+const CAT_ALIAS = { consumo: "consumption" }; // lang-allow
+const catOf = (k) => CAT_ALIAS[k] || k;
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const M_I18N = {
+  en: {
+    cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
+    src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
+    src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
+    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}",
+    skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
+    skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
+    why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
+    active_doors: "the open ones", active_windows: "the open ones", active_presence: "the ones detecting someone", active_leaks: "the ones detecting water", active_lights: "the ones that are on",
+    n_devices: { one: "{n} device", other: "{n} devices" }, n_entities: { one: "{n} entity", other: "{n} entities" }, n_people: { one: "{n} person", other: "{n} people" },
+    n_windows: { one: "{n} window", other: "{n} windows" }, n_scenes: { one: "{n} scene", other: "{n} scenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
+    n_rows: { one: "{n} row", other: "{n} rows" }, n_cards: { one: "{n} card", other: "{n} cards" }, n_dash: { one: "{n} dashboard", other: "{n} dashboards" },
+    n_changed: { one: "{n} card changed", other: "{n} cards changed" }, n_skipped: { one: "{n} dashboard skipped", other: "{n} dashboards skipped" },
+    rows_value: { one: "{n} row shows its value, as now", other: "{n} rows show their value, as now" },
+    note_filter: "It filtered by “{s}”: Radar shows {w}", note_mixed: "Mixes types: it stays in custom mode, check the states",
+    skip_mixed_types: "Filters entities of different types: replace it by hand with Radar WOW (custom mode)", skip_fixed_filters: "Mixes a fixed list with filters: replace it by hand",
+    skip_filters: "Uses filters I can't translate: replace it by hand with Radar WOW or Consumption WOW", note_auto: "It will find them on its own, just like the filter did",
+    note_power: "Only those above 10 W are shown, sorted by usage", note_all: "All of them were shown before; Radar only shows {w}",
+    lost: "Separators and section titles are removed", sep_removed: "separators are removed", and_more: "{a} and {n} more",
+    note_bms: "Check each sensor is in its place", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
+    note_flow: "Check the battery and grid direction", skip_native: "Uses data from HA's Energy dashboard (kWh): no direct equivalent",
+    skip_inverter: "Has its own inverter setup: replace it by hand with Energy Flow WOW", skip_mix: "Mixes {x} without a WOW card: replace it by hand so they aren't lost",
+    note_tpl: "It was a template: check it shows the same", view_n: "View {n}",
+    loading: "Loading…", intro: "Replace the cards on your dashboards with WOW cards, with a backup and undo.",
+    need_admin: "Changing dashboards requires an administrator. You can search and see what would change.",
+    scan_btn: "Find cards on my dashboards", safe: "Nothing changes until you confirm", searching: "Searching…", applying: "Applying the changes…",
+    done_t: "Done", nothing_changed: "Nothing was changed", in_dash: "{a} on {b}",
+    done_p: "Open each dashboard to see them. If a dashboard was already open, reload it.<br>The backup is saved in your Home Assistant user.",
+    open: "Open", undo: "Undo", back: "Back", review_sub: "Choose what to change. Tap a row to see how it will look.", reviewed: "Reviewed",
+    none_b: "No cards to change", none_p: "Your dashboards already use WOW cards or have no cards with an equivalent.", none_p2: " The ones to change by hand are listed below.",
+    group_by: "Group by", g_dash: "Dashboard", g_view: "View",
+    missing_note: "Some cards need {f} (or <b>wow-cards.js</b>, which brings them all) loaded in Settings → Dashboards → Resources. Until then they can't be selected.",
+    skips_sum: "{x} that can't be changed automatically", dash_q: "Dashboard “{d}”", cancel: "Cancel", change: "Change", change_n: "Change {n}",
+    pick_all: "Select all in {g}", fold_g: "Collapse or expand {g}", copy_yaml: "Copy YAML", include: "Include", must_install: "{f} needs installing",
+    prev_hist: "Earlier changes", undone: " · undone {w}", dl_title: "Download the backup", undoing: "Undoing…",
+    conflict: "You changed {d} after the migration. If you undo, those changes are lost.", undo_anyway: "Undo anyway", when: "{d} at {t}", other: "Other",
+    sum_sel: "<b>{c}</b> on {d}<br>A backup is saved first", pick_one: "Pick at least one card", read_only: "read only", n_of: "{n} of {m}",
+    clear_all: "Clear all", mark_safe: "Select the safe ones", expand_all: "Expand all", collapse_all: "Collapse all",
+    now_l: "Now", with_wow: "With WOW", live: "Both with your current data, live.",
+    not_loaded: "The current card ({t}) isn't loaded on this dashboard, so I can't show it.", cant_show: "I can't show the current card here. It's in “{l}”.", its_dash: "its dashboard",
+    load_res: "Load {f} (or <b>wow-cards.js</b>) as a resource to see it.", no_preview: "Can't preview: {e}",
+    finding: "Finding your dashboards…", err_list: "Couldn't read the list of dashboards. Do you have administrator rights?", overview: "Overview",
+    reading: "Reading “{d}”… {i} of {n}", why_auto: "Home Assistant generates it automatically", why_read: "Couldn't be read", why_strategy: "An automatic strategy generates it",
+    saving: "Saving the backup…", p_read: "“{d}”: couldn't be read", p_changed: "“{d}” changed while you were reviewing: search again",
+    err_backup: "I couldn't save the backup, so I haven't touched anything. Try again.", changing: "Changing “{d}”…",
+    p_admin: "“{d}”: administrator rights needed", p_save: "“{d}”: couldn't be saved", restore_fail: "I couldn't restore {d}. The backup is still saved.",
+    restored: "Done: {x} back as they were.", file: "dashboards-backup", yaml_ok: "YAML of “{d}” copied. Paste it into its file.",
+    copy_fail: "Couldn't copy. Try from a desktop browser.", quoted: "“{d}”",
+    l_title: "Title", l_group_by: "Group the review by", l_dashboards: "Only search these dashboards", l_categories: "Selected when reviewing", l_size: "Width", l_max_height: "Maximum list height",
+    h_group_by: "By view separates each tab at the top of the dashboard. You can also change it on the card itself.", h_dashboards: "If you pick none, it searches all of them.",
+    h_categories: "The others are shown too, but unselected. Uncertain ones are never selected automatically.", h_size: "On sections dashboards you can also adjust it in the Layout tab.",
+    h_max_height: "With many cards, the list scrolls inside. 0 = no limit.",
+    o_view_tabs: "View (tabs at the top)", overview_main: "Overview (main dashboard)", size_look: "Size and appearance", o_full: "Full width · 12 columns", o_half: "Half width · 6 columns",
+    card_desc: "Replace dashboard cards with WOW cards, with preview, backup and undo.",
+  },
+  es: {
+    cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
+    src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
+    src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
+    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}",
+    skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
+    skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
+    why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
+    active_doors: "las abiertas", active_windows: "las abiertas", active_presence: "las que detectan a alguien", active_leaks: "las que detectan agua", active_lights: "las encendidas",
+    n_devices: { one: "{n} aparato", other: "{n} aparatos" }, n_entities: { one: "{n} entidad", other: "{n} entidades" }, n_people: { one: "{n} persona", other: "{n} personas" },
+    n_windows: { one: "{n} ventana", other: "{n} ventanas" }, n_scenes: { one: "{n} escena", other: "{n} escenas" }, n_controls: { one: "{n} control", other: "{n} controles" },
+    n_rows: { one: "{n} fila", other: "{n} filas" }, n_cards: { one: "{n} tarjeta", other: "{n} tarjetas" }, n_dash: { one: "{n} panel", other: "{n} paneles" },
+    n_changed: { one: "{n} tarjeta cambiada", other: "{n} tarjetas cambiadas" }, n_skipped: { one: "{n} panel omitido", other: "{n} paneles omitidos" },
+    rows_value: { one: "{n} fila enseña su valor, como ahora", other: "{n} filas enseñan su valor, como ahora" },
+    note_filter: "Filtraba por «{s}»: Radar enseña {w}", note_mixed: "Mezcla tipos: queda en modo personalizado, revisa los estados",
+    skip_mixed_types: "Filtra entidades de tipos distintos: cámbiala a mano por Radar WOW (modo personalizado)", skip_fixed_filters: "Mezcla una lista fija con filtros: cámbiala a mano",
+    skip_filters: "Usa filtros que no sé traducir: cámbiala a mano por Radar WOW o Consumption WOW", note_auto: "Las buscará sola, igual que hacía el filtro",
+    note_power: "Solo se ven los que pasan de 10 W, ordenados por consumo", note_all: "Antes salían todas; Radar solo enseña {w}",
+    lost: "Se quitan los separadores y títulos de sección", sep_removed: "se quitan los separadores", and_more: "{a} y {n} más",
+    note_bms: "Revisa que cada sensor esté en su sitio", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
+    note_flow: "Revisa el sentido de batería y red", skip_native: "Usa los datos del panel de Energía de HA (kWh): no tiene equivalente directo",
+    skip_inverter: "Tiene una configuración propia del inversor: cámbiala a mano por Energy Flow WOW", skip_mix: "Mezcla {x} sin tarjeta WOW: cámbiala a mano para no perderlas",
+    note_tpl: "Era una plantilla: comprueba que enseña lo mismo", view_n: "Vista {n}",
+    loading: "Cargando…", intro: "Cambia las tarjetas de tus paneles por tarjetas WOW, con copia y deshacer.",
+    need_admin: "Para cambiar paneles hace falta un usuario administrador. Puedes buscar y ver qué cambiaría.",
+    scan_btn: "Buscar tarjetas en mis paneles", safe: "No cambia nada hasta que tú lo confirmes", searching: "Buscando…", applying: "Aplicando los cambios…",
+    done_t: "Listo", nothing_changed: "No se ha cambiado nada", in_dash: "{a} en {b}",
+    done_p: "Abre cada panel para verlas. Si un panel ya estaba abierto, recárgalo.<br>La copia está guardada en tu usuario de Home Assistant.",
+    open: "Abrir", undo: "Deshacer", back: "Volver", review_sub: "Elige qué cambiar. Toca una fila para ver cómo quedará.", reviewed: "Revisado",
+    none_b: "No hay tarjetas que cambiar", none_p: "Tus paneles ya usan tarjetas WOW o no tienen tarjetas con equivalente.", none_p2: " Abajo tienes las que habría que cambiar a mano.",
+    group_by: "Agrupar por", g_dash: "Panel", g_view: "Vista",
+    missing_note: "Para algunas tarjetas falta cargar {f} (o <b>wow-cards.js</b>, que las trae todas) en Ajustes → Paneles → Recursos. Hasta entonces no se pueden elegir.",
+    skips_sum: "{x} que no se pueden cambiar solas", dash_q: "Panel «{d}»", cancel: "Cancelar", change: "Cambiar", change_n: "Cambiar {n}",
+    pick_all: "Elegir todas las de {g}", fold_g: "Plegar o desplegar {g}", copy_yaml: "Copiar YAML", include: "Incluir", must_install: "falta instalar {f}",
+    prev_hist: "Cambios anteriores", undone: " · deshecho {w}", dl_title: "Descargar la copia", undoing: "Deshaciendo…",
+    conflict: "Has cambiado {d} después de la migración. Si deshaces, esos cambios se pierden.", undo_anyway: "Deshacer igualmente", when: "{d} a las {t}", other: "Otras",
+    sum_sel: "<b>{c}</b> en {d}<br>Antes se guarda una copia", pick_one: "Elige al menos una tarjeta", read_only: "solo lectura", n_of: "{n} de {m}",
+    clear_all: "Quitar todas", mark_safe: "Marcar las seguras", expand_all: "Desplegar todo", collapse_all: "Plegar todo",
+    now_l: "Ahora", with_wow: "Con WOW", live: "Los dos con tus datos de ahora, en vivo.",
+    not_loaded: "La tarjeta actual ({t}) no está cargada en este panel, así que no la puedo enseñar.", cant_show: "No puedo enseñar la tarjeta actual aquí. Está en «{l}».", its_dash: "su panel",
+    load_res: "Carga {f} (o <b>wow-cards.js</b>) como recurso para verla.", no_preview: "No se puede previsualizar: {e}",
+    finding: "Buscando tus paneles…", err_list: "No he podido leer la lista de paneles. ¿Tienes permisos de administrador?", overview: "Resumen",
+    reading: "Leyendo «{d}»… {i} de {n}", why_auto: "Lo genera Home Assistant automáticamente", why_read: "No se ha podido leer", why_strategy: "Lo genera una estrategia automática",
+    saving: "Guardando la copia…", p_read: "«{d}»: no se ha podido leer", p_changed: "«{d}» ha cambiado mientras revisabas: vuelve a buscar",
+    err_backup: "No he podido guardar la copia de seguridad, así que no he tocado nada. Inténtalo de nuevo.", changing: "Cambiando «{d}»…",
+    p_admin: "«{d}»: hace falta ser administrador", p_save: "«{d}»: no se ha podido guardar", restore_fail: "No he podido restaurar {d}. La copia sigue guardada.",
+    restored: "Hecho: {x} como estaban.", file: "copia-paneles", yaml_ok: "YAML de «{d}» copiado. Pégalo en su archivo.",
+    copy_fail: "No he podido copiar. Prueba desde el navegador del ordenador.", quoted: "«{d}»",
+    l_title: "Título", l_group_by: "Agrupar la revisión por", l_dashboards: "Buscar solo en estos paneles", l_categories: "Marcadas al revisar", l_size: "Ancho", l_max_height: "Alto máximo de la lista",
+    h_group_by: "Por vista separa cada pestaña de arriba del panel. Puedes cambiarlo también en la propia tarjeta.", h_dashboards: "Si no eliges ninguno, busca en todos.",
+    h_categories: "Las demás también se ven, pero sin marcar. Las dudosas nunca se marcan solas.", h_size: "En los paneles de secciones también puedes ajustarlo en la pestaña Diseño.",
+    h_max_height: "Con muchas tarjetas, la lista se desplaza dentro. 0 = sin límite.",
+    o_view_tabs: "Vista (pestañas de arriba)", overview_main: "Resumen (panel principal)", size_look: "Tamaño y aspecto", o_full: "Ancho completo · 12 columnas", o_half: "Media anchura · 6 columnas",
+    card_desc: "Cambia las tarjetas de tus paneles por tarjetas WOW, con vista previa, copia y deshacer.",
+  },
+  ca: {
+    cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
+    src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
+    src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
+    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}",
+    skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
+    skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
+    why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
+    active_doors: "les obertes", active_windows: "les obertes", active_presence: "les que detecten algú", active_leaks: "les que detecten aigua", active_lights: "les enceses",
+    n_devices: { one: "{n} aparell", other: "{n} aparells" }, n_entities: { one: "{n} entitat", other: "{n} entitats" }, n_people: { one: "{n} persona", other: "{n} persones" },
+    n_windows: { one: "{n} finestra", other: "{n} finestres" }, n_scenes: { one: "{n} escena", other: "{n} escenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
+    n_rows: { one: "{n} fila", other: "{n} files" }, n_cards: { one: "{n} targeta", other: "{n} targetes" }, n_dash: { one: "{n} tauler", other: "{n} taulers" },
+    n_changed: { one: "{n} targeta canviada", other: "{n} targetes canviades" }, n_skipped: { one: "{n} tauler omès", other: "{n} taulers omesos" },
+    rows_value: { one: "{n} fila mostra el seu valor, com ara", other: "{n} files mostren el seu valor, com ara" },
+    note_filter: "Filtrava per «{s}»: Radar mostra {w}", note_mixed: "Barreja tipus: queda en mode personalitzat, revisa els estats",
+    skip_mixed_types: "Filtra entitats de tipus diferents: canvia-la a mà per Radar WOW (mode personalitzat)", skip_fixed_filters: "Barreja una llista fixa amb filtres: canvia-la a mà",
+    skip_filters: "Fa servir filtres que no sé traduir: canvia-la a mà per Radar WOW o Consumption WOW", note_auto: "Les buscarà sola, igual que feia el filtre",
+    note_power: "Només es veuen els que passen de 10 W, ordenats per consum", note_all: "Abans sortien totes; Radar només mostra {w}",
+    lost: "Es treuen els separadors i els títols de secció", sep_removed: "es treuen els separadors", and_more: "{a} i {n} més",
+    note_bms: "Revisa que cada sensor sigui al seu lloc", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
+    note_flow: "Revisa el sentit de la bateria i la xarxa", skip_native: "Fa servir les dades del tauler d'Energia d'HA (kWh): no té equivalent directe",
+    skip_inverter: "Té una configuració pròpia de l'inversor: canvia-la a mà per Energy Flow WOW", skip_mix: "Barreja {x} sense targeta WOW: canvia-la a mà per no perdre-les",
+    note_tpl: "Era una plantilla: comprova que mostra el mateix", view_n: "Vista {n}",
+    loading: "Carregant…", intro: "Canvia les targetes dels teus taulers per targetes WOW, amb còpia i desfer.",
+    need_admin: "Per canviar taulers cal un usuari administrador. Pots cercar i veure què canviaria.",
+    scan_btn: "Cerca targetes als meus taulers", safe: "No canvia res fins que tu ho confirmis", searching: "Cercant…", applying: "Aplicant els canvis…",
+    done_t: "Fet", nothing_changed: "No s'ha canviat res", in_dash: "{a} a {b}",
+    done_p: "Obre cada tauler per veure-les. Si un tauler ja estava obert, torna'l a carregar.<br>La còpia està desada al teu usuari de Home Assistant.",
+    open: "Obre", undo: "Desfés", back: "Torna", review_sub: "Tria què canviar. Toca una fila per veure com quedarà.", reviewed: "Revisat",
+    none_b: "No hi ha targetes per canviar", none_p: "Els teus taulers ja fan servir targetes WOW o no tenen targetes amb equivalent.", none_p2: " A sota tens les que caldria canviar a mà.",
+    group_by: "Agrupa per", g_dash: "Tauler", g_view: "Vista",
+    missing_note: "A algunes targetes els falta carregar {f} (o <b>wow-cards.js</b>, que les porta totes) a Configuració → Taulers → Recursos. Fins aleshores no es poden triar.",
+    skips_sum: "{x} que no es poden canviar soles", dash_q: "Tauler «{d}»", cancel: "Cancel·la", change: "Canvia", change_n: "Canvia'n {n}",
+    pick_all: "Tria totes les de {g}", fold_g: "Plega o desplega {g}", copy_yaml: "Copia el YAML", include: "Inclou", must_install: "cal instal·lar {f}",
+    prev_hist: "Canvis anteriors", undone: " · desfet {w}", dl_title: "Baixa la còpia", undoing: "Desfent…",
+    conflict: "Has canviat {d} després de la migració. Si desfàs, aquests canvis es perden.", undo_anyway: "Desfés igualment", when: "{d} a les {t}", other: "Altres",
+    sum_sel: "<b>{c}</b> a {d}<br>Abans es desa una còpia", pick_one: "Tria almenys una targeta", read_only: "només lectura", n_of: "{n} de {m}",
+    clear_all: "Treu-les totes", mark_safe: "Marca les segures", expand_all: "Desplega-ho tot", collapse_all: "Plega-ho tot",
+    now_l: "Ara", with_wow: "Amb WOW", live: "Totes dues amb les teves dades d'ara, en directe.",
+    not_loaded: "La targeta actual ({t}) no està carregada en aquest tauler, així que no la puc mostrar.", cant_show: "No puc mostrar la targeta actual aquí. És a «{l}».", its_dash: "el seu tauler",
+    load_res: "Carrega {f} (o <b>wow-cards.js</b>) com a recurs per veure-la.", no_preview: "No es pot previsualitzar: {e}",
+    finding: "Cercant els teus taulers…", err_list: "No he pogut llegir la llista de taulers. Tens permisos d'administrador?", overview: "Resum",
+    reading: "Llegint «{d}»… {i} de {n}", why_auto: "El genera Home Assistant automàticament", why_read: "No s'ha pogut llegir", why_strategy: "El genera una estratègia automàtica",
+    saving: "Desant la còpia…", p_read: "«{d}»: no s'ha pogut llegir", p_changed: "«{d}» ha canviat mentre revisaves: torna a cercar",
+    err_backup: "No he pogut desar la còpia de seguretat, així que no he tocat res. Torna-ho a provar.", changing: "Canviant «{d}»…",
+    p_admin: "«{d}»: cal ser administrador", p_save: "«{d}»: no s'ha pogut desar", restore_fail: "No he pogut restaurar {d}. La còpia continua desada.",
+    restored: "Fet: {x} com estaven.", file: "copia-taulers", yaml_ok: "YAML de «{d}» copiat. Enganxa'l al seu fitxer.",
+    copy_fail: "No he pogut copiar. Prova-ho des del navegador de l'ordinador.", quoted: "«{d}»",
+    l_title: "Títol", l_group_by: "Agrupa la revisió per", l_dashboards: "Cerca només en aquests taulers", l_categories: "Marcades en revisar", l_size: "Amplada", l_max_height: "Alçada màxima de la llista",
+    h_group_by: "Per vista separa cada pestanya de dalt del tauler. També ho pots canviar a la mateixa targeta.", h_dashboards: "Si no en tries cap, cerca a tots.",
+    h_categories: "Les altres també es veuen, però sense marcar. Les dubtoses mai no es marquen soles.", h_size: "Als taulers de seccions també ho pots ajustar a la pestanya Disseny.",
+    h_max_height: "Amb moltes targetes, la llista es desplaça per dins. 0 = sense límit.",
+    o_view_tabs: "Vista (pestanyes de dalt)", overview_main: "Resum (tauler principal)", size_look: "Mida i aspecte", o_full: "Amplada completa · 12 columnes", o_half: "Mitja amplada · 6 columnes",
+    card_desc: "Canvia les targetes dels teus taulers per targetes WOW, amb vista prèvia, còpia i desfer.",
+  },
+};
+const T = (lg, k, v) => WI.t(M_I18N, lg, k, v);
+/* Analysis texts are stored as { k, v } and translated when shown, so they follow language changes */
+const M = (k, v) => ({ k, v });
+const tx = (lg, x) => {
+  if (x === null || x === undefined || x === "") return x;
+  if (Array.isArray(x)) return x.map((y) => tx(lg, y)).filter(Boolean).join(" · ");
+  if (typeof x !== "object") return String(x);
+  const v = x.v && Object.fromEntries(Object.entries(x.v).map(([a, b]) => [a, b && typeof b === "object" ? tx(lg, b) : b]));
+  return T(lg, x.k, v);
+};
+/* Source card names: Home Assistant's own cards are translated (src_<key>), add-on cards keep their name */
+const SRC_K = {
+  entity: "entity", gauge: "gauge", tile: "tile", thermostat: "thermostat", "weather-forecast": "forecast", button: "button", entities: "entities", glance: "glance",
+  "custom:mushroom-climate-card": "m_climate", "custom:mushroom-thermostat-card": "m_thermostat", "custom:mushroom-template-card": "m_template", "custom:mushroom-cover-card": "m_cover",
+  "entity-filter": "filter", "alarm-panel": "alarm", "custom:mushroom-alarm-control-panel-card": "m_alarm", "custom:mushroom-person-card": "m_person",
+  light: "light", "custom:mushroom-light-card": "m_light",
 };
 const SRC_L = {
-  entity: "Entidad", sensor: "Sensor", gauge: "Indicador", tile: "Mosaico", thermostat: "Termostato", "weather-forecast": "Tiempo", button: "Botón",
-  entities: "Entidades", glance: "Vistazo", "custom:mushroom-entity-card": "Mushroom", "custom:mushroom-climate-card": "Mushroom clima",
-  "custom:mushroom-thermostat-card": "Mushroom termostato", "custom:mushroom-template-card": "Mushroom plantilla",
+  sensor: "Sensor", "custom:mushroom-entity-card": "Mushroom",
   "custom:mini-graph-card": "Mini graph", "custom:power-flow-card-plus": "Power Flow Card Plus", "custom:power-flow-card": "Power Flow Card",
-  "custom:mushroom-cover-card": "Mushroom persiana", "custom:simple-thermostat": "Simple thermostat", "custom:better-thermostat-ui-card": "Better thermostat",
+  "custom:simple-thermostat": "Simple thermostat", "custom:better-thermostat-ui-card": "Better thermostat",
   "custom:weather-card": "Weather card", "custom:clock-weather-card": "Clock weather", "custom:hourly-weather": "Hourly weather", "custom:platinum-weather-card": "Platinum weather", "custom:weather-chart-card": "Weather chart",
-  "entity-filter": "Filtro de entidades", "custom:auto-entities": "Auto-entities",
-  "alarm-panel": "Panel de alarma", "custom:mushroom-alarm-control-panel-card": "Mushroom alarma", "custom:alarmo-card": "Alarmo card",
-  "custom:mushroom-person-card": "Mushroom persona", "custom:timer-bar-card": "Timer bar",
-  light: "Luz", "custom:mushroom-light-card": "Mushroom luz", "custom:light-entity-card": "Light entity card", "custom:slider-button-card": "Slider button",
+  "custom:auto-entities": "Auto-entities", "custom:alarmo-card": "Alarmo card", "custom:timer-bar-card": "Timer bar",
+  "custom:light-entity-card": "Light entity card", "custom:slider-button-card": "Slider button",
 };
+const srcOf = (t, dflt) => (SRC_K[t] ? M(`src_${SRC_K[t]}`) : SRC_L[t] || dflt);
 const LIGHT_CARDS = ["light", "custom:mushroom-light-card", "custom:light-entity-card", "custom:slider-button-card"];
 // weather cards that migrate to Weather WOW
 const WEATHER_CARDS = ["weather-forecast", "custom:weather-card", "custom:clock-weather-card", "custom:hourly-weather", "custom:platinum-weather-card", "custom:weather-chart-card"];
@@ -78,7 +267,6 @@ const WOW_DOMAINS = ["sensor", "climate", "water_heater", "weather", "binary_sen
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const plural = (n, s, p) => `${n} ${n === 1 ? s : p || `${s}s`}`;
 
 /* ---------- entity -> WOW card mapping ---------- */
 // "°C", "ºC" (ordinal sign), "° C", "C", "celsius", etc. all denote temperature
@@ -87,7 +275,7 @@ const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.
 function mapEntity(hass, id) {
   if (typeof id !== "string") return null;
   const dom = id.split(".")[0], st = hass.states[id];
-  if (!st) return WOW_DOMAINS.includes(dom) ? { skip: `No encuentro ${id} en Home Assistant. ¿La has renombrado o borrado?` } : null;
+  if (!st) return WOW_DOMAINS.includes(dom) ? { skip: M("skip_missing", { id }) } : null;
   const a = st.attributes || {}, dc = a.device_class;
   const u = String(a.unit_of_measurement || "").toLowerCase().replace(/\s+/g, "");
   const nm = `${id} ${a.friendly_name || ""}`.toLowerCase();
@@ -100,25 +288,25 @@ function mapEntity(hass, id) {
     if (/\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/.test(nm) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
     if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(nm))) {
       const home = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd/.test(nm);
-      return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: "Parece la batería de un aparato, no la de la instalación" };
+      return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: M("why_device_bat") };
     }
-    if (dc === "energy" || ["wh", "kwh", "mwh"].includes(u)) return { skip: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", cat: "energy" };
+    if (dc === "energy" || ["wh", "kwh", "mwh"].includes(u)) return { skip: M("skip_energy"), cat: "energy" };
     // no device class or unit, but the name suggests temperature and the value is a plausible number
     if (!dc && !u && looksTemp(nm)) {
       const v = Number(st.state);
-      if (BAD_ST.includes(st.state) || (!isNaN(v) && v > -50 && v < 150)) return { type: "temperature-wow-card", low: true, why: "No tiene unidad: por el nombre parece una temperatura" };
+      if (BAD_ST.includes(st.state) || (!isNaN(v) && v > -50 && v < 150)) return { type: "temperature-wow-card", low: true, why: M("why_temp") };
     }
     return null;
   }
   if (dom === "binary_sensor" && ["door", "garage_door", "opening"].includes(dc)) {
     const looks = /puerta|door|port[oó]n|garaj|corredera|cancela|barrera|verja|parking|parquing/.test(nm);
-    return dc === "opening" && !looks ? { type: "door-wow-card", low: true, why: "Sensor de apertura genérico: ¿es una puerta?" } : { type: "door-wow-card" };
+    return dc === "opening" && !looks ? { type: "door-wow-card", low: true, why: M("why_opening") } : { type: "door-wow-card" };
   }
   if (dom === "cover") return ["garage", "gate", "door"].includes(dc) ? { type: "door-wow-card" } : { type: "cover-wow-card" };
   if (dom === "alarm_control_panel") return { type: "alarm-wow-card" };
   if (dom === "light") return { type: "light-wow-card" };
   // a plug or switch whose name suggests it controls a light
-  if ((dom === "switch" || dom === "input_boolean") && /\bluz\b|\bluces\b|light|l[aá]mpara|\bfoco|\btira\b|\bled\b|aplique|plaf[oó]n|farol|guirnalda/.test(nm)) return { type: "light-wow-card", low: true, why: "Es un interruptor: por el nombre parece una luz" };
+  if ((dom === "switch" || dom === "input_boolean") && /\bluz\b|\bluces\b|light|l[aá]mpara|\bfoco|\btira\b|\bled\b|aplique|plaf[oó]n|farol|guirnalda/.test(nm)) return { type: "light-wow-card", low: true, why: M("why_switch_light") };
   if (dom === "person") return { type: "person-wow-card" };
   // standalone controls and scenes: single-entity cards only (lists use Control WOW or Scene WOW)
   if (dom === "scene") return { type: "scene-wow-card", single: true };
@@ -154,7 +342,7 @@ function listKind(hass, ids) {
   const k = ids.map((id) => radarKind(hass, id));
   return k[0] && k.every((x) => x === k[0]) ? k[0] : null;
 }
-const ACTIVE_W = { doors: "las abiertas", windows: "las abiertas", presence: "las que detectan a alguien", leaks: "las que detectan agua", lights: "las encendidas" };
+const activeW = (kind) => M(`active_${kind}`);
 const RADAR_ON = ["on", "open", "detected", "home"];
 const rowEntry = (r) => (typeof r === "string" ? r : r?.name ? { entity: r.entity, name: r.name } : r?.entity);
 const numOf = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -180,7 +368,7 @@ function listCard(kind, card, title, extra) {
   if (card.grid_options?.columns !== undefined) out.grid_options = { columns: card.grid_options.columns };
   return out;
 }
-const catOfKind = (k) => (k === "power" ? "consumo" : "radar");
+const catOfKind = (k) => (k === "power" ? "consumption" : "radar");
 const areaIdByName = (hass, a) => {
   if (!a || typeof a !== "string") return null;
   if (hass.areas?.[a]) return a;
@@ -204,7 +392,7 @@ const ruleThr = (r) => { const m = /^\s*>=?\s*(-?\d+(?:[.,]\d+)?)/.exec(String(r
 
 /* Entity filter, auto-entities and entity lists -> Radar WOW or Consumption WOW */
 function mapList(hass, card, t) {
-  const from = SRC_L[t] || t.replace("custom:", "");
+  const from = srcOf(t, t.replace("custom:", ""));
   const title = card.card?.title || card.title;
   if (t === "entity-filter") {
     const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
@@ -215,21 +403,21 @@ function mapList(hass, card, t) {
     if (kind === "power") {
       const th = thrOf(card);
       if (th !== null) extra.threshold = th;
-      return { cards: [listCard(kind, card, title, extra)], cat: "consumo", from, what: title || plural(ids.length, "aparato") };
+      return { cards: [listCard(kind, card, title, extra)], cat: "consumption", from, what: title || M("n_devices", { n: ids.length }) };
     }
     const sts = statesOf(card).map((x) => x.toLowerCase());
     if (kind) {
       const odd = sts.length && !sts.every((x) => RADAR_ON.includes(x));
-      return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: !!odd, note: odd ? `Filtraba por «${sts.join(", ")}»: Radar enseña ${ACTIVE_W[kind]}` : null, from, what: title || plural(ids.length, "entidad", "entidades") };
+      return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: !!odd, note: odd ? M("note_filter", { s: sts.join(", "), w: activeW(kind) }) : null, from, what: title || M("n_entities", { n: ids.length }) };
     }
-    if (sts.length) return { cards: [listCard("custom", card, title, { ...extra, active_states: sts.join(", ") })], cat: "radar", low: true, note: "Mezcla tipos: queda en modo personalizado, revisa los estados", from, what: title || plural(ids.length, "entidad", "entidades") };
-    return { skip: "Filtra entidades de tipos distintos: cámbiala a mano por Radar WOW (modo personalizado)", cat: "radar", from, what: title };
+    if (sts.length) return { cards: [listCard("custom", card, title, { ...extra, active_states: sts.join(", ") })], cat: "radar", low: true, note: M("note_mixed"), from, what: title || M("n_entities", { n: ids.length }) };
+    return { skip: M("skip_mixed_types"), cat: "radar", from, what: title };
   }
   if (t === "custom:auto-entities") {
     const inc = [].concat(card.filter?.include || []), exc = [].concat(card.filter?.exclude || []);
-    if (!inc.length || (card.entities || []).length) return { skip: "Mezcla una lista fija con filtros: cámbiala a mano", cat: "radar", from, what: title };
+    if (!inc.length || (card.entities || []).length) return { skip: M("skip_fixed_filters"), cat: "radar", from, what: title };
     const kinds = inc.map(ruleKind);
-    if (kinds.some((k) => !k) || new Set(kinds).size > 1) return { skip: "Usa filtros que no sé traducir: cámbiala a mano por Radar WOW o Consumption WOW", cat: "radar", from, what: title };
+    if (kinds.some((k) => !k) || new Set(kinds).size > 1) return { skip: M("skip_filters"), cat: "radar", from, what: title };
     const kind = kinds[0], extra = {};
     const pats = [];
     exc.forEach((r) => { [r?.entity_id, r?.name].forEach((v) => { if (typeof v === "string" && v && !v.startsWith("/")) pats.push(v); }); });
@@ -245,7 +433,7 @@ function mapList(hass, card, t) {
       if (area) extra.area = area;
       if (card.show_empty === false) extra.hide_when_empty = true;
     }
-    return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), from, what: title || (kind === "power" ? "Consumos" : CATS.radar.l), note: "Las buscará sola, igual que hacía el filtro" };
+    return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), from, what: title || M(kind === "power" ? "cat_consumption" : "cat_radar"), note: M("note_auto") };
   }
   // static list (entities or glance) with 3+ rows of the same kind
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
@@ -254,8 +442,8 @@ function mapList(hass, card, t) {
   const kind = listKind(hass, ids);
   if (!kind) return null;
   const extra = { entities: rows.map(rowEntry) };
-  if (kind === "power") return { cards: [listCard(kind, card, title, extra)], cat: "consumo", from, what: title || plural(ids.length, "aparato"), note: "Solo se ven los que pasan de 10 W, ordenados por consumo" };
-  return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: true, note: `Antes salían todas; Radar solo enseña ${ACTIVE_W[kind]}`, from, what: title || plural(ids.length, "entidad", "entidades") };
+  if (kind === "power") return { cards: [listCard(kind, card, title, extra)], cat: "consumption", from, what: title || M("n_devices", { n: ids.length }), note: M("note_power") };
+  return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: true, note: M("note_all", { w: activeW(kind) }), from, what: title || M("n_entities", { n: ids.length }) };
 }
 
 /* Homogeneous lists -> Person WOW, Cover WOW (group) or Control WOW */
@@ -267,34 +455,34 @@ function mapGroup(hass, card, t) {
   const all = card.entities || [], rows = all.filter((r) => typeof r === "string" || r?.entity);
   const ids = rows.map(entOf);
   if (!ids.length || !ids.every((id) => typeof id === "string" && hass.states[id])) return null;
-  const from = SRC_L[t] || t.replace("custom:", ""), title = typeof card.title === "string" ? card.title : null, extraRows = all.length - rows.length;
+  const from = srcOf(t, t.replace("custom:", "")), title = typeof card.title === "string" ? card.title : null, extraRows = all.length - rows.length;
   const keep = (c) => {
     if (card.visibility) c.visibility = card.visibility;
     if (card.view_layout) c.view_layout = card.view_layout;
     if (card.grid_options?.columns !== undefined) c.grid_options = { columns: card.grid_options.columns };
     return c;
   };
-  const lost = extraRows ? "Se quitan los separadores y títulos de sección" : null;
+  const lost = extraRows ? M("lost") : null;
   const doms = ids.map((id) => id.split(".")[0]);
   if (doms.every((d) => d === "person")) {
     const c = keep({ type: "custom:person-wow-card", entities: rows.map(rowFull) });
     if (title !== null) c.title = title;
-    return { cards: [c], cat: "person", low: !!extraRows, note: lost, from, what: title || plural(ids.length, "persona") };
+    return { cards: [c], cat: "person", low: !!extraRows, note: lost, from, what: title || M("n_people", { n: ids.length }) };
   }
   if (ids.length >= 2 && doms.every((d) => d === "cover") && !ids.some((id) => isGate(hass, id))) {
     const c = keep({ type: "custom:cover-wow-group-card", entities: rows.map(rowFull) });
     if (title) c.name = title;
-    return { cards: [c], cat: "cover", low: !!extraRows, note: lost, from, what: title || plural(ids.length, "ventana") };
+    return { cards: [c], cat: "cover", low: !!extraRows, note: lost, from, what: title || M("n_windows", { n: ids.length }) };
   }
   if (ids.length >= 2 && doms.every((d) => d === "scene")) {
     const c = keep({ type: "custom:scene-wow-card", entities: rows.map((r) => (typeof r === "string" ? r : r.name ? { entity: r.entity, name: r.name } : r.entity)) });
     if (title) c.name = title;
-    return { cards: [c], cat: "scene", low: !!extraRows, note: lost, from, what: title || plural(ids.length, "escena") };
+    return { cards: [c], cat: "scene", low: !!extraRows, note: lost, from, what: title || M("n_scenes", { n: ids.length }) };
   }
   if (ids.every((id) => isControl(hass, id))) {
     const c = keep({ type: "custom:control-wow-card", entities: rows.map(rowFull) });
     if (title) c.title = title;
-    return { cards: [c], cat: "control", low: !!extraRows, note: lost, from, what: title || (ids.length === 1 ? rows[0]?.name || hass.states[ids[0]]?.attributes?.friendly_name || ids[0] : plural(ids.length, "control", "controles")) };
+    return { cards: [c], cat: "control", low: !!extraRows, note: lost, from, what: title || (ids.length === 1 ? rows[0]?.name || hass.states[ids[0]]?.attributes?.friendly_name || ids[0] : M("n_controls", { n: ids.length })) };
   }
   return null;
 }
@@ -310,9 +498,10 @@ function mixedControl(hass, card, t) {
   if (card.view_layout) c.view_layout = card.view_layout;
   if (card.grid_options?.columns !== undefined) c.grid_options = { columns: card.grid_options.columns };
   const notes = [];
-  if (others) notes.push(`${plural(others, "fila enseña", "filas enseñan")} su valor, como ahora`);
-  if (extraRows) notes.push("se quitan los separadores");
-  return { cards: [c], cat: "control", low: !!extraRows, note: notes.join(" · ") || null, from: SRC_L[t] || t.replace("custom:", ""), what: card.title || `${(typeof rows[0] === "object" && rows[0].name) || hass.states[ids[0]]?.attributes?.friendly_name || ids[0]}${ids.length > 1 ? ` y ${ids.length - 1} más` : ""}` };
+  if (others) notes.push(M("rows_value", { n: others }));
+  if (extraRows) notes.push(M("sep_removed"));
+  const first = (typeof rows[0] === "object" && rows[0].name) || hass.states[ids[0]]?.attributes?.friendly_name || ids[0];
+  return { cards: [c], cat: "control", low: !!extraRows, note: notes.length ? notes : null, from: srcOf(t, t.replace("custom:", "")), what: card.title || (ids.length > 1 ? M("and_more", { a: first, n: ids.length - 1 }) : first) };
 }
 const ALARM_MODES = { arm_away: "away", arm_home: "home", arm_night: "night", arm_vacation: "vacation", arm_custom_bypass: "custom" };
 
@@ -341,7 +530,7 @@ function mapBms(hass, card, t) {
   if (card.title) c.name = card.title;
   if (card.visibility) c.visibility = card.visibility;
   if (card.view_layout) c.view_layout = card.view_layout;
-  return { cards: [c], cat: "battery", low: true, note: "Revisa que cada sensor esté en su sitio", from: SRC_L[t] || t, what: card.title || "Sensores del BMS" };
+  return { cards: [c], cat: "battery", low: true, note: M("note_bms"), from: srcOf(t, t), what: card.title || M("bms_sensors") };
 }
 
 function baseKeep(card, target, extra = {}) {
@@ -384,11 +573,11 @@ function analyse(hass, card) {
   const nameOf = (id, row) => (row && typeof row === "object" && row.name) || hass.states[id]?.attributes?.friendly_name || id;
   if (FLOW.includes(t)) {
     const f = mapFlow(card);
-    if (!f) return { skip: "No encuentro sus sensores de potencia", cat: "energy", from: SRC_L[t] };
-    return { cards: [f], cat: "energy", from: SRC_L[t], what: "Flujo de energía", note: "Revisa el sentido de batería y red" };
+    if (!f) return { skip: M("skip_flow"), cat: "energy", from: srcOf(t) };
+    return { cards: [f], cat: "energy", from: srcOf(t), what: M("energy_flow"), note: M("note_flow") };
   }
-  if (ENERGY_NATIVE.includes(t)) return { skip: "Usa los datos del panel de Energía de HA (kWh): no tiene equivalente directo", cat: "energy", from: t.replace(/^energy-/, "Energía · ") };
-  if (OTHER_FLOW.includes(t)) return { skip: "Tiene una configuración propia del inversor: cámbiala a mano por Energy Flow WOW", cat: "energy", from: t.replace("custom:", "") };
+  if (ENERGY_NATIVE.includes(t)) return { skip: M("skip_native"), cat: "energy", from: M("src_energy", { x: t.replace(/^energy-/, "") }) };
+  if (OTHER_FLOW.includes(t)) return { skip: M("skip_inverter"), cat: "energy", from: t.replace("custom:", "") };
   if (t === "entity-filter" || t === "custom:auto-entities") return mapList(hass, card, t);
   const one = t === "custom:timer-bar-card" && card.entity && !card.entities;
   if (MULTI.includes(t) && !one) { const L = mapBms(hass, card, t) || mapGroup(hass, card, t) || mapList(hass, card, t); if (L) return L; }
@@ -414,10 +603,10 @@ function analyse(hass, card) {
   if (multi && conv.length < maps.length) { const M = mixedControl(hass, card, t); if (M) return M; }
   if (!conv.length) {
     const sk = maps.find((x) => x.m?.skip);
-    return sk ? { skip: sk.m.skip, cat: sk.m.cat, from: SRC_L[t] || t.replace("custom:", ""), what: nameOf(sk.id, sk.r) } : null;
+    return sk ? { skip: sk.m.skip, cat: sk.m.cat, from: srcOf(t, t.replace("custom:", "")), what: nameOf(sk.id, sk.r) } : null;
   }
   const cat = TARGETS[conv[0].m.type].cat;
-  if (conv.length < maps.length) return { skip: `Mezcla ${plural(maps.length - conv.length, "entidad", "entidades")} sin tarjeta WOW: cámbiala a mano para no perderlas`, cat, from: SRC_L[t] || t, what: plural(maps.length, "fila") };
+  if (conv.length < maps.length) return { skip: M("skip_mix", { x: M("n_entities", { n: maps.length - conv.length }) }), cat, from: srcOf(t, t), what: M("n_rows", { n: maps.length }) };
   const cards = conv.map((x) => {
     const tt = x.m.type, rows1 = Number(card.grid_options?.rows) === 1;
     const base = conv.length === 1 ? { ...card, name: card.name || (typeof x.r === "object" ? x.r.name : undefined) } : { name: typeof x.r === "object" ? x.r.name : undefined, visibility: card.visibility };
@@ -452,7 +641,7 @@ function analyse(hass, card) {
   if (cards.length > 1 && card.title) cards.unshift({ type: "heading", heading: card.title, ...(card.visibility ? { visibility: card.visibility } : {}) });
   const tpl = t === "custom:mushroom-template-card";
   const low = tpl || conv.some((x) => x.m.low);
-  return { cards, cat, low, note: tpl ? "Era una plantilla: comprueba que enseña lo mismo" : conv.find((x) => x.m.why)?.m.why, from: SRC_L[t] || t.replace("custom:", ""), what: conv.length === 1 ? (typeof card.name === "string" && card.name) || nameOf(conv[0].id, conv[0].r) : plural(conv.length, "fila") };
+  return { cards, cat, low, note: tpl ? M("note_tpl") : conv.find((x) => x.m.why)?.m.why, from: srcOf(t, t.replace("custom:", "")), what: conv.length === 1 ? (typeof card.name === "string" && card.name) || nameOf(conv[0].id, conv[0].r) : M("n_rows", { n: conv.length }) };
 }
 
 /* Walks a dashboard and returns every card with its path.
@@ -469,9 +658,9 @@ function walk(node, path, out) {
   Object.keys(node).forEach((k) => { const v = node[k]; if (v && typeof v === "object" && !NOWALK.has(k)) walk(v, [...path, k], out); });
 }
 const isUnder = (p, q) => q.length > p.length && p.every((x, i) => q[i] === x);
-function where(cfg, path) {
+function where(cfg, path, lg) {
   const v = cfg.views?.[path[1]];
-  const vt = v ? v.title || (v.path ? `/${v.path}` : `Vista ${path[1] + 1}`) : "";
+  const vt = v ? v.title || (v.path ? `/${v.path}` : T(lg, "view_n", { n: path[1] + 1 })) : "";
   let sec = "";
   if (path[2] === "sections") {
     const s = v.sections?.[path[3]], h = (s?.cards || []).find((c) => c.type === "heading");
@@ -706,11 +895,17 @@ class WowMigratorCard extends HTMLElement {
     const first = !this._hass;
     this._hass = h;
     this._theme();
-    if (first) { this._render(); this._loadHist(); }
+    if (first) { this._ul = this._tl; this._render(); this._loadHist(); }
+    else if (this._ul !== this._tl) { this._ul = this._tl; if (this.s.step !== "scan" && this.s.step !== "apply") this._render(); }
     // keep open previews (current card and WOW card) live
     if (this._pvEls?.length) { this._pvEls = this._pvEls.filter((el) => el.isConnected); this._pvEls.forEach((el) => { try { el.hass = h; } catch (e) { /* card threw */ } }); }
   }
   get hass() { return this._hass; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate · _tx(): stored analysis text */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
+  _tx(x) { return tx(this._tl, x); }
   _theme() { const c = this.shadowRoot?.querySelector("ha-card"); if (c) c.classList.toggle("lt", !isDark(this._hass, this._config)); }
 
   /* ---------- stored data (backups) ---------- */
@@ -727,25 +922,25 @@ class WowMigratorCard extends HTMLElement {
   /* ---------- scan ---------- */
   async scan() {
     const h = this._hass;
-    this.s = { ...this.s, step: "scan", prog: 0, progT: "Buscando tus paneles…", err: null };
+    this.s = { ...this.s, step: "scan", prog: 0, progT: this._t("finding"), err: null };
     this._render();
     let list = [];
     try { list = await h.callWS({ type: "lovelace/dashboards/list" }); }
-    catch (e) { this.s.step = "idle"; this.s.err = "No he podido leer la lista de paneles. ¿Tienes permisos de administrador?"; this._render(); return; }
+    catch (e) { this.s.step = "idle"; this.s.err = M("err_list"); this._render(); return; }
     const only = listOf(this._config.dashboards);
     // the default dashboard goes last so it is not read twice when it duplicates a listed one (e.g. Overview)
-    const main = { url_path: null, title: "Resumen", mode: "storage", icon: "mdi:view-dashboard", main: true };
+    const main = { url_path: null, title: this._t("overview"), mode: "storage", icon: "mdi:view-dashboard", main: true };
     const dashes = [...list.filter((d) => d.url_path && d.url_path !== "lovelace"), main].filter((d) => !only.length || only.includes(d.url_path ?? "lovelace"));
     const seen = new Set();
-    const pre = listOf(this._config.categories);
+    const pre = listOf(this._config.categories).map(catOf);
     const out = [], skipped = [];
     for (let i = 0; i < dashes.length; i++) {
       const d = dashes[i];
-      this.s.prog = i / dashes.length; this.s.progT = `Leyendo «${d.title || d.url_path}»… ${i + 1} de ${dashes.length}`; this._renderProg();
+      this.s.prog = i / dashes.length; this.s.progT = this._t("reading", { d: d.title || d.url_path, i: i + 1, n: dashes.length }); this._renderProg();
       let cfg;
       try { cfg = await h.callWS({ type: "lovelace/config", url_path: d.url_path, force: false }); }
-      catch (e) { skipped.push({ d, why: e?.code === "config_not_found" ? "Lo genera Home Assistant automáticamente" : "No se ha podido leer" }); continue; }
-      if (!cfg || cfg.strategy) { if (!d.main) skipped.push({ d, why: "Lo genera una estrategia automática" }); continue; }
+      catch (e) { skipped.push({ d, why: M(e?.code === "config_not_found" ? "why_auto" : "why_read") }); continue; }
+      if (!cfg || cfg.strategy) { if (!d.main) skipped.push({ d, why: M("why_strategy") }); continue; }
       const sig = JSON.stringify(cfg);
       if (seen.has(sig)) continue; // same dashboard under two names
       seen.add(sig);
@@ -755,14 +950,14 @@ class WowMigratorCard extends HTMLElement {
       cards.forEach(({ card, path }, k) => {
         const r = analyse(h, card);
         if (!r) return;
-        const loc = where(cfg, path);
+        const loc = where(cfg, path, this._tl);
         if (r.skip) { skips.push({ ...r, loc }); return; }
         const tgt = r.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", "");
         items.push({ id: `${i}-${k}`, path, cards: r.cards, cat: r.cat, from: r.from, what: r.what, note: r.note, low: r.low, loc, vi: path[0] === "views" ? path[1] : -1, sec: secOf(cfg, path), orig: card, grid: path.includes("sections"), sel: !r.low && (!pre.length || pre.includes(r.cat)), missing: !customElements.get(tgt) ? TARGETS[tgt].file : null });
       });
       // when a migrated card contains others, the outer card wins
       items = items.filter((it) => !items.some((o) => o !== it && isUnder(o.path, it.path)));
-      const views = (cfg.views || []).map((v, j) => ({ title: v.title || (v.path ? `/${v.path}` : `Vista ${j + 1}`), icon: typeof v.icon === "string" ? v.icon : null }));
+      const views = (cfg.views || []).map((v, j) => ({ title: v.title || (v.path ? `/${v.path}` : this._t("view_n", { n: j + 1 })), icon: typeof v.icon === "string" ? v.icon : null }));
       if (items.length || skips.length) out[d.main ? "unshift" : "push"]({ d, ro: d.mode === "yaml", cfg, items, skips, views });
     }
     this.s.prog = 1; this._renderProg();
@@ -782,7 +977,7 @@ class WowMigratorCard extends HTMLElement {
     if (!sel.length) return;
     const by = new Map();
     sel.forEach(({ it, x }) => { if (!by.has(x)) by.set(x, []); by.get(x).push(it); });
-    this.s = { ...this.s, step: "apply", prog: 0, progT: "Guardando la copia…" };
+    this.s = { ...this.s, step: "apply", prog: 0, progT: this._t("saving") };
     this._render();
     const run = { id: Date.now().toString(36), at: Date.now(), cards: 0, dashboards: [] };
     const problems = [];
@@ -790,22 +985,22 @@ class WowMigratorCard extends HTMLElement {
     for (const [x, items] of by) {
       let fresh;
       try { fresh = await h.callWS({ type: "lovelace/config", url_path: x.d.url_path, force: true }); }
-      catch (e) { problems.push(`«${x.d.title}»: no se ha podido leer`); continue; }
-      if (!same(fresh, x.cfg)) { problems.push(`«${x.d.title}» ha cambiado mientras revisabas: vuelve a buscar`); continue; }
+      catch (e) { problems.push(M("p_read", { d: x.d.title })); continue; }
+      if (!same(fresh, x.cfg)) { problems.push(M("p_changed", { d: x.d.title })); continue; }
       const after = applyTo(fresh, items);
       run.dashboards.push({ url_path: x.d.url_path, title: x.d.title, before: fresh, after, cards: items.length, applied: false });
     }
-    if (!run.dashboards.length) { this.s.step = "review"; this.s.err = problems.join(". "); this._render(); return; }
+    if (!run.dashboards.length) { this.s.step = "review"; this.s.err = problems; this._render(); return; }
     // 2. save the backup BEFORE modifying anything
     this.s.hist = [run, ...(this.s.hist || [])];
     try { await this._saveHist(); }
-    catch (e) { this.s.hist.shift(); this.s.step = "review"; this.s.err = "No he podido guardar la copia de seguridad, así que no he tocado nada. Inténtalo de nuevo."; this._render(); return; }
+    catch (e) { this.s.hist.shift(); this.s.step = "review"; this.s.err = M("err_backup"); this._render(); return; }
     // 3. apply
     for (let i = 0; i < run.dashboards.length; i++) {
       const b = run.dashboards[i];
-      this.s.prog = (i + 0.5) / run.dashboards.length; this.s.progT = `Cambiando «${b.title}»…`; this._renderProg();
+      this.s.prog = (i + 0.5) / run.dashboards.length; this.s.progT = this._t("changing", { d: b.title }); this._renderProg();
       try { await h.callWS({ type: "lovelace/config/save", url_path: b.url_path, config: b.after }); b.applied = true; run.cards += b.cards; }
-      catch (e) { problems.push(`«${b.title}»: ${e?.code === "unauthorized" ? "hace falta ser administrador" : "no se ha podido guardar"}`); }
+      catch (e) { problems.push(M(e?.code === "unauthorized" ? "p_admin" : "p_save", { d: b.title })); }
     }
     run.dashboards = run.dashboards.filter((b) => b.applied);
     if (!run.dashboards.length) this.s.hist.shift();
@@ -836,7 +1031,7 @@ class WowMigratorCard extends HTMLElement {
     run.undone = Date.now();
     try { await this._saveHist(); } catch (e) { /* state backup not saved */ }
     this.s.busy = null;
-    this.s.toast = fails.length ? { err: true, t: `No he podido restaurar ${fails.map((f) => `«${f}»`).join(", ")}. La copia sigue guardada.` } : { t: `Hecho: ${plural(run.dashboards.length, "panel", "paneles")} como estaban.` };
+    this.s.toast = fails.length ? { err: true, t: M("restore_fail", { d: fails.map((f) => this._t("quoted", { d: f })).join(", ") }) } : { t: M("restored", { x: M("n_dash", { n: run.dashboards.length }) }) };
     if (this.s.step === "done") this.s.step = "idle";
     this._render();
   }
@@ -846,38 +1041,40 @@ class WowMigratorCard extends HTMLElement {
     const blob = new Blob([JSON.stringify({ app: "WOW Migrator", version: WM_VERSION, ...run }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `copia-paneles-${new Date(run.at).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+    a.download = `${this._t("file")}-${new Date(run.at).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   async copyYaml(i) {
     const x = this.s.dash[i], items = x.items.filter((it) => this.s.cats[it.cat] && !it.missing && it.sel !== false);
     const y = toYaml(applyTo(x.cfg, items.length ? items : x.items));
-    try { await navigator.clipboard.writeText(y); this.s.toast = { t: `YAML de «${x.d.title}» copiado. Pégalo en su archivo.` }; }
-    catch (e) { this.s.toast = { err: true, t: "No he podido copiar. Prueba desde el navegador del ordenador." }; }
+    try { await navigator.clipboard.writeText(y); this.s.toast = { t: M("yaml_ok", { d: x.d.title }) }; }
+    catch (e) { this.s.toast = { err: true, t: M("copy_fail") }; }
     this._render();
   }
 
   /* ---------- view ---------- */
   _when(t) {
-    const lang = this._hass?.locale?.language || "es", d = new Date(t), today = new Date().toDateString() === d.toDateString();
-    return `${today ? "Hoy" : d.toLocaleDateString(lang, { day: "numeric", month: "short" })} a las ${d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}`;
+    const lang = this._lang, d = new Date(t), today = new Date().toDateString() === d.toDateString();
+    return this._t("when", { d: today ? this._t("today") : d.toLocaleDateString(lang, { day: "numeric", month: "short" }), t: d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) });
   }
   _histHtml() {
     const H = this.s.hist;
     if (!H || !H.length) return "";
     const cf = this.s.conflict;
-    return `<div class="sec"><div class="sh">Cambios anteriores</div><div class="hist">${H.map((r) => `
-      <div class="hi${r.undone ? " done" : ""}"><div class="tx"><b>${plural(r.cards, "tarjeta")}</b> en ${plural(r.dashboards.length, "panel", "paneles")}<small>${this._when(r.at)}${r.undone ? ` · deshecho ${this._when(r.undone).toLowerCase()}` : ` · ${r.dashboards.map((b) => esc(b.title)).join(", ")}`}</small></div>
-      <button class="btn sm ghost" data-a="dl" data-id="${r.id}" title="Descargar la copia">${ico("down")}</button>
-      ${r.undone ? "" : `<button class="btn sm" data-a="undo" data-id="${r.id}"${this.s.busy ? " disabled" : ""}>${ico("undo")}${this.s.busy === r.id ? "Deshaciendo…" : "Deshacer"}</button>`}</div>
-      ${cf && cf.id === r.id ? `<div class="note fade">${ico("warn")}<div>Has cambiado ${cf.changed.map((c) => `«${esc(c)}»`).join(", ")} después de la migración. Si deshaces, esos cambios se pierden.<div class="acts"><button class="btn sm pri" data-a="undo-force" data-id="${r.id}">Deshacer igualmente</button><button class="btn sm ghost" data-a="cancel-undo">Cancelar</button></div></div></div>` : ""}`).join("")}</div></div>`;
+    // Returns HTML: translated strings are static; dashboard titles go through esc().
+    const t = (k, v) => this._t(k, v);
+    return `<div class="sec"><div class="sh">${t("prev_hist")}</div><div class="hist">${H.map((r) => `
+      <div class="hi${r.undone ? " done" : ""}"><div class="tx">${t("in_dash", { a: `<b>${t("n_cards", { n: r.cards })}</b>`, b: t("n_dash", { n: r.dashboards.length }) })}<small>${this._when(r.at)}${r.undone ? t("undone", { w: this._when(r.undone).toLowerCase() }) : ` · ${r.dashboards.map((b) => esc(b.title)).join(", ")}`}</small></div>
+      <button class="btn sm ghost" data-a="dl" data-id="${r.id}" title="${t("dl_title")}">${ico("down")}</button>
+      ${r.undone ? "" : `<button class="btn sm" data-a="undo" data-id="${r.id}"${this.s.busy ? " disabled" : ""}>${ico("undo")}${t(this.s.busy === r.id ? "undoing" : "undo")}</button>`}</div>
+      ${cf && cf.id === r.id ? `<div class="note fade">${ico("warn")}<div>${t("conflict", { d: cf.changed.map((c) => t("quoted", { d: esc(c) })).join(", ") })}<div class="acts"><button class="btn sm pri" data-a="undo-force" data-id="${r.id}">${t("undo_anyway")}</button><button class="btn sm ghost" data-a="cancel-undo">${t("cancel")}</button></div></div></div>` : ""}`).join("")}</div></div>`;
   }
   _toastHtml() {
     const t = this.s.toast;
     if (!t) return "";
     this.s.toast = null;
-    return `<div class="note fade ${t.err ? "err" : "ok"}">${ico(t.err ? "warn" : "check")}<div>${esc(t.t)}</div></div>`;
+    return `<div class="note fade ${t.err ? "err" : "ok"}">${ico(t.err ? "warn" : "check")}<div>${esc(this._tx(t.t))}</div></div>`;
   }
 
   _render() {
@@ -888,31 +1085,32 @@ class WowMigratorCard extends HTMLElement {
       this.shadowRoot.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("row")) { e.preventDefault(); this._toggleRow(e.target.dataset.id); } });
     }
     this._theme();
-    const w = this.shadowRoot.querySelector(".wrap"), s = this.s, admin = this._hass?.user?.is_admin !== false;
+    // Builds HTML: translated strings are static; dashboard, card and entity data go through esc().
+    const w = this.shadowRoot.querySelector(".wrap"), s = this.s, admin = this._hass?.user?.is_admin !== false, t = (k, v) => this._t(k, v), X = (x) => esc(this._tx(x));
     const head = (sub) => `<div class="hd"><div class="bdg">${ico("wand")}</div><div><div class="ti">${esc(this._config?.title || "WOW Migrator")}</div><div class="st">${sub}</div></div></div>`;
-    if (!this._hass) { w.innerHTML = head("Cargando…"); return; }
+    if (!this._hass) { w.innerHTML = head(t("loading")); return; }
     if (s.step === "idle") {
-      w.innerHTML = `${head("Cambia las tarjetas de tus paneles por tarjetas WOW, con copia y deshacer.")}
+      w.innerHTML = `${head(t("intro"))}
         ${this._toastHtml()}
-        ${s.err ? `<div class="note err">${ico("warn")}<div>${esc(s.err)}</div></div>` : ""}
-        ${admin ? "" : `<div class="note">${ico("warn")}<div>Para cambiar paneles hace falta un usuario administrador. Puedes buscar y ver qué cambiaría.</div></div>`}
-        <button class="btn pri go" data-a="scan">${ico("search")}Buscar tarjetas en mis paneles</button>
-        <div class="safe">${ico("shield")}No cambia nada hasta que tú lo confirmes</div>
+        ${s.err ? `<div class="note err">${ico("warn")}<div>${X(s.err)}</div></div>` : ""}
+        ${admin ? "" : `<div class="note">${ico("warn")}<div>${t("need_admin")}</div></div>`}
+        <button class="btn pri go" data-a="scan">${ico("search")}${t("scan_btn")}</button>
+        <div class="safe">${ico("shield")}${t("safe")}</div>
         ${this._histHtml()}`;
       return;
     }
     if (s.step === "scan" || s.step === "apply") {
-      w.innerHTML = `${head(s.step === "scan" ? "Buscando…" : "Aplicando los cambios…")}<div class="prog"><div class="bar"><i></i></div><div class="pl"></div></div>`;
+      w.innerHTML = `${head(t(s.step === "scan" ? "searching" : "applying"))}<div class="prog"><div class="bar"><i></i></div><div class="pl"></div></div>`;
       this._renderProg();
       return;
     }
     if (s.step === "done") {
       const r = s.run;
-      w.innerHTML = `${head(r ? "Listo" : "No se ha cambiado nada")}
-        ${r ? `<div class="empty fade"><div class="big">${ico("check")}</div><b>${plural(r.cards, "tarjeta cambiada", "tarjetas cambiadas")} en ${plural(r.dashboards.length, "panel", "paneles")}</b><p>Abre cada panel para verlas. Si un panel ya estaba abierto, recárgalo.<br>La copia está guardada en tu usuario de Home Assistant.</p></div>
-        <div class="done-list">${r.dashboards.map((b) => `<div class="hi"><div class="tx"><b>${esc(b.title)}</b><small>${plural(b.cards, "tarjeta")}</small></div><button class="btn sm" data-a="open" data-u="${esc(b.url_path || "lovelace")}">Abrir ${ico("arrow")}</button></div>`).join("")}</div>` : ""}
-        ${s.problems?.length ? `<div class="note err">${ico("warn")}<div>${s.problems.map(esc).join("<br>")}</div></div>` : ""}
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${r ? `<button class="btn" data-a="undo" data-id="${r.id}">${ico("undo")}Deshacer</button>` : ""}<button class="btn ghost" data-a="home">Volver</button></div>`;
+      w.innerHTML = `${head(t(r ? "done_t" : "nothing_changed"))}
+        ${r ? `<div class="empty fade"><div class="big">${ico("check")}</div><b>${t("in_dash", { a: t("n_changed", { n: r.cards }), b: t("n_dash", { n: r.dashboards.length }) })}</b><p>${t("done_p")}</p></div>
+        <div class="done-list">${r.dashboards.map((b) => `<div class="hi"><div class="tx"><b>${esc(b.title)}</b><small>${t("n_cards", { n: b.cards })}</small></div><button class="btn sm" data-a="open" data-u="${esc(b.url_path || "lovelace")}">${t("open")} ${ico("arrow")}</button></div>`).join("")}</div>` : ""}
+        ${s.problems?.length ? `<div class="note err">${ico("warn")}<div>${s.problems.map(X).join("<br>")}</div></div>` : ""}
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${r ? `<button class="btn" data-a="undo" data-id="${r.id}">${ico("undo")}${t("undo")}</button>` : ""}<button class="btn ghost" data-a="home">${t("back")}</button></div>`;
       return;
     }
     // review
@@ -920,35 +1118,35 @@ class WowMigratorCard extends HTMLElement {
     all.forEach(({ it }) => { cnt[it.cat] = (cnt[it.cat] || 0) + 1; });
     const skipsAll = (s.dash || []).flatMap((x) => x.skips.map((k) => ({ ...k, dt: x.d.title })));
     const missing = [...new Set(all.filter(({ it }) => it.missing && s.cats[it.cat]).map(({ it }) => it.missing))];
-    const chips = Object.entries(CATS).filter(([k]) => cnt[k]).map(([k, c]) => `<button class="chip${s.cats[k] ? " on" : ""}" data-a="cat" data-k="${k}" style="--c:${c.rgb}" aria-pressed="${!!s.cats[k]}"><i></i>${c.l} <b>${cnt[k]}</b></button>`).join("");
+    const chips = Object.entries(CATS).filter(([k]) => cnt[k]).map(([k, c]) => `<button class="chip${s.cats[k] ? " on" : ""}" data-a="cat" data-k="${k}" style="--c:${c.rgb}" aria-pressed="${!!s.cats[k]}"><i></i>${t(`cat_${k}`)} <b>${cnt[k]}</b></button>`).join("");
     const G = this._groups(), byView = s.group === "view", anim = this._grpAnim;
     this._G = G; this._grpAnim = false;
     const dashHtml = G.map((g) => {
       const x = g.x, i = g.i;
       const fo = !!this.s.fold?.has(g.key);
-      return `<div class="dash${anim ? " fade" : ""}${fo ? " fold" : ""}" data-grp="${g.key}"><div class="dh"><button class="cb gcb" role="checkbox" data-a="grp" data-g="${g.key}" style="--c:var(--rgb)" aria-label="Elegir todas las de ${esc(g.title)}">${ico("check")}</button>${g.icon ? `<ha-icon class="vi" icon="${esc(g.icon)}"></ha-icon>` : ico("grid", "ic vi")}<span class="gt"><span>${esc(g.title)}</span>${g.sub ? `<small>${esc(g.sub)}</small>` : ""}</span><small class="dn"></small><span class="sp"></span>${x.ro ? `<span class="ro">YAML</span><button class="btn sm" data-a="yaml" data-i="${i}">${ico("copy")}Copiar YAML</button>` : ""}<button class="gf" data-a="fold" data-g="${g.key}" aria-expanded="${!fo}" aria-label="Plegar o desplegar ${esc(g.title)}">${ico("chev", "ic")}</button></div>
+      return `<div class="dash${anim ? " fade" : ""}${fo ? " fold" : ""}" data-grp="${g.key}"><div class="dh"><button class="cb gcb" role="checkbox" data-a="grp" data-g="${g.key}" style="--c:var(--rgb)" aria-label="${t("pick_all", { g: esc(g.title) })}">${ico("check")}</button>${g.icon ? `<ha-icon class="vi" icon="${esc(g.icon)}"></ha-icon>` : ico("grid", "ic vi")}<span class="gt"><span>${esc(g.title)}</span>${g.sub ? `<small>${esc(g.sub)}</small>` : ""}</span><small class="dn"></small><span class="sp"></span>${x.ro ? `<span class="ro">YAML</span><button class="btn sm" data-a="yaml" data-i="${i}">${ico("copy")}${t("copy_yaml")}</button>` : ""}<button class="gf" data-a="fold" data-g="${g.key}" aria-expanded="${!fo}" aria-label="${t("fold_g", { g: esc(g.title) })}">${ico("chev", "ic")}</button></div>
         ${g.items.map((it) => {
           const lc = byView ? it.sec : it.loc;
           const wc = it.cards.filter((q) => /-wow(-group)?-(card|button)$/.test(q.type)), tg = wc[0].type.replace("custom:", ""), c = CATS[it.cat];
           return `<div class="row${s.cats[it.cat] ? "" : " hid"}" tabindex="0" data-id="${it.id}" style="--c:${c.rgb}">
-            <button class="cb${it.sel ? " on" : ""}" data-a="sel" data-id="${it.id}" aria-label="Incluir"${x.ro || it.missing ? " disabled" : ""}>${ico("check")}</button>
-            <div class="mid"><div class="ln1"><span class="fr">${esc(it.from)}</span>${ico("arrow", "ic ar")}<span class="to">${TARGETS[tg].label}${wc.length > 1 ? ` × ${wc.length}` : ""}</span></div>
-            <div class="ln2">${esc(it.what)}${lc ? ` · ${esc(lc)}` : ""}${it.missing ? ` · <span class="wn">falta instalar ${it.missing}</span>` : it.note ? ` · <span class="wn">${esc(it.note)}</span>` : ""}</div></div>
+            <button class="cb${it.sel ? " on" : ""}" data-a="sel" data-id="${it.id}" aria-label="${t("include")}"${x.ro || it.missing ? " disabled" : ""}>${ico("check")}</button>
+            <div class="mid"><div class="ln1"><span class="fr">${X(it.from)}</span>${ico("arrow", "ic ar")}<span class="to">${TARGETS[tg].label}${wc.length > 1 ? ` × ${wc.length}` : ""}</span></div>
+            <div class="ln2">${X(it.what)}${lc ? ` · ${esc(lc)}` : ""}${it.missing ? ` · <span class="wn">${t("must_install", { f: it.missing })}</span>` : it.note ? ` · <span class="wn">${X(it.note)}</span>` : ""}</div></div>
             ${ico("chev", "ic chv")}</div><div class="pv" data-pv="${it.id}"></div>`;
         }).join("")}</div>`;
     }).join("");
     const nothing = !all.length;
-    w.innerHTML = `${head(nothing ? "Revisado" : "Elige qué cambiar. Toca una fila para ver cómo quedará.")}
-      ${s.err ? `<div class="note err">${ico("warn")}<div>${esc(s.err)}</div></div>` : ""}
+    w.innerHTML = `${head(t(nothing ? "reviewed" : "review_sub"))}
+      ${s.err ? `<div class="note err">${ico("warn")}<div>${X(s.err)}</div></div>` : ""}
       ${this._toastHtml()}
-      ${nothing ? `<div class="empty"><div class="big">${ico("check")}</div><b>No hay tarjetas que cambiar</b><p>Tus paneles ya usan tarjetas WOW o no tienen tarjetas con equivalente.${skipsAll.length ? " Abajo tienes las que habría que cambiar a mano." : ""}</p></div>` : `<div class="tools"><span>Agrupar por</span><div class="seg" role="radiogroup" aria-label="Agrupar por">${[["dashboard", "Panel", "grid"], ["view", "Vista"]].map(([v, l]) => `<button role="radio" data-a="grpby" data-v="${v}" class="${s.group === v ? "on" : ""}" aria-checked="${s.group === v}">${l}</button>`).join("")}</div></div><div class="chips">${chips}</div>`}
+      ${nothing ? `<div class="empty"><div class="big">${ico("check")}</div><b>${t("none_b")}</b><p>${t("none_p")}${skipsAll.length ? t("none_p2") : ""}</p></div>` : `<div class="tools"><span>${t("group_by")}</span><div class="seg" role="radiogroup" aria-label="${t("group_by")}">${[["dashboard", t("g_dash"), "grid"], ["view", t("g_view")]].map(([v, l]) => `<button role="radio" data-a="grpby" data-v="${v}" class="${s.group === v ? "on" : ""}" aria-checked="${s.group === v}">${l}</button>`).join("")}</div></div><div class="chips">${chips}</div>`}
       ${nothing ? "" : `<div class="bulk"><button class="cb mcb" role="checkbox" data-a="all" style="--c:var(--rgb)" aria-labelledby="ml">${ico("check")}</button><span class="ml" id="ml" data-a="all" role="button" tabindex="-1"></span><span class="sp"></span><button class="btn sm ghost" data-a="foldall"></button></div>`}
-      ${missing.length ? `<div class="note">${ico("warn")}<div>Para algunas tarjetas falta cargar ${missing.map((m) => `<b>${m}</b>`).join(", ")} (o <b>wow-cards.js</b>, que las trae todas) en Ajustes → Paneles → Recursos. Hasta entonces no se pueden elegir.</div></div>` : ""}
+      ${missing.length ? `<div class="note">${ico("warn")}<div>${t("missing_note", { f: missing.map((m) => `<b>${m}</b>`).join(", ") })}</div></div>` : ""}
       <div class="groups"${Number(this._config.max_height) > 0 ? ` style="max-height:${Number(this._config.max_height)}px"` : ""}>${dashHtml}</div>
-      ${skipsAll.length || s.skipped?.length ? `<details class="skips"><summary>${ico("chev")}${plural(skipsAll.length, "tarjeta", "tarjetas")} que no se pueden cambiar solas${s.skipped?.length ? ` · ${plural(s.skipped.length, "panel omitido", "paneles omitidos")}` : ""}</summary>
-        ${skipsAll.map((k) => `<div class="sk">${esc(k.from)}${k.what ? ` · ${esc(k.what)}` : ""} <small>${esc(k.dt)}${k.loc ? ` · ${esc(k.loc)}` : ""} — ${esc(k.skip)}</small></div>`).join("")}
-        ${(s.skipped || []).map((k) => `<div class="sk">Panel «${esc(k.d.title || k.d.url_path)}» <small>${esc(k.why)}</small></div>`).join("")}</details>` : ""}
-      <div class="foot"><div class="sum"></div>${nothing ? `<button class="btn" data-a="home">Volver</button>` : `<button class="btn ghost" data-a="home">Cancelar</button><button class="btn pri" data-a="apply"${admin ? "" : " disabled"}>Cambiar</button>`}</div>`;
+      ${skipsAll.length || s.skipped?.length ? `<details class="skips"><summary>${ico("chev")}${t("skips_sum", { x: t("n_cards", { n: skipsAll.length }) })}${s.skipped?.length ? ` · ${t("n_skipped", { n: s.skipped.length })}` : ""}</summary>
+        ${skipsAll.map((k) => `<div class="sk">${X(k.from)}${k.what ? ` · ${X(k.what)}` : ""} <small>${esc(k.dt)}${k.loc ? ` · ${esc(k.loc)}` : ""} — ${X(k.skip)}</small></div>`).join("")}
+        ${(s.skipped || []).map((k) => `<div class="sk">${t("dash_q", { d: esc(k.d.title || k.d.url_path) })} <small>${X(k.why)}</small></div>`).join("")}</details>` : ""}
+      <div class="foot"><div class="sum"></div>${nothing ? `<button class="btn" data-a="home">${t("back")}</button>` : `<button class="btn ghost" data-a="home">${t("cancel")}</button><button class="btn pri" data-a="apply"${admin ? "" : " disabled"}>${t("change")}</button>`}</div>`;
     this._sum();
   }
   _renderProg() {
@@ -985,26 +1183,26 @@ class WowMigratorCard extends HTMLElement {
       x.items.forEach((it) => { if (!m.has(it.vi)) m.set(it.vi, []); m.get(it.vi).push(it); });
       [...m.keys()].sort((a, b) => a - b).forEach((k) => {
         const v = x.views?.[k];
-        out.push({ key: `d${i}v${k}`, i, x, title: v?.title || "Otras", sub: dt, icon: v?.icon || null, items: m.get(k) });
+        out.push({ key: `d${i}v${k}`, i, x, title: v?.title || this._t("other"), sub: dt, icon: v?.icon || null, items: m.get(k) });
       });
     });
     return out;
   }
   _sum() {
     const sel = this._sel(), by = new Set(sel.map(({ x }) => x)), sum = this.shadowRoot.querySelector(".sum"), go = this.shadowRoot.querySelector('[data-a="apply"]');
-    if (sum) sum.innerHTML = sel.length ? `<b>${plural(sel.length, "tarjeta")}</b> en ${plural(by.size, "panel", "paneles")}<br>Antes se guarda una copia` : "Elige al menos una tarjeta";
-    if (go) { go.disabled = !sel.length || this._hass?.user?.is_admin === false; go.innerHTML = sel.length ? `Cambiar ${sel.length}` : "Cambiar"; }
+    if (sum) sum.innerHTML = sel.length ? this._t("sum_sel", { c: this._t("n_cards", { n: sel.length }), d: this._t("n_dash", { n: by.size }) }) : this._t("pick_one");
+    if (go) { go.disabled = !sel.length || this._hass?.user?.is_admin === false; go.textContent = sel.length ? this._t("change_n", { n: sel.length }) : this._t("change"); }
     (this._G || []).forEach((g) => {
       const box = this.shadowRoot.querySelector(`[data-grp="${g.key}"]`);
       if (!box) return;
       const vis = g.items.filter((it) => this.s.cats[it.cat]), st = this._state(g.items.map((it) => ({ it, x: g.x })));
       box.classList.toggle("hid", !vis.length);
-      box.querySelector(".dn").textContent = g.x.ro ? "solo lectura" : `${st.n} de ${vis.length}`;
+      box.querySelector(".dn").textContent = g.x.ro ? this._t("read_only") : this._t("n_of", { n: st.n, m: vis.length });
       const cb = box.querySelector(".gcb");
       cb.classList.toggle("on", st.full); cb.classList.toggle("mix", st.mix);
       cb.disabled = !st.ok;
       cb.setAttribute("aria-checked", st.full ? "true" : st.mix ? "mixed" : "false");
-      cb.title = st.full ? "Quitar todas" : "Marcar las seguras";
+      cb.title = this._t(st.full ? "clear_all" : "mark_safe");
     });
     // select-all checkbox
     const m = this.shadowRoot.querySelector(".mcb");
@@ -1013,10 +1211,10 @@ class WowMigratorCard extends HTMLElement {
       m.classList.toggle("on", st.full); m.classList.toggle("mix", st.mix);
       m.disabled = !st.ok;
       m.setAttribute("aria-checked", st.full ? "true" : st.mix ? "mixed" : "false");
-      this.shadowRoot.querySelector(".ml").textContent = st.full ? "Quitar todas" : "Marcar las seguras";
+      this.shadowRoot.querySelector(".ml").textContent = this._t(st.full ? "clear_all" : "mark_safe");
     }
     const fa = this.shadowRoot.querySelector('[data-a="foldall"]');
-    if (fa) { const allF = (this._G || []).every((g) => this.s.fold?.has(g.key)); fa.innerHTML = `${ico("chev", `ic fch${allF ? "" : " up"}`)}${allF ? "Desplegar todo" : "Plegar todo"}`; fa.setAttribute("aria-expanded", String(!allF)); }
+    if (fa) { const allF = (this._G || []).every((g) => this.s.fold?.has(g.key)); fa.innerHTML = `${ico("chev", `ic fch${allF ? "" : " up"}`)}${this._t(allF ? "expand_all" : "collapse_all")}`; fa.setAttribute("aria-expanded", String(!allF)); }
   }
   /* collapse or expand a group (persisted across grouping and category changes) */
   _fold(key, force) {
@@ -1047,10 +1245,10 @@ class WowMigratorCard extends HTMLElement {
     // wide cards (lists, flow, full width): stacked vertically
     const big = wide(it.orig) || news.some(wide) || ["radar-wow-card", "consumption-wow-card", "energy-flow-wow-card", "cover-wow-group-card"].includes(tg);
     pv.innerHTML = `<div class="cmp${big ? " stack" : ""}">
-      <div class="side"><div class="pvl">Ahora</div><div class="pvg old"></div></div>
+      <div class="side"><div class="pvl">${this._t("now_l")}</div><div class="pvg old"></div></div>
       <div class="cmpar" aria-hidden="true">${ico("arrow")}</div>
-      <div class="side"><div class="pvl nw">Con WOW${news.length > 1 ? ` · ${news.length} tarjetas` : ""}</div><div class="pvg new"></div></div>
-    </div><div class="pvn">${ico("check")}Los dos con tus datos de ahora, en vivo.</div>`;
+      <div class="side"><div class="pvl nw">${this._t("with_wow")}${news.length > 1 ? ` · ${this._t("n_cards", { n: news.length })}` : ""}</div><div class="pvg new"></div></div>
+    </div><div class="pvn">${ico("check")}${this._t("live")}</div>`;
     this._pvEls = this._pvEls || [];
     const sizeBox = (box, rows) => {
       box.className = rows ? `pvc r${clamp(rows, 1, 4)}` : "pvc auto";
@@ -1062,20 +1260,20 @@ class WowMigratorCard extends HTMLElement {
     const oc = clone(it.orig); delete oc.visibility; delete oc.view_layout;
     const ot = String(oc.type || "");
     sizeBox(ob, Number(oc.grid_options?.rows) || null);
-    if (ot.startsWith("custom:") && !customElements.get(ot.slice(7))) ob.innerHTML = `<div class="miss">La tarjeta actual (${esc(ot.slice(7))}) no está cargada en este panel, así que no la puedo enseñar.</div>`;
+    if (ot.startsWith("custom:") && !customElements.get(ot.slice(7))) ob.innerHTML = `<div class="miss">${this._t("not_loaded", { t: esc(ot.slice(7)) })}</div>`;
     else {
       Promise.resolve(window.loadCardHelpers?.()).then((h) => {
-        if (!h?.createCardElement) throw new Error("sin ayuda");
+        if (!h?.createCardElement) throw new Error("no card helpers");
         const el = h.createCardElement(oc);
         if (it.grid) el.layout = "grid";
         el.classList.add("pvel"); el.hass = this._hass;
         ob.appendChild(el); this._pvEls.push(el);
         el.addEventListener("ll-rebuild", (e) => { e.stopPropagation(); const n = h.createCardElement(oc); if (it.grid) n.layout = "grid"; n.classList.add("pvel"); n.hass = this._hass; el.replaceWith(n); this._pvEls.push(n); }, { once: true });
-      }).catch(() => { ob.innerHTML = `<div class="miss">No puedo enseñar la tarjeta actual aquí. Está en «${esc(it.loc || "su panel")}».</div>`; });
+      }).catch(() => { ob.innerHTML = `<div class="miss">${this._t("cant_show", { l: esc(it.loc || this._t("its_dash")) })}</div>`; });
     }
     // the replacement card
     const g = pv.querySelector(".new");
-    if (!customElements.get(tg)) { g.innerHTML = `<div class="miss">Carga <b>${TARGETS[tg].file}</b> (o <b>wow-cards.js</b>) como recurso para verla.</div>`; return; }
+    if (!customElements.get(tg)) { g.innerHTML = `<div class="miss">${this._t("load_res", { f: `<b>${TARGETS[tg].file}</b>` })}</div>`; return; }
     news.forEach((cfg) => {
       const box = document.createElement("div"), el = document.createElement(tg);
       try {
@@ -1085,7 +1283,7 @@ class WowMigratorCard extends HTMLElement {
         el.setConfig(c);
         sizeBox(box, Number(cfg.grid_options?.rows) || el.getGridOptions?.()?.rows);
         box.appendChild(el); g.appendChild(box); el.hass = this._hass; this._pvEls.push(el);
-      } catch (e) { box.innerHTML = `<div class="miss">No se puede previsualizar: ${esc(e.message)}</div>`; g.appendChild(box); }
+      } catch (e) { box.innerHTML = `<div class="miss">${this._t("no_preview", { e: esc(e.message) })}</div>`; g.appendChild(box); }
     });
   }
   _click(e) {
@@ -1138,38 +1336,30 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * Visual editor
  * ===================================================================== */
 const ED_SEL = (opts, extra = {}) => ({ select: { mode: "dropdown", ...extra, options: opts.map(([value, label]) => ({ value, label })) } });
-const ED_DEF = { group_by: "dashboard", size: "full", max_height: 0, theme: "auto" };
-const ED_LABELS = {
-  title: "Título", group_by: "Agrupar la revisión por", dashboards: "Buscar solo en estos paneles", categories: "Marcadas al revisar",
-  size: "Ancho", max_height: "Alto máximo de la lista", theme: "Tema",
-};
-const ED_HELP = {
-  group_by: "Por vista separa cada pestaña de arriba del panel. Puedes cambiarlo también en la propia tarjeta.",
-  dashboards: "Si no eliges ninguno, busca en todos.",
-  categories: "Las demás también se ven, pero sin marcar. Las dudosas nunca se marcan solas.",
-  size: "En los paneles de secciones también puedes ajustarlo en la pestaña Diseño.",
-  max_height: "Con muchas tarjetas, la lista se desplaza dentro. 0 = sin límite.",
-};
+const ED_DEF = { language: "auto", group_by: "dashboard", size: "full", max_height: 0, theme: "auto" };
 class WowMigratorEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this._loadDash(); this._render(); }
   async _loadDash() {
     try {
       const l = await this._hass.callWS({ type: "lovelace/dashboards/list" });
-      this._dash = [["lovelace", "Resumen (panel principal)"], ...l.filter((d) => d.url_path && d.url_path !== "lovelace").map((d) => [d.url_path, d.title || d.url_path])];
-    } catch (e) { this._dash = [["lovelace", "Resumen (panel principal)"]]; }
+      this._dash = [["lovelace", null], ...l.filter((d) => d.url_path && d.url_path !== "lovelace").map((d) => [d.url_path, d.title || d.url_path])];
+    } catch (e) { this._dash = [["lovelace", null]]; }
     this._render();
   }
-  _schema() {
+  /* Editor form, in the editor's language */
+  _schema(lg) {
+    const O = (k) => T(lg, k);
     return [
       { name: "title", selector: { text: {} } },
-      { name: "group_by", selector: ED_SEL([["dashboard", "Panel"], ["view", "Vista (pestañas de arriba)"]], { mode: "list" }) },
-      { name: "dashboards", selector: ED_SEL(this._dash || [["lovelace", "Resumen (panel principal)"]], { multiple: true, mode: "list" }) },
-      { name: "categories", selector: ED_SEL(Object.entries(CATS).map(([k, c]) => [k, c.l]), { multiple: true, mode: "list" }) },
-      { type: "expandable", name: "", flatten: true, title: "Tamaño y aspecto", schema: [
-        { name: "size", selector: ED_SEL([["full", "Ancho completo · 12 columnas"], ["half", "Media anchura · 6 columnas"]]) },
+      { name: "group_by", selector: ED_SEL([["dashboard", O("g_dash")], ["view", O("o_view_tabs")]], { mode: "list" }) },
+      { name: "dashboards", selector: ED_SEL((this._dash || [["lovelace", null]]).map(([k, l]) => [k, l ?? O("overview_main")]), { multiple: true, mode: "list" }) },
+      { name: "categories", selector: ED_SEL(Object.keys(CATS).map((k) => [k, O(`cat_${k}`)]), { multiple: true, mode: "list" }) },
+      { type: "expandable", name: "", flatten: true, title: O("size_look"), schema: [
+        { name: "size", selector: ED_SEL([["full", O("o_full")], ["half", O("o_half")]]) },
         { name: "max_height", selector: { number: { min: 0, max: 2000, step: 20, mode: "box", unit_of_measurement: "px" } } },
-        { name: "theme", selector: ED_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+        { name: "theme", selector: ED_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+        { name: "language", selector: ED_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
       ] },
     ];
   }
@@ -1181,8 +1371,8 @@ class WowMigratorEditor extends HTMLElement {
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => ED_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => ED_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
@@ -1195,8 +1385,9 @@ class WowMigratorEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = this._schema();
-    this._form.data = { ...ED_DEF, categories: Object.keys(CATS), ...this._config };
+    this._form.schema = this._schema(WI.lang(this._hass, this._config));
+    const cats = this._config.categories !== undefined ? listOf(this._config.categories).map(catOf) : Object.keys(CATS);
+    this._form.data = { ...ED_DEF, ...this._config, categories: cats };
   }
 }
 if (!customElements.get("wow-migrator-editor")) customElements.define("wow-migrator-editor", WowMigratorEditor);
@@ -1204,7 +1395,7 @@ if (!customElements.get("wow-migrator-editor")) customElements.define("wow-migra
 if (!customElements.get("wow-migrator-card")) {
   customElements.define("wow-migrator-card", WowMigratorCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "wow-migrator-card", name: "WOW Migrator", description: "Cambia las tarjetas de tus paneles por tarjetas WOW, con vista previa, copia y deshacer.", preview: false });
+  window.customCards.push({ type: "wow-migrator-card", name: "WOW Migrator", description: T(WI.haLang(), "card_desc"), preview: false });
   console.info(`%c WOW-MIGRATOR %c v${WM_VERSION} `, "background:#FFC23D;color:#16130a;border-radius:3px 0 0 3px;padding:2px 4px", "background:#4ADE80;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

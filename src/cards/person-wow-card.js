@@ -16,6 +16,7 @@
  */
 (() => {
 const PWC_VERSION = "1.0.0";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,28 +24,111 @@ const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-const fAt = (t, lang) => `${new Date(t).getHours() === 1 ? "la" : "las"} ${fTime(t, lang)}`;
+/* Clock time with the article some languages put before it; templates choose {t} or {at} */
+const fAt = (t, lang, tl) => T(tl, new Date(t).getHours() === 1 ? "at1" : "atN", { t: fTime(t, lang) });
+const tv = (t, lang, tl) => ({ t: fTime(t, lang), at: fAt(t, lang, tl) });
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fWdLong = (t, lang) => new Date(t).toLocaleDateString(lang, { weekday: "long" });
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration not supported */ } };
-function fDur(ms) {
-  const m = Math.max(0, Math.round(ms / MIN));
-  if (m < 1) return "menos de 1 min";
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 48) return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
-  return `${Math.round(h / 24)} días`;
-}
-/* Relative "since" label: today's time, yesterday plus time, or weekday. */
-function fSince(t, lang, now, long) {
-  if (long) return "desde hace más de 3 días";
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const P_I18N = {
+  en: {
+    and: "{a} and {b}", at1: "{t}", atN: "{t}",
+    since_at: "since {t}", since_yday: "since yesterday at {t}", since_wd: "since {wd}", since_day: "since {d}", since_long: "for over 3 days",
+    sinceb_at: "at {t}", sinceb_yday: "yesterday at {t}", sinceb_wd: "on {wd}", sinceb_day: "on {d}",
+    people: "People", home: "At home", away: "Away", off: "No location", phone_at: "Phone at {n} %",
+    not_found: "Not found", missing: "Can't find {id}", last_sig: "Last seen {s}",
+    no_loc: "The phone isn't sending its location", no_loc2: "The phone isn't sending its location",
+    just_left: "Just left", just_arr: "Just arrived", just_arr_at: "Just arrived at {z}", just_at: "{j} · {t}",
+    dist: "{d} away", nearer: "getting closer", farther: "moving away", no_data: "No data",
+    empty_1: "No people in Home Assistant yet. Create them in ", empty_2: "Settings → People", empty_3: ", assign their phone and they'll show up here on their own.",
+    see_day: "See their day", all_home: "Everyone's home", empty_home: "Empty house", nobody: "Nobody's home", n_of: "{h} of {n} at home",
+    toward: "Heading home", away_from: "Moving away from home", from_home: "{d} from home", phone: "Phone {n} %", charging: " · charging", updated: "Updated at {t}",
+    no_hist: "No history for {n} yet. As soon as their phone sends its location, you'll see their day here.",
+    w_today: "at {t}", w_yday: "yesterday at {t}", w_wd: "on {wd} at {t}",
+    ins_home: "In {rg} they haven't left home.", ins_away: "In {rg} they haven't been home: away for <b>{d}</b>.",
+    ins_both: "In {rg} they spent <b>{h}</b> at home and <b>{a}</b> away.", ins_avg: " An average of <b>{d}</b> a day at home.",
+    ins_places: " They were also at {p}.", ins_arr: " Arrived {w}.", ins_left: " Left {w}.", ins_off: " Their phone went {d} without sending its location.",
+    pct: "{p} % of the time", places: { one: "{n} place", other: "{n} places" }, st_exits: "Left home", last_f: "last {w}", none_f: "none",
+    st_arr: "Arrived home", arrivals: "{n} arrivals", before: "before ", now_d: "now · {d}",
+    summary: "Summary", where: "Where they've been", no_data_l: "no data",
+    o_list: "List", o_bubbles: "Bubbles", what_show: "What to show",
+    l_title: "Title", l_entities: "People", l_tap_action: "When a person is tapped", l_show_summary: "Home summary (“Everyone's home”)",
+    l_show_distance: "Distance from home", l_show_battery: "Phone battery warning", l_battery_warn: "Warn when the battery is below", l_just_minutes: "“Just arrived” for",
+    h_title: "Leave it empty to remove the header.", h_entities: "If you pick none, every person in Home Assistant is shown.",
+    h_layout: "Automatic: a list if it fits, bubbles if the card is short.", h_show_battery: "Uses the phone battery from the Home Assistant app.", h_just_minutes: "0 = don't show it.",
+    err_list: "\"entities\" must be a list of people (person.*)", err_bad: "\"{id}\" is not a person. Use person.* entities",
+    card_desc: "Who is home at a glance: a ring that closes on arrival and opens with distance, plus each person's day.",
+  },
+  es: {
+    and: "{a} y {b}", at1: "la {t}", atN: "las {t}",
+    since_at: "desde {at}", since_yday: "desde ayer a {at}", since_wd: "desde el {wd}", since_day: "desde el {d}", since_long: "desde hace más de 3 días",
+    sinceb_at: "{at}", sinceb_yday: "ayer a {at}", sinceb_wd: "el {wd}", sinceb_day: "el {d}",
+    people: "Personas", home: "En casa", away: "Fuera", off: "Sin ubicación", phone_at: "Móvil al {n} %",
+    not_found: "No encontrada", missing: "No encuentro {id}", last_sig: "Última señal {s}",
+    no_loc: "El móvil no envía su ubicación", no_loc2: "El móvil no está enviando su ubicación",
+    just_left: "Acaba de salir", just_arr: "Acaba de llegar", just_arr_at: "Acaba de llegar a {z}", just_at: "{j} · {at}",
+    dist: "a {d}", nearer: "se acerca", farther: "se aleja", no_data: "Sin datos",
+    empty_1: "Todavía no hay personas en Home Assistant. Créalas en ", empty_2: "Ajustes → Personas", empty_3: ", asígnales su móvil y aparecerán aquí solas.",
+    see_day: "Ver su día", all_home: "Todos en casa", empty_home: "Casa vacía", nobody: "Nadie en casa", n_of: "{h} de {n} en casa",
+    toward: "Se acerca a casa", away_from: "Se aleja de casa", from_home: "a {d} de casa", phone: "Móvil {n} %", charging: " · cargando", updated: "Actualizado {at}",
+    no_hist: "Todavía no hay historial de {n}. En cuanto su móvil envíe la ubicación, verás aquí su día.",
+    w_today: "a {at}", w_yday: "ayer a {at}", w_wd: "el {wd} a {at}",
+    ins_home: "En {rg} no ha salido de casa.", ins_away: "En {rg} no ha pasado por casa: lleva <b>{d}</b> fuera.",
+    ins_both: "En {rg} ha pasado <b>{h}</b> en casa y <b>{a}</b> fuera.", ins_avg: " Una media de <b>{d}</b> al día en casa.",
+    ins_places: " También estuvo en {p}.", ins_arr: " Llegó {w}.", ins_left: " Salió {w}.", ins_off: " Su móvil estuvo {d} sin enviar ubicación.",
+    pct: "{p} % del tiempo", places: { one: "{n} lugar", other: "{n} lugares" }, st_exits: "Salidas de casa", last_f: "última {w}", none_f: "ninguna",
+    st_arr: "Llegada a casa", arrivals: "{n} llegadas", before: "antes de ", now_d: "ahora · {d}",
+    summary: "Resumen", where: "Dónde ha estado", no_data_l: "sin datos",
+    o_list: "Lista", o_bubbles: "Burbujas", what_show: "Qué mostrar",
+    l_title: "Título", l_entities: "Personas", l_tap_action: "Al tocar a una persona", l_show_summary: "Resumen de la casa («Todos en casa»)",
+    l_show_distance: "Distancia a casa", l_show_battery: "Aviso de batería del móvil", l_battery_warn: "Avisar con batería por debajo de", l_just_minutes: "«Acaba de llegar» durante",
+    h_title: "Déjalo vacío para quitar la cabecera.", h_entities: "Si no eliges ninguna, se muestran todas las personas de Home Assistant.",
+    h_layout: "Automático: lista si cabe, burbujas si la tarjeta es baja.", h_show_battery: "Usa la batería del móvil de la app de Home Assistant.", h_just_minutes: "0 = no mostrarlo.",
+    err_list: "«entities» tiene que ser una lista de personas (person.*)", err_bad: "«{id}» no es una persona. Usa entidades person.*",
+    card_desc: "Quién está en casa de un vistazo: un anillo que se cierra al llegar y se abre con la distancia, con el día de cada persona.",
+  },
+  ca: {
+    and: "{a} i {b}", at1: "la {t}", atN: "les {t}",
+    since_at: "des de {at}", since_yday: "des d'ahir a {at}", since_wd: "des de {wd}", since_day: "des del {d}", since_long: "des de fa més de 3 dies",
+    sinceb_at: "{at}", sinceb_yday: "ahir a {at}", sinceb_wd: "{wd}", sinceb_day: "el {d}",
+    people: "Persones", home: "A casa", away: "Fora", off: "Sense ubicació", phone_at: "Mòbil al {n} %",
+    not_found: "No trobada", missing: "No trobo {id}", last_sig: "Últim senyal {s}",
+    no_loc: "El mòbil no envia la ubicació", no_loc2: "El mòbil no està enviant la ubicació",
+    just_left: "Acaba de sortir", just_arr: "Acaba d'arribar", just_arr_at: "Acaba d'arribar a {z}", just_at: "{j} · {at}",
+    dist: "a {d}", nearer: "s'apropa", farther: "s'allunya", no_data: "Sense dades",
+    empty_1: "Encara no hi ha persones a Home Assistant. Crea-les a ", empty_2: "Configuració → Persones", empty_3: ", assigna'ls el mòbil i apareixeran aquí soles.",
+    see_day: "Veure el seu dia", all_home: "Tothom a casa", empty_home: "Casa buida", nobody: "No hi ha ningú a casa", n_of: "{h} de {n} a casa",
+    toward: "S'apropa a casa", away_from: "S'allunya de casa", from_home: "a {d} de casa", phone: "Mòbil {n} %", charging: " · carregant", updated: "Actualitzat a {at}",
+    no_hist: "Encara no hi ha historial de {n}. Tan bon punt el seu mòbil enviï la ubicació, veuràs aquí el seu dia.",
+    w_today: "a {at}", w_yday: "ahir a {at}", w_wd: "el {wd} a {at}",
+    ins_home: "En {rg} no ha sortit de casa.", ins_away: "En {rg} no ha passat per casa: fa <b>{d}</b> que és fora.",
+    ins_both: "En {rg} ha passat <b>{h}</b> a casa i <b>{a}</b> fora.", ins_avg: " Una mitjana de <b>{d}</b> al dia a casa.",
+    ins_places: " També va estar a {p}.", ins_arr: " Va arribar {w}.", ins_left: " Va sortir {w}.", ins_off: " El seu mòbil va estar {d} sense enviar la ubicació.",
+    pct: "{p} % del temps", places: { one: "{n} lloc", other: "{n} llocs" }, st_exits: "Sortides de casa", last_f: "última {w}", none_f: "cap",
+    st_arr: "Arribada a casa", arrivals: "{n} arribades", before: "abans de ", now_d: "ara · {d}",
+    summary: "Resum", where: "On ha estat", no_data_l: "sense dades",
+    o_list: "Llista", o_bubbles: "Bombolles", what_show: "Què mostrar",
+    l_title: "Títol", l_entities: "Persones", l_tap_action: "En tocar una persona", l_show_summary: "Resum de la casa («Tothom a casa»)",
+    l_show_distance: "Distància a casa", l_show_battery: "Avís de bateria del mòbil", l_battery_warn: "Avisa amb la bateria per sota de", l_just_minutes: "«Acaba d'arribar» durant",
+    h_title: "Deixa-ho buit per treure la capçalera.", h_entities: "Si no en tries cap, es mostren totes les persones de Home Assistant.",
+    h_layout: "Automàtic: llista si hi cap, bombolles si la targeta és baixa.", h_show_battery: "Fa servir la bateria del mòbil de l'app de Home Assistant.", h_just_minutes: "0 = no mostrar-ho.",
+    err_list: "«entities» ha de ser una llista de persones (person.*)", err_bad: "«{id}» no és una persona. Fes servir entitats person.*",
+    card_desc: "Qui és a casa d'un cop d'ull: un anell que es tanca en arribar i s'obre amb la distància, amb el dia de cada persona.",
+  },
+};
+const T = (lg, k, v) => WI.t(P_I18N, lg, k, v);
+/* Relative "since" label: today's time, yesterday plus time, or weekday. bare: without "since". */
+function fSince(t, lang, tl, now, long, bare) {
+  const p = bare ? "sinceb" : "since";
+  if (long && !bare) return T(tl, "since_long");
   const d0 = startOfDay(now);
-  if (t >= d0) return `desde ${fAt(t, lang)}`;
-  if (t >= d0 - DAY) return `desde ayer a ${fAt(t, lang)}`;
-  if (t >= d0 - 6 * DAY) return `desde el ${fWdLong(t, lang)}`;
-  return `desde el ${fDay(t, lang)}`;
+  if (t >= d0) return T(tl, `${p}_at`, tv(t, lang, tl));
+  if (t >= d0 - DAY) return T(tl, `${p}_yday`, tv(t, lang, tl));
+  if (t >= d0 - 6 * DAY) return T(tl, `${p}_wd`, { wd: fWdLong(t, lang) });
+  return T(tl, `${p}_day`, { d: fDay(t, lang) });
 }
 function fKm(km, lang) {
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
@@ -65,7 +149,7 @@ const BAD = ["unavailable", "unknown"];
 const zoneRgb = (k) => { let h = 0; for (const ch of String(k).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ZPAL[h % ZPAL.length]; };
 const keyKind = (k) => (k === "home" ? "home" : k === "not_home" ? "away" : k == null || k === "off" || BAD.includes(k) ? "off" : "zone");
 const keyRgb = (k) => ({ home: RGB.home, away: RGB.away, off: RGB.off }[keyKind(k)] || zoneRgb(k));
-const keyLabel = (k) => ({ home: "En casa", away: "Fuera", off: "Sin ubicación" }[keyKind(k)] || k);
+const keyLabel = (k, lg) => { const kk = keyKind(k); return kk === "zone" ? k : T(lg, kk); };
 /* Ring gap: closed at home; when away it opens with distance (log scale, 1 to 100 km). */
 const arcOf = (kind, km) => (kind === "home" || kind === "off" ? 100 : km === null ? 74 : Math.round(100 - clamp(12 + (44 * Math.log10(1 + km)) / 2, 12, 56)));
 
@@ -89,7 +173,7 @@ const kindIco = (kind, z) => (kind === "zone" && z?.icon ? `<ha-icon class="ico 
 
 /* Ringed avatar, shared by the card and the full-screen view. */
 const AV_HTML = `<span class="av"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="22.4" pathLength="100"/><circle class="rip" cx="24" cy="24" r="22.4"/><circle class="arc" cx="24" cy="24" r="22.4" pathLength="100"/></svg><span class="ph"><span class="ini"></span><img alt="" decoding="async"></span><span class="bd"></span></span>`;
-function paintAv(av, P, cache) {
+function paintAv(av, P, cache, tl) {
   av.style.setProperty("--c", P.rgb);
   const arc = av.querySelector(".arc"), a = arcOf(P.kind, P.km);
   arc.style.strokeDasharray = `${a} ${100 - a}`;
@@ -112,7 +196,7 @@ function paintAv(av, P, cache) {
   const bk = low ? "low" : "";
   if (bk !== cache.bd) { cache.bd = bk; bd.innerHTML = low ? ico("bat") : ""; }
   bd.classList.toggle("on", !!low);
-  bd.title = low ? `Móvil al ${Math.round(P.bat.lvl)} %` : "";
+  bd.title = low ? T(tl, "phone_at", { n: Math.round(P.bat.lvl) }) : "";
 }
 
 function isDark(hass, cfg) {
@@ -265,16 +349,19 @@ class PersonWowCard extends HTMLElement {
   static getConfigElement() { return document.createElement("person-wow-editor"); }
   setConfig(c) {
     c = c || {};
-    if (c.entities !== undefined && !Array.isArray(c.entities)) throw new Error("«entities» tiene que ser una lista de personas (person.*)");
+    if (c.entities !== undefined && !Array.isArray(c.entities)) throw new Error(T(WI.lang(this._hass, c), "err_list"));
     const bad = (c.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).find((id) => !id || !/^(person|device_tracker)\./.test(id));
-    if (bad !== undefined) throw new Error(`«${bad || "?"}» no es una persona. Usa entidades person.*`);
+    if (bad !== undefined) throw new Error(T(WI.lang(this._hass, c), "err_bad", { id: bad || "?" }));
     const prev = this._config;
-    this._config = { title: "Personas", layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", animations: true, ...c };
+    this._config = { layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", animations: true, ...c };
     if (prev && JSON.stringify(prev.entities) !== JSON.stringify(c.entities)) { this._real = {}; this._fetchedAt = 0; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   get _n() { return this._config?.entities?.length || this._lastN || 2; }
   get _hasHd() { const c = this._config; return c.title !== "" || (c.show_summary !== false && this._n > 1); }
   get _rowsDef() {
@@ -293,7 +380,8 @@ class PersonWowCard extends HTMLElement {
     this._theme();
     const ids = this._list().map((i) => i.entity);
     const extra = (id) => { const s = h.states[id]?.attributes?.source; return s ? [s] : []; };
-    if (!old || ids.some((id) => old.states[id] !== h.states[id] || extra(id).some((x) => old.states[x] !== h.states[x]))) {
+    if (!old || this._ul !== this._tl || ids.some((id) => old.states[id] !== h.states[id] || extra(id).some((x) => old.states[x] !== h.states[x]))) {
+      this._ul = this._tl;
       // Location changed: reload history so the "since" time is accurate.
       if (old) ids.forEach((id) => { if (old.states[id] && h.states[id] && old.states[id].state !== h.states[id].state) this._live[id] = Date.now(); });
       if (old && ids.some((id) => old.states[id]?.state !== h.states[id]?.state)) { clearTimeout(this._refT2); this._refT2 = setTimeout(() => this._fetch(), 1500); }
@@ -339,7 +427,7 @@ class PersonWowCard extends HTMLElement {
   <div class="bg"></div><div class="glow"></div>
   <div class="hd"><div class="tt"></div><div class="sum" role="status"></div></div>
   <div class="ppl" role="list"></div>
-  <div class="empty"></div>
+  <div class="empty"><span></span><b></b><span></span></div>
 </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
@@ -372,13 +460,13 @@ class PersonWowCard extends HTMLElement {
 
   /* ---------- single person ---------- */
   person(it, now = Date.now()) {
-    const h = this._hass, c = this._config, id = it.entity, st = h?.states[id], Z = this._zones(), lang = this._lang;
+    const h = this._hass, c = this._config, id = it.entity, st = h?.states[id], Z = this._zones(), lang = this._lang, tl = this._tl;
     const a = st?.attributes || {};
     const name = it.name ?? a.friendly_name ?? id.split(".")[1];
     const pic = it.image ?? a.entity_picture ?? null;
     const k = !st ? "off" : keyOf(st.state), kind = keyKind(k);
     const z = kind === "home" ? Z.home : kind === "zone" ? Z.by[String(st.state).toLowerCase()] : null;
-    const label = !st ? "No encontrada" : kind === "zone" ? z?.name || st.state : keyLabel(k);
+    const label = !st ? T(tl, "not_found") : kind === "zone" ? z?.name || st.state : keyLabel(k, tl);
     // "Since" time that survives restarts: taken from history when it matches the current state.
     const R = this._real[id];
     let since = st ? Date.parse(st.last_changed) || now : now, real = false, long = false;
@@ -399,7 +487,7 @@ class PersonWowCard extends HTMLElement {
     const bat = this._battery(it, a);
     const jm = num(c.just_minutes) ?? 10;
     const just = !!st && kind !== "off" && jm > 0 && real && !long && dur < jm * MIN ? (kind === "away" ? "left" : "arrived") : null;
-    return { id, it, st, a, name, pic, k, kind, z, label, rgb: kind === "off" ? RGB.off : keyRgb(k), since, dur, long, km, trend, bat, just, lang, lat, lon };
+    return { id, it, st, a, name, pic, k, kind, z, label, rgb: kind === "off" ? RGB.off : keyRgb(k), since, dur, long, km, trend, bat, just, lang, tl, lat, lon };
   }
   _trend(id, km, now, kind) {
     if (km === null || kind === "home" || kind === "off") { delete this._trk[id]; return null; }
@@ -421,26 +509,29 @@ class PersonWowCard extends HTMLElement {
     let chg = false;
     if (obj) {
       const bs = String(h.states[`sensor.${obj}_battery_state`]?.state || "");
-      chg = (/charg|cargando/i.test(bs) && !/not|discharg|no /i.test(bs)) || h.states[`binary_sensor.${obj}_is_charging`]?.state === "on";
+      chg = (/charg|cargando/i.test(bs) && !/not|discharg|no /i.test(bs)) // lang-allow: battery states reported by the mobile app
+         || h.states[`binary_sensor.${obj}_is_charging`]?.state === "on";
     }
     const warn = num(c.battery_warn) ?? 20;
     return { lvl, chg, low: c.show_battery !== false && warn > 0 && lvl <= warn && !chg };
   }
   _subHtml(P) {
     const c = this._config;
-    if (!P.st) return { h: `No encuentro ${esc(P.id)}`, cls: "" };
-    if (P.kind === "off") return { h: esc(P.since && this._real[P.id]?.lastOk ? `Última señal ${fSince(P.since, P.lang, Date.now()).replace("desde ", "")}` : "El móvil no envía su ubicación"), cls: "" };
-    if (P.just) return { h: P.just === "left" ? "Acaba de salir" : P.kind === "zone" ? `Acaba de llegar a ${esc(P.label)}` : "Acaba de llegar", cls: "hot" };
+    // Returns HTML: translated strings are static and every Home Assistant value is escaped.
+    const tl = P.tl;
+    if (!P.st) return { h: esc(T(tl, "missing", { id: P.id })), cls: "" };
+    if (P.kind === "off") return { h: esc(P.since && this._real[P.id]?.lastOk ? T(tl, "last_sig", { s: fSince(P.since, P.lang, tl, Date.now(), false, true) }) : T(tl, "no_loc")), cls: "" };
+    if (P.just) return { h: P.just === "left" ? T(tl, "just_left") : P.kind === "zone" ? T(tl, "just_arr_at", { z: esc(P.label) }) : T(tl, "just_arr"), cls: "hot" };
     const parts = [];
-    if (P.km !== null && c.show_distance !== false) parts.push(`a ${fKm(P.km, P.lang)}`);
-    if (P.trend) parts.push(`<span class="tr">${P.trend === "in" ? "se acerca" : "se aleja"}</span>`);
-    else parts.push(esc(fSince(P.since, P.lang, Date.now(), P.long)));
+    if (P.km !== null && c.show_distance !== false) parts.push(esc(T(tl, "dist", { d: fKm(P.km, P.lang) })));
+    if (P.trend) parts.push(`<span class="tr">${T(tl, P.trend === "in" ? "nearer" : "farther")}</span>`);
+    else parts.push(esc(fSince(P.since, P.lang, tl, Date.now(), P.long)));
     return { h: parts.join(" · "), cls: "" };
   }
   _short(P) {
-    if (!P.st) return "Sin datos";
-    if (P.just) return P.just === "left" ? "Acaba de salir" : "Acaba de llegar";
-    if (P.kind === "away" && P.km !== null && this._config.show_distance !== false) return `a ${fKm(P.km, P.lang)}`;
+    if (!P.st) return T(P.tl, "no_data");
+    if (P.just) return T(P.tl, P.just === "left" ? "just_left" : "just_arr");
+    if (P.kind === "away" && P.km !== null && this._config.show_distance !== false) return T(P.tl, "dist", { d: fKm(P.km, P.lang) });
     return P.label;
   }
 
@@ -479,7 +570,7 @@ class PersonWowCard extends HTMLElement {
     e.empty.classList.toggle("on", !list.length);
     if (!list.length) {
       e.ppl.innerHTML = ""; this._sig = sig;
-      e.empty.innerHTML = "Todavía no hay personas en Home Assistant. Créalas en <b>Ajustes → Personas</b>, asígnales su móvil y aparecerán aquí solas.";
+      [...e.empty.children].forEach((x, i) => { x.textContent = this._t(`empty_${i + 1}`); });
     }
     if (sig !== this._sig) {
       this._sig = sig;
@@ -502,7 +593,7 @@ class PersonWowCard extends HTMLElement {
       if (!r) return;
       const C = this._rowsC[p.id];
       r.b.style.setProperty("--c", p.rgb);
-      paintAv(r.av, p, C);
+      paintAv(r.av, p, C, p.tl);
       r.nm.textContent = p.name;
       const sb = this._subHtml(p);
       if (sb.h !== C.sb) { C.sb = sb.h; r.sb.innerHTML = sb.h; }
@@ -510,8 +601,8 @@ class PersonWowCard extends HTMLElement {
       r.sh.textContent = this._short(p);
       const chH = `${kindIco(p.kind, p.z)}<span>${esc(p.label)}</span>`;
       if (chH !== C.ch) { C.ch = chH; r.ch.innerHTML = chH; }
-      r.b.setAttribute("aria-label", `${p.name}: ${p.label}${p.km !== null ? `, a ${fKm(p.km, p.lang)}` : ""}${p.trend ? (p.trend === "in" ? ", se acerca" : ", se aleja") : ""}. ${p.kind === "off" ? "" : fSince(p.since, p.lang, now, p.long)}${p.bat?.low ? `. Móvil al ${Math.round(p.bat.lvl)} %` : ""}`);
-      r.b.title = c.tap_action === "none" ? "" : "Ver su día";
+      r.b.setAttribute("aria-label", `${p.name}: ${p.label}${p.km !== null ? `, ${T(p.tl, "dist", { d: fKm(p.km, p.lang) })}` : ""}${p.trend ? `, ${T(p.tl, p.trend === "in" ? "nearer" : "farther")}` : ""}. ${p.kind === "off" ? "" : fSince(p.since, p.lang, p.tl, now, p.long)}${p.bat?.low ? `. ${T(p.tl, "phone_at", { n: Math.round(p.bat.lvl) })}` : ""}`);
+      r.b.title = c.tap_action === "none" ? "" : this._t("see_day");
       // arrival: the ring closes with a flash
       const prev = this._prev[p.id];
       if (prev !== undefined && prev !== p.k && p.kind !== "off" && c.animations !== false && this._visible && !document.hidden) {
@@ -523,17 +614,17 @@ class PersonWowCard extends HTMLElement {
     });
     // header and summary
     const known = P.filter((p) => p.st && p.kind !== "off"), home = P.filter((p) => p.kind === "home");
-    e.tt.textContent = c.title ?? "";
+    e.tt.textContent = c.title ?? this._t("people");
     e.tt.style.display = c.title === "" ? "none" : "";
     let sum = "", g = RGB.home, k = 0.12;
     if (P.length > 1 && c.show_summary !== false) {
-      if (home.length === P.length) { sum = `${ico("home")}Todos en casa`; k = 0.16; }
+      if (home.length === P.length) { sum = `${ico("home")}${this._t("all_home")}`; k = 0.16; }
       else if (!home.length && known.length === P.length) {
         const left = Math.max(...known.map((p) => p.since));
-        sum = `${ico("away")}Casa vacía${left >= startOfDay(now) ? ` <small>· desde ${fAt(left, this._lang)}</small>` : ""}`;
+        sum = `${ico("away")}${this._t("empty_home")}${left >= startOfDay(now) ? ` <small>· ${this._t("since_at", tv(left, this._lang, this._tl))}</small>` : ""}`;
         g = RGB.away; k = 0.1;
-      } else if (!home.length) { sum = `${ico("home")}Nadie en casa`; g = RGB.away; k = 0.08; }
-      else sum = `${ico("home")}${home.length} de ${P.length} en casa`;
+      } else if (!home.length) { sum = `${ico("home")}${this._t("nobody")}`; g = RGB.away; k = 0.08; }
+      else sum = `${ico("home")}${this._t("n_of", { h: home.length, n: P.length })}`;
     } else if (P.length === 1) { g = P[0].rgb; k = P[0].kind === "home" ? 0.14 : 0.1; }
     if (sum !== this._sumH) { this._sumH = sum; e.sum.innerHTML = sum; }
     e.sum.classList.toggle("hide", !sum);
@@ -574,7 +665,7 @@ class PersonWowCard extends HTMLElement {
       }
       this._fetchedAt = now;
       this._update();
-    } catch (e) { console.warn("person-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
+    } catch (e) { console.warn("person-wow-card: history unavailable", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
 
@@ -603,10 +694,7 @@ class PersonWowCard extends HTMLElement {
 /* =====================================================================
  * Full-screen view
  * ===================================================================== */
-const RANGES = {
-  "24h": { label: "24 horas", long: "las últimas 24 horas" },
-  "7d": { label: "7 días", long: "los últimos 7 días" },
-};
+const RANGES = { "24h": 1, "7d": 1 };
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
 .ov{position:absolute;inset:0;background:#0a0c11;color:#fff;font-family:var(--ha-font-family-body,var(--primary-font-family,Roboto,-apple-system,"Segoe UI",sans-serif));-webkit-font-smoothing:antialiased;overflow:hidden;--ink:255,255,255;--cardbg:#0a0c11;--acc:rgb(var(--c))}
@@ -724,6 +812,8 @@ ${AV_CSS}`;
 class PersonWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; this._uid = ++PWC_UID; this._avC = {}; this._swC = []; }
   get lang() { return this._card._lang; }
+  get tl() { return this._card._tl; }
+  _t(k, v) { return this._card._t(k, v); }
   get items() { return this._card._list(); }
   get it() { return this.items[this._i] || this.items[0]; }
   theme() {
@@ -736,20 +826,20 @@ class PersonWowDialog extends HTMLElement {
   }
   open(card, i, rect) {
     this._card = card; this._i = i;
-    const c = card._config, r = this.shadowRoot, items = this.items;
+    const c = card._config, r = this.shadowRoot, items = this.items, t = (k) => this._t(k);
     this._r = RANGES[c.default_range] ? c.default_range : "24h";
     r.innerHTML = `<style>${DLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true">
+<div class="ov" role="dialog" aria-modal="true" lang="${this.tl}">
   <div class="aur"><i></i><i></i></div>
   <div class="scroll"><div class="in">
     <div class="top">
-      <div class="sw" role="tablist" aria-label="Personas">${items.length > 1 ? items.map((_, j) => `<button class="sp" role="tab" data-j="${j}">${AV_HTML}<span class="spn"></span></button>`).join("") : ""}</div>
-      <button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="sw" role="tablist" aria-label="${t("people")}">${items.length > 1 ? items.map((_, j) => `<button class="sp" role="tab" data-j="${j}">${AV_HTML}<span class="spn"></span></button>`).join("") : ""}</div>
+      <button class="x" aria-label="${t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="hero">${AV_HTML}<div class="hn"></div><div class="hst"></div><div class="hsince"></div><div class="pills"></div></div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${t(`r_${k}`)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -820,13 +910,13 @@ class PersonWowDialog extends HTMLElement {
   }
   refresh(first) {
     if (!this._card || this._closing || !this._el) return;
-    const card = this._card, c = card._config, e = this._el, lang = this.lang, now = Date.now();
+    const card = this._card, c = card._config, e = this._el, lang = this.lang, tl = this.tl, t = (k, v) => this._t(k, v), now = Date.now();
     const P = card.person(this.it, now);
     const ov = e.ov;
     ov.style.setProperty("--c", P.rgb);
     ov.style.setProperty("--c2", C2[P.kind] || C2.zone);
     ov.classList.toggle("k-off", P.kind === "off");
-    if (!first) paintAv(e.av, P, this._avC);
+    if (!first) paintAv(e.av, P, this._avC, tl);
     else { e.av.style.setProperty("--c", P.rgb); e.av.querySelector(".ini").textContent = initials(P.name); }
     // person selector
     this.items.forEach((it, j) => {
@@ -835,7 +925,7 @@ class PersonWowDialog extends HTMLElement {
       const Q = j === this._i ? P : card.person(it, now);
       this._swC[j] = this._swC[j] || {};
       b.style.setProperty("--c", Q.rgb);
-      paintAv(b.querySelector(".av"), Q, this._swC[j]);
+      paintAv(b.querySelector(".av"), Q, this._swC[j], tl);
       b.querySelector(".spn").textContent = Q.name;
       b.classList.toggle("on", j === this._i);
       b.setAttribute("aria-selected", j === this._i);
@@ -845,20 +935,20 @@ class PersonWowDialog extends HTMLElement {
     if (hs !== this._hsH) { this._hsH = hs; e.hst.innerHTML = hs; }
     // text below the state
     let st, cls = "";
-    if (!P.st) st = `No encuentro ${P.id}`;
-    else if (P.kind === "off") st = card._real[P.id]?.lastOk ? `Última señal ${fSince(P.since, lang, now).replace("desde ", "")}` : "El móvil no está enviando su ubicación";
-    else if (P.just) { st = `${P.just === "left" ? "Acaba de salir" : "Acaba de llegar"} · ${fAt(P.since, lang)}`; cls = "hot"; }
-    else st = `${fSince(P.since, lang, now, P.long).replace(/^d/, "D")}${P.long ? "" : ` · ${fDur(P.dur)}`}`;
+    if (!P.st) st = t("missing", { id: P.id });
+    else if (P.kind === "off") st = card._real[P.id]?.lastOk ? t("last_sig", { s: fSince(P.since, lang, tl, now, false, true) }) : t("no_loc2");
+    else if (P.just) { st = t("just_at", { j: t(P.just === "left" ? "just_left" : "just_arr"), ...tv(P.since, lang, tl) }); cls = "hot"; }
+    else { const s = fSince(P.since, lang, tl, now, P.long); st = `${s.charAt(0).toUpperCase()}${s.slice(1)}${P.long ? "" : ` · ${WI.dur(P.dur, tl)}`}`; }
     e.hsince.textContent = st;
     e.hsince.className = `hsince ${cls}`;
     // quick facts
     const pills = [];
-    if (P.trend) pills.push(`<span class="pl tr">${ico(P.trend)}${P.trend === "in" ? "Se acerca a casa" : "Se aleja de casa"}</span>`);
-    if (P.km !== null && c.show_distance !== false) pills.push(`<span class="pl">${ico("ruler")}a ${fKm(P.km, lang)} de casa</span>`);
-    if (P.bat && c.show_battery !== false) pills.push(`<span class="pl ${P.bat.low ? "low" : P.bat.chg ? "ok" : ""}">${ico(P.bat.chg ? "bolt" : P.bat.low ? "bat" : "batok")}Móvil ${Math.round(P.bat.lvl)} %${P.bat.chg ? " · cargando" : ""}</span>`);
+    if (P.trend) pills.push(`<span class="pl tr">${ico(P.trend)}${t(P.trend === "in" ? "toward" : "away_from")}</span>`);
+    if (P.km !== null && c.show_distance !== false) pills.push(`<span class="pl">${ico("ruler")}${esc(t("from_home", { d: fKm(P.km, lang) }))}</span>`);
+    if (P.bat && c.show_battery !== false) pills.push(`<span class="pl ${P.bat.low ? "low" : P.bat.chg ? "ok" : ""}">${ico(P.bat.chg ? "bolt" : P.bat.low ? "bat" : "batok")}${t("phone", { n: Math.round(P.bat.lvl) })}${P.bat.chg ? t("charging") : ""}</span>`);
     const ph = pills.join("");
     if (ph !== this._plH) { this._plH = ph; e.pills.innerHTML = ph; }
-    if (P.st) e.upd.textContent = `Actualizado ${fAt(Date.parse(P.st.last_updated) || now, lang)}`;
+    if (P.st) e.upd.textContent = t("updated", tv(Date.parse(P.st.last_updated) || now, lang, tl));
     // reload history on location change
     const sig = P.st ? `${P.id}|${P.st.state}|${P.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
@@ -882,13 +972,13 @@ class PersonWowDialog extends HTMLElement {
     let out;
     try {
       const now = Date.now(), t0 = this._r === "7d" ? startOfDay(now) - 6 * DAY : now - 24 * HR;
-      if (!card._hass.callWS) throw new Error("sin websocket");
+      if (!card._hass.callWS) throw new Error("no websocket");
       const r = await fetchHist(card._hass, [id], t0, now, false);
       if (tok !== this._tok || this._closing) return;
       out = this._build(r[id] || [], t0, now);
     } catch (e) {
       console.error("person-wow-card", e);
-      out = { html: `<div class="card"><div class="empty">No he podido cargar el historial. Puede que la conexión con Home Assistant se haya cortado un momento.</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}Reintentar</button></div></div>`, charts: [] };
+      out = { html: `<div class="card"><div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}${this._t("retry")}</button></div></div>`, charts: [] };
     }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
@@ -902,9 +992,11 @@ class PersonWowDialog extends HTMLElement {
   _box(title, body, extra = "") { return `<div class="card">${title ? `<h3>${title}${extra}</h3>` : ""}${body}</div>`; }
 
   _build(rows, t0, t1) {
-    const card = this._card, lang = this.lang, rg = RANGES[this._r], P = card.person(this.it, t1), Z = card._zones();
+    // Returns HTML: translated strings are static; names and zones go through esc().
+    const card = this._card, lang = this.lang, tl = this.tl, t = (k, v) => this._t(k, v), fDur = (ms) => WI.dur(ms, tl);
+    const rg = t(`r_${this._r}_long`), P = card.person(this.it, t1), Z = card._zones();
     const segs = segsOf(rows, t0, t1);
-    if (!segs.length) return { html: this._box("", `<div class="empty">Todavía no hay historial de ${esc(P.name)}. En cuanto su móvil envíe la ubicación, verás aquí su día.</div>`), charts: [] };
+    if (!segs.length) return { html: this._box("", `<div class="empty">${t("no_hist", { n: esc(P.name) })}</div>`), charts: [] };
     const sum = (f) => segs.filter(f).reduce((x, s) => x + s.b - s.a, 0);
     const home = sum((s) => s.k === "home"), away = sum((s) => s.k !== "home" && s.k !== "off"), off = sum((s) => s.k === "off");
     const span = t1 - Math.max(t0, segs[0].a);
@@ -916,51 +1008,54 @@ class PersonWowDialog extends HTMLElement {
     segs.forEach((s) => { if (keyKind(s.k) === "zone") places[s.k] = (places[s.k] || 0) + s.b - s.a; });
     const plist = Object.entries(places).sort((a, b) => b[1] - a[1]);
     const zname = (k) => Z.by[String(k).toLowerCase()]?.name || k;
-    const when = (t) => (this._r === "24h" && startOfDay(t) === startOfDay(t1) ? `a ${fAt(t, lang)}` : startOfDay(t) === startOfDay(t1) - DAY ? `ayer a ${fAt(t, lang)}` : `el ${fWdLong(t, lang)} a ${fAt(t, lang)}`);
+    const when = (x) => (this._r === "24h" && startOfDay(x) === startOfDay(t1) ? t("w_today", tv(x, lang, tl)) : startOfDay(x) === startOfDay(t1) - DAY ? t("w_yday", tv(x, lang, tl)) : t("w_wd", { wd: fWdLong(x, lang), ...tv(x, lang, tl) }));
     // summary sentence
     let ins;
-    if (!away && home) ins = `En ${rg.long} no ha salido de casa.`;
-    else if (!home && away) ins = `En ${rg.long} no ha pasado por casa: lleva <b>${fDur(away)}</b> fuera.`;
+    if (!away && home) ins = t("ins_home", { rg });
+    else if (!home && away) ins = t("ins_away", { rg, d: fDur(away) });
     else {
-      ins = `En ${rg.long} ha pasado <b>${fDur(home)}</b> en casa y <b>${fDur(away)}</b> fuera.`;
-      if (this._r === "7d") { const days = Math.max(1, span / DAY); ins += ` Una media de <b>${fDur(home / days)}</b> al día en casa.`; }
+      ins = t("ins_both", { rg, h: fDur(home), a: fDur(away) });
+      if (this._r === "7d") { const days = Math.max(1, span / DAY); ins += t("ins_avg", { d: fDur(home / days) }); }
     }
-    if (plist.length) ins += ` También estuvo en ${plist.slice(0, 3).map(([k, v]) => `${esc(zname(k))} (${fDur(v)})`).join(", ").replace(/, ([^,]*)$/, " y $1")}.`;
-    if (P.kind === "home" && arrivals.length) ins += ` Llegó ${when(arrivals[arrivals.length - 1].a)}.`;
-    else if (P.kind !== "home" && P.kind !== "off" && exits.length) ins += ` Salió ${when(exits[exits.length - 1].a)}.`;
-    if (off > 10 * MIN) ins += ` Su móvil estuvo ${fDur(off)} sin enviar ubicación.`;
+    if (plist.length) {
+      const pl = plist.slice(0, 3).map(([k, v]) => `${esc(zname(k))} (${fDur(v)})`);
+      ins += t("ins_places", { p: pl.length > 1 ? t("and", { a: pl.slice(0, -1).join(", "), b: pl[pl.length - 1] }) : pl[0] });
+    }
+    if (P.kind === "home" && arrivals.length) ins += t("ins_arr", { w: when(arrivals[arrivals.length - 1].a) });
+    else if (P.kind !== "home" && P.kind !== "off" && exits.length) ins += t("ins_left", { w: when(exits[exits.length - 1].a) });
+    if (off > 10 * MIN) ins += t("ins_off", { d: fDur(off) });
     // timeline
     let days;
-    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWd(a, lang) }); } }
+    if (this._r === "7d") { days = []; for (let i = 0; i < 7; i++) { const a = new Date(t0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); days.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? t("today") : fWd(a, lang) }); } }
     else days = [{ a: t0, b: t1, label: "" }];
-    const charts = [{ sel: ".tl", spec: { days, segs, t1, week: this._r === "7d", zname } }];
+    const charts = [{ sel: ".tl", spec: { days, segs, t1, week: this._r === "7d", zname, tl } }];
     const ord = (k) => ({ home: 0, away: 1, zone: 2, off: 3 }[keyKind(k)]);
     const keys = [...new Set(segs.map((s) => s.k))].sort((a, b) => ord(a) - ord(b));
-    const leg = `<span class="leg">${keys.map((k) => `<span><b style="background:${k === "off" ? `rgba(${RGB.off},.55)` : `rgb(${keyRgb(k)})`}"></b>${esc(keyKind(k) === "zone" ? zname(k) : keyLabel(k))}</span>`).join("")}</span>`;
+    const leg = `<span class="leg">${keys.map((k) => `<span><b style="background:${k === "off" ? `rgba(${RGB.off},.55)` : `rgb(${keyRgb(k)})`}"></b>${esc(keyKind(k) === "zone" ? zname(k) : keyLabel(k, tl))}</span>`).join("")}</span>`;
     // summary
     const stat = (l, v, s, col) => `<div class="st" style="--sc:${col}"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
-    const tShort = (t) => (startOfDay(t) === startOfDay(t1) ? fTime(t, lang) : `${fWd(t, lang)} ${fTime(t, lang)}`);
+    const tShort = (x) => (startOfDay(x) === startOfDay(t1) ? fTime(x, lang) : `${fWd(x, lang)} ${fTime(x, lang)}`);
     const stats = [
-      stat("En casa", fDur(home), `${Math.round((home / Math.max(span, 1)) * 100)} % del tiempo`, RGB.home),
-      stat("Fuera", fDur(away), plist.length ? `${plist.length} ${plist.length === 1 ? "lugar" : "lugares"}` : "", RGB.away),
-      stat("Salidas de casa", `${exits.length}`, exits.length ? `última ${tShort(exits[exits.length - 1].a)}` : "ninguna", RGB.away),
-      arrivals.length ? stat("Llegada a casa", tShort(arrivals[arrivals.length - 1].a), arrivals.length > 1 ? `${arrivals.length} llegadas` : "", RGB.home) : "",
-      off > 10 * MIN ? stat("Sin ubicación", fDur(off), "", RGB.off) : "",
+      stat(t("home"), fDur(home), t("pct", { p: Math.round((home / Math.max(span, 1)) * 100) }), RGB.home),
+      stat(t("away"), fDur(away), plist.length ? t("places", { n: plist.length }) : "", RGB.away),
+      stat(t("st_exits"), `${exits.length}`, exits.length ? t("last_f", { w: tShort(exits[exits.length - 1].a) }) : t("none_f"), RGB.away),
+      arrivals.length ? stat(t("st_arr"), tShort(arrivals[arrivals.length - 1].a), arrivals.length > 1 ? t("arrivals", { n: arrivals.length }) : "", RGB.home) : "",
+      off > 10 * MIN ? stat(t("off"), fDur(off), "", RGB.off) : "",
     ].join("");
     // movements
     const evs = segs.filter((s) => s.k !== "off" || s.b - s.a > 10 * MIN).slice(-14).reverse();
     const evH = evs.map((s) => {
       const live = s.b >= t1 - 2000, d = s.b - s.a, kind = keyKind(s.k), z = kind === "zone" ? Z.by[String(s.k).toLowerCase()] : null;
       const day = this._r === "7d" || startOfDay(s.a) !== startOfDay(t1) ? `${fWd(s.a, lang)} ${fDay(s.a, lang)} · ` : "";
-      const from = s.a <= t0 + 1000 ? "antes de " : "";
-      const t = kind === "zone" ? zname(s.k) : keyLabel(s.k);
+      const from = s.a <= t0 + 1000 ? t("before") : "";
+      const lb = kind === "zone" ? zname(s.k) : keyLabel(s.k, tl);
       const sub = `${day}${from}${fTime(s.a, lang)}${live ? "" : ` – ${fTime(s.b, lang)}`}`;
-      return `<div class="e" style="--ec:${keyRgb(s.k)}"><span class="d">${kindIco(kind, z)}</span><span class="w">${esc(t)}<small>${sub}</small></span><span class="r${live ? " now" : ""}">${live ? `ahora · ${fDur(d)}` : fDur(d)}</span></div>`;
+      return `<div class="e" style="--ec:${keyRgb(s.k)}"><span class="d">${kindIco(kind, z)}</span><span class="w">${esc(lb)}<small>${sub}</small></span><span class="r${live ? " now" : ""}">${live ? t("now_d", { d: fDur(d) }) : fDur(d)}</span></div>`;
     }).join("");
     const html = this._box("", `<div class="ins">${ins}</div>`)
-      + this._box(this._r === "7d" ? "Cada día" : "Línea de tiempo", `<div class="chart tl"></div>`, leg)
-      + this._box("Resumen", `<div class="stats">${stats}</div>`)
-      + (evH ? this._box("Dónde ha estado", `<div class="ev">${evH}</div>`) : "");
+      + this._box(t(this._r === "7d" ? "each_day" : "timeline"), `<div class="chart tl"></div>`, leg)
+      + this._box(t("summary"), `<div class="stats">${stats}</div>`)
+      + (evH ? this._box(t("where"), `<div class="ev">${evH}</div>`) : "");
     return { html, charts };
   }
 
@@ -994,7 +1089,7 @@ class PersonWowDialog extends HTMLElement {
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
       for (; t < r0.b - 30 * MIN; t += 3 * HR) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${r0.y + rowH}" y2="${r0.y + rowH + 4}" stroke="rgba(${INK},.3)"/><text class="ax" x="${f1(x)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : `${hh}h`}</text>`; }
-      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">ahora</text>`;
+      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">${this._t("now")}</text>`;
     }
     s += `<line class="cur" x1="0" x2="0" y1="0" y2="0" style="display:none"/>`;
     host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;
@@ -1005,13 +1100,13 @@ class PersonWowDialog extends HTMLElement {
       const t = r.a + ((x - padL) / plotW) * (r.b - r.a);
       cur.style.display = ""; cur.setAttribute("x1", f1(x)); cur.setAttribute("x2", f1(x)); cur.setAttribute("y1", r.y - 3); cur.setAttribute("y2", r.y + rowH + 3);
       let h;
-      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · todavía no ha llegado`;
+      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · ${this._t("not_yet")}`;
       else {
         const g = spec.segs.find((q) => t >= q.a && t < q.b);
-        if (!g) h = `<b>${fTime(t, lang)}</b> · sin datos`;
+        if (!g) h = `<b>${fTime(t, lang)}</b> · ${this._t("no_data_l")}`;
         else {
-          const lab = keyKind(g.k) === "zone" ? spec.zname(g.k) : keyLabel(g.k);
-          h = `<b>${week ? `${fWd(t, lang)} ` : ""}${fTime(t, lang)}</b><i style="background:rgb(${keyRgb(g.k)})"></i>${esc(lab)} · ${fTime(g.a, lang)}–${g.b >= spec.t1 - 2000 ? "ahora" : fTime(g.b, lang)} (${fDur(g.b - g.a)})`;
+          const lab = keyKind(g.k) === "zone" ? spec.zname(g.k) : keyLabel(g.k, spec.tl);
+          h = `<b>${week ? `${fWd(t, lang)} ` : ""}${fTime(t, lang)}</b><i style="background:rgb(${keyRgb(g.k)})"></i>${esc(lab)} · ${fTime(g.a, lang)}–${g.b >= spec.t1 - 2000 ? this._t("now") : fTime(g.b, lang)} (${WI.dur(g.b - g.a, spec.tl)})`;
         }
       }
       tip.innerHTML = h; tip.style.display = "";
@@ -1028,14 +1123,17 @@ class PersonWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const P_SCHEMA = [
+/* Editor form, in the editor's language */
+const pSchema = (lg) => {
+  const O = (k) => T(lg, k);
+  return [
   { name: "title", selector: { text: {} } },
   { name: "entities", selector: { entity: { domain: "person", multiple: true } } },
   { type: "grid", name: "", flatten: true, schema: [
-    { name: "layout", selector: S_SEL([["auto", "Automático (se adapta al tamaño)"], ["list", "Lista"], ["bubbles", "Burbujas"]]) },
-    { name: "tap_action", selector: S_SEL([["details", "Ver su día"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+    { name: "layout", selector: S_SEL([["auto", O("o_auto_size")], ["list", O("o_list")], ["bubbles", O("o_bubbles")]]) },
+    { name: "tap_action", selector: S_SEL([["details", O("see_day")], ["more-info", O("o_more_info")], ["none", O("o_none")]]) },
   ] },
-  { type: "expandable", name: "", flatten: true, title: "Qué mostrar", schema: [
+  { type: "expandable", name: "", flatten: true, title: O("what_show"), schema: [
     { name: "show_summary", selector: { boolean: {} } },
     { name: "show_distance", selector: { boolean: {} } },
     { name: "show_battery", selector: { boolean: {} } },
@@ -1044,25 +1142,16 @@ const P_SCHEMA = [
       { name: "just_minutes", selector: { number: { min: 0, max: 60, step: 1, mode: "box", unit_of_measurement: "min" } } },
     ] },
   ] },
-  { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
-    { name: "default_range", selector: S_SEL(Object.entries(RANGES).map(([k, v]) => [k, v.label])) },
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+  { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
+    { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
+    { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+    { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
     { name: "animations", selector: { boolean: {} } },
   ] },
-];
-const P_LABELS = {
-  title: "Título", entities: "Personas", layout: "Formato", tap_action: "Al tocar a una persona", show_summary: "Resumen de la casa («Todos en casa»)",
-  show_distance: "Distancia a casa", show_battery: "Aviso de batería del móvil", battery_warn: "Avisar con batería por debajo de", just_minutes: "«Acaba de llegar» durante",
-  default_range: "Historial al abrir", theme: "Tema", animations: "Animaciones",
+  ];
 };
-const P_HELP = {
-  title: "Déjalo vacío para quitar la cabecera.",
-  entities: "Si no eliges ninguna, se muestran todas las personas de Home Assistant.",
-  layout: "Automático: lista si cabe, burbujas si la tarjeta es baja.",
-  show_battery: "Usa la batería del móvil de la app de Home Assistant.",
-  just_minutes: "0 = no mostrarlo.",
-};
-const ED_DEF = { title: "Personas", layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", theme: "auto", animations: true };
+/* The default title is the translated "People", so it is never written to the config */
+const ED_DEF = { language: "auto", layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", theme: "auto", animations: true };
 class PersonWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -1074,7 +1163,9 @@ class PersonWowEditor extends HTMLElement {
       v.entities = v.entities.map((id) => old[id] || id);
       if (!v.entities.length) delete v.entities;
     }
+    const lg = WI.lang(this._hass, this._config);
     Object.keys(v).forEach((k) => { if (k !== "title" && (v[k] === "" || v[k] === undefined || v[k] === null)) delete v[k]; if (ED_DEF[k] === v[k]) delete v[k]; });
+    if (v.title === T(lg, "people")) delete v.title;
     if (v.title === undefined && this._config.title === "") v.title = "";
     this._config = v;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
@@ -1087,15 +1178,16 @@ class PersonWowEditor extends HTMLElement {
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => P_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => P_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = P_SCHEMA;
+    const lg = WI.lang(this._hass, this._config);
+    this._form.schema = pSchema(lg);
     const ents = (this._config.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).filter(Boolean);
-    this._form.data = { ...ED_DEF, ...this._config, entities: ents };
+    this._form.data = { ...ED_DEF, title: T(lg, "people"), ...this._config, entities: ents };
   }
 }
 
@@ -1104,7 +1196,7 @@ if (!customElements.get("person-wow-dialog")) customElements.define("person-wow-
 if (!customElements.get("person-wow-card")) {
   customElements.define("person-wow-card", PersonWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "person-wow-card", name: "Person WOW Card", description: "Quién está en casa de un vistazo: un anillo que se cierra al llegar y se abre con la distancia, con el día de cada persona.", preview: true });
+  window.customCards.push({ type: "person-wow-card", name: "Person WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
   console.info(`%c PERSON-WOW-CARD %c v${PWC_VERSION} `, "background:#34D399;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#FB923C;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

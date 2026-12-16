@@ -15,27 +15,18 @@
  */
 (() => {
 const AWC_VERSION = "1.2.0";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
-const MIN = 60e3;
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibration not supported */ } };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-function fAgo(ms) {
-  const m = Math.floor(ms / MIN);
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `hace ${h} h`;
-  const d = Math.floor(h / 24);
-  return d === 1 ? "desde ayer" : `hace ${d} días`;
-}
 const fNum = (s) => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}`; };
 const fLong = (s) => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s} s`; };
-function joinNames(a) {
+function joinNames(a, lg) {
   if (a.length <= 1) return a[0] || "";
-  if (a.length > 3) return `${a.slice(0, 2).join(", ")} y ${a.length - 2} más`;
-  return `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}`;
+  if (a.length > 3) return T(lg, "and_more", { a: a.slice(0, 2).join(", "), n: a.length - 2 });
+  return T(lg, "and", { a: a.slice(0, -1).join(", "), b: a[a.length - 1] });
 }
 
 /* ---------- colours by state ---------- */
@@ -44,14 +35,125 @@ const GLOW = { off: ".06", armed: ".2", arming: ".45", pending: ".7", triggered:
 
 /* ---------- modes ---------- */
 const MODES = {
-  away: { st: "armed_away", svc: "alarm_arm_away", f: 2, l: "Ausente", ic: "away", alarmo: "away" },
-  home: { st: "armed_home", svc: "alarm_arm_home", f: 1, l: "En casa", ic: "home", alarmo: "home" },
-  night: { st: "armed_night", svc: "alarm_arm_night", f: 4, l: "Noche", ic: "night", alarmo: "night" },
-  vacation: { st: "armed_vacation", svc: "alarm_arm_vacation", f: 32, l: "Viaje", ic: "vacation", alarmo: "vacation" },
-  custom: { st: "armed_custom_bypass", svc: "alarm_arm_custom_bypass", f: 16, l: "Personal", ic: "custom", alarmo: "custom" },
+  away: { st: "armed_away", svc: "alarm_arm_away", f: 2, ic: "away", alarmo: "away" },
+  home: { st: "armed_home", svc: "alarm_arm_home", f: 1, ic: "home", alarmo: "home" },
+  night: { st: "armed_night", svc: "alarm_arm_night", f: 4, ic: "night", alarmo: "night" },
+  vacation: { st: "armed_vacation", svc: "alarm_arm_vacation", f: 32, ic: "vacation", alarmo: "vacation" },
+  custom: { st: "armed_custom_bypass", svc: "alarm_arm_custom_bypass", f: 16, ic: "custom", alarmo: "custom" },
 };
 const MODE_OF = Object.fromEntries(Object.entries(MODES).map(([k, v]) => [v.st, k]));
 const isAlarmo = (st) => !!st && "arm_mode" in (st.attributes || {}) && "next_state" in (st.attributes || {});
+
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const A_I18N = {
+  en: {
+    and: "{a} and {b}", and_more: "{a} and {n} more",
+    m_away: "Away", m_home: "Home", m_night: "Night", m_vacation: "Vacation", m_custom: "Custom",
+    alarm: "Alarm", whole_home: "Whole home",
+    st_off: "Disarmed", st_armed: "Armed · {m}", st_arming_m: "Arming · {m}", st_arming: "Arming…", st_pending: "Entry detected", st_triggered: "Alarm triggered!", st_disarming: "Disarming…",
+    sh_armed: "Armed", sh_arming: "Arming", sh_triggered: "Triggered!", sh_disarming: "Disarming",
+    missing: "Can't find {id}", na_hint: "Check the alarm integration",
+    arming_in: "Arms in {t}", arming_calm: "Arming now. Take your time leaving",
+    pending_in: "Disarm within {t} or it will sound", pending_now: "Disarm now or it will sound",
+    trig_by: "Set off by: {s}", trig: "The alarm went off", one_moment: "One moment…", moment: "a moment",
+    since: "Since {t}", bypassed: { one: "{n} sensor bypassed", other: "{n} sensors bypassed" },
+    not_closed: "Still open: {s}", ready: "Ready to arm", blocked: "Something still open prevents arming: {m}", ready_all: "All closed. Ready to arm",
+    bad_code: "Wrong code. Try again.", failed: "That didn't work: {msg}", unknown_err: "unknown error",
+    no_change: "The alarm hasn't changed. Is the code right?", no_reply: "The alarm didn't respond. Try again.",
+    not_armed: "Not armed. Still open: {s}.", skip_fail: "The delay couldn't be skipped.", mode_unavail: "That mode can't be turned on right now.",
+    cancel: "Cancel", disarm: "Disarm", arm_m: "Arm · {m}", arm_now: "Arm now", arm_anyway: "Arm anyway",
+    type_code: "Enter your code", back: "Back", code: "Code", del: "Delete", confirm: "Confirm", checking: "Checking",
+    modes_aria: "Alarm mode", nr_aria: ". Something is still open", nr_title: " · something is still open",
+    aria_cmp: "{n}: {l}. Open", aria_open_l: "Open {n}: {l}", aria_open: "Open {n}",
+    foot: "Last change on {d} at {t}",
+    l_entity: "Alarm", l_areas: "Areas (optional)", l_modes: "Modes shown", l_default_mode: "Quick button in the compact layout",
+    l_sensors: "Doors and windows to watch (optional)", l_exit_delay: "Exit delay", l_entry_delay: "Entry delay", l_show_areas: "Show areas",
+    h_areas: "Detected automatically with an Alarmo master. Add them here if you use another alarm with several zones.",
+    h_modes: "Only these buttons, plus Disarm. Empty: the ones your alarm supports and the active one.",
+    h_default_mode: "Which mode the compact button arms. If you pick several modes above, the compact layout shows one button for each (up to 3).",
+    h_sensors: "Before arming, it warns you about anything left open.",
+    h_exit_delay: "Only if your alarm doesn't report the countdown (Alarmo does).",
+    h_entry_delay: "Same as the exit delay, for the countdown when you come in.",
+    lay_compact: "Compact", lay_compact_d: "6 × 1 · one line with a quick button",
+    lay_small: "Low", lay_small_d: "6 × 2 · status and buttons",
+    lay_medium: "Medium", lay_medium_d: "6 × 3 · status, modes and areas",
+    lay_full: "Full", lay_full_d: "6 × 8 · areas, warnings and keypad",
+    err_entity: "Set \"entity\" (alarm_control_panel.*)", err_domain: "The entity must be alarm_control_panel.*",
+    card_desc: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes.",
+  },
+  es: {
+    and: "{a} y {b}", and_more: "{a} y {n} más",
+    m_away: "Ausente", m_home: "En casa", m_night: "Noche", m_vacation: "Viaje", m_custom: "Personal",
+    alarm: "Alarma", whole_home: "Toda la casa",
+    st_off: "Desarmada", st_armed: "Armada · {m}", st_arming_m: "Armando · {m}", st_arming: "Armando…", st_pending: "Entrada detectada", st_triggered: "¡Alarma disparada!", st_disarming: "Desarmando…",
+    sh_armed: "Armada", sh_arming: "Armando", sh_triggered: "¡Disparada!", sh_disarming: "Desarmando",
+    missing: "No encuentro {id}", na_hint: "Revisa la integración de la alarma",
+    arming_in: "Se activa en {t}", arming_calm: "Se está activando. Sal con calma",
+    pending_in: "Desarma en {t} o sonará", pending_now: "Desarma ahora o sonará",
+    trig_by: "Ha saltado: {s}", trig: "Ha saltado la alarma", one_moment: "Un momento…", moment: "un momento",
+    since: "Desde las {t}", bypassed: { one: "{n} sensor ignorado", other: "{n} sensores ignorados" },
+    not_closed: "Sin cerrar: {s}", ready: "Lista para armar", blocked: "Algo sin cerrar impide armar en {m}", ready_all: "Todo cerrado. Lista para armar",
+    bad_code: "Código incorrecto. Prueba otra vez.", failed: "No se ha podido: {msg}", unknown_err: "error desconocido",
+    no_change: "La alarma no ha cambiado. ¿Es el código correcto?", no_reply: "La alarma no ha respondido. Inténtalo de nuevo.",
+    not_armed: "No se ha armado. Sin cerrar: {s}.", skip_fail: "No se ha podido saltar la espera.", mode_unavail: "Ese modo no se puede activar ahora.",
+    cancel: "Cancelar", disarm: "Desarmar", arm_m: "Armar · {m}", arm_now: "Armar ya", arm_anyway: "Armar igualmente",
+    type_code: "Escribe tu código", back: "Volver", code: "Código", del: "Borrar", confirm: "Confirmar", checking: "Comprobando",
+    modes_aria: "Modo de la alarma", nr_aria: ". Hay algo sin cerrar", nr_title: " · hay algo sin cerrar",
+    aria_cmp: "{n}: {l}. Abrir", aria_open_l: "Abrir {n}: {l}", aria_open: "Abrir {n}",
+    foot: "Último cambio el {d} a las {t}",
+    l_entity: "Alarma", l_areas: "Áreas (opcional)", l_modes: "Modos que se muestran", l_default_mode: "Botón rápido de la compacta",
+    l_sensors: "Puertas y ventanas a vigilar (opcional)", l_exit_delay: "Tiempo de salida", l_entry_delay: "Tiempo de entrada", l_show_areas: "Mostrar áreas",
+    h_areas: "Con Alarmo master se detectan solas. Añádelas aquí si usas otra alarma con varias zonas.",
+    h_modes: "Solo estos botones, además de Desarmar. Vacío: los que admite tu alarma y el que esté activo.",
+    h_default_mode: "Qué modo arma el botón de la compacta. Si eliges varios modos arriba, la compacta muestra un botón por cada uno (hasta 3).",
+    h_sensors: "Antes de armar te avisa de lo que se ha quedado abierto.",
+    h_exit_delay: "Solo si tu alarma no informa de la cuenta atrás (Alarmo sí lo hace).",
+    h_entry_delay: "Igual que el de salida, para la cuenta atrás al entrar.",
+    lay_compact: "Compacta", lay_compact_d: "6 × 1 · una línea con botón rápido",
+    lay_small: "Baja", lay_small_d: "6 × 2 · estado y botones",
+    lay_medium: "Mediana", lay_medium_d: "6 × 3 · estado, modos y áreas",
+    lay_full: "Completa", lay_full_d: "6 × 8 · áreas, aviso y teclado",
+    err_entity: "Indica \"entity\" (alarm_control_panel.*)", err_domain: "La entidad tiene que ser alarm_control_panel.*",
+    card_desc: "Alarma con cuenta atrás en el escudo, todas las áreas en una tarjeta y teclado solo cuando hace falta. Compacta, baja, mediana y completa.",
+  },
+  ca: {
+    and: "{a} i {b}", and_more: "{a} i {n} més",
+    m_away: "Fora", m_home: "A casa", m_night: "Nit", m_vacation: "Viatge", m_custom: "Personalitzat",
+    alarm: "Alarma", whole_home: "Tota la casa",
+    st_off: "Desarmada", st_armed: "Armada · {m}", st_arming_m: "Armant · {m}", st_arming: "Armant…", st_pending: "Entrada detectada", st_triggered: "Alarma disparada!", st_disarming: "Desarmant…",
+    sh_armed: "Armada", sh_arming: "Armant", sh_triggered: "Disparada!", sh_disarming: "Desarmant",
+    missing: "No trobo {id}", na_hint: "Revisa la integració de l'alarma",
+    arming_in: "S'activa d'aquí a {t}", arming_calm: "S'està activant. Surt amb calma",
+    pending_in: "Desarma-la d'aquí a {t} o sonarà", pending_now: "Desarma-la ara o sonarà",
+    trig_by: "Ha saltat: {s}", trig: "Ha saltat l'alarma", one_moment: "Un moment…", moment: "un moment",
+    since: "Des de les {t}", bypassed: { one: "{n} sensor ignorat", other: "{n} sensors ignorats" },
+    not_closed: "Sense tancar: {s}", ready: "A punt per armar", blocked: "Alguna cosa sense tancar impedeix armar en {m}", ready_all: "Tot tancat. A punt per armar",
+    bad_code: "Codi incorrecte. Torna-ho a provar.", failed: "No s'ha pogut: {msg}", unknown_err: "error desconegut",
+    no_change: "L'alarma no ha canviat. És correcte el codi?", no_reply: "L'alarma no ha respost. Torna-ho a provar.",
+    not_armed: "No s'ha armat. Sense tancar: {s}.", skip_fail: "No s'ha pogut saltar l'espera.", mode_unavail: "Aquest mode no es pot activar ara.",
+    cancel: "Cancel·la", disarm: "Desarma", arm_m: "Arma · {m}", arm_now: "Arma ara", arm_anyway: "Arma igualment",
+    type_code: "Escriu el teu codi", back: "Torna", code: "Codi", del: "Esborra", confirm: "Confirma", checking: "Comprovant",
+    modes_aria: "Mode de l'alarma", nr_aria: ". Hi ha alguna cosa sense tancar", nr_title: " · hi ha alguna cosa sense tancar",
+    aria_cmp: "{n}: {l}. Obre", aria_open_l: "Obre {n}: {l}", aria_open: "Obre {n}",
+    foot: "Últim canvi el {d} a les {t}",
+    l_entity: "Alarma", l_areas: "Àrees (opcional)", l_modes: "Modes que es mostren", l_default_mode: "Botó ràpid de la compacta",
+    l_sensors: "Portes i finestres a vigilar (opcional)", l_exit_delay: "Temps de sortida", l_entry_delay: "Temps d'entrada", l_show_areas: "Mostra les àrees",
+    h_areas: "Amb Alarmo master es detecten soles. Afegeix-les aquí si fas servir una altra alarma amb diverses zones.",
+    h_modes: "Només aquests botons, a més de Desarma. Buit: els que admet la teva alarma i el que estigui actiu.",
+    h_default_mode: "Quin mode arma el botó de la compacta. Si tries diversos modes a dalt, la compacta mostra un botó per a cadascun (fins a 3).",
+    h_sensors: "Abans d'armar t'avisa del que s'ha quedat obert.",
+    h_exit_delay: "Només si la teva alarma no informa del compte enrere (Alarmo sí que ho fa).",
+    h_entry_delay: "Igual que el de sortida, per al compte enrere en entrar.",
+    lay_compact: "Compacta", lay_compact_d: "6 × 1 · una línia amb botó ràpid",
+    lay_small: "Baixa", lay_small_d: "6 × 2 · estat i botons",
+    lay_medium: "Mitjana", lay_medium_d: "6 × 3 · estat, modes i àrees",
+    lay_full: "Completa", lay_full_d: "6 × 8 · àrees, avís i teclat",
+    err_entity: "Indica \"entity\" (alarm_control_panel.*)", err_domain: "L'entitat ha de ser alarm_control_panel.*",
+    card_desc: "Alarma amb compte enrere a l'escut, totes les àrees en una targeta i teclat només quan cal. Compacta, baixa, mitjana i completa.",
+  },
+};
+const T = (lg, k, v) => WI.t(A_I18N, lg, k, v);
+const modeLabel = (lg, k) => T(lg, `m_${k}`);
 
 /* ---------- icons (24px viewBox) ---------- */
 const SH = "M12 3 5 5.8v5.4c0 4.4 3 8.2 7 9.8 4-1.6 7-5.4 7-9.8V5.8z";
@@ -305,14 +407,19 @@ class AlarmWowCard extends HTMLElement {
   static getConfigElement() { return document.createElement("alarm-wow-editor"); }
 
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (alarm_control_panel.*)');
-    if (!/^alarm_control_panel\./.test(c.entity)) throw new Error("La entidad tiene que ser alarm_control_panel.*");
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
+    if (!/^alarm_control_panel\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     this._config = { layout: "medium", show_areas: true, animations: true, ...c };
     this._sel = c._sel || c.entity;
     if (c._kp) this._kpReq = c._kp;
     this._build();
     if (this._hass) this._render();
   }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
+  _ml(k) { return modeLabel(this._tl, k); }
   get _lay() { const L = this._config?.layout; return ["compact", "small", "full"].includes(L) ? L : "medium"; }
   getCardSize() { return { compact: 1, small: 2, medium: 3, full: 8 }[this._lay]; }
   getGridOptions() {
@@ -329,7 +436,7 @@ class AlarmWowCard extends HTMLElement {
     this._theme();
     if (!this._subd && this.isConnected) this._subscribe();
     const ids = [this._config.entity, ...this._areas(), ...(this._config.sensors || [])];
-    if (!old || ids.some((i) => old.states[i] !== h.states[i])) { this._checkPend(); this._render(); }
+    if (!old || ids.some((i) => old.states[i] !== h.states[i]) || this._ul !== this._tl) { this._ul = this._tl; this._checkPend(); this._render(); }
     if (this._dlg) this._dlg.hass = h;
   }
 
@@ -405,19 +512,19 @@ class AlarmWowCard extends HTMLElement {
   }
   _name(id) {
     const c = this._config;
-    if (id === c.entity && this._areasList?.length) return "Toda la casa";
-    return this._pretty(id) || "Alarma";
+    if (id === c.entity && this._areasList?.length) return this._t("whole_home");
+    return this._pretty(id) || this._t("alarm");
   }
   get _title() {
     const c = this._config;
     if (c.name) return c.name;
-    if (this._areasList?.length) return "Alarma";
-    return this._pretty(c.entity) || "Alarma";
+    if (this._areasList?.length) return this._t("alarm");
+    return this._pretty(c.entity) || this._t("alarm");
   }
   info(id) {
     const h = this._hass, c = this._config, st = h?.states[id], now = Date.now();
     const base = { id, name: this._name(id) };
-    if (!st) return { ...base, missing: true, na: true, kind: "na", label: "Sin conexión", short: "Sin conexión", modes: [], open: [], bypass: [] };
+    if (!st) return { ...base, missing: true, na: true, kind: "na", label: this._t("unavailable"), short: this._t("unavailable"), modes: [], open: [], bypass: [] };
     const a = st.attributes || {}, s = st.state;
     const na = s === "unavailable" || s === "unknown";
     const mode = MODE_OF[s] || null;
@@ -439,9 +546,9 @@ class AlarmWowCard extends HTMLElement {
     }
     const open = a.open_sensors && typeof a.open_sensors === "object" ? Object.keys(a.open_sensors) : [];
     const bypass = Array.isArray(a.bypassed_sensors) ? a.bypassed_sensors : [];
-    const ml = MODES[mode]?.l || "";
-    const label = { off: "Desarmada", armed: `Armada · ${ml}`, arming: target ? `Armando · ${MODES[target].l}` : "Armando…", pending: "Entrada detectada", triggered: "¡Alarma disparada!", disarming: "Desarmando…", na: "Sin conexión" }[kind];
-    const short = { off: "Desarmada", armed: ml || "Armada", arming: "Armando", pending: "Entrada detectada", triggered: "¡Disparada!", disarming: "Desarmando", na: "Sin conexión" }[kind];
+    const ml = mode ? this._ml(mode) : "", t = (k, v) => this._t(k, v);
+    const label = { off: t("st_off"), armed: t("st_armed", { m: ml }), arming: target ? t("st_arming_m", { m: this._ml(target) }) : t("st_arming"), pending: t("st_pending"), triggered: t("st_triggered"), disarming: t("st_disarming"), na: t("unavailable") }[kind];
+    const short = { off: t("st_off"), armed: ml || t("sh_armed"), arming: t("sh_arming"), pending: t("st_pending"), triggered: t("sh_triggered"), disarming: t("sh_disarming"), na: t("unavailable") }[kind];
     return { ...base, st, a, s, na, alarmo: isAlarmo(st), mode, kind, target, modes, since, cd, open, bypass, label, short, codeFmt: a.code_format || null, codeArm: a.code_arm_required !== false, by: a.changed_by || null };
   }
   _sensorName(id) { const n = this._hass?.states[id]?.attributes?.friendly_name; return n || id.split(".")[1].replace(/_/g, " "); }
@@ -449,19 +556,20 @@ class AlarmWowCard extends HTMLElement {
   _defMode(I) { const d = this._config.default_mode; if (d && I.modes.includes(d)) return d; return I.modes.includes("away") ? "away" : I.modes[0] || null; }
 
   _sub(I) {
-    const now = Date.now(), lang = this._hass?.locale?.language || "es";
-    if (I.missing) return `No encuentro ${esc(I.id)}`;
+    // Returns HTML: translated strings are static and every Home Assistant value is escaped.
+    const now = Date.now(), lang = this._lang, tl = this._tl, T2 = (k, v) => this._t(k, v);
+    if (I.missing) return T2("missing", { id: esc(I.id) });
     switch (I.kind) {
-      case "na": return "Revisa la integración de la alarma";
-      case "arming": return I.cd ? `Se activa en <span class="cds" data-end="${I.cd.end}"></span>` : "Se está activando. Sal con calma";
-      case "pending": return I.cd ? `Desarma en <span class="cds" data-end="${I.cd.end}"></span> o sonará` : "Desarma ahora o sonará";
-      case "triggered": return `${I.open.length ? `Ha saltado: ${esc(joinNames(I.open.map((s) => this._sensorName(s))))}` : "Ha saltado la alarma"} · ${fAgo(now - I.since)}`;
-      case "disarming": return "Un momento…";
+      case "na": return T2("na_hint");
+      case "arming": return I.cd ? T2("arming_in", { t: `<span class="cds" data-end="${I.cd.end}"></span>` }) : T2("arming_calm");
+      case "pending": return I.cd ? T2("pending_in", { t: `<span class="cds" data-end="${I.cd.end}"></span>` }) : T2("pending_now");
+      case "triggered": return `${I.open.length ? T2("trig_by", { s: esc(joinNames(I.open.map((s) => this._sensorName(s)), tl)) }) : T2("trig")} · ${WI.ago(now - I.since, tl)}`;
+      case "disarming": return T2("one_moment");
       default: {
-        let t = `${cap(I.kind === "armed" ? "desde" : "desde")} las ${new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}`;
-        if (now - I.since > 20 * 3600e3) t = cap(fAgo(now - I.since));
+        let t = T2("since", { t: new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) });
+        if (now - I.since > 20 * 3600e3) t = cap(WI.ago(now - I.since, tl));
         if (I.by) t += ` · ${esc(I.by)}`;
-        if (I.kind === "armed" && I.bypass.length) t += ` · ${I.bypass.length} ${I.bypass.length === 1 ? "sensor ignorado" : "sensores ignorados"}`;
+        if (I.kind === "armed" && I.bypass.length) t += ` · ${T2("bypassed", { n: I.bypass.length })}`;
         return t;
       }
     }
@@ -470,14 +578,14 @@ class AlarmWowCard extends HTMLElement {
     if (I.kind !== "off") return null;
     const c = this._config, h = this._hass;
     const openCfg = (c.sensors || []).filter((i) => ["on", "open"].includes(h.states[i]?.state));
-    if (openCfg.length) return { warn: true, text: `Sin cerrar: ${joinNames(openCfg.map((s) => this._sensorName(s)))}` };
+    if (openCfg.length) return { warn: true, text: this._t("not_closed", { s: joinNames(openCfg.map((s) => this._sensorName(s)), this._tl) }) };
     const rd = this._ready[I.id];
     if (rd) {
       const bad = I.modes.filter((k) => rd[MODES[k].st] === false);
-      if (!bad.length) return { ok: true, text: "Lista para armar" };
-      return { warn: true, text: `Algo sin cerrar impide armar en ${joinNames(bad.map((k) => MODES[k].l.toLowerCase()))}` };
+      if (!bad.length) return { ok: true, text: this._t("ready") };
+      return { warn: true, text: this._t("blocked", { m: joinNames(bad.map((k) => this._ml(k).toLowerCase()), this._tl) }) };
     }
-    if (c.sensors?.length) return { ok: true, text: "Todo cerrado. Lista para armar" };
+    if (c.sensors?.length) return { ok: true, text: this._t("ready_all") };
     return null;
   }
   _msgFor(id) { const m = this._m; return m && (!id || m.id === id) && Date.now() < m.until ? m : null; }
@@ -508,8 +616,8 @@ class AlarmWowCard extends HTMLElement {
     catch (e) {
       this._pend = null;
       const msg = String(e?.message || e || "");
-      const bad = /code|c[oó]digo|pin|usercode/i.test(msg);
-      this._fail(bad ? "Código incorrecto. Prueba otra vez." : `No se ha podido: ${msg || "error desconocido"}`, bad ? "code" : "err", id);
+      const bad = /code|c[oó]digo|pin|usercode/i.test(msg); // lang-allow: matches Home Assistant error messages in any language
+      this._fail(bad ? this._t("bad_code") : this._t("failed", { msg: msg || this._t("unknown_err") }), bad ? "code" : "err", id);
       return false;
     }
     clearTimeout(this._pendT);
@@ -531,8 +639,8 @@ class AlarmWowCard extends HTMLElement {
     this._pend = null;
     const o = this._hass?.states[p.id]?.attributes?.open_sensors;
     if (MODES[p.action] && o && Object.keys(o).length) this._armFail(p, Object.keys(o));
-    else if (p.code) this._fail("La alarma no ha cambiado. ¿Es el código correcto?", "code", p.id);
-    else this._fail("La alarma no ha respondido. Inténtalo de nuevo.", "err", p.id);
+    else if (p.code) this._fail(this._t("no_change"), "code", p.id);
+    else this._fail(this._t("no_reply"), "err", p.id);
   }
   _ok(p) {
     vibrate([10, 40, 14]);
@@ -547,9 +655,9 @@ class AlarmWowCard extends HTMLElement {
   _armFail(p, sensors) {
     vibrate([30, 60, 30]);
     const I = this.info(p.id);
-    const names = joinNames(sensors.map((s) => this._sensorName(s)));
+    const names = joinNames(sensors.map((s) => this._sensorName(s)), this._tl);
     if (this._kp) this._closeKp();
-    this._msg({ id: p.id, kind: "warn", text: `No se ha armado. Sin cerrar: ${names}.`, force: I.alarmo ? { id: p.id, action: p.action } : null }, 15000);
+    this._msg({ id: p.id, kind: "warn", text: this._t("not_armed", { s: names }), force: I.alarmo ? { id: p.id, action: p.action } : null }, 15000);
   }
   _fail(text, type, id) {
     vibrate([30, 60, 30]);
@@ -583,9 +691,9 @@ class AlarmWowCard extends HTMLElement {
   }
   _quickAct(I) {
     if (I.na || I.missing || I.kind === "disarming") return null;
-    if (["armed", "arming", "pending", "triggered"].includes(I.kind)) return { a: "disarm", ic: "disarm", l: I.kind === "arming" ? "Cancelar" : "Desarmar", rgb: I.kind === "pending" || I.kind === "triggered" ? RGB.triggered : RGB.off };
+    if (["armed", "arming", "pending", "triggered"].includes(I.kind)) return { a: "disarm", ic: "disarm", l: this._t(I.kind === "arming" ? "cancel" : "disarm"), rgb: I.kind === "pending" || I.kind === "triggered" ? RGB.triggered : RGB.off };
     const m = this._defMode(I);
-    return m ? { a: m, ic: MODES[m].ic, l: `Armar · ${MODES[m].l}`, rgb: RGB.armed } : null;
+    return m ? { a: m, ic: MODES[m].ic, l: this._t("arm_m", { m: this._ml(m) }), rgb: RGB.armed } : null;
   }
 
   _click(e) {
@@ -612,7 +720,7 @@ class AlarmWowCard extends HTMLElement {
         this.run(f.id, f.action, code, { force: true });
         break;
       }
-      case "skip": this._hass?.callService("alarmo", "skip_delay", { entity_id: this._sel }).catch?.(() => this._msg({ id: this._sel, kind: "err", text: "No se ha podido saltar la espera." })); vibrate(10); break;
+      case "skip": this._hass?.callService("alarmo", "skip_delay", { entity_id: this._sel }).catch?.(() => this._msg({ id: this._sel, kind: "err", text: this._t("skip_fail") })); vibrate(10); break;
       case "close": this.dispatchEvent(new CustomEvent("awc-close", { bubbles: true, composed: true })); break;
       case "mi": this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._sel } })); break;
     }
@@ -624,13 +732,13 @@ class AlarmWowCard extends HTMLElement {
     const I = this.info(id);
     this._kp = { id, action, code: "", busy: false, err: "", text: I.codeFmt === "text" };
     const isDis = action === "disarm";
-    const title = isDis ? "Desarmar" : `Armar · ${MODES[action].l}`;
-    const sub = `${this._areasList.length ? `${esc(I.name)} · ` : ""}Escribe tu código`;
+    const title = isDis ? this._t("disarm") : this._t("arm_m", { m: this._ml(action) });
+    const sub = `${this._areasList.length ? `${esc(I.name)} · ` : ""}${this._t("type_code")}`;
     this._el.kph.innerHTML = `<div class="kp" role="dialog" aria-label="${title}" style="--b:${isDis ? RGB.disarming : RGB.armed}">
-  <div class="kp-h"><button class="ib" data-a="kp-x" aria-label="Volver">${ico("back")}</button><div class="t">${title}<small>${sub}</small></div><span class="ib sp"></span></div>
-  <div class="disp">${this._kp.text ? '<input type="password" autocomplete="one-time-code" aria-label="Código">' : '<span class="dd" aria-hidden="true"></span>'}</div>
+  <div class="kp-h"><button class="ib" data-a="kp-x" aria-label="${this._t("back")}">${ico("back")}</button><div class="t">${title}<small>${sub}</small></div><span class="ib sp"></span></div>
+  <div class="disp">${this._kp.text ? '<input type="password" autocomplete="one-time-code" aria-label="${this._t("code")}">' : '<span class="dd" aria-hidden="true"></span>'}</div>
   <div class="kerr" aria-live="assertive"></div>
-  <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button class="key" data-k="${n}">${n}</button>`).join("")}<button class="key fn" data-k="del" aria-label="Borrar">${ico("del")}</button><button class="key" data-k="0">0</button><button class="key ok" data-k="ok" aria-label="Confirmar">${ico("ok")}</button></div>
+  <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button class="key" data-k="${n}">${n}</button>`).join("")}<button class="key fn" data-k="del" aria-label="${this._t("del")}">${ico("del")}</button><button class="key" data-k="0">0</button><button class="key ok" data-k="ok" aria-label="${this._t("confirm")}">${ico("ok")}</button></div>
 </div>`;
     this._kpUpd();
     if (this._kp.text) setTimeout(() => this.shadowRoot.querySelector(".disp input")?.focus(), 50);
@@ -649,7 +757,7 @@ class AlarmWowCard extends HTMLElement {
     const dd = r.querySelector(".disp .dd");
     if (dd) {
       const have = dd.querySelectorAll("i").length;
-      if (!K.code.length) dd.innerHTML = '<span class="ph">Código</span><span class="caret"></span>';
+      if (!K.code.length) { dd.innerHTML = '<span class="ph"></span><span class="caret"></span>'; dd.firstChild.textContent = this._t("code"); }
       else if (have !== K.code.length) dd.innerHTML = "<i></i>".repeat(K.code.length);
     }
     if (!fromInput) { const inp = r.querySelector(".disp input"); if (inp && inp.value !== K.code) inp.value = K.code; }
@@ -657,7 +765,7 @@ class AlarmWowCard extends HTMLElement {
     const ok = r.querySelector(".key.ok");
     ok.disabled = !K.code.length || K.busy;
     ok.classList.toggle("busy", K.busy);
-    ok.setAttribute("aria-label", K.busy ? "Comprobando" : "Confirmar");
+    ok.setAttribute("aria-label", this._t(K.busy ? "checking" : "confirm"));
   }
   _kpKey(k, btn) {
     const K = this._kp;
@@ -713,8 +821,8 @@ class AlarmWowCard extends HTMLElement {
         if (!p || d.entity_id !== p.id) return;
         this._pend = null; clearTimeout(this._pendT);
         if (d.reason === "open_sensors") this._armFail(p, d.sensors || []);
-        else if (d.reason === "invalid_code") this._fail("Código incorrecto. Prueba otra vez.", "code", p.id);
-        else this._fail("Ese modo no se puede activar ahora.", "err", p.id);
+        else if (d.reason === "invalid_code") this._fail(this._t("bad_code"), "code", p.id);
+        else this._fail(this._t("mode_unavail"), "err", p.id);
       }, "alarmo_failed_to_arm");
       this._unsubs = [u1, u2];
       if (!this.isConnected) { this._unsubs.forEach((u) => u()); this._unsubs = null; this._subd = false; }
@@ -738,16 +846,16 @@ class AlarmWowCard extends HTMLElement {
     const dis = I.na || I.missing || I.kind === "disarming" || !!this._pend;
     const cur = I.kind === "off" ? "disarm" : I.kind === "armed" ? I.mode : null;
     const rd = this._ready[I.id];
-    const items = [["disarm", "Desarmar", "disarm"], ...I.modes.map((k) => [k, MODES[k].l, MODES[k].ic])];
-    return `<div class="modes${items.length >= 4 ? " many" : ""}" role="group" aria-label="Modo de la alarma">${items.map(([k, l, ic]) => {
+    const items = [["disarm", this._t("disarm"), "disarm"], ...I.modes.map((k) => [k, this._ml(k), MODES[k].ic])];
+    return `<div class="modes${items.length >= 4 ? " many" : ""}" role="group" aria-label="${this._t("modes_aria")}">${items.map(([k, l, ic]) => {
       const on = k === cur, tgt = (I.kind === "arming" && k === I.target) || (this._pend?.id === I.id && this._pend.action === k);
       const nr = rd && k !== "disarm" && rd[MODES[k].st] === false;
       const lab = l;
-      return `<button class="m${on ? " on" : ""}${tgt ? " tgt" : ""}" data-a="m|${k}" aria-pressed="${on}" aria-label="${lab}${nr ? ". Hay algo sin cerrar" : ""}" title="${lab}${nr ? " · hay algo sin cerrar" : ""}"${dis && !on ? " disabled" : ""}>${ico(ic)}<span>${lab}</span>${nr ? '<i class="rd"></i>' : ""}</button>`;
+      return `<button class="m${on ? " on" : ""}${tgt ? " tgt" : ""}" data-a="m|${k}" aria-pressed="${on}" aria-label="${lab}${nr ? this._t("nr_aria") : ""}" title="${lab}${nr ? this._t("nr_title") : ""}"${dis && !on ? " disabled" : ""}>${ico(ic)}<span>${lab}</span>${nr ? '<i class="rd"></i>' : ""}</button>`;
     }).join("")}</div>`;
   }
   _msgH(m) {
-    return `<div class="msg" role="alert" style="--mc:${m.kind === "err" ? RGB.triggered : RGB.pending}">${ico("alert")}<span>${esc(m.text)}</span>${m.force ? '<button data-a="force">Armar igualmente</button>' : ""}</div>`;
+    return `<div class="msg" role="alert" style="--mc:${m.kind === "err" ? RGB.triggered : RGB.pending}">${ico("alert")}<span>${esc(m.text)}</span>${m.force ? `<button data-a="force">${this._t("arm_anyway")}</button>` : ""}</div>`;
   }
   _hCompact(I) {
     const q = this._quickAct(I), m = this._msgFor(I.id);
@@ -759,25 +867,25 @@ class AlarmWowCard extends HTMLElement {
     if (q && q.a !== "disarm" && chosen && I.modes.length > 1) {
       const def = this._defMode(I), list = [def, ...I.modes.filter((k) => k !== def)].slice(0, 3)
         .sort((x, y) => I.modes.indexOf(x) - I.modes.indexOf(y));
-      const btns = list.map((k) => { const l = `Armar · ${MODES[k].l}`, pb = busy && this._pend.action === k; return `<button class="qa${pb ? " busy" : ""}${k === def ? " def" : ""}" data-a="m|${k}" style="--b:${RGB.armed}" aria-label="${l}" title="${l}"${this._pend ? " disabled" : ""}>${ico(MODES[k].ic)}</button>`; }).join("");
-      return `<div class="cmp" role="button" tabindex="0" aria-label="${esc(this._title)}: ${esc(I.label)}. Abrir">${this._ring(I)}
+      const btns = list.map((k) => { const l = this._t("arm_m", { m: this._ml(k) }), pb = busy && this._pend.action === k; return `<button class="qa${pb ? " busy" : ""}${k === def ? " def" : ""}" data-a="m|${k}" style="--b:${RGB.armed}" aria-label="${l}" title="${l}"${this._pend ? " disabled" : ""}>${ico(MODES[k].ic)}</button>`; }).join("");
+      return `<div class="cmp" role="button" tabindex="0" aria-label="${this._t("aria_cmp", { n: esc(this._title), l: esc(I.label) })}">${this._ring(I)}
 <div class="txt"><div class="name"><span>${esc(this._title)}</span>${dots ? `<span class="dots" aria-hidden="true">${dots}</span>` : ""}</div><div class="ln">${ln}</div></div>
 <div class="qas">${btns}</div></div>`;
     }
-    return `<div class="cmp" role="button" tabindex="0" aria-label="${esc(this._title)}: ${esc(I.label)}. Abrir">${this._ring(I)}
+    return `<div class="cmp" role="button" tabindex="0" aria-label="${this._t("aria_cmp", { n: esc(this._title), l: esc(I.label) })}">${this._ring(I)}
 <div class="txt"><div class="name"><span>${esc(this._title)}</span>${dots ? `<span class="dots" aria-hidden="true">${dots}</span>` : ""}</div><div class="ln">${ln}</div></div>
 ${q ? `<button class="qa${busy ? " busy" : ""}" data-a="q" style="--b:${q.rgb}" aria-label="${q.l}" title="${q.l}">${ico(q.ic)}</button>` : ""}</div>`;
   }
   _hSmall(I) {
     const urgent = I.kind === "pending" || I.kind === "triggered", m = this._msgFor(I.id), rd = this._readiness(I);
     const dots = this._areasList.map((id) => { const A = this.info(id); return `<i style="--c:${RGB[A.kind]}" title="${esc(A.name)}: ${esc(A.short)}"></i>`; }).join("");
-    const top = m ? `<span class="lab ${m.kind}">${esc(m.text)}</span>${m.force ? '<button class="mini" data-a="force">Armar igualmente</button>' : ""}`
+    const top = m ? `<span class="lab ${m.kind}">${esc(m.text)}</span>${m.force ? `<button class="mini" data-a="force">${this._t("arm_anyway")}</button>` : ""}`
       : rd?.warn ? `<span class="wtxt">${esc(rd.text)}</span>`
       : `<span>${esc(this._title)}</span>${dots ? `<span class="dots" aria-hidden="true">${dots}</span>` : ""}`;
     const sub = I.cd ? `<span class="sub"> · <span class="cds" data-end="${I.cd.end}"></span></span>` : "";
     return `<div class="sml">
-<div class="hd" data-a="open" role="button" tabindex="0" aria-label="Abrir ${esc(this._title)}: ${esc(I.label)}">${this._ring(I)}<div class="txt"><div class="name">${top}</div><div class="lab">${esc(I.label)}${sub}</div></div><span class="chev">${ico("chev")}</span></div>
-${urgent ? `<button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}Desarmar</button>` : this._modesH(I)}
+<div class="hd" data-a="open" role="button" tabindex="0" aria-label="${this._t("aria_open_l", { n: esc(this._title), l: esc(I.label) })}">${this._ring(I)}<div class="txt"><div class="name">${top}</div><div class="lab">${esc(I.label)}${sub}</div></div><span class="chev">${ico("chev")}</span></div>
+${urgent ? `<button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button>` : this._modesH(I)}
 </div>`;
   }
   _hMedium(I) {
@@ -785,24 +893,24 @@ ${urgent ? `<button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">$
     const sub = rd?.warn ? `<span class="wtxt">${esc(rd.text)}</span>` : this._sub(I);
     const areas = this._areasList.length ? `<div class="amini">${this._areasList.map((id) => { const A = this.info(id); return `<button class="am" data-a="open|${id}" style="--c:${RGB[A.kind]}" aria-label="${esc(A.name)}: ${esc(A.short)}"><i></i>${esc(A.name)}<small>${A.cd ? `<span class="cds" data-end="${A.cd.end}"></span>` : esc(A.short)}</small></button>`; }).join("")}</div>` : "";
     return `<div class="med">
-<div class="hd" data-a="open" role="button" tabindex="0" aria-label="Abrir ${esc(this._title)}">${this._ring(I)}<div class="txt"><div class="name">${esc(this._title)}</div><div class="lab">${esc(I.label)}</div><div class="sub">${sub}</div></div><span class="chev">${ico("chev")}</span></div>
-${urgent ? `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}Desarmar</button></div>` : this._modesH(I)}
+<div class="hd" data-a="open" role="button" tabindex="0" aria-label="${this._t("aria_open", { n: esc(this._title) })}">${this._ring(I)}<div class="txt"><div class="name">${esc(this._title)}</div><div class="lab">${esc(I.label)}</div><div class="sub">${sub}</div></div><span class="chev">${ico("chev")}</span></div>
+${urgent ? `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button></div>` : this._modesH(I)}
 ${m ? this._msgH(m) : ""}${areas}</div>`;
   }
   _hFull(I) {
     const c = this._config, A = this._areasList, m = this._msgFor(I.id), rd = this._readiness(I);
-    const lang = this._hass?.locale?.language || "es";
+    const lang = this._lang;
     const tabs = A.length ? `<div class="tabs" role="tablist">${[c.entity, ...A].map((id) => {
       const X = this.info(id), on = id === I.id;
       return `<button class="tab${on ? " on" : ""}" role="tab" aria-selected="${on}" data-a="sel|${id}" style="--c:${RGB[X.kind]}"><b><i></i><span>${esc(X.name)}</span></b><small>${X.cd ? `${esc(X.short)} · <span class="cds" data-end="${X.cd.end}"></span>` : esc(X.short)}</small></button>`;
     }).join("")}</div>` : "";
     let ctas = "";
-    if (I.kind === "pending" || I.kind === "triggered") ctas = `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}Desarmar</button></div>`;
-    else if (I.kind === "arming") ctas = `<div class="ctas"><button class="cta ghost" data-a="m|disarm">${ico("x")}Cancelar</button>${I.alarmo ? `<button class="cta" data-a="skip" style="--b:${RGB.armed}">${ico("skip")}Armar ya</button>` : ""}</div>`;
-    const foot = I.st ? `Último cambio el ${new Date(I.since).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "")} a las ${new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}${I.by ? ` · ${esc(I.by)}` : ""}` : "";
+    if (I.kind === "pending" || I.kind === "triggered") ctas = `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button></div>`;
+    else if (I.kind === "arming") ctas = `<div class="ctas"><button class="cta ghost" data-a="m|disarm">${ico("x")}${this._t("cancel")}</button>${I.alarmo ? `<button class="cta" data-a="skip" style="--b:${RGB.armed}">${ico("skip")}${this._t("arm_now")}</button>` : ""}</div>`;
+    const foot = I.st ? `${this._t("foot", { d: new Date(I.since).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", ""), t: new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}${I.by ? ` · ${esc(I.by)}` : ""}` : "";
     const urgent = I.kind === "pending" || I.kind === "triggered";
     return `<div class="full">
-<div class="top"><div class="name">${esc(this._title)}</div>${c._dlg ? `<button class="ib" data-a="close" aria-label="Cerrar">${ico("x")}</button>` : `<button class="ib" data-a="mi" aria-label="Más información" title="Más información">${ico("dots")}</button>`}</div>
+<div class="top"><div class="name">${esc(this._title)}</div>${c._dlg ? `<button class="ib" data-a="close" aria-label="${this._t("close")}">${ico("x")}</button>` : `<button class="ib" data-a="mi" aria-label="${this._t("more_info")}" title="${this._t("more_info")}">${ico("dots")}</button>`}</div>
 ${tabs}
 <div class="hero">${this._ring(I)}<div class="lab" aria-live="polite">${esc(I.label)}</div><div class="sub">${this._sub(I)}</div></div>
 ${ctas}
@@ -853,7 +961,7 @@ ${urgent ? "" : this._modesH(I)}
         const tot = Number(e.dataset.total) || 1;
         e.style.setProperty("--off", Math.min(100, (1 - left / tot) * 100).toFixed(2));
       } else if (e.classList.contains("cdn")) e.textContent = fNum(left);
-      else e.textContent = left > 0 ? fLong(left) : "un momento";
+      else e.textContent = left > 0 ? fLong(left) : this._t("moment");
     });
   }
 
@@ -890,7 +998,8 @@ class AlarmWowDialog extends HTMLElement {
   set hass(h) { if (this._c) this._c.hass = h; }
   open(parent, cfg) {
     this._p = parent;
-    this.shadowRoot.innerHTML = `<style>${DLG_CSS}</style><div class="scrim"></div><div class="pan" role="dialog" aria-modal="true" aria-label="Alarma"></div>`;
+    this.shadowRoot.innerHTML = `<style>${DLG_CSS}</style><div class="scrim"></div><div class="pan" role="dialog" aria-modal="true"></div>`;
+    this.shadowRoot.querySelector(".pan").setAttribute("aria-label", T(parent._tl, "alarm"));
     const c = document.createElement("alarm-wow-card");
     c.setConfig(cfg);
     this._c = c;
@@ -916,41 +1025,33 @@ class AlarmWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const SEL = (opts, multiple) => ({ select: { mode: multiple ? "list" : "dropdown", multiple: !!multiple, options: opts.map(([value, label]) => ({ value, label })) } });
-const E_SCHEMA = [
+/* Editor form, in the editor's language */
+const eSchema = (lg) => {
+  const O = (k) => T(lg, k), ML = Object.keys(MODES).map((k) => [k, modeLabel(lg, k)]);
+  return [
   { name: "entity", required: true, selector: { entity: { domain: "alarm_control_panel" } } },
   { name: "name", selector: { text: {} } },
   { name: "areas", selector: { entity: { domain: "alarm_control_panel", multiple: true } } },
-  { name: "modes", selector: SEL(Object.entries(MODES).map(([k, v]) => [k, v.l]), true) },
-  { name: "default_mode", selector: SEL([["", "Automático (Ausente)"], ...Object.entries(MODES).map(([k, v]) => [k, v.l])]) },
+  { name: "modes", selector: SEL(ML, true) },
+  { name: "default_mode", selector: SEL([["", `${O("o_auto")} (${modeLabel(lg, "away")})`], ...ML]) },
   { name: "sensors", selector: { entity: { domain: "binary_sensor", multiple: true } } },
-  { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
+  { type: "expandable", name: "", flatten: true, title: O("advanced"), schema: [
     { type: "grid", name: "", flatten: true, schema: [
       { name: "exit_delay", selector: { number: { min: 0, max: 600, step: 1, mode: "box", unit_of_measurement: "s" } } },
       { name: "entry_delay", selector: { number: { min: 0, max: 600, step: 1, mode: "box", unit_of_measurement: "s" } } },
     ] },
     { name: "show_areas", selector: { boolean: {} } },
-    { name: "theme", selector: SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+    { name: "theme", selector: SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
+    { name: "language", selector: SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
     { name: "animations", selector: { boolean: {} } },
   ] },
-];
-const E_LABELS = {
-  entity: "Alarma", name: "Nombre", areas: "Áreas (opcional)", modes: "Modos que se muestran", default_mode: "Botón rápido de la compacta",
-  sensors: "Puertas y ventanas a vigilar (opcional)", exit_delay: "Tiempo de salida", entry_delay: "Tiempo de entrada",
-  show_areas: "Mostrar áreas", theme: "Tema", animations: "Animaciones",
-};
-const E_HELP = {
-  areas: "Con Alarmo master se detectan solas. Añádelas aquí si usas otra alarma con varias zonas.",
-  modes: "Solo estos botones, además de Desarmar. Vacío: los que admite tu alarma y el que esté activo.",
-  default_mode: "Qué modo arma el botón de la compacta. Si eliges varios modos arriba, la compacta muestra un botón por cada uno (hasta 3).",
-  sensors: "Antes de armar te avisa de lo que se ha quedado abierto.",
-  exit_delay: "Solo si tu alarma no informa de la cuenta atrás (Alarmo sí lo hace).",
-  entry_delay: "Igual que el de salida, para la cuenta atrás al entrar.",
+  ];
 };
 const LAYOUTS = [
-  ["compact", "Compacta", "6 × 1 · una línea con botón rápido", '<rect x="2" y="13" width="44" height="12" rx="3"/><circle class="a" cx="8.5" cy="19" r="3.4"/><rect class="t" x="14" y="16.5" width="14" height="2" rx="1"/><rect class="a" x="14" y="20.5" width="10" height="2" rx="1"/><rect class="b" x="37" y="15.5" width="7" height="7" rx="2"/>'],
-  ["small", "Baja", "6 × 2 · estado y botones", '<rect x="2" y="9" width="44" height="20" rx="3"/><circle class="a" cx="8.5" cy="15.5" r="3.6"/><rect class="t" x="15" y="12.6" width="12" height="2" rx="1"/><rect class="a" x="15" y="16.4" width="16" height="2.2" rx="1"/><rect class="b" x="5" y="21.5" width="38" height="5" rx="2"/>'],
-  ["medium", "Mediana", "6 × 3 · estado, modos y áreas", '<rect x="2" y="6" width="44" height="26" rx="3"/><circle class="a" cx="10" cy="14" r="4.6"/><rect class="t" x="18" y="11" width="12" height="2" rx="1"/><rect class="a" x="18" y="15" width="17" height="2.4" rx="1"/><rect class="b" x="5" y="22" width="38" height="7" rx="2.5"/>'],
-  ["full", "Completa", "6 × 8 · áreas, aviso y teclado", '<rect x="8" y="2" width="32" height="34" rx="3"/><rect class="t" x="11" y="5" width="8" height="1.8" rx=".9"/><rect class="b" x="11" y="8.5" width="26" height="4" rx="1.5"/><circle class="a" cx="24" cy="19.5" r="5"/><rect class="a" x="16" y="26.2" width="16" height="2" rx="1"/><rect class="b" x="11" y="30" width="26" height="4" rx="1.5"/>'],
+  ["compact", '<rect x="2" y="13" width="44" height="12" rx="3"/><circle class="a" cx="8.5" cy="19" r="3.4"/><rect class="t" x="14" y="16.5" width="14" height="2" rx="1"/><rect class="a" x="14" y="20.5" width="10" height="2" rx="1"/><rect class="b" x="37" y="15.5" width="7" height="7" rx="2"/>'],
+  ["small", '<rect x="2" y="9" width="44" height="20" rx="3"/><circle class="a" cx="8.5" cy="15.5" r="3.6"/><rect class="t" x="15" y="12.6" width="12" height="2" rx="1"/><rect class="a" x="15" y="16.4" width="16" height="2.2" rx="1"/><rect class="b" x="5" y="21.5" width="38" height="5" rx="2"/>'],
+  ["medium", '<rect x="2" y="6" width="44" height="26" rx="3"/><circle class="a" cx="10" cy="14" r="4.6"/><rect class="t" x="18" y="11" width="12" height="2" rx="1"/><rect class="a" x="18" y="15" width="17" height="2.4" rx="1"/><rect class="b" x="5" y="22" width="38" height="7" rx="2.5"/>'],
+  ["full", '<rect x="8" y="2" width="32" height="34" rx="3"/><rect class="t" x="11" y="5" width="8" height="1.8" rx=".9"/><rect class="b" x="11" y="8.5" width="26" height="4" rx="1.5"/><circle class="a" cx="24" cy="19.5" r="5"/><rect class="a" x="16" y="26.2" width="16" height="2" rx="1"/><rect class="b" x="11" y="30" width="26" height="4" rx="1.5"/>'],
 ];
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
@@ -965,7 +1066,7 @@ const ED_CSS = `
 .o svg rect:first-child{fill:color-mix(in srgb,var(--primary-text-color) 6%,transparent);stroke:color-mix(in srgb,var(--primary-text-color) 30%,transparent);stroke-width:1}
 .o .a{fill:#34D399}.o .t{fill:color-mix(in srgb,var(--primary-text-color) 45%,transparent)}.o .b{fill:color-mix(in srgb,var(--primary-text-color) 16%,transparent)}
 `;
-const ED_DEF = { layout: "medium", show_areas: true, animations: true, theme: "auto" };
+const ED_DEF = { language: "auto", layout: "medium", show_areas: true, animations: true, theme: "auto" };
 class AlarmWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -977,6 +1078,7 @@ class AlarmWowEditor extends HTMLElement {
   }
   async _render() {
     if (!this._hass || !this._config) return;
+    const lg = WI.lang(this._hass, this._config);
     if (!customElements.get("ha-form") && !this._loading) {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers not available */ }
@@ -984,25 +1086,28 @@ class AlarmWowEditor extends HTMLElement {
     if (!this._pick) {
       this._pick = document.createElement("div");
       const sr = this._pick.attachShadow({ mode: "open" });
-      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl">Formato</div><div class="grid" role="radiogroup" aria-label="Formato"></div>`;
+      sr.innerHTML = `<style>${ED_CSS}</style><div class="tl"></div><div class="grid" role="radiogroup"></div>`;
+      this._tt = sr.querySelector(".tl");
       this._grid = sr.querySelector(".grid");
       this._grid.addEventListener("click", (e) => { const b = e.target.closest(".o"); if (b) this._emit({ ...this._config, layout: b.dataset.l }); });
       this.appendChild(this._pick);
     }
     const sel = ["compact", "small", "full"].includes(this._config.layout) ? this._config.layout : "medium";
-    if (sel !== this._pk) {
-      this._pk = sel;
-      this._grid.innerHTML = LAYOUTS.map(([k, l, d, svg]) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-l="${k}"><svg viewBox="0 0 48 38" aria-hidden="true">${svg}</svg>${l}<small>${d}</small></button>`).join("");
+    if (`${sel}|${lg}` !== this._pk) {
+      this._pk = `${sel}|${lg}`;
+      this._tt.textContent = T(lg, "l_layout");
+      this._grid.setAttribute("aria-label", T(lg, "l_layout"));
+      this._grid.innerHTML = LAYOUTS.map(([k, svg]) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-l="${k}"><svg viewBox="0 0 48 38" aria-hidden="true">${svg}</svg>${T(lg, `lay_${k}`)}<small>${T(lg, `lay_${k}_d`)}</small></button>`).join("");
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => E_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => E_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(WI.lang(this._hass, this._config), k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = E_SCHEMA;
+    this._form.schema = eSchema(lg);
     this._form.data = { ...ED_DEF, ...this._config };
   }
 }
@@ -1012,7 +1117,7 @@ if (!customElements.get("alarm-wow-dialog")) customElements.define("alarm-wow-di
 if (!customElements.get("alarm-wow-card")) {
   customElements.define("alarm-wow-card", AlarmWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarma con cuenta atrás en el escudo, todas las áreas en una tarjeta y teclado solo cuando hace falta. Compacta, baja, mediana y completa.", preview: true });
+  window.customCards.push({ type: "alarm-wow-card", name: "Alarm WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
   console.info(`%c ALARM-WOW-CARD %c v${AWC_VERSION} `, "background:#34D399;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#EF4444;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

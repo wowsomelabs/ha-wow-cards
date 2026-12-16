@@ -22,6 +22,7 @@
  */
 (() => {
 const CWC_VERSION = "1.2.0";
+const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 const LAYS = ["button", "row", "wide"];
 
 const MIN = 60e3, HR = 3600e3, DAY = 864e5, HOLD_MS = 700, LONG_MS = 550, PEND_MS = 8000;
@@ -31,15 +32,194 @@ const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibratio
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const fWd = (t, lang) => new Date(t).toLocaleDateString(lang, { weekday: "long" });
-function fAgo(ms) {
+/* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
+const C_I18N = {
+  en: {
+    yday: "yesterday", and: "{a} and {b}",
+    w_light_on: "On", w_light_off: "Off", w_fan_on: "On", w_fan_off: "Off", w_switch_on: "On", w_switch_off: "Off",
+    w_automation_on: "Enabled", w_automation_off: "Disabled", w_siren_on: "Sounding", w_siren_off: "Silent", w_def_on: "On", w_def_off: "Off",
+    v_on_l: "turn on", v_on: "activate", v_off_l: "turn off", v_off: "deactivate", v_run: "run", v_confirm: "confirm",
+    v_start: "start", v_pause: "pause", v_stop: "stop", v_cancel: "cancel",
+    empty: "Add switches, buttons or timers from the editor.", cancel_timer: "Cancel timer", cancel: "Cancel",
+    hold_to: "Hold to {v}", tap_to: "Tap to {v}", tap_details: "Tap to see details",
+    det_stats: "double tap or right click: stats", det_info: "double tap or right click: details",
+    aria_enter: ". Enter: {v}", aria_shift: ". Shift + Enter: stats",
+    send_fail: "Couldn't send it. Try again.", no_change: "It hasn't changed. Check the device.", no_reply: "No response. Try again.",
+    missing: "Can't find {id}", one_moment: "One moment…", since_t: "since {t}",
+    activate: "Activate", press: "Press", sending: "Sending…", done: "Done", scene_on: "Scene activated", pressed_now: "Pressed just now",
+    never_act: "Not activated yet", never_press: "Not pressed yet", act_ago: "Activated {ago}", press_ago: "Pressed {ago}",
+    stop: "Stop", run: "Run", running_d: "Running…", finished_now: "Finished just now", never_run: "Not run yet", last_run: "Last run {ago}",
+    ends_at: "Ends at {t}", paused_left: "Paused · {d} left", reached_zero: "Reached zero!", cancelled: "Cancelled", ready_d: "Ready · {d}", idle: "Idle",
+    rings_at: "Goes off at {t}", rings_on: "Goes off on {wd} at {t}", no_cd: "No countdown", ended_ago: "Ended {ago}", changed_ago: "Changed {ago}",
+    left: "Left", running: "Running", n_running: "{n} running",
+    c_blue: "Blue", c_green: "Green", c_yellow: "Yellow", c_amber: "Orange", c_red: "Red", c_pink: "Pink", c_teal: "Turquoise",
+    o_conf_auto: "Automatic (alarms and warnings)", o_never: "Never", o_conf_on: "To turn on or start", o_always: "Always",
+    o_dbl_full: "Stats panel", o_dbl_none: "Nothing (taps respond instantly)",
+    l_title: "Title (optional)", l_entity: "Entity", l_icon: "Icon", l_color: "Colour", l_confirm: "Hold to confirm",
+    l_duration: "Duration when started from here", l_double_tap_action: "Double tap and right click", l_default_range: "History when the panel opens",
+    h_confirm: "Prevents turning it on with an accidental tap. “Automatic” asks for it on alarms, police, fire, leaks…",
+    h_duration: "Empty: the duration set in the timer.", h_title: "With a title, the time left on the next timer is shown at the top.",
+    h_double_tap_action: "A long press always opens Home Assistant's more info.",
+    k_toggle: "Switch", k_button: "Button", k_script: "Script", k_timer: "Timer", k_countdown: "Countdown", k_info: "Read only",
+    not_found_s: " · not found", hold_s: " · hold to turn on",
+    controls: "Controls", controls_hint: "Tap one to customise it", add: "Add a switch, button or timer",
+    none: "No controls yet. Add the first one below: a switch, a button, a script or a timer.",
+    up: "Move up", down: "Move down", remove: "Remove", appearance: "Appearance", what_controls: "What it controls",
+    lay_auto: "Auto", lay_auto_d: "Adapts to the size you give it", lay_button: "Button", lay_button_d: "Large icon and name. The whole card is the button",
+    lay_row: "Row", lay_row_d: "One line, for lists and narrow gaps", lay_wide: "Wide", lay_wide_d: "Large and horizontal, full width",
+    err_entities: "Set \"entities\": switches, buttons or timers", err_entity: "Set \"entity\": a switch, button, script or timer",
+    ready_start: "ready to start", of_total: "of {t}", not_found: "Not found", paused: "Paused", stopped: "Stopped",
+    pause_b: "Pause", resume: "Resume", start_b: "Start", hold_p: " (hold)",
+    back_online: "You'll be able to use it from here once the connection is back.", last_change: "Last change {t}",
+    no_hist: "No history yet. As soon as you use it, you'll see here when and how much.", off_txt: " It was offline for {d}.",
+    times: { one: "{n} time", other: "{n} times" },
+    p_on_l: "turned on", p_on: "activated", p_run: "run", p_act: "activated", p_press: "pressed", on_run: "running",
+    ins_none: "In {rg} it hasn't been {p} once.", ins_script: "In {rg} it has run <b>{x}</b>", ins_avg: " and on average it takes <b>{d}</b>.",
+    ins_toggle: "In {rg} it has been {p} <b>{x}</b> and has been {on} for <b>{d}</b> in total.",
+    ins_long_day: " The longest started on {wd} at {t} and lasted {d}.", ins_long: " The longest started at {t} and lasted {d}.",
+    ins_now: " It has been {on} for {d} now.",
+    s_runs: "Runs", s_times: "Times", last_f: "last {w}", none_f: "none", s_runtime: "Running time", s_time_on: "Time {on}", pct_time: "{p} % of the time",
+    s_avg_dur: "Average duration", s_avg_each: "Average each time", s_longest: "Longest", ran: "Ran", now_d: "now · {d}",
+    summary: "Summary", last_runs: "Latest runs", last_times: "Latest times",
+    u_press1: "press", u_pressN: "presses", u_act1: "activation", u_actN: "activations", u_start1: "start", u_startN: "starts", none_of: "no {u}",
+    ins_btn: "In {rg} it has been {p} <b>{x}</b>.", ins_btn_none: "In {rg} it hasn't been {p} once.", habit: " It's usually used around <b>{t}</b>.",
+    per_day: "{n} a day", s_last: "Last", s_habit: "Usual time", ev_act: "Activated", ev_press: "Pressed", per_day_b: "Per day", per_hour: "Per hour",
+    ins_tmr: "In {rg} it has been started <b>{x}</b>", ins_tmr_none: "In {rg} it hasn't been started once.",
+    reached_n: { one: "{n} reached zero", other: "{n} reached zero" }, cancelled_n: { one: "{n} was cancelled", other: "{n} were cancelled" },
+    s_started: "Started", last_m: "last {w}", never_f: "never", s_reached: "Reached zero", from_before: "From earlier",
+    starts_day: "Starts per day", starts_hour: "Starts per hour",
+    no_changes: "In {rg} it hasn't changed.", sched: "Scheduled for {t}", ins_ch: "In {rg} it has changed <b>{x}</b>.", changes: "Changes", tl_off: "Off",
+    card_desc: "Switches, buttons, scripts and timers that drain live down to zero.",
+    btn_desc: "A single switch, button, script or timer at full size: large button, row or wide.",
+  },
+  es: {
+    yday: "ayer", and: "{a} y {b}",
+    w_light_on: "Encendida", w_light_off: "Apagada", w_fan_on: "Encendido", w_fan_off: "Apagado", w_switch_on: "Encendido", w_switch_off: "Apagado",
+    w_automation_on: "Activada", w_automation_off: "Desactivada", w_siren_on: "Sonando", w_siren_off: "En silencio", w_def_on: "Activado", w_def_off: "Desactivado",
+    v_on_l: "encender", v_on: "activar", v_off_l: "apagar", v_off: "desactivar", v_run: "ejecutar", v_confirm: "confirmar",
+    v_start: "iniciar", v_pause: "pausar", v_stop: "parar", v_cancel: "cancelar",
+    empty: "Añade interruptores, botones o temporizadores desde el editor.", cancel_timer: "Cancelar temporizador", cancel: "Cancelar",
+    hold_to: "Mantén pulsado para {v}", tap_to: "Toca para {v}", tap_details: "Toca para ver detalles",
+    det_stats: "doble toque o clic derecho: estadísticas", det_info: "doble toque o clic derecho: detalles",
+    aria_enter: ". Intro: {v}", aria_shift: ". Mayúsculas + Intro: estadísticas",
+    send_fail: "No se ha podido enviar. Inténtalo de nuevo.", no_change: "No ha cambiado. Revisa el dispositivo.", no_reply: "No ha respondido. Inténtalo de nuevo.",
+    missing: "No encuentro {id}", one_moment: "Un momento…", since_t: "desde las {t}",
+    activate: "Activar", press: "Pulsar", sending: "Enviando…", done: "Hecho", scene_on: "Escena activada", pressed_now: "Pulsado ahora mismo",
+    never_act: "Sin activar todavía", never_press: "Sin pulsar todavía", act_ago: "Activada {ago}", press_ago: "Pulsado {ago}",
+    stop: "Parar", run: "Ejecutar", running_d: "En marcha…", finished_now: "Terminado ahora mismo", never_run: "Sin ejecutar todavía", last_run: "Última vez {ago}",
+    ends_at: "Termina a las {t}", paused_left: "En pausa · quedan {d}", reached_zero: "¡Ha llegado a cero!", cancelled: "Cancelado", ready_d: "Listo · {d}", idle: "Inactivo",
+    rings_at: "Suena a las {t}", rings_on: "Suena el {wd} a las {t}", no_cd: "Sin cuenta atrás", ended_ago: "Terminó {ago}", changed_ago: "Cambió {ago}",
+    left: "Queda", running: "En marcha", n_running: "{n} en marcha",
+    c_blue: "Azul", c_green: "Verde", c_yellow: "Amarillo", c_amber: "Naranja", c_red: "Rojo", c_pink: "Rosa", c_teal: "Turquesa",
+    o_conf_auto: "Automático (alarmas y avisos)", o_never: "Nunca", o_conf_on: "Para activar o iniciar", o_always: "Siempre",
+    o_dbl_full: "Panel con estadísticas", o_dbl_none: "Nada (el toque responde al instante)",
+    l_title: "Título (opcional)", l_entity: "Entidad", l_icon: "Icono", l_color: "Color", l_confirm: "Mantener pulsado para confirmar",
+    l_duration: "Duración al iniciar desde aquí", l_double_tap_action: "Doble toque y clic derecho", l_default_range: "Historial al abrir el panel",
+    h_confirm: "Evita activarlo con un toque sin querer. «Automático» lo pide en alarmas, policía, fuego, fugas…",
+    h_duration: "Vacío: la duración configurada en el temporizador.", h_title: "Con título verás arriba cuánto queda al temporizador más próximo.",
+    h_double_tap_action: "Mantener pulsado abre siempre la información de Home Assistant.",
+    k_toggle: "Interruptor", k_button: "Botón", k_script: "Script", k_timer: "Temporizador", k_countdown: "Cuenta atrás", k_info: "Solo lectura",
+    not_found_s: " · no encontrada", hold_s: " · mantener para activar",
+    controls: "Controles", controls_hint: "Toca uno para personalizarlo", add: "Añadir interruptor, botón o temporizador",
+    none: "Todavía no hay controles. Añade el primero aquí debajo: un interruptor, un botón, un script o un temporizador.",
+    up: "Subir", down: "Bajar", remove: "Quitar", appearance: "Apariencia", what_controls: "Qué controla",
+    lay_auto: "Auto", lay_auto_d: "Se adapta al tamaño que le des", lay_button: "Botón", lay_button_d: "Icono grande y nombre. Toda la tarjeta es el botón",
+    lay_row: "Fila", lay_row_d: "Una línea, para listas y huecos estrechos", lay_wide: "Ancho", lay_wide_d: "Grande y horizontal, a todo lo ancho",
+    err_entities: "Indica \"entities\": interruptores, botones o temporizadores", err_entity: "Indica \"entity\": un interruptor, botón, script o temporizador",
+    ready_start: "listo para empezar", of_total: "de {t}", not_found: "No encontrada", paused: "En pausa", stopped: "Parado",
+    pause_b: "Pausar", resume: "Reanudar", start_b: "Iniciar", hold_p: " (mantén pulsado)",
+    back_online: "Cuando vuelva la conexión podrás usarlo desde aquí.", last_change: "Último cambio {t}",
+    no_hist: "Todavía no hay historial. En cuanto lo uses, verás aquí cuándo y cuánto.", off_txt: " Estuvo sin conexión {d}.",
+    times: { one: "{n} vez", other: "{n} veces" },
+    p_on_l: "encendido", p_on: "activado", p_run: "ejecutado", p_act: "activado", p_press: "pulsado", on_run: "en marcha",
+    ins_none: "En {rg} no se ha {p} ni una vez.", ins_script: "En {rg} se ha ejecutado <b>{x}</b>", ins_avg: " y de media tarda <b>{d}</b>.",
+    ins_toggle: "En {rg} se ha {p} <b>{x}</b> y ha estado {on} <b>{d}</b> en total.",
+    ins_long_day: " La vez más larga empezó el {wd} a las {t} y duró {d}.", ins_long: " La vez más larga empezó a las {t} y duró {d}.",
+    ins_now: " Ahora lleva {on} {d}.",
+    s_runs: "Ejecuciones", s_times: "Veces", last_f: "última {w}", none_f: "ninguna", s_runtime: "Tiempo en marcha", s_time_on: "Tiempo {on}", pct_time: "{p} % del tiempo",
+    s_avg_dur: "Duración media", s_avg_each: "Media por vez", s_longest: "La más larga", ran: "Ejecutado", now_d: "ahora · {d}",
+    summary: "Resumen", last_runs: "Últimas ejecuciones", last_times: "Últimas veces",
+    u_press1: "pulsación", u_pressN: "pulsaciones", u_act1: "activación", u_actN: "activaciones", u_start1: "inicio", u_startN: "inicios", none_of: "sin {u}",
+    ins_btn: "En {rg} se ha {p} <b>{x}</b>.", ins_btn_none: "En {rg} no se ha {p} ninguna vez.", habit: " Suele usarse sobre las <b>{t}</b>.",
+    per_day: "{n} al día", s_last: "La última", s_habit: "Hora habitual", ev_act: "Activada", ev_press: "Pulsado", per_day_b: "Por día", per_hour: "Por hora",
+    ins_tmr: "En {rg} se ha iniciado <b>{x}</b>", ins_tmr_none: "En {rg} no se ha iniciado ninguna vez.",
+    reached_n: { one: "{n} llegó a cero", other: "{n} llegaron a cero" }, cancelled_n: { one: "{n} se canceló", other: "{n} se cancelaron" },
+    s_started: "Iniciado", last_m: "último {w}", never_f: "ninguna vez", s_reached: "Llegó a cero", from_before: "Desde antes",
+    starts_day: "Inicios por día", starts_hour: "Inicios por hora",
+    no_changes: "En {rg} no ha cambiado.", sched: "Programado para las {t}", ins_ch: "En {rg} ha cambiado <b>{x}</b>.", changes: "Cambios", tl_off: "Apagado",
+    card_desc: "Interruptores, botones, scripts y temporizadores que se vacían en directo hasta llegar a cero.",
+    btn_desc: "Un interruptor, botón, script o temporizador a tamaño completo: botón grande, fila o ancho.",
+  },
+  ca: {
+    yday: "ahir", and: "{a} i {b}",
+    w_light_on: "Encesa", w_light_off: "Apagada", w_fan_on: "Encès", w_fan_off: "Apagat", w_switch_on: "Encès", w_switch_off: "Apagat",
+    w_automation_on: "Activada", w_automation_off: "Desactivada", w_siren_on: "Sonant", w_siren_off: "En silenci", w_def_on: "Activat", w_def_off: "Desactivat",
+    v_on_l: "encendre", v_on: "activar", v_off_l: "apagar", v_off: "desactivar", v_run: "executar", v_confirm: "confirmar",
+    v_start: "iniciar", v_pause: "posar en pausa", v_stop: "aturar", v_cancel: "cancel·lar",
+    empty: "Afegeix interruptors, botons o temporitzadors des de l'editor.", cancel_timer: "Cancel·la el temporitzador", cancel: "Cancel·la",
+    hold_to: "Mantén premut per {v}", tap_to: "Toca per {v}", tap_details: "Toca per veure'n els detalls",
+    det_stats: "doble toc o clic dret: estadístiques", det_info: "doble toc o clic dret: detalls",
+    aria_enter: ". Retorn: {v}", aria_shift: ". Majúscules + Retorn: estadístiques",
+    send_fail: "No s'ha pogut enviar. Torna-ho a provar.", no_change: "No ha canviat. Revisa el dispositiu.", no_reply: "No ha respost. Torna-ho a provar.",
+    missing: "No trobo {id}", one_moment: "Un moment…", since_t: "des de les {t}",
+    activate: "Activa", press: "Prem", sending: "Enviant…", done: "Fet", scene_on: "Escena activada", pressed_now: "Premut ara mateix",
+    never_act: "Encara sense activar", never_press: "Encara sense prémer", act_ago: "Activada {ago}", press_ago: "Premut {ago}",
+    stop: "Atura", run: "Executa", running_d: "En marxa…", finished_now: "Acabat ara mateix", never_run: "Encara sense executar", last_run: "Última vegada {ago}",
+    ends_at: "Acaba a les {t}", paused_left: "En pausa · en queden {d}", reached_zero: "Ha arribat a zero!", cancelled: "Cancel·lat", ready_d: "A punt · {d}", idle: "Inactiu",
+    rings_at: "Sona a les {t}", rings_on: "Sona el {wd} a les {t}", no_cd: "Sense compte enrere", ended_ago: "Va acabar {ago}", changed_ago: "Ha canviat {ago}",
+    left: "Queda", running: "En marxa", n_running: "{n} en marxa",
+    c_blue: "Blau", c_green: "Verd", c_yellow: "Groc", c_amber: "Taronja", c_red: "Vermell", c_pink: "Rosa", c_teal: "Turquesa",
+    o_conf_auto: "Automàtic (alarmes i avisos)", o_never: "Mai", o_conf_on: "Per activar o iniciar", o_always: "Sempre",
+    o_dbl_full: "Tauler amb estadístiques", o_dbl_none: "Res (el toc respon a l'instant)",
+    l_title: "Títol (opcional)", l_entity: "Entitat", l_icon: "Icona", l_color: "Color", l_confirm: "Mantenir premut per confirmar",
+    l_duration: "Durada en iniciar des d'aquí", l_double_tap_action: "Doble toc i clic dret", l_default_range: "Historial en obrir el tauler",
+    h_confirm: "Evita activar-lo amb un toc sense voler. «Automàtic» ho demana en alarmes, policia, foc, fuites…",
+    h_duration: "Buit: la durada configurada al temporitzador.", h_title: "Amb títol veuràs a dalt quant li queda al temporitzador més proper.",
+    h_double_tap_action: "Mantenir premut obre sempre la informació de Home Assistant.",
+    k_toggle: "Interruptor", k_button: "Botó", k_script: "Script", k_timer: "Temporitzador", k_countdown: "Compte enrere", k_info: "Només lectura",
+    not_found_s: " · no trobada", hold_s: " · mantenir per activar",
+    controls: "Controls", controls_hint: "Toca'n un per personalitzar-lo", add: "Afegeix un interruptor, botó o temporitzador",
+    none: "Encara no hi ha controls. Afegeix el primer aquí sota: un interruptor, un botó, un script o un temporitzador.",
+    up: "Puja", down: "Baixa", remove: "Treu", appearance: "Aparença", what_controls: "Què controla",
+    lay_auto: "Auto", lay_auto_d: "S'adapta a la mida que li donis", lay_button: "Botó", lay_button_d: "Icona gran i nom. Tota la targeta és el botó",
+    lay_row: "Fila", lay_row_d: "Una línia, per a llistes i espais estrets", lay_wide: "Ample", lay_wide_d: "Gran i horitzontal, a tota l'amplada",
+    err_entities: "Indica \"entities\": interruptors, botons o temporitzadors", err_entity: "Indica \"entity\": un interruptor, botó, script o temporitzador",
+    ready_start: "a punt per començar", of_total: "de {t}", not_found: "No trobada", paused: "En pausa", stopped: "Aturat",
+    pause_b: "Pausa", resume: "Reprèn", start_b: "Inicia", hold_p: " (mantén premut)",
+    back_online: "Quan torni la connexió el podràs fer servir des d'aquí.", last_change: "Últim canvi {t}",
+    no_hist: "Encara no hi ha historial. Tan bon punt el facis servir, veuràs aquí quan i quant.", off_txt: " Va estar sense connexió {d}.",
+    times: { one: "{n} vegada", other: "{n} vegades" },
+    p_on_l: "encès", p_on: "activat", p_run: "executat", p_act: "activat", p_press: "premut", on_run: "en marxa",
+    ins_none: "En {rg} no s'ha {p} ni una vegada.", ins_script: "En {rg} s'ha executat <b>{x}</b>", ins_avg: " i de mitjana triga <b>{d}</b>.",
+    ins_toggle: "En {rg} s'ha {p} <b>{x}</b> i ha estat {on} <b>{d}</b> en total.",
+    ins_long_day: " La vegada més llarga va començar el {wd} a les {t} i va durar {d}.", ins_long: " La vegada més llarga va començar a les {t} i va durar {d}.",
+    ins_now: " Ara fa {d} que està {on}.",
+    s_runs: "Execucions", s_times: "Vegades", last_f: "última {w}", none_f: "cap", s_runtime: "Temps en marxa", s_time_on: "Temps {on}", pct_time: "{p} % del temps",
+    s_avg_dur: "Durada mitjana", s_avg_each: "Mitjana per vegada", s_longest: "La més llarga", ran: "Executat", now_d: "ara · {d}",
+    summary: "Resum", last_runs: "Últimes execucions", last_times: "Últimes vegades",
+    u_press1: "pulsació", u_pressN: "pulsacions", u_act1: "activació", u_actN: "activacions", u_start1: "inici", u_startN: "inicis", none_of: "sense {u}",
+    ins_btn: "En {rg} s'ha {p} <b>{x}</b>.", ins_btn_none: "En {rg} no s'ha {p} cap vegada.", habit: " Se sol fer servir cap a les <b>{t}</b>.",
+    per_day: "{n} al dia", s_last: "L'última", s_habit: "Hora habitual", ev_act: "Activada", ev_press: "Premut", per_day_b: "Per dia", per_hour: "Per hora",
+    ins_tmr: "En {rg} s'ha iniciat <b>{x}</b>", ins_tmr_none: "En {rg} no s'ha iniciat cap vegada.",
+    reached_n: { one: "{n} va arribar a zero", other: "{n} van arribar a zero" }, cancelled_n: { one: "{n} es va cancel·lar", other: "{n} es van cancel·lar" },
+    s_started: "Iniciat", last_m: "últim {w}", never_f: "cap vegada", s_reached: "Ha arribat a zero", from_before: "Des d'abans",
+    starts_day: "Inicis per dia", starts_hour: "Inicis per hora",
+    no_changes: "En {rg} no ha canviat.", sched: "Programat per a les {t}", ins_ch: "En {rg} ha canviat <b>{x}</b>.", changes: "Canvis", tl_off: "Apagat",
+    card_desc: "Interruptors, botons, scripts i temporitzadors que es buiden en directe fins a arribar a zero.",
+    btn_desc: "Un interruptor, botó, script o temporitzador a mida completa: botó gran, fila o ample.",
+  },
+};
+const T = (lg, k, v) => WI.t(C_I18N, lg, k, v);
+/* Relative time with this card's thresholds ("yesterday" instead of "since yesterday") */
+function fAgo(ms, lg) {
   const s = Math.floor(ms / 1000);
-  if (s < 45) return "ahora mismo";
+  if (s < 45) return T(lg, "ago_now");
   const m = Math.round(s / 60);
-  if (m < 60) return `hace ${m} min`;
+  if (m < 60) return T(lg, "ago_m", { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `hace ${h} h`;
+  if (h < 24) return T(lg, "ago_h", { h });
   const d = Math.floor(h / 24);
-  return d === 1 ? "ayer" : `hace ${d} días`;
+  return d === 1 ? T(lg, "yday") : T(lg, "ago_d", { n: d });
 }
 function fDurW(ms) {
   const t = Math.max(0, Math.round(ms / 1000));
@@ -91,8 +271,11 @@ function kindOf(id, st) {
   if (d === "sensor" && st?.attributes?.device_class === "timestamp") return "countdown";
   return "info";
 }
-const WORDS = { light: ["Encendida", "Apagada"], fan: ["Encendido", "Apagado"], switch: ["Encendido", "Apagado"], automation: ["Activada", "Desactivada"], siren: ["Sonando", "En silencio"], def: ["Activado", "Desactivado"] };
-const VERB = { on: (d) => (["light", "switch", "fan", "humidifier"].includes(d) ? "encender" : "activar"), off: (d) => (["light", "switch", "fan", "humidifier"].includes(d) ? "apagar" : "desactivar"), press: (d) => (d === "scene" ? "activar" : d === "script" ? "ejecutar" : "confirmar"), start: () => "iniciar", pause: () => "pausar", stop: () => "parar", cancel: () => "cancelar" };
+/* On and off words per domain, and the verb key of each action */
+const W_D = ["light", "fan", "switch", "automation", "siren"];
+const words = (lg, d) => { const g = W_D.includes(d) ? d : "def"; return [T(lg, `w_${g}_on`), T(lg, `w_${g}_off`)]; };
+const LIT = ["light", "switch", "fan", "humidifier"];
+const VERB = { on: (d) => (LIT.includes(d) ? "v_on_l" : "v_on"), off: (d) => (LIT.includes(d) ? "v_off_l" : "v_off"), press: (d) => (d === "scene" ? "v_on" : d === "script" ? "v_run" : "v_confirm"), start: () => "v_start", pause: () => "v_pause", stop: () => "v_stop", cancel: () => "v_cancel" };
 
 const ROW_KEYS = ["name", "icon", "color", "confirm", "duration"];
 function normRows(c) {
@@ -298,11 +481,11 @@ class ControlWowCard extends HTMLElement {
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {}), pick = (re) => ids.find((i) => re.test(i));
     const e = [pick(/^input_boolean\./) || pick(/^switch\./), pick(/^(input_button|button|script)\./), pick(/^timer\./)].filter(Boolean);
-    return { entities: e.length ? e : ["input_boolean.ejemplo"] };
+    return { entities: e.length ? e : ["input_boolean.example"] };
   }
   static getConfigElement() { return document.createElement("control-wow-editor"); }
   setConfig(c) {
-    if (!c || (!Array.isArray(c.entities) && !c.entity)) throw new Error('Indica "entities": interruptores, botones o temporizadores');
+    if (!c || (!Array.isArray(c.entities) && !c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_entities"));
     this._solo = !Array.isArray(c.entities) && !!c.entity;
     this._config = { animations: true, layout: "auto", ...c };
     this._rows = normRows(c);
@@ -311,7 +494,11 @@ class ControlWowCard extends HTMLElement {
     this._build();
     if (this._hass) this._update();
   }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
+  _verb(act, d) { return this._t(VERB[act](d)); }
   getCardSize() {
     if (this._solo) return this._config.layout === "row" ? 1 : this._config.layout === "wide" ? 2 : 3;
     return 1 + (this._rows?.length || 1) + (this._config?.title ? 1 : 0);
@@ -330,9 +517,10 @@ class ControlWowCard extends HTMLElement {
   set hass(h) {
     const old = this._hass;
     this._hass = h;
-    if (!this._card) this._build();
+    if (!this._card || this._bl !== this._tl) this._build();
     this._theme();
-    let changed = !old;
+    let changed = !old || this._ul !== this._tl;
+    this._ul = this._tl;
     if (old) this._rows.forEach((r, i) => { const a = old.states[r.entity], b = h.states[r.entity]; if (a !== b) { changed = true; this._detect(i, a, b); } });
     if (changed) this._update();
   }
@@ -385,11 +573,12 @@ class ControlWowCard extends HTMLElement {
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._bl = this._tl;
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <ha-card><div class="bg"></div>
   <div class="hd"><span class="tt"></span><span class="sum"><i></i><span></span></span></div>
   <div class="list"></div>
-  <div class="empty">${ico("plus")}<span>Añade interruptores, botones o temporizadores desde el editor.</span></div>
+  <div class="empty">${ico("plus")}<span>${this._t("empty")}</span></div>
 </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
@@ -444,7 +633,7 @@ class ControlWowCard extends HTMLElement {
     let ctl = "";
     if (kind === "toggle") ctl = '<span class="sw"><i></i></span>';
     else if (kind === "button" || kind === "script") ctl = '<span class="pill"><span class="pi"></span><span class="pl"></span></span>';
-    else if (kind === "timer") ctl = `<span class="clk"></span><button class="tb x hide" aria-label="Cancelar temporizador" title="Cancelar">${ico("x")}</button><span class="tb main"></span>`;
+    else if (kind === "timer") ctl = `<span class="clk"></span><button class="tb x hide" aria-label="${this._t("cancel_timer")}" title="${this._t("cancel")}">${ico("x")}</button><span class="tb main"></span>`;
     else if (kind === "countdown") ctl = '<span class="clk"></span>';
     else ctl = '<span class="val"></span>';
     el.innerHTML = `<span class="fx"><i></i></span><span class="fl"></span><span class="hl"></span><span class="ic"><span class="ob">${ico("off")}</span></span><span class="tx"><span class="nm"></span><span class="sb"></span></span><span class="ctl">${ctl}</span>`;
@@ -543,7 +732,7 @@ class ControlWowCard extends HTMLElement {
     const S = this._S[i], el = this._rowEls[i];
     if (!S?.act) return;
     el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge");
-    this._setMsg(i, `Mantén pulsado para ${VERB[S.act](S.d)}`, "hint", 2200);
+    this._setMsg(i, this._t("hold_to", { v: this._verb(S.act, S.d) }), "hint", 2200);
   }
   _moreInfo(i) {
     const r = this._rows[i];
@@ -568,7 +757,7 @@ class ControlWowCard extends HTMLElement {
     this._msg[i] = null;
     if (this._solo && act !== "cancel") this._flood(this._rowEls[i]);
     this._update();
-    const fail = (e) => { console.warn("control-wow-card", e); this._pend[i] = null; this._setMsg(i, "No se ha podido enviar. Inténtalo de nuevo.", "err", 6000); };
+    const fail = (e) => { console.warn("control-wow-card", e); this._pend[i] = null; this._setMsg(i, this._t("send_fail"), "err", 6000); };
     try {
       const p = this._hass.callService(call[0], call[1], data);
       if (p && p.catch) p.catch(fail);
@@ -577,7 +766,7 @@ class ControlWowCard extends HTMLElement {
 
   /* ---------- per-row state ---------- */
   _rowState(i, now) {
-    const r = this._rows[i], h = this._hass, st = h?.states[r.entity], d = r.entity.split(".")[0], lang = this._lang;
+    const r = this._rows[i], h = this._hass, st = h?.states[r.entity], d = r.entity.split(".")[0], lang = this._lang, tl = this._tl, t = (k, v) => T(tl, k, v);
     const kind = kindOf(r.entity, st);
     const name = r.name ?? st?.attributes?.friendly_name ?? r.entity;
     const danger = !toneOf(r.color) && DANGER.test(`${name} ${r.entity}`);
@@ -586,45 +775,45 @@ class ControlWowCard extends HTMLElement {
     const p = this._pend[i];
     if (p) {
       if (sigOf(st) !== p.sig) this._pend[i] = null;
-      else if (now - p.at > PEND_MS) { this._pend[i] = null; this._setMsg(i, kind === "toggle" ? "No ha cambiado. Revisa el dispositivo." : "No ha respondido. Inténtalo de nuevo.", "err", 6000, true); }
+      else if (now - p.at > PEND_MS) { this._pend[i] = null; this._setMsg(i, t(kind === "toggle" ? "no_change" : "no_reply"), "err", 6000, true); }
     }
     S.pending = this._pend[i];
     const fl = this._flash[i]; S.flash = fl && now < fl.until ? fl.k : null;
     const m = this._msg[i]; S.msg = m && now < m.until ? m : null;
-    if (!st) { S.missing = S.unavail = true; S.tone = TONE.grey; S.sub = `No encuentro ${r.entity}`; return S; }
+    if (!st) { S.missing = S.unavail = true; S.tone = TONE.grey; S.sub = t("missing", { id: r.entity }); return S; }
     const unav = st.state === "unavailable" || (st.state === "unknown" && ["toggle", "timer", "script"].includes(kind));
-    if (unav) { S.unavail = true; S.tone = TONE.grey; S.sub = "Sin conexión"; if (kind === "timer") S.right = "–:––"; return this._withMsg(S); }
+    if (unav) { S.unavail = true; S.tone = TONE.grey; S.sub = t("unavailable"); if (kind === "timer") S.right = "–:––"; return this._withMsg(S); }
     const since = Date.parse(st.last_changed) || now;
     switch (kind) {
       case "toggle": {
         let on = st.state === "on";
         if (S.pending && (S.pending.act === "on" || S.pending.act === "off")) on = S.pending.act === "on";
-        const W = WORDS[d] || WORDS.def;
+        const W = words(tl, d);
         S.on = S.active = on;
         S.act = on ? "off" : "on";
         let extra = "";
         if (on && d === "light" && st.attributes.brightness != null) extra = ` · ${Math.round(st.attributes.brightness / 2.55)} %`;
-        S.sub = S.pending ? "Un momento…" : `${on ? W[0] : W[1]}${extra} · ${on && now - since < 20 * HR ? `desde las ${fTime(since, lang)}` : fAgo(now - since)}`;
+        S.sub = S.pending ? t("one_moment") : `${on ? W[0] : W[1]}${extra} · ${on && now - since < 20 * HR ? t("since_t", { t: fTime(since, lang) }) : fAgo(now - since, tl)}`;
         break;
       }
       case "button": {
         const last = Date.parse(st.state), scene = d === "scene";
         S.act = "press";
-        S.pill = scene ? "Activar" : "Pulsar";
-        if (S.pending) { S.pillSt = "busy"; S.sub = "Enviando…"; }
-        else if (S.flash === "done") { S.pillSt = "done"; S.pill = "Hecho"; S.active = true; S.sub = scene ? "Escena activada" : "Pulsado ahora mismo"; S.subCls = "ok"; }
-        else S.sub = isNaN(last) ? (scene ? "Sin activar todavía" : "Sin pulsar todavía") : `${scene ? "Activada" : "Pulsado"} ${fAgo(now - last)}`;
+        S.pill = t(scene ? "activate" : "press");
+        if (S.pending) { S.pillSt = "busy"; S.sub = t("sending"); }
+        else if (S.flash === "done") { S.pillSt = "done"; S.pill = t("done"); S.active = true; S.sub = t(scene ? "scene_on" : "pressed_now"); S.subCls = "ok"; }
+        else S.sub = isNaN(last) ? t(scene ? "never_act" : "never_press") : t(scene ? "act_ago" : "press_ago", { ago: fAgo(now - last, tl) });
         break;
       }
       case "script": {
         const run = st.state === "on", lt = Date.parse(st.attributes.last_triggered);
         S.active = run;
         S.act = run ? "stop" : "press";
-        S.pill = run ? "Parar" : "Ejecutar";
-        if (run) { S.pillSt = "run"; S.sub = "En marcha…"; }
-        else if (S.pending) { S.pillSt = "busy"; S.sub = "Enviando…"; }
-        else if (S.flash === "done") { S.pillSt = "done"; S.pill = "Hecho"; S.active = true; S.sub = "Terminado ahora mismo"; S.subCls = "ok"; }
-        else S.sub = isNaN(lt) ? "Sin ejecutar todavía" : `Última vez ${fAgo(now - lt)}`;
+        S.pill = t(run ? "stop" : "run");
+        if (run) { S.pillSt = "run"; S.sub = t("running_d"); }
+        else if (S.pending) { S.pillSt = "busy"; S.sub = t("sending"); }
+        else if (S.flash === "done") { S.pillSt = "done"; S.pill = t("done"); S.active = true; S.sub = t("finished_now"); S.subCls = "ok"; }
+        else S.sub = isNaN(lt) ? t("never_run") : t("last_run", { ago: fAgo(now - lt, tl) });
         break;
       }
       case "timer": {
@@ -639,30 +828,30 @@ class ControlWowCard extends HTMLElement {
         const total = ts === "idle" ? rem : dur || rem;
         Object.assign(S, { ts, rem, total, p: total ? clamp(rem / total, 0, 1) : 0, active: ts !== "idle", act: ts === "active" ? "pause" : "start", canCancel: ts !== "idle", right: fClock(rem) });
         if (ts === "active") {
-          S.sub = `Termina a las ${fTime(now + rem, lang)}`;
+          S.sub = t("ends_at", { t: fTime(now + rem, lang) });
           if (rem <= 10e3) S.phase = "last";
           else if (rem <= Math.min(60e3, total * 0.25)) S.phase = "soon";
-        } else if (ts === "paused") S.sub = `En pausa · quedan ${fDurW(rem)}`;
-        else if (S.flash === "finished") { S.sub = "¡Ha llegado a cero!"; S.subCls = "ok"; S.right = "0:00"; S.active = true; S.phase = "done"; }
-        else if (S.flash === "cancelled") S.sub = "Cancelado";
-        else S.sub = rem ? `Listo · ${fDurW(rem)}` : "Inactivo";
+        } else if (ts === "paused") S.sub = t("paused_left", { d: fDurW(rem) });
+        else if (S.flash === "finished") { S.sub = t("reached_zero"); S.subCls = "ok"; S.right = "0:00"; S.active = true; S.phase = "done"; }
+        else if (S.flash === "cancelled") S.sub = t("cancelled");
+        else S.sub = rem ? t("ready_d", { d: fDurW(rem) }) : t("idle");
         if (!toneOf(r.color) && !danger) S.tone = S.phase === "last" || S.phase === "done" ? TONE.red : S.phase === "soon" ? TONE.amber : base;
-        if (S.pending) S.sub = "Un momento…";
+        if (S.pending) S.sub = t("one_moment");
         break;
       }
       case "countdown": {
         const t = Date.parse(st.state), rem = isNaN(t) ? 0 : t - now;
         if (rem > 0) {
           S.active = true; S.rem = rem; S.right = fClock(rem);
-          S.sub = `Suena ${rem > 20 * HR ? `el ${fWd(t, lang)} ` : ""}a las ${fTime(t, lang)}`;
+          S.sub = rem > 20 * HR ? T(tl, "rings_on", { wd: fWd(t, lang), t: fTime(t, lang) }) : T(tl, "rings_at", { t: fTime(t, lang) });
           if (rem <= 10e3) S.phase = "last"; else if (rem <= 60e3) S.phase = "soon";
           if (!toneOf(r.color) && !danger) S.tone = S.phase === "last" ? TONE.red : S.phase === "soon" ? TONE.amber : base;
-        } else { S.right = "–:––"; S.sub = isNaN(t) ? "Sin cuenta atrás" : `Terminó ${fAgo(-rem)}`; }
+        } else { S.right = "–:––"; S.sub = isNaN(t) ? T(tl, "no_cd") : T(tl, "ended_ago", { ago: fAgo(-rem, tl) }); }
         break;
       }
       default:
         S.right = h.formatEntityState ? h.formatEntityState(st) : `${st.state}${st.attributes.unit_of_measurement ? ` ${st.attributes.unit_of_measurement}` : ""}`;
-        S.sub = `Cambió ${fAgo(now - since)}`;
+        S.sub = t("changed_ago", { ago: fAgo(now - since, tl) });
     }
     return this._withMsg(S);
   }
@@ -683,7 +872,7 @@ class ControlWowCard extends HTMLElement {
     if (run.length) {
       const t = run.filter((S) => S.kind === "timer").sort((a, b) => a.rem - b.rem)[0];
       e.sum.style.setProperty("--srgb", (t || run[0]).tone);
-      e.sumT.textContent = t ? (run.length === 1 ? `${t.name.length > 22 ? "Queda" : t.name} · ${t.right}` : `${t.right} · ${run.length} en marcha`) : run.length === 1 ? "En marcha" : `${run.length} en marcha`;
+      e.sumT.textContent = t ? (run.length === 1 ? `${t.name.length > 22 ? this._t("left") : t.name} · ${t.right}` : `${t.right} · ${this._t("n_running", { n: run.length })}`) : run.length === 1 ? this._t("running") : this._t("n_running", { n: run.length });
     }
     e.empty.classList.toggle("on", !this._rows.length);
     this._dlg?.refresh();
@@ -725,10 +914,10 @@ class ControlWowCard extends HTMLElement {
       this._paintFill(el, S);
     }
     const need = this._needHold(S);
-    const verb = S.act ? VERB[S.act](S.d) : "";
-    const det = this._dblMode === "fullscreen" ? "doble toque o clic derecho: estadísticas" : this._dblMode === "more-info" ? "doble toque o clic derecho: detalles" : "";
-    el.title = S.act ? `${need ? "Mantén pulsado" : "Toca"} para ${verb}${det ? ` · ${det}` : ""}` : "Toca para ver detalles";
-    el.setAttribute("aria-label", `${S.name}: ${S.sub}${S.right && S.kind !== "toggle" ? `, ${S.right}` : ""}${S.act ? `. Intro: ${verb}` : ""}${det ? ". Mayúsculas + Intro: estadísticas" : ""}`);
+    const verb = S.act ? this._verb(S.act, S.d) : "";
+    const det = this._dblMode === "fullscreen" ? this._t("det_stats") : this._dblMode === "more-info" ? this._t("det_info") : "";
+    el.title = S.act ? `${this._t(need ? "hold_to" : "tap_to", { v: verb })}${det ? ` · ${det}` : ""}` : this._t("tap_details");
+    el.setAttribute("aria-label", `${S.name}: ${S.sub}${S.right && S.kind !== "toggle" ? `, ${S.right}` : ""}${S.act ? this._t("aria_enter", { v: verb }) : ""}${det ? this._t("aria_shift") : ""}`);
   }
 
   /* The whole row is the bar: it drains with a linear transition from the remaining time to 0 */
@@ -753,27 +942,32 @@ class ControlWowCard extends HTMLElement {
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 const ED_DOMS = [...TOGGLE_D, ...BUTTON_D, "script", "timer"];
-const COLORS = [["auto", "Automático"], ["blue", "Azul"], ["green", "Verde"], ["yellow", "Amarillo"], ["amber", "Naranja"], ["red", "Rojo"], ["pink", "Rosa"], ["teal", "Turquesa"]];
-const CONF = [["auto", "Automático (alarmas y avisos)"], ["never", "Nunca"], ["on", "Para activar o iniciar"], ["always", "Siempre"]];
-const DBL_SEL = S_SEL([["fullscreen", "Panel con estadísticas"], ["more-info", "Más información de HA"], ["none", "Nada (el toque responde al instante)"]]);
-const TOP_SCHEMA = [
+/* Editor options and forms, in the editor's language */
+const COLORS = (lg) => [["auto", T(lg, "o_auto")], ...["blue", "green", "yellow", "amber", "red", "pink", "teal"].map((k) => [k, T(lg, `c_${k}`)])];
+const CONF = (lg) => [["auto", T(lg, "o_conf_auto")], ["never", T(lg, "o_never")], ["on", T(lg, "o_conf_on")], ["always", T(lg, "o_always")]];
+const DBL_SEL = (lg) => S_SEL([["fullscreen", T(lg, "o_dbl_full")], ["more-info", T(lg, "o_more_info")], ["none", T(lg, "o_dbl_none")]]);
+const THEME_SEL = (lg) => S_SEL([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]);
+const LANG_SEL = (lg) => S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]);
+const topSchema = (lg) => [
   { name: "title", selector: { text: {} } },
-  { name: "double_tap_action", selector: DBL_SEL },
+  { name: "double_tap_action", selector: DBL_SEL(lg) },
   { type: "grid", name: "", flatten: true, schema: [
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+    { name: "theme", selector: THEME_SEL(lg) },
+    { name: "language", selector: LANG_SEL(lg) },
     { name: "animations", selector: { boolean: {} } },
   ] },
 ];
-const rowSchema = (kind) => [
+const rowSchema = (kind, lg) => [
   { name: "entity", required: true, selector: { entity: {} } },
   { name: "name", selector: { text: {} } },
-  { type: "grid", name: "", flatten: true, schema: [{ name: "icon", selector: { icon: {} } }, { name: "color", selector: S_SEL(COLORS) }] },
-  ...(kind === "countdown" || kind === "info" ? [] : [{ name: "confirm", selector: S_SEL(CONF) }]),
+  { type: "grid", name: "", flatten: true, schema: [{ name: "icon", selector: { icon: {} } }, { name: "color", selector: S_SEL(COLORS(lg)) }] },
+  ...(kind === "countdown" || kind === "info" ? [] : [{ name: "confirm", selector: S_SEL(CONF(lg)) }]),
   ...(kind === "timer" ? [{ name: "duration", selector: { duration: {} } }] : []),
 ];
-const ED_LABELS = { title: "Título (opcional)", theme: "Tema", animations: "Animaciones", entity: "Entidad", name: "Nombre", icon: "Icono", color: "Color", confirm: "Mantener pulsado para confirmar", duration: "Duración al iniciar desde aquí", double_tap_action: "Doble toque y clic derecho", default_range: "Historial al abrir el panel" };
-const ED_HELP = { confirm: "Evita activarlo con un toque sin querer. «Automático» lo pide en alarmas, policía, fuego, fugas…", duration: "Vacío: la duración configurada en el temporizador.", title: "Con título verás arriba cuánto queda al temporizador más próximo.", double_tap_action: "Mantener pulsado abre siempre la información de Home Assistant." };
-const KIND_L = { toggle: "Interruptor", button: "Botón", script: "Script", timer: "Temporizador", countdown: "Cuenta atrás", info: "Solo lectura" };
+/* Form label and helper callbacks: l_<name> and h_<name> in the current language */
+const edLabel = (ed) => (s) => { const k = `l_${s.name}`, v = T(WI.lang(ed._hass, ed._config), k); return v === k ? s.name : v; };
+const edHelp = (ed) => (s) => { const k = `h_${s.name}`, v = T(WI.lang(ed._hass, ed._config), k); return v === k ? undefined : v; };
+const kindL = (lg, k) => T(lg, `k_${k}`);
 const durObj = (v) => { const ms = parseDur(v); if (!ms) return undefined; const t = ms / 1000; return { hours: Math.floor(t / 3600), minutes: Math.floor((t % 3600) / 60), seconds: t % 60 }; };
 const durStr = (o) => { const ms = parseDur(o); if (!ms) return undefined; const t = ms / 1000; return `${Math.floor(t / 3600)}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`; };
 const compact = (r) => (Object.keys(r).length === 1 ? r.entity : r);
@@ -805,7 +999,7 @@ const ED_CSS = `
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ico .f{fill:currentColor;stroke:none}
 `;
-const ED_DEF = { theme: "auto", animations: true, double_tap_action: "fullscreen" };
+const ED_DEF = { language: "auto", theme: "auto", animations: true, double_tap_action: "fullscreen" };
 
 class ControlWowEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._open = new Set(); }
@@ -826,17 +1020,16 @@ class ControlWowEditor extends HTMLElement {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
-    const sr = this.shadowRoot;
+    const sr = this.shadowRoot, lg = WI.lang(this._hass, this._config);
     if (!this._top) {
-      sr.innerHTML = `<style>${ED_CSS}</style><div class="ed"><div class="topf"></div><div class="lbl">Controles <small>Toca uno para personalizarlo</small></div><div class="items"></div><div class="addw"></div></div>`;
+      sr.innerHTML = `<style>${ED_CSS}</style><div class="ed"><div class="topf"></div><div class="lbl"><span></span> <small></small></div><div class="items"></div><div class="addw"></div></div>`;
       this._top = document.createElement("ha-form");
-      this._top.computeLabel = (s) => ED_LABELS[s.name] ?? s.name;
-      this._top.computeHelper = (s) => ED_HELP[s.name];
+      this._top.computeLabel = edLabel(this);
+      this._top.computeHelper = edHelp(this);
       this._top.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...this._config, ...ev.detail.value }); });
       sr.querySelector(".topf").appendChild(this._top);
       this._items = sr.querySelector(".items");
       this._add = document.createElement("ha-selector");
-      this._add.label = "Añadir interruptor, botón o temporizador";
       this._add.selector = { entity: { filter: [{ domain: ED_DOMS }, { domain: "sensor", device_class: "timestamp" }] } };
       this._add.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
@@ -849,13 +1042,16 @@ class ControlWowEditor extends HTMLElement {
       });
       sr.querySelector(".addw").appendChild(this._add);
     }
+    sr.querySelector(".lbl span").textContent = T(lg, "controls");
+    sr.querySelector(".lbl small").textContent = T(lg, "controls_hint");
+    this._add.label = T(lg, "add");
     this._top.hass = this._hass;
-    this._top.schema = TOP_SCHEMA;
-    this._top.data = { ...ED_DEF, title: this._config.title ?? "", theme: this._config.theme ?? "auto", animations: this._config.animations ?? true, double_tap_action: this._config.double_tap_action ?? "fullscreen" };
+    this._top.schema = topSchema(lg);
+    this._top.data = { ...ED_DEF, title: this._config.title ?? "", theme: this._config.theme ?? "auto", language: this._config.language ?? "auto", animations: this._config.animations ?? true, double_tap_action: this._config.double_tap_action ?? "fullscreen" };
     this._add.hass = this._hass;
     if (this._add.value === undefined) this._add.value = "";
     const rows = normRows(this._config);
-    const sig = `${rows.map((r) => r.entity).join(",")}|${[...this._open].join(",")}`;
+    const sig = `${rows.map((r) => r.entity).join(",")}|${[...this._open].join(",")}|${lg}`;
     if (sig !== this._sig) { this._sig = sig; this._buildItems(rows); }
     else this._forms?.forEach((f, i) => { f.hass = this._hass; f.data = this._rowData(rows[i]); this._paintHead(i, rows[i]); });
   }
@@ -881,18 +1077,20 @@ class ControlWowEditor extends HTMLElement {
     const danger = !toneOf(r.color) && DANGER.test(`${name} ${r.entity}`);
     it.style.setProperty("--rgb", toneOf(r.color) || (danger ? TONE.red : kind === "toggle" ? TONE.green : TONE.blue));
     it.querySelector(".in span").textContent = name;
-    it.querySelector(".in small").textContent = `${KIND_L[kind]}${st ? "" : " · no encontrada"}${danger && (r.confirm ?? "auto") === "auto" ? " · mantener para activar" : ""}`;
+    const lg = WI.lang(this._hass, this._config);
+    it.querySelector(".in small").textContent = `${kindL(lg, kind)}${st ? "" : T(lg, "not_found_s")}${danger && (r.confirm ?? "auto") === "auto" ? T(lg, "hold_s") : ""}`;
   }
   _buildItems(rows) {
     this._items.innerHTML = "";
     this._forms = []; this._itemEls = [];
-    if (!rows.length) { this._items.innerHTML = '<div class="none">Todavía no hay controles. Añade el primero aquí debajo: un interruptor, un botón, un script o un temporizador.</div>'; return; }
+    const lg = WI.lang(this._hass, this._config);
+    if (!rows.length) { const n = document.createElement("div"); n.className = "none"; n.textContent = T(lg, "none"); this._items.appendChild(n); return; }
     rows.forEach((r, i) => {
       const kind = kindOf(r.entity, this._hass.states[r.entity]);
       const it = document.createElement("div");
       it.className = `it${this._open.has(i) ? " open" : ""}`;
       it.innerHTML = `<div class="ih"><span class="kb">${ico(kind)}</span><span class="in"><span></span><small></small></span>
-<button class="ib up" aria-label="Subir" ${i === 0 ? "disabled" : ""}>${ico("up")}</button><button class="ib dn" aria-label="Bajar" ${i === rows.length - 1 ? "disabled" : ""}>${ico("down")}</button><button class="ib del" aria-label="Quitar">${ico("trash")}</button><span class="chev">${ico("chev")}</span></div><div class="bd"></div>`;
+<button class="ib up" aria-label="${T(lg, "up")}" ${i === 0 ? "disabled" : ""}>${ico("up")}</button><button class="ib dn" aria-label="${T(lg, "down")}" ${i === rows.length - 1 ? "disabled" : ""}>${ico("down")}</button><button class="ib del" aria-label="${T(lg, "remove")}">${ico("trash")}</button><span class="chev">${ico("chev")}</span></div><div class="bd"></div>`;
       const mv = (j) => { const rs = normRows(this._config); [rs[i], rs[j]] = [rs[j], rs[i]]; const a = this._open.has(i), b = this._open.has(j); this._open.delete(i); this._open.delete(j); if (a) this._open.add(j); if (b) this._open.add(i); this._setRows(rs); };
       it.querySelector(".ih").addEventListener("click", (e) => {
         const b = e.target.closest(".ib");
@@ -904,10 +1102,10 @@ class ControlWowEditor extends HTMLElement {
       });
       const f = document.createElement("ha-form");
       f.hass = this._hass;
-      f.schema = rowSchema(kind);
+      f.schema = rowSchema(kind, lg);
       f.data = this._rowData(r);
-      f.computeLabel = (s) => ED_LABELS[s.name] ?? s.name;
-      f.computeHelper = (s) => ED_HELP[s.name];
+      f.computeLabel = edLabel(this);
+      f.computeHelper = edHelp(this);
       f.addEventListener("value-changed", (ev) => { ev.stopPropagation(); const rs = normRows(this._config); rs[i] = this._fromData(ev.detail.value, rs[i]); this._setRows(rs); });
       it.querySelector(".bd").appendChild(f);
       this._items.appendChild(it);
@@ -924,23 +1122,18 @@ class ControlWowEditor extends HTMLElement {
 class ControlWowButton extends ControlWowCard {
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {}), pick = (re) => ids.find((i) => re.test(i));
-    return { entity: pick(/^input_boolean\./) || pick(/^switch\./) || pick(/^light\./) || pick(/^(input_button|button|script)\./) || pick(/^timer\./) || "input_boolean.ejemplo", layout: "button" };
+    return { entity: pick(/^input_boolean\./) || pick(/^switch\./) || pick(/^light\./) || pick(/^(input_button|button|script)\./) || pick(/^timer\./) || "input_boolean.example", layout: "button" };
   }
   static getConfigElement() { return document.createElement("control-wow-button-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity": un interruptor, botón, script o temporizador');
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
     const cfg = { ...c };
     delete cfg.entities;
     super.setConfig(cfg);
   }
 }
 
-const LAY_OPTS = [
-  ["auto", "Auto", "Se adapta al tamaño que le des"],
-  ["button", "Botón", "Icono grande y nombre. Toda la tarjeta es el botón"],
-  ["row", "Fila", "Una línea, para listas y huecos estrechos"],
-  ["wide", "Ancho", "Grande y horizontal, a todo lo ancho"],
-];
+const LAY_OPTS = ["auto", "button", "row", "wide"];
 const BTN_ED_CSS = `
 :host{display:block}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px}
@@ -965,16 +1158,17 @@ const BTN_ED_CSS = `
 .ma i{width:10px;height:10px}
 .desc{font-size:12px;color:var(--secondary-text-color);margin:8px 0 16px;min-height:16px}
 `;
-const BTN_SCHEMA = (kind) => [
+const BTN_SCHEMA = (kind, lg) => [
   { name: "entity", required: true, selector: { entity: { filter: [{ domain: ED_DOMS }, { domain: "sensor", device_class: "timestamp" }] } } },
   { name: "name", selector: { text: {} } },
-  { type: "grid", name: "", flatten: true, schema: [{ name: "icon", selector: { icon: {} } }, { name: "color", selector: S_SEL(COLORS) }] },
-  ...(kind === "countdown" || kind === "info" ? [] : [{ name: "confirm", selector: S_SEL(CONF) }]),
+  { type: "grid", name: "", flatten: true, schema: [{ name: "icon", selector: { icon: {} } }, { name: "color", selector: S_SEL(COLORS(lg)) }] },
+  ...(kind === "countdown" || kind === "info" ? [] : [{ name: "confirm", selector: S_SEL(CONF(lg)) }]),
   ...(kind === "timer" ? [{ name: "duration", selector: { duration: {} } }] : []),
-  { name: "double_tap_action", selector: DBL_SEL },
-  { type: "expandable", name: "", flatten: true, title: "Apariencia", schema: [
-    { name: "default_range", selector: S_SEL([["24h", "24 horas"], ["7d", "7 días"]]) },
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+  { name: "double_tap_action", selector: DBL_SEL(lg) },
+  { type: "expandable", name: "", flatten: true, title: T(lg, "appearance"), schema: [
+    { name: "default_range", selector: S_SEL([["24h", T(lg, "r_24h")], ["7d", T(lg, "r_7d")]]) },
+    { name: "theme", selector: THEME_SEL(lg) },
+    { name: "language", selector: LANG_SEL(lg) },
     { name: "animations", selector: { boolean: {} } },
   ] },
 ];
@@ -988,6 +1182,7 @@ class ControlWowButtonEditor extends HTMLElement {
     if (o.confirm === "auto") delete o.confirm;
     if (o.layout === "auto") delete o.layout;
     if (o.theme === "auto") delete o.theme;
+    if (o.language === "auto") delete o.language;
     if (o.animations === true) delete o.animations;
     if (o.double_tap_action === "fullscreen") delete o.double_tap_action;
     if (o.default_range === "24h") delete o.default_range;
@@ -1004,27 +1199,34 @@ class ControlWowButtonEditor extends HTMLElement {
       this._loading = true;
       try { const h = await window.loadCardHelpers?.(); const e = await h?.createCardElement({ type: "entities", entities: [] }); await e?.constructor?.getConfigElement?.(); } catch (e) { /* card helpers unavailable */ }
     }
-    const sr = this.shadowRoot;
+    const sr = this.shadowRoot, lg = WI.lang(this._hass, this._config);
     if (!this._form) {
       const mini = { auto: '<span class="m ma"><i></i></span>', button: '<span class="m mb"><i></i><b></b></span>', row: '<span class="m mr"><i></i><b></b><u></u></span>', wide: '<span class="m mw"><i></i><b></b><u></u></span>' };
-      sr.innerHTML = `<style>${BTN_ED_CSS}</style><div class="tl">Formato</div><div class="grid" role="radiogroup" aria-label="Formato">${LAY_OPTS.map(([k, l]) => `<button class="o" role="radio" data-l="${k}"><span class="pv">${mini[k]}</span>${l}</button>`).join("")}</div><div class="desc"></div>`;
+      sr.innerHTML = `<style>${BTN_ED_CSS}</style><div class="tl"></div><div class="grid" role="radiogroup">${LAY_OPTS.map((k) => `<button class="o" role="radio" data-l="${k}"><span class="pv">${mini[k]}</span><span class="ol"></span></button>`).join("")}</div><div class="desc"></div>`;
       this._opts = [...sr.querySelectorAll(".o")];
       this._desc = sr.querySelector(".desc");
       sr.querySelector(".grid").addEventListener("click", (e) => { const b = e.target.closest(".o"); if (b) this._emit({ ...this._config, layout: b.dataset.l }); });
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => (s.name === "entity" ? "Qué controla" : ED_LABELS[s.name] ?? s.name);
-      this._form.computeHelper = (s) => ED_HELP[s.name];
+      const lab = edLabel(this);
+      this._form.computeLabel = (s) => (s.name === "entity" ? T(WI.lang(this._hass, this._config), "what_controls") : lab(s));
+      this._form.computeHelper = edHelp(this);
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...this._config, ...ev.detail.value }); });
       sr.appendChild(this._form);
     }
     const lay = LAYS.includes(this._config.layout) ? this._config.layout : "auto";
+    if (lg !== this._lg) {
+      this._lg = lg;
+      sr.querySelector(".tl").textContent = T(lg, "l_layout");
+      sr.querySelector(".grid").setAttribute("aria-label", T(lg, "l_layout"));
+      this._opts.forEach((b) => { b.querySelector(".ol").textContent = T(lg, `lay_${b.dataset.l}`); });
+    }
     this._opts.forEach((b) => { const on = b.dataset.l === lay; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-    this._desc.textContent = LAY_OPTS.find((x) => x[0] === lay)[2];
+    this._desc.textContent = T(lg, `lay_${lay}_d`);
     const kind = kindOf(this._config.entity, this._hass.states[this._config.entity]);
     this._form.hass = this._hass;
-    this._form.schema = BTN_SCHEMA(kind);
+    this._form.schema = BTN_SCHEMA(kind, lg);
     const c = this._config;
-    this._form.data = { ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" };
+    this._form.data = { ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", language: c.language ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" };
   }
 }
 
@@ -1039,8 +1241,7 @@ const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); retur
 const fWdS = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const PART = { encender: "encendido", activar: "activado" };
-const RANGES = { "24h": { label: "24 horas", long: "las últimas 24 horas" }, "7d": { label: "7 días", long: "los últimos 7 días" } };
+const RANGES = { "24h": 1, "7d": 1 };
 
 async function fetchRows(hass, id, t0, t1) {
   const r = await hass.callWS({
@@ -1064,11 +1265,11 @@ function segsOf(rows, t0, t1, cls) {
   return out;
 }
 /* hourly (24 h) or daily (7 days) buckets */
-function buckets(range, t1, lang) {
+function buckets(range, t1, lang, tl) {
   const out = [];
   if (range === "7d") {
     const d0 = startOfDay(t1) - 6 * DAY;
-    for (let i = 0; i < 7; i++) { const a = new Date(d0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); out.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? "Hoy" : fWdS(a, lang), tip: i === 6 ? "Hoy" : `${fWdS(a, lang)} ${fDay(a, lang)}`, n: 0 }); }
+    for (let i = 0; i < 7; i++) { const a = new Date(d0); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); out.push({ a: a.getTime(), b: b.getTime(), label: i === 6 ? T(tl, "today") : fWdS(a, lang), tip: i === 6 ? T(tl, "today") : `${fWdS(a, lang)} ${fDay(a, lang)}`, n: 0 }); }
   } else {
     const h = new Date(t1); h.setMinutes(0, 0, 0);
     const last = h.getTime();
@@ -1220,28 +1421,30 @@ class ControlWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; this._uid = ++DLG_UID; }
   get S() { return this._card._S[this._i]; }
   get lang() { return this._card._lang; }
+  get tl() { return this._card._tl; }
+  _t(k, v) { return this._card._t(k, v); }
   get ink() { return this._lt ? "15,23,42" : "255,255,255"; }
   open(card, i, rect) {
     this._card = card; this._i = i;
-    const c = card._config, S = this.S, r = this.shadowRoot;
+    const c = card._config, S = this.S, r = this.shadowRoot, t = (k) => this._t(k);
     this._r = c.default_range === "7d" ? "7d" : "24h";
     this._kind = S.kind;
     const vis = S.kind === "timer"
       ? '<div class="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" cx="50" cy="50" r="46" pathLength="100"/></svg><div class="ct"><span class="big"></span><span class="sm"></span></div></div>'
       : '<div class="hic"></div>';
     r.innerHTML = `<style>${DLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true">
+<div class="ov" role="dialog" aria-modal="true" lang="${this.tl}">
   <div class="scroll"><div class="in">
-    <div class="top"><div><div class="nm"></div><div class="dt"></div></div><button class="x" aria-label="Cerrar">${ico("x")}</button></div>
+    <div class="top"><div><div class="nm"></div><div class="dt"></div></div><button class="x" aria-label="${t("close")}">${ico("x")}</button></div>
     <div class="hero">
       ${vis}
       <div class="hst"></div><div class="hsub"></div>
-      <div class="acts"><button class="ba main"><span class="hf"></span><span class="bi"></span><span class="bl"></span></button><button class="ba neutral sm cancel hide">${ico("x")}<span>Cancelar</span></button></div>
+      <div class="acts"><button class="ba main"><span class="hf"></span><span class="bi"></span><span class="bl"></span></button><button class="ba neutral sm cancel hide">${ico("x")}<span>${t("cancel")}</span></button></div>
       <div class="hint"></div>
     </div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${t(`r_${k}`)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -1330,7 +1533,7 @@ class ControlWowDialog extends HTMLElement {
 
   refresh() {
     if (!this._card || this._closing || !this._el) return;
-    const S = this.S, e = this._el, card = this._card, lang = this.lang;
+    const S = this.S, e = this._el, card = this._card, lang = this.lang, t = (k, v) => this._t(k, v);
     if (!S) return;
     const lt = card._dark === false;
     if (lt !== this._lt) { this._lt = lt; e.ov.classList.toggle("lt", lt); this._mount(); }
@@ -1341,22 +1544,22 @@ class ControlWowDialog extends HTMLElement {
     e.ov.classList.toggle("ph-last", S.phase === "last");
     e.ov.setAttribute("aria-label", S.name);
     e.nm.textContent = S.name;
-    e.dt.textContent = `${KIND_L[S.kind]} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
+    e.dt.textContent = `${kindL(this.tl, S.kind)} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
     // icon and big readout
     if (e.icon && e.icon.tagName !== "SPAN") { e.icon.hass = card._hass; e.icon.stateObj = S.st; if (S.r.icon) e.icon.icon = S.r.icon; }
     if (e.big) {
       e.big.textContent = S.right || "–:––";
-      e.sm.textContent = S.ts === "idle" ? (S.flash === "finished" ? "" : "listo para empezar") : S.total ? `de ${fClock(S.total)}` : "";
+      e.sm.textContent = S.ts === "idle" ? (S.flash === "finished" ? "" : t("ready_start")) : S.total ? t("of_total", { t: fClock(S.total) }) : "";
       this._ring(S);
     }
     // state
     let chip = "";
-    const W = WORDS[S.d] || WORDS.def;
-    if (S.unavail) chip = S.missing ? "No encontrada" : "Sin conexión";
+    const W = words(this.tl, S.d);
+    if (S.unavail) chip = t(S.missing ? "not_found" : "unavailable");
     else if (S.kind === "toggle") chip = S.on ? W[0] : W[1];
-    else if (S.kind === "script") chip = S.pillSt === "run" ? "En marcha" : "";
-    else if (S.kind === "timer") chip = S.flash === "finished" ? "¡Ha llegado a cero!" : S.ts === "active" ? "En marcha" : S.ts === "paused" ? "En pausa" : "Parado";
-    else if (S.kind === "countdown") chip = S.active ? "Cuenta atrás" : "";
+    else if (S.kind === "script") chip = S.pillSt === "run" ? t("running") : "";
+    else if (S.kind === "timer") chip = t(S.flash === "finished" ? "reached_zero" : S.ts === "active" ? "running" : S.ts === "paused" ? "paused" : "stopped");
+    else if (S.kind === "countdown") chip = S.active ? t("k_countdown") : "";
     e.hst.textContent = chip;
     let sub = S.kind === "timer" && S.flash === "finished" ? "" : S.sub;
     if (S.kind === "toggle" && !S.msg && !S.pending && sub.includes(" · ")) sub = cap(sub.split(" · ").slice(1).join(" · ")); // the state is already shown in the label
@@ -1365,9 +1568,9 @@ class ControlWowDialog extends HTMLElement {
     // actions
     let label = "", icon = "", neutral = false;
     if (S.act && !S.unavail) {
-      if (S.kind === "toggle") { label = cap(VERB[S.act](S.d)); neutral = S.on; icon = S.on ? "" : ""; }
+      if (S.kind === "toggle") { label = cap(card._verb(S.act, S.d)); neutral = S.on; icon = S.on ? "" : ""; }
       else if (S.kind === "button" || S.kind === "script") { label = S.pill; icon = S.pillSt === "done" ? "check" : S.pillSt === "run" ? "stop" : ""; neutral = S.pillSt === "run"; }
-      else if (S.kind === "timer") { label = S.ts === "active" ? "Pausar" : S.ts === "paused" ? "Reanudar" : "Iniciar"; icon = S.ts === "active" ? "pause" : "play"; neutral = S.ts === "active"; }
+      else if (S.kind === "timer") { label = t(S.ts === "active" ? "pause_b" : S.ts === "paused" ? "resume" : "start_b"); icon = S.ts === "active" ? "pause" : "play"; neutral = S.ts === "active"; }
     }
     e.main.classList.toggle("hide", !label);
     e.main.classList.toggle("neutral", neutral);
@@ -1375,10 +1578,10 @@ class ControlWowDialog extends HTMLElement {
     const k = `${label}|${icon}`;
     if (k !== this._bk) { this._bk = k; e.bi.innerHTML = icon ? ico(icon) : ""; e.bl.textContent = label; }
     const need = card._needHold(S);
-    e.main.setAttribute("aria-label", `${label} ${S.name}${need ? " (mantén pulsado)" : ""}`);
+    e.main.setAttribute("aria-label", `${label} ${S.name}${need ? t("hold_p") : ""}`);
     e.cancel.classList.toggle("hide", !(S.kind === "timer" && S.canCancel && !S.unavail));
-    if (!e.hint.classList.contains("on")) e.hint.textContent = need && label ? `Mantén pulsado para ${VERB[S.act](S.d)}` : S.unavail ? "Cuando vuelva la conexión podrás usarlo desde aquí." : "";
-    e.upd.textContent = S.st ? `Último cambio ${fTime(Date.parse(S.st.last_changed), lang)}` : "";
+    if (!e.hint.classList.contains("on")) e.hint.textContent = need && label ? t("hold_to", { v: card._verb(S.act, S.d) }) : S.unavail ? t("back_online") : "";
+    e.upd.textContent = S.st ? t("last_change", { t: fTime(Date.parse(S.st.last_changed), lang) }) : "";
     // reload history when the state changes
     const sig = S.st ? `${S.st.state}|${S.st.last_changed}` : "";
     if (this._sig && sig !== this._sig) { clearTimeout(this._relT); this._relT = setTimeout(() => this._load(true), 1500); }
@@ -1418,13 +1621,13 @@ class ControlWowDialog extends HTMLElement {
     let out;
     try {
       const now = Date.now(), t0 = this._r === "7d" ? startOfDay(now) - 6 * DAY : now - 24 * HR;
-      if (!card._hass.callWS) throw new Error("sin websocket");
+      if (!card._hass.callWS) throw new Error("no websocket");
       const rows = await fetchRows(card._hass, S.r.entity, t0, now);
       if (tok !== this._tok || this._closing) return;
       out = this._build(rows, t0, now);
     } catch (err) {
       console.error("control-wow-card", err);
-      out = { html: `<div class="card"><div class="empty">No he podido cargar el historial. Puede que la conexión con Home Assistant se haya cortado un momento.</div><div style="margin-top:12px"><button class="btn retry">Reintentar</button></div></div>`, charts: [] };
+      out = { html: `<div class="card"><div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${this._t("retry")}</button></div></div>`, charts: [] };
     }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
@@ -1442,12 +1645,14 @@ class ControlWowDialog extends HTMLElement {
   _empty(txt) { return { html: this._box("", `<div class="empty">${txt}</div>`), charts: [] }; }
 
   _build(rows, t0, t1) {
-    const S = this.S, rg = RANGES[this._r], tone = this._tone || TONE.blue, lang = this.lang;
-    if (!rows.length) return this._empty("Todavía no hay historial. En cuanto lo uses, verás aquí cuándo y cuánto.");
+    // Returns HTML: translated strings are static; history states go through esc().
+    const S = this.S, tone = this._tone || TONE.blue, lang = this.lang, tl = this.tl, t = (k, v) => this._t(k, v);
+    const rg = t(`r_${this._r}_long`), X = (n) => t("times", { n });
+    if (!rows.length) return this._empty(t("no_hist"));
     const offSegs = segsOf(rows, t0, t1, (s) => (BAD.includes(s) ? "off" : "x")).filter((g) => g.k === "off");
     const offMs = offSegs.reduce((x, g) => x + g.b - g.a, 0);
-    const offTxt = offMs > MIN ? ` Estuvo sin conexión ${fDurW(offMs)}.` : "";
-    const days = this._r === "7d" ? buckets("7d", t1, lang).map((b) => ({ a: b.a, b: b.b, label: b.label })) : [{ a: t0, b: t1, label: "" }];
+    const offTxt = offMs > MIN ? t("off_txt", { d: fDurW(offMs) }) : "";
+    const days = this._r === "7d" ? buckets("7d", t1, lang, tl).map((b) => ({ a: b.a, b: b.b, label: b.label })) : [{ a: t0, b: t1, label: "" }];
 
     /* ----- switches and scripts: on/off timeline ----- */
     if (S.kind === "toggle" || S.kind === "script") {
@@ -1457,63 +1662,66 @@ class ControlWowDialog extends HTMLElement {
       const longest = ons.reduce((m, g) => (!m || g.b - g.a > m.b - m.a ? g : m), null);
       const span = t1 - Math.max(t0, rows[0].t);
       const script = S.kind === "script";
-      const part = script ? "ejecutado" : PART[VERB.on(S.d)] || "activado";
-      const W = WORDS[S.d] || WORDS.def, onW = script ? "en marcha" : W[0].toLowerCase();
+      const part = script ? t("p_run") : t(VERB.on(S.d) === "v_on_l" ? "p_on_l" : "p_on");
+      const onW = script ? t("on_run") : words(tl, S.d)[0].toLowerCase();
       let ins;
-      if (!started.length && !total) ins = `En ${rg.long} no se ha ${part} ni una vez.`;
+      if (!started.length && !total) ins = t("ins_none", { rg, p: part });
       else if (script) {
-        ins = `En ${rg.long} se ha ejecutado <b>${started.length} ${started.length === 1 ? "vez" : "veces"}</b>`;
-        ins += started.length ? ` y de media tarda <b>${fDurW(total / Math.max(1, ons.length))}</b>.` : ".";
+        ins = t("ins_script", { rg, x: X(started.length) });
+        ins += started.length ? t("ins_avg", { d: fDurW(total / Math.max(1, ons.length)) }) : ".";
       } else {
-        ins = `En ${rg.long} se ha ${part} <b>${started.length} ${started.length === 1 ? "vez" : "veces"}</b> y ha estado ${onW} <b>${fDurW(total)}</b> en total.`;
-        if (longest && started.length > 1) { const w = this._when(longest.a); ins += ` La vez más larga empezó ${w.includes(" ") ? `el ${w.replace(" ", " a las ").toLowerCase()}` : `a las ${w}`} y duró ${fDurW(longest.b - longest.a)}.`; }
+        ins = t("ins_toggle", { rg, p: part, x: X(started.length), on: onW, d: fDurW(total) });
+        if (longest && started.length > 1) {
+          const w = this._when(longest.a), sp = w.indexOf(" "), d = fDurW(longest.b - longest.a);
+          ins += sp > 0 ? t("ins_long_day", { wd: tl === "en" ? w.slice(0, sp) : w.slice(0, sp).toLowerCase(), t: w.slice(sp + 1), d }) : t("ins_long", { t: w, d });
+        }
       }
-      if (S.on && !S.unavail && !script) ins += ` Ahora lleva ${onW} ${fDurW(t1 - (Date.parse(S.st.last_changed) || t1))}.`;
+      if (S.on && !S.unavail && !script) ins += t("ins_now", { on: onW, d: fDurW(t1 - (Date.parse(S.st.last_changed) || t1)) });
       ins += offTxt;
-      const leg = `<span class="leg"><span><b style="background:rgb(${tone})"></b>${cap(onW)}</span>${offMs ? `<span><b style="background:rgba(${TONE.grey},.55)"></b>Sin conexión</span>` : ""}</span>`;
+      const leg = `<span class="leg"><span><b style="background:rgb(${tone})"></b>${cap(onW)}</span>${offMs ? `<span><b style="background:rgba(${TONE.grey},.55)"></b>${t("unavailable")}</span>` : ""}</span>`;
       const stats = [
-        this._stat(script ? "Ejecuciones" : "Veces", `${started.length}`, started.length ? `última ${this._when(started[started.length - 1].a)}` : "ninguna", tone),
-        this._stat(script ? "Tiempo en marcha" : `Tiempo ${onW}`, fDurW(total), script ? "" : `${Math.round((total / Math.max(span, 1)) * 100)} % del tiempo`, tone),
-        ons.length ? this._stat(script ? "Duración media" : "Media por vez", fDurW(total / ons.length), "", TONE.teal) : "",
-        longest ? this._stat("La más larga", fDurW(longest.b - longest.a), this._when(longest.a), TONE.amber) : "",
+        this._stat(t(script ? "s_runs" : "s_times"), `${started.length}`, started.length ? t("last_f", { w: this._when(started[started.length - 1].a) }) : t("none_f"), tone),
+        this._stat(script ? t("s_runtime") : t("s_time_on", { on: onW }), fDurW(total), script ? "" : t("pct_time", { p: Math.round((total / Math.max(span, 1)) * 100) }), tone),
+        ons.length ? this._stat(t(script ? "s_avg_dur" : "s_avg_each"), fDurW(total / ons.length), "", TONE.teal) : "",
+        longest ? this._stat(t("s_longest"), fDurW(longest.b - longest.a), this._when(longest.a), TONE.amber) : "",
       ].join("");
       const evs = ons.slice(-12).reverse().map((g) => {
         const live = g.b >= t1 - 2000;
         const same = fTime(g.a, lang) === fTime(g.b, lang);
-        return this._ev(tone, script ? "script" : "toggle", script ? (live ? "En marcha" : "Ejecutado") : cap(onW), `${this._when(g.a)}${live || same ? "" : ` – ${fTime(g.b, lang)}`}`, live ? `ahora · ${fDurW(g.b - g.a)}` : fDurW(g.b - g.a), live);
+        return this._ev(tone, script ? "script" : "toggle", script ? t(live ? "running" : "ran") : cap(onW), `${this._when(g.a)}${live || same ? "" : ` – ${fTime(g.b, lang)}`}`, live ? t("now_d", { d: fDurW(g.b - g.a) }) : fDurW(g.b - g.a), live);
       }).join("");
       return {
-        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(this._r === "7d" ? "Cada día" : "Línea de tiempo", '<div class="chart tl"></div>', leg)
-          + this._box("Resumen", `<div class="stats">${stats}</div>`) + (evs ? this._box(script ? "Últimas ejecuciones" : "Últimas veces", `<div class="ev">${evs}</div>`) : ""),
+        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(t(this._r === "7d" ? "each_day" : "timeline"), '<div class="chart tl"></div>', leg)
+          + this._box(t("summary"), `<div class="stats">${stats}</div>`) + (evs ? this._box(t(script ? "last_runs" : "last_times"), `<div class="ev">${evs}</div>`) : ""),
         charts: [{ sel: ".tl", type: "tl", spec: { days, segs, t1, week: this._r === "7d", tone, onLabel: cap(onW) } }],
       };
     }
 
     /* ----- buttons and scenes: presses per hour or per day ----- */
     if (S.kind === "button") {
-      const scene = S.d === "scene", one = scene ? "activación" : "pulsación", many = scene ? "activaciones" : "pulsaciones";
+      const scene = S.d === "scene", one = t(scene ? "u_act1" : "u_press1"), many = t(scene ? "u_actN" : "u_pressN"), pp = t(scene ? "p_act" : "p_press");
       const presses = rows.filter((r) => r.t > t0 + 1000 && !BAD.includes(r.s)).map((r) => r.t);
-      const bk = buckets(this._r, t1, lang);
+      const bk = buckets(this._r, t1, lang, tl);
       presses.forEach((t) => { const b = bk.find((x) => t >= x.a && t < x.b); if (b) b.n++; });
       const hours = new Array(24).fill(0);
       presses.forEach((t) => hours[new Date(t).getHours()]++);
       const top = hours.indexOf(Math.max(...hours));
       const today = presses.filter((t) => t >= startOfDay(t1)).length;
-      let ins = presses.length ? `En ${rg.long} se ha ${scene ? "activado" : "pulsado"} <b>${presses.length} ${presses.length === 1 ? "vez" : "veces"}</b>.` : `En ${rg.long} no se ha ${scene ? "activado" : "pulsado"} ninguna vez.`;
+      let ins = presses.length ? t("ins_btn", { rg, p: pp, x: X(presses.length) }) : t("ins_btn_none", { rg, p: pp });
       const habit = presses.length >= 3 && hours[top] >= 2;
-      if (habit) ins += ` Suele usarse sobre las <b>${pad(top)}:00</b>.`;
+      if (habit) ins += t("habit", { t: `${pad(top)}:00` });
       ins += offTxt;
       const last = presses[presses.length - 1];
       const stats = [
-        this._stat(cap(many), `${presses.length}`, this._r === "7d" ? `${(presses.length / 7).toFixed(1).replace(".", ",")} al día` : "", tone),
-        this._stat("Hoy", `${today}`, "", TONE.teal),
-        last ? this._stat("La última", fTime(last, lang), fAgo(t1 - last), TONE.amber) : "",
-        habit ? this._stat("Hora habitual", `${pad(top)}:00`, `${hours[top]} ${hours[top] === 1 ? one : many}`, TONE.pink) : "",
+        this._stat(cap(many), `${presses.length}`, this._r === "7d" ? t("per_day", { n: (presses.length / 7).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : "", tone),
+        this._stat(t("today"), `${today}`, "", TONE.teal),
+        last ? this._stat(t("s_last"), fTime(last, lang), fAgo(t1 - last, tl), TONE.amber) : "",
+        habit ? this._stat(t("s_habit"), `${pad(top)}:00`, `${hours[top]} ${hours[top] === 1 ? one : many}`, TONE.pink) : "",
       ].join("");
-      const evs = presses.slice(-12).reverse().map((t) => this._ev(tone, "check", scene ? "Activada" : "Pulsado", this._when(t), fAgo(t1 - t), false)).join("");
+      const evs = presses.slice(-12).reverse().map((x) => this._ev(tone, "check", t(scene ? "ev_act" : "ev_press"), this._when(x), fAgo(t1 - x, tl), false)).join("");
       return {
-        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(this._r === "7d" ? "Por día" : "Por hora", '<div class="chart bc"></div>')
-          + this._box("Resumen", `<div class="stats">${stats}</div>`) + (evs ? this._box("Últimas veces", `<div class="ev">${evs}</div>`) : ""),
+        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(t(this._r === "7d" ? "per_day_b" : "per_hour"), '<div class="chart bc"></div>')
+          + this._box(t("summary"), `<div class="stats">${stats}</div>`) + (evs ? this._box(t("last_times"), `<div class="ev">${evs}</div>`) : ""),
         charts: [{ sel: ".bc", type: "bars", spec: { bk, tone, unit: [one, many], week: this._r === "7d" } }],
       };
     }
@@ -1533,42 +1741,42 @@ class ControlWowDialog extends HTMLElement {
       const counted = runs.filter((x) => x.known);
       const done = counted.filter((x) => x.done && !x.live).length, cancelled = counted.filter((x) => !x.done && !x.live).length;
       const activeMs = runs.reduce((x, r) => x + r.act, 0);
-      const bk = buckets(this._r, t1, lang);
+      const bk = buckets(this._r, t1, lang, tl);
       counted.forEach((x) => { const b = bk.find((q) => x.a >= q.a && x.a < q.b); if (b) b.n++; });
-      let ins = counted.length ? `En ${rg.long} se ha iniciado <b>${counted.length} ${counted.length === 1 ? "vez" : "veces"}</b>` : `En ${rg.long} no se ha iniciado ninguna vez.`;
+      let ins = counted.length ? t("ins_tmr", { rg, x: X(counted.length) }) : t("ins_tmr_none", { rg });
       if (counted.length) {
         const parts = [];
-        if (done) parts.push(`${done} ${done === 1 ? "llegó" : "llegaron"} a cero`);
-        if (cancelled) parts.push(`${cancelled} ${cancelled === 1 ? "se canceló" : "se cancelaron"}`);
-        ins += parts.length ? `: ${parts.join(" y ")}.` : ".";
+        if (done) parts.push(t("reached_n", { n: done }));
+        if (cancelled) parts.push(t("cancelled_n", { n: cancelled }));
+        ins += parts.length ? `: ${parts.length > 1 ? t("and", { a: parts[0], b: parts[1] }) : parts[0]}.` : ".";
       }
       ins += offTxt;
       const stats = [
-        this._stat("Iniciado", `${counted.length}`, counted.length ? `último ${this._when(counted[counted.length - 1].a)}` : "ninguna vez", tone),
-        this._stat("Llegó a cero", `${done}`, "", TONE.green),
-        this._stat("Cancelado", `${cancelled}`, "", TONE.amber),
-        this._stat("Tiempo en marcha", fDurW(activeMs), "", TONE.teal),
+        this._stat(t("s_started"), `${counted.length}`, counted.length ? t("last_m", { w: this._when(counted[counted.length - 1].a) }) : t("never_f"), tone),
+        this._stat(t("s_reached"), `${done}`, "", TONE.green),
+        this._stat(t("cancelled"), `${cancelled}`, "", TONE.amber),
+        this._stat(t("s_runtime"), fDurW(activeMs), "", TONE.teal),
       ].join("");
       const evs = runs.slice(-12).reverse().map((x) => {
         const c = x.live ? tone : x.done ? TONE.green : TONE.amber;
-        return this._ev(c, x.live ? "play" : x.done ? "check" : "x", x.live ? "En marcha" : x.done ? "Llegó a cero" : "Cancelado", `${x.known ? this._when(x.a) : "Desde antes"}${x.b ? ` – ${fTime(x.b, lang)}` : ""}`, fDurW(x.act), x.live);
+        return this._ev(c, x.live ? "play" : x.done ? "check" : "x", t(x.live ? "running" : x.done ? "s_reached" : "cancelled"), `${x.known ? this._when(x.a) : t("from_before")}${x.b ? ` – ${fTime(x.b, lang)}` : ""}`, fDurW(x.act), x.live);
       }).join("");
       return {
-        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(this._r === "7d" ? "Inicios por día" : "Inicios por hora", '<div class="chart bc"></div>')
-          + this._box("Resumen", `<div class="stats">${stats}</div>`) + (evs ? this._box("Últimas veces", `<div class="ev">${evs}</div>`) : ""),
-        charts: [{ sel: ".bc", type: "bars", spec: { bk, tone, unit: ["inicio", "inicios"], week: this._r === "7d" } }],
+        html: this._box("", `<div class="ins">${ins}</div>`) + this._box(t(this._r === "7d" ? "starts_day" : "starts_hour"), '<div class="chart bc"></div>')
+          + this._box(t("summary"), `<div class="stats">${stats}</div>`) + (evs ? this._box(t("last_times"), `<div class="ev">${evs}</div>`) : ""),
+        charts: [{ sel: ".bc", type: "bars", spec: { bk, tone, unit: [t("u_start1"), t("u_startN")], week: this._r === "7d" } }],
       };
     }
 
     /* ----- countdowns and read-only entities: change list ----- */
     const ch = rows.filter((r) => r.t > t0 + 1000).slice(-15).reverse();
-    if (!ch.length) return this._empty(`En ${rg.long} no ha cambiado.`);
+    if (!ch.length) return this._empty(t("no_changes", { rg }));
     const evs = ch.map((r) => {
       const ts = Date.parse(r.s);
-      const t = S.kind === "countdown" ? (BAD.includes(r.s) ? "Sin cuenta atrás" : !isNaN(ts) ? `Programado para las ${fTime(ts, lang)}` : r.s) : BAD.includes(r.s) ? "Sin conexión" : r.s;
-      return this._ev(BAD.includes(r.s) ? TONE.grey : tone, S.kind === "countdown" ? "countdown" : "info", esc(t), this._when(r.t), fAgo(t1 - r.t), false);
+      const s = S.kind === "countdown" ? (BAD.includes(r.s) ? t("no_cd") : !isNaN(ts) ? t("sched", { t: fTime(ts, lang) }) : r.s) : BAD.includes(r.s) ? t("unavailable") : r.s;
+      return this._ev(BAD.includes(r.s) ? TONE.grey : tone, S.kind === "countdown" ? "countdown" : "info", esc(s), this._when(r.t), fAgo(t1 - r.t, tl), false);
     }).join("");
-    return { html: this._box("", `<div class="ins">En ${rg.long} ha cambiado <b>${ch.length} ${ch.length === 1 ? "vez" : "veces"}</b>.${offTxt}</div>`) + this._box("Cambios", `<div class="ev">${evs}</div>`), charts: [] };
+    return { html: this._box("", `<div class="ins">${t("ins_ch", { rg, x: X(ch.length) })}${offTxt}</div>`) + this._box(t("changes"), `<div class="ev">${evs}</div>`), charts: [] };
   }
 
   /* ===== timeline (one row for 24 h, seven rows for the week) ===== */
@@ -1599,7 +1807,7 @@ class ControlWowDialog extends HTMLElement {
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
       for (; t < r0.b - 30 * MIN; t += 3 * HR) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${x.toFixed(1)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWdS(t, lang) : `${hh}h`}</text>`; }
-      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">ahora</text>`;
+      s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">${this._t("now")}</text>`;
     }
     s += '<line class="cur" x1="0" x2="0" y1="0" y2="0" style="display:none"/>';
     host.innerHTML = `<svg viewBox="0 0 ${W.toFixed(1)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;
@@ -1610,10 +1818,10 @@ class ControlWowDialog extends HTMLElement {
       const t = r.a + ((x - padL) / plotW) * (r.b - r.a);
       cur.style.display = ""; cur.setAttribute("x1", x.toFixed(1)); cur.setAttribute("x2", x.toFixed(1)); cur.setAttribute("y1", r.y - 3); cur.setAttribute("y2", r.y + rowH + 3);
       let h;
-      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · todavía no ha llegado`;
+      if (t > spec.t1) h = `<b>${fTime(t, lang)}</b> · ${this._t("not_yet")}`;
       else {
         const g = spec.segs.find((q) => t >= q.a && t < q.b), k = g ? g.k : "idle";
-        const lab = k === "off" ? "Sin conexión" : k === "on" ? spec.onLabel : "Apagado";
+        const lab = k === "off" ? this._t("unavailable") : k === "on" ? spec.onLabel : this._t("tl_off");
         h = `<b>${week ? `${fWdS(t, lang)} ` : ""}${fTime(t, lang)}</b> · ${lab}${g && k !== "idle" ? ` (${fDurW(g.b - g.a)})` : ""}`;
       }
       tip.innerHTML = h; tip.style.display = ""; tip.style.top = `${r.y - 4}px`;
@@ -1635,7 +1843,7 @@ class ControlWowDialog extends HTMLElement {
       const x = i * (bw + gap), h = b.n ? Math.max(5, (b.n / max) * ph) : 3, y = H - padB - h;
       s += `<rect class="bar" style="animation-delay:${(i * 0.015).toFixed(3)}s" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5, bw / 2).toFixed(1)}" fill="${b.n ? `rgb(${spec.tone})` : `rgba(${INK},.08)`}"/>`;
       if (b.n && bw >= 13) s += `<text class="nv" x="${(x + bw / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${b.n}</text>`;
-      const lab = spec.week ? b.label : b.hour % 6 === 0 ? `${b.hour}h` : i === n - 1 ? "ahora" : "";
+      const lab = spec.week ? b.label : b.hour % 6 === 0 ? `${b.hour}h` : i === n - 1 ? this._t("now") : "";
       if (lab && (spec.week || i < n - 2 || i === n - 1)) s += `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 && !spec.week ? "end" : "middle"}">${lab}</text>`;
     });
     host.innerHTML = `<svg viewBox="0 0 ${W.toFixed(1)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;
@@ -1643,7 +1851,7 @@ class ControlWowDialog extends HTMLElement {
     const show = (ev) => {
       const rc = svg.getBoundingClientRect(), x = clamp(ev.clientX - rc.left, 0, W - 1);
       const i = clamp(Math.floor(x / (bw + gap)), 0, n - 1), b = bk[i];
-      tip.innerHTML = `<b>${b.tip}</b> · ${b.n ? `${b.n} ${b.n === 1 ? spec.unit[0] : spec.unit[1]}` : `sin ${spec.unit[1]}`}`;
+      tip.innerHTML = `<b>${b.tip}</b> · ${b.n ? `${b.n} ${b.n === 1 ? spec.unit[0] : spec.unit[1]}` : this._t("none_of", { u: spec.unit[1] })}`;
       tip.style.display = "";
       const bx = i * (bw + gap) + bw / 2, h = b.n ? Math.max(5, (b.n / max) * ph) : 3;
       tip.style.top = `${H - padB - h - 8}px`;
@@ -1662,8 +1870,8 @@ if (!customElements.get("control-wow-button")) customElements.define("control-wo
 if (!customElements.get("control-wow-card")) {
   customElements.define("control-wow-card", ControlWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "control-wow-card", name: "Control WOW Card", description: "Interruptores, botones, scripts y temporizadores que se vacían en directo hasta llegar a cero.", preview: true });
-  window.customCards.push({ type: "control-wow-button", name: "Control WOW Button", description: "Un interruptor, botón, script o temporizador a tamaño completo: botón grande, fila o ancho.", preview: true });
+  window.customCards.push({ type: "control-wow-card", name: "Control WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
+  window.customCards.push({ type: "control-wow-button", name: "Control WOW Button", description: T(WI.haLang(), "btn_desc"), preview: true });
   console.info(`%c CONTROL-WOW-CARD %c v${CWC_VERSION} `, "background:#38BDF8;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#34D399;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();

@@ -95,14 +95,14 @@ export const CARDS = [
     id: "alarm",
     file: "alarm-wow-card.js",
     tags: ["alarm-wow-card", "alarm-wow-dialog", "alarm-wow-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [{ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes." }],
   },
   {
     id: "control",
     file: "control-wow-card.js",
     tags: ["control-wow-card", "control-wow-dialog", "control-wow-editor", "control-wow-button", "control-wow-button-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [
       { type: "control-wow-card", name: "Control WOW Card", description: "Switches, buttons, scripts and timers that drain live down to zero." },
       { type: "control-wow-button", name: "Control WOW Button", description: "A single switch, button, script or timer at full size: large button, row or wide." },
@@ -112,7 +112,7 @@ export const CARDS = [
     id: "person",
     file: "person-wow-card.js",
     tags: ["person-wow-card", "person-wow-dialog", "person-wow-editor"],
-    deps: [],
+    deps: ["core"],
     cards: [{ type: "person-wow-card", name: "Person WOW Card", description: "Who is home at a glance: a ring that closes on arrival and opens with distance, plus each person's day." }],
   },
   {
@@ -130,7 +130,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
 ];
