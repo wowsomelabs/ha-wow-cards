@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=wowsomelabs&repository=ha-wow-cards&category=plugin"><img src="https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg?style=for-the-badge" alt="Marketplace"></a>
-  <a href="https://github.com/wowsomelabs/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/wowsomelabs/ha-wow-cards?style=for-the-badge" alt="Release"></a>
+  <a href="https://github.com/wowsomelabs/ha-wow-cards/releases"><img src="https://img.shields.io/github/v/release/wowsomelabs/ha-wow-cards?include_prereleases&style=for-the-badge" alt="Release"></a>
   <a href="https://github.com/wowsomelabs/ha-wow-cards/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wowsomelabs/ha-wow-cards/ci.yml?branch=main&style=for-the-badge&label=tests" alt="Tests"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/wowsomelabs/ha-wow-cards"><img src="https://img.shields.io/ossf-scorecard/github.com/wowsomelabs/ha-wow-cards?style=for-the-badge&label=security" alt="OpenSSF Scorecard"></a>
 </p>

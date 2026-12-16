@@ -57,6 +57,9 @@ baselines: ## Lower the security and size baselines after an intentional improve
 	node scripts/security-ratchet.mjs --update
 	npm run --silent build && node scripts/check-size.mjs --update
 
+images: build ## Record the README animations into docs/images (needs ffmpeg): make images [ONLY="light hero"]
+	@node scripts/ops/readme-images.mjs $(ONLY)
+
 deploy: build ## Copy the development build to a Home Assistant instance: make deploy HA=root@homeassistant.local
 	@$(OPS)/deploy.sh "$(HA)"
 
@@ -80,4 +83,4 @@ status: ## Pipelines, releases, pending release PR, security alerts and issues
 watch: ## Follow the latest GitHub Actions run live
 	@gh run watch --exit-status "$$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')"
 
-.PHONY: help doctor install github-setup build check lint lang test test-security test-perf test-ha serve new-card baselines deploy pr beta release catalog-pr status watch
+.PHONY: help doctor install github-setup build check lint lang test test-security test-perf test-ha serve new-card baselines images deploy pr beta release catalog-pr status watch

@@ -47,6 +47,7 @@
       slot.appendChild(el);
       el.hass = hass;
       window.__card = el;
+      window.__hass = hass;
       await new Promise((r) => setTimeout(r, 300));
       el.hass = { ...hass };
       window.storm = () => {
