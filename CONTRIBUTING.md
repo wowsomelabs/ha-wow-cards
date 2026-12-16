@@ -26,7 +26,7 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 
 ## Rules every card follows
 
-1. **Escape by default.** Anything from Home Assistant or the user's config (names, states, attributes, ids) goes in with `textContent`, or escaped before `innerHTML` **and in attributes**. The security ratchet fails if HTML-from-data grows.
+1. **Escape by default.** Anything from Home Assistant or the user's config (names, states, attributes, ids) goes in with `textContent`, or escaped before `innerHTML` **and in attributes**. The security ratchet fails if HTML-from-data grows. `tests/security.spec.js` tries fixed payloads in every entity name, and `tests/fuzz.security.spec.js` uses [fast-check](https://fast-check.dev) to try random names built around HTML, attribute and URL breakers; a failure prints the seed, and `FUZZ_SEED=<seed>` replays it (`FUZZ_RUNS` tries more names).
 2. **Battery budget.** At rest a card uses â‰¤ 3 ms of CPU per second in CI, with no infinite decorative animations. Animate only `transform` and `opacity`.
 3. **Clean lifecycle.** Pause off-screen and on hidden tabs, clear timers in `disconnectedCallback`, respect *reduce motion*.
 4. **Redraw only when your own entities change.**

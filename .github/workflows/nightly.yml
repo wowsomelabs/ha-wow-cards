@@ -1,5 +1,6 @@
 # Nightly smoke test of every card inside a real Home Assistant instance, on both the stable
 # and beta releases, so that breaking frontend changes are caught before users hit them.
+# A second job runs a long injection fuzzing pass with a fresh seed.
 # GitHub notifies the maintainer by email when it fails.
 name: Nightly · Real Home Assistant
 
@@ -49,3 +50,24 @@ jobs:
           name: ha-screenshot-${{ matrix.ha }}
           path: ha-smoke.png
           retention-days: 7
+
+  # Each night fast-check picks a new seed, so the injection fuzzing explores names CI never tried.
+  fuzz:
+    name: Injection fuzzing (300 names per card)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Fuzz entity names
+        env:
+          FUZZ_RUNS: "300"
+        run: npx playwright test --project=security tests/fuzz.security.spec.js
