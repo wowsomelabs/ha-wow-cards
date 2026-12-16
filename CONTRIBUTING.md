@@ -48,13 +48,17 @@ make               # every recipe: test-ha (real Home Assistant), new-card, pr�
 - Configuration values are English (`door_type: sliding`). When one is renamed, the old value keeps working through an alias map.
 - `tests/i18n.spec.js` renders every card, its fullscreen views and its editor in English and fails on Spanish text. A new card must pass it from its first PR. Views that a double tap or a long press does not reach (a button, a header, a multi-step flow) are opened by an entry in `EXTRA_VIEWS`. `make i18n` repeats it in Catalan, German, Dutch and Chinese, as CI does.
 
+## Tests
+
+Every new feature, card or option comes with tests in the same PR, and every bug fix with a test that fails without the fix. The suites live in `tests/` (loader, render, security, performance and i18n) and run on every PR; a PR is only merged with green CI. Run them with `make check`, or `make test` to include the CPU budgets.
+
 ## Commits and releases
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) in PR titles:
 `feat: …` (new feature, minor release), `fix: …` (bug fix, patch release), `perf: …`, `docs: …`, `chore: …`.
 `fix(security): …` for security fixes. Add `!` (`feat!: …`) for breaking changes.
 
-Release Please turns them into a release PR with the changelog. Merging it publishes the release.
+Versions follow [Semantic Versioning](https://semver.org/): Release Please derives the next version from the commit types and turns them into a release PR with the changelog. Merging it publishes the release, and security fixes are listed in its notes.
 
 ## Known issues
 
