@@ -40,7 +40,7 @@ export const CARDS = [
     id: "consumption",
     file: "consumption-wow-card.js",
     tags: ["consumption-wow-card", "consumption-wow-editor"],
-    deps: ["energy"],
+    deps: ["energy", "core"],
     cards: [{ type: "consumption-wow-card", name: "Consumption WOW Card", description: "What is using power right now: devices ranked live, share of the total, runtime, today's usage and cost." }],
   },
   {
@@ -121,7 +121,7 @@ export const CARDS = [
     tags: ["radar-wow-card", "radar-wow-dialog", "radar-wow-editor"],
     // Tapping a door or light opens the Door WOW or Light WOW dialog, but only if
     // that element is already defined (customElements.get), so both are preloaded.
-    deps: ["door", "light"],
+    deps: ["door", "light", "core"],
     cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "What is happening at home right now: open doors and windows, presence, leaks or lights on, in a live list." }],
   },
   {
