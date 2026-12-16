@@ -47,14 +47,14 @@ export const CARDS = [
     id: "climate",
     file: "climate-wow-card.js",
     tags: ["climate-wow-card", "climate-wow-dialog", "climate-wow-editor"],
-    deps: ["energy", "core"],
+    deps: ["core"],
     cards: [{ type: "climate-wow-card", name: "Climate WOW Card", description: "Thermostat and hot water with a dial, modes and fullscreen history." }],
   },
   {
     id: "weather",
     file: "weather-wow-card.js",
     tags: ["weather-wow-card", "weather-wow-card-editor", "weather-wow-dialog"],
-    deps: ["energy", "core"],
+    deps: ["core"],
     cards: [{ type: "weather-wow-card", name: "Weather WOW Card", description: "Animated weather with a live scene. Automatic or 2, 3 or 4-row layouts per device, and a fullscreen view with 9 panels." }],
   },
   {

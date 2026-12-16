@@ -1212,16 +1212,16 @@ class RadarWowCard extends HTMLElement {
     if (this._dlg || this._proxy) return;
     vibrate(8);
     const name = this._name(id, st);
-    if (c.preset === "doors" && this._borrow("door-wow-card", "dwc-closed", { entity: id, name, tap_action: "fullscreen", invert: !!c.invert, warn_after: num(c.warn_after) ?? 10 }, row)) return;
-    if (c.preset === "lights" && id.startsWith("light.") && this._borrow("light-wow-card", "lwc-closed", { entity: id, name, tap_action: "fullscreen" }, row)) return;
+    if (c.preset === "doors" && this._borrow("door-wow-card", { entity: id, name, tap_action: "fullscreen", invert: !!c.invert, warn_after: num(c.warn_after) ?? 10 }, row)) return;
+    if (c.preset === "lights" && id.startsWith("light.") && this._borrow("light-wow-card", { entity: id, name, tap_action: "fullscreen" }, row)) return;
     const d = document.createElement("radar-wow-dialog");
     this._dlg = d;
     d.addEventListener("rwc-closed", () => { this._dlg = null; row?.focus?.({ preventScroll: true }); });
     document.body.appendChild(d);
     d.open(this, id, row);
   }
-  /* Opens another WOW card's fullscreen dialog through a hidden instance of that card */
-  _borrow(tag, closedEv, cfg, row) {
+  /* Opens another WOW card's fullscreen view through a hidden instance of that card and its public openFullscreen() */
+  _borrow(tag, cfg, row) {
     if (!customElements.get(tag)) return false;
     let el;
     try {
@@ -1235,22 +1235,22 @@ class RadarWowCard extends HTMLElement {
       el.setConfig({ theme: this._config.theme, animations: this._config.animations, ...(this._config.language ? { language: this._config.language } : {}), ...cfg });
       this._box.appendChild(el);
       el.hass = this._hass;
-      if (!el._card || typeof el._openDlg !== "function") throw new Error("sin pantalla completa");
-      const rc0 = row.getBoundingClientRect();
-      el._card.getBoundingClientRect = () => (row.isConnected ? row.getBoundingClientRect() : rc0); // the open animation starts from the row
-      el._openDlg();
-      const dlg = el._dlg;
-      if (!dlg) throw new Error("no se ha abierto");
+      if (typeof el.openFullscreen !== "function") throw new Error(`${tag} has no openFullscreen()`);
+      const opened = el.openFullscreen({
+        from: row,
+        onClose: () => { setTimeout(() => { if (this._proxy === el) this._proxy = null; el.remove(); }, 0); row?.focus?.({ preventScroll: true }); },
+      });
+      if (!opened) throw new Error(`${tag} did not open its fullscreen view`);
       this._proxy = el;
-      dlg.addEventListener(closedEv, () => { setTimeout(() => { if (this._proxy === el) this._proxy = null; el.remove(); }, 0); row?.focus?.({ preventScroll: true }); });
       return true;
     } catch (err) {
-      console.warn(`radar-wow-card: no he podido abrir ${tag}`, err);
+      console.warn(`radar-wow-card: could not open ${tag}`, err);
       el?.remove();
       this._proxy = null;
       return false;
     }
   }
+
   _call(dom, svc, ids, after, msg = this._t("err_off")) {
     try {
       const r = this._hass.callService(dom, svc, { entity_id: ids });

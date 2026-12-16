@@ -1594,10 +1594,6 @@ class ClimateWowEditor extends HTMLElement {
   }
 }
 
-/* This card handles theme and per-device layout (2, 3 and 4 rows) itself. These flags stop
- * older versions of energy-wow-card.js from injecting their own selector (2 and 4 rows
- * only, duplicated in the editor) or overriding the theme. */
-[ClimateWowCard, ClimateWowEditor, ClimateWowDialog].forEach((C) => { C.__wowDev = true; C.__wowTheme = true; });
 if (!customElements.get("climate-wow-editor")) customElements.define("climate-wow-editor", ClimateWowEditor);
 if (!customElements.get("climate-wow-dialog")) customElements.define("climate-wow-dialog", ClimateWowDialog);
 if (!customElements.get("climate-wow-card")) {

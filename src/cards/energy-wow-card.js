@@ -3488,7 +3488,7 @@ function wowStyle(root) {
   root.appendChild(s);
 }
 function wowApply(el, hass, cfg) { if (el && hass) el.toggleAttribute("wow-light", !wowIsDark(hass, cfg)); }
-/* Adds the light theme to a card and its full-screen view by wrapping its prototype. */
+/* Adds the light theme to an energy card and its full-screen view by wrapping its own prototype. */
 function wowThemeCard(Card) {
   if (!Card || Card.__wowTheme) return;
   Card.__wowTheme = true;
@@ -3505,9 +3505,6 @@ function wowThemeDialog(Dlg) {
 }
 [EnergyWowCard, BatteryWowCard, BatteryHealthWowCard, EnergyFlowWowCard].forEach(wowThemeCard);
 wowThemeDialog(EnergyWowDialog);
-/* climate-wow-card also gets the light theme. */
-customElements.whenDefined("climate-wow-card").then(() => wowThemeCard(customElements.get("climate-wow-card")));
-customElements.whenDefined("climate-wow-dialog").then(() => wowThemeDialog(customElements.get("climate-wow-dialog")));
 
 /* =====================================================================
  * Per-device layout (phone, tablet, desktop)
@@ -3570,35 +3567,6 @@ const _wowHelp = (name, lg) => {
 };
 const HEALTH_LAYOUTS = (lg) => [["auto", T(lg, "o_auto_height")], ["small", T(lg, "o_small")], ["medium", T(lg, "o_medium")], ["large", T(lg, "o_large")]];
 wowDeviceCard(BatteryHealthWowCard);
-
-/* climate-wow-card: same per-device selector, including its editor. */
-const CLIMATE_LAYOUTS = (lg) => [["auto", T(lg, "o_auto_height")], ["compact", T(lg, "o_compact2")], ["dial", T(lg, "o_dial")]];
-customElements.whenDefined("climate-wow-card").then(() => wowDeviceCard(customElements.get("climate-wow-card")));
-customElements.whenDefined("climate-wow-editor").then(() => {
-  const E = customElements.get("climate-wow-editor");
-  if (!E || E.__wowDev) return;
-  E.__wowDev = true;
-  const r = E.prototype._render;
-  E.prototype._render = async function (...a) {
-    await r.apply(this, a);
-    const f = this._form, lg = () => WI.lang(this._hass, this._config);
-    if (!f) return;
-    if (!f.__wowDev) {
-      f.__wowDev = true;
-      const cl = f.computeLabel, ch = f.computeHelper;
-      f.computeLabel = (s) => (s.name && s.name.startsWith("layout_") ? T(lg(), `l_${s.name}`) : cl ? cl(s) : s.name);
-      f.computeHelper = (s) => _wowHelp(s.name, lg()) ?? (ch ? ch(s) : undefined);
-      f.addEventListener("value-changed", (ev) => {
-        const v = ev.detail?.value;
-        if (v) WOW_DEV.forEach((d) => { if (v[`layout_${d}`] === "default") delete v[`layout_${d}`]; });
-      }, true);
-    }
-    const base = (f.schema || []).filter((x) => !x.__wowDev);
-    const i = base.findIndex((x) => x.name === "layout");
-    const dev = { ...WOW_DEV_SCHEMA(CLIMATE_LAYOUTS(lg()), lg()), __wowDev: true };
-    f.schema = i < 0 ? [...base, dev] : [...base.slice(0, i + 1), dev, ...base.slice(i + 1)];
-  };
-});
 
 if (!customElements.get("energy-wow-dialog")) customElements.define("energy-wow-dialog", EnergyWowDialog);
 if (!customElements.get("energy-wow-card")) {
