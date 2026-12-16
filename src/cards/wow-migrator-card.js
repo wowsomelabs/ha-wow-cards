@@ -688,7 +688,7 @@ ha-card:not(.lt) .foot{background:rgba(20,22,28,.92)}
 .done-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .fade{animation:pin .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes pin{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 `;
 
 class WowMigratorCard extends HTMLElement {

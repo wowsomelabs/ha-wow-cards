@@ -412,7 +412,7 @@ ha-card.on{border-color:rgba(var(--rgb),.3)}
 .sub .tg.pend{animation:pend .9s ease-in-out infinite}
 .sub .st{opacity:.72;overflow:hidden;text-overflow:ellipsis}
 .sub .dot{width:6px;height:6px;border-radius:50%;background:rgb(var(--rgb));flex:none}
-.on .sub .dot{animation:dotp 1.8s ease-out infinite;color:rgb(var(--rgb))}
+.on .sub .dot{animation:dotp 1.8s ease-out infinite;color:rgb(var(--rgb))}.on .sub .dot{position:relative}.on .sub .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none;animation:dotr 1.8s ease-out infinite}
 .btns{display:flex;flex-direction:column;gap:6px;position:absolute;right:10px;top:50%;transform:translateY(-50%)}
 .cl{padding-right:40px}
 ha-card:not(.isdial) .head{padding-right:38px}
@@ -516,7 +516,7 @@ ha-card.lt.on{border-color:rgba(var(--rgb),.35)}
 @container (max-height:104px){.sub .st{display:none}}
 @container (max-width:150px){.dl .bts{display:none}}
 .paused *,.paused{animation-play-state:paused !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
 @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(-130cqh);opacity:0}}
 @keyframes fall{0%{transform:translateY(0) translateX(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(130cqh) translateX(12px);opacity:0}}
 @keyframes drift{0%{transform:translateX(0);opacity:0}15%{opacity:.8}85%{opacity:.5}100%{transform:translateX(120cqw);opacity:0}}
@@ -531,7 +531,10 @@ ha-card.lt.on{border-color:rgba(var(--rgb),.35)}
 @keyframes pend{50%{opacity:.45}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fadein{from{opacity:0}}
-@keyframes dotp{0%{box-shadow:0 0 0 0 currentColor;opacity:1}70%{opacity:.75}100%{box-shadow:0 0 0 5px transparent;opacity:1}}
+/* Pulse: the dot dims slightly while a ring grows and fades. Only opacity and transform are
+   animated (on a pseudo-element) so the compositor runs it without repainting the card. */
+@keyframes dotp{0%{opacity:1}70%{opacity:.75}100%{opacity:1}}
+@keyframes dotr{0%{transform:scale(1);opacity:.85}100%{transform:scale(2.6);opacity:0}}
 `;
 
 /* =====================================================================
@@ -940,7 +943,7 @@ const DLG_CSS = `
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:500}
 .pill.c{background:rgba(var(--rgb),.16);color:rgb(var(--rgb));font-weight:600}
 .pill .d{width:7px;height:7px;border-radius:50%;background:currentColor}
-.ov.isact .pill.c .d{animation:dotp 1.8s ease-out infinite}
+.ov.isact .pill.c .d{animation:dotp 1.8s ease-out infinite}.ov.isact .pill.c .d{position:relative}.ov.isact .pill.c .d::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none;animation:dotr 1.8s ease-out infinite}
 .pill .ico{width:14px;height:14px}
 .ctl{margin-top:8px}
 .ctl h3,.card h3{margin:0 0 10px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.6;display:flex;align-items:center;gap:8px;flex-wrap:wrap}

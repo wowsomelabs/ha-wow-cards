@@ -765,7 +765,7 @@ ha-icon{--mdc-icon-size:20px;display:flex}
 @container (max-width:300px){.wrap{padding:12px 12px 8px}.tot{font-size:24px}.row{column-gap:10px;grid-template-columns:32px minmax(0,1fr) auto}.rb{width:32px;height:32px;border-radius:10px}.rv{font-size:15px}.hb{width:32px;height:32px}}
 @keyframes pulse{50%{transform:scale(.86);opacity:.75}}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(var(--c),.75)}100%{box-shadow:0 0 0 12px rgba(var(--c),0)}}
-@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 `;
 
 /* =====================================================================
@@ -1414,7 +1414,7 @@ const CW_ED_CSS = `
 .um pre{white-space:pre-wrap;font-size:11.5px;background:var(--secondary-background-color,rgba(127,127,127,.1));padding:8px;border-radius:8px;margin:6px 0 0;user-select:all}
 .emp{font-size:12.5px;color:var(--secondary-text-color);padding:4px 0}
 @keyframes fl{30%{background:color-mix(in srgb,var(--primary-color) 18%,transparent)}}
-@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 `;
 
 class ConsumptionWowEditor extends HTMLElement {

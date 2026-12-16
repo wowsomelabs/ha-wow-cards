@@ -405,7 +405,7 @@ ha-card.lt.k-moving{border-color:rgba(var(--rgb),.45)}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim *,.noanim{animation:none !important}
 .noanim svg.win{transition:none}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}svg.win{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}svg.win{transition-duration:.01s !important}}
 @keyframes bob{50%{transform:translateY(1.5px)}}
 @keyframes pop{40%{transform:scale(1.15)}}
 @keyframes fadein{from{opacity:0}}
@@ -1522,11 +1522,13 @@ class CoverWowGroupCard extends HTMLElement {
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
-    this._theme();
+    const themed = this._theme();
     const ids = [...this._list.map((x) => x.entity), "sun.sun"];
-    if (!old || ids.some((id) => old.states[id] !== h.states[id])) this._E.forEach((e) => { e.hass = h; });
+    const changed = !old || ids.some((id) => old.states[id] !== h.states[id]);
+    if (changed) this._E.forEach((e) => { e.hass = h; });
     else this._E.forEach((e) => { e._hass = h; });
-    this._schedule();
+    // Re-render only when the group's own entities or the theme change.
+    if (changed || themed) this._schedule();
   }
   connectedCallback() {
     try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
@@ -1542,13 +1544,14 @@ class CoverWowGroupCard extends HTMLElement {
   }
   _schedule() { if (this._raf) return; this._raf = requestAnimationFrame(() => { this._raf = null; this._update(); }); }
   _theme() {
-    if (!this._card) return;
+    if (!this._card) return false;
     const dark = isDark(this._hass, this._config);
-    if (dark === this._dark) return;
+    if (dark === this._dark) return false;
     this._dark = dark;
     this._card.classList.toggle("lt", !dark);
     this._card.classList.toggle("dk", dark);
     this._card.style.setProperty("--gc", dark ? "56,189,248" : "14,165,233");
+    return true;
   }
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });

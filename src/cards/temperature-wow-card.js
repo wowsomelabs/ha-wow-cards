@@ -262,10 +262,12 @@ ha-card.mv{border-color:rgba(var(--rgb),.28)}
 .spark{position:absolute;right:0;bottom:0;width:62%;height:46%;overflow:visible;z-index:-2;pointer-events:none;opacity:.7;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%)}
 .sl{fill:none;stroke:rgb(var(--rgb));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(var(--rgb),.7));transition:stroke 1.2s}
 .sdot{fill:rgb(var(--rgb));stroke:none}
-.sdot2{fill:rgba(var(--rgb),.5);transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+/* The ping repaints the chart on every frame, so it plays three times per new reading and then rests. */
+.sdot2{fill:rgba(var(--rgb),.5);transform-box:fill-box;transform-origin:center;opacity:0}
+.sdot2.go{animation:ping 2.4s ease-out 3 both}
 .draw .sl{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.4,0,.2,1) forwards}
-.draw .sa,.draw .sdot,.draw .sdot2{animation:fadein 1.2s .5s both}
-.draw .sdot2{animation:fadein 1.2s .5s both,ping 2.4s 1.7s ease-out infinite}
+.draw .sa,.draw .sdot{animation:fadein 1.2s .5s both}
+.draw .sdot2.go{animation-delay:1.7s}
 /* sparkline in its own slot (row layout) */
 .mini{display:none;grid-area:m;align-self:center;width:100%;height:28px;overflow:visible;pointer-events:none}
 .mini .sl{stroke-width:1.7;filter:none}
@@ -326,7 +328,7 @@ ha-card.lt.mv{border-color:rgba(var(--rgb),.35)}
 .lt .dtrack{background:rgba(15,23,42,.07)}
 .lt .dmark{box-shadow:0 0 0 3px rgba(var(--rgb),.6),0 1px 4px rgba(15,23,42,.3)}
 .paused *,.paused{animation-play-state:paused !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(-130cqh);opacity:0}}
 @keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(130cqh);opacity:0}}
 @keyframes breathe{50%{transform:scale(1.08) translate(-2%,2%)}}
@@ -523,7 +525,8 @@ class TemperatureWowCard extends HTMLElement {
       e.dlo.innerHTML = `mín <b>${fnum(S.today.lo.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.lo.t, lang)}</span>`;
       e.dhi.innerHTML = `máx <b>${fnum(S.today.hi.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.hi.t, lang)}</span>`;
     }
-    if (Date.now() - (this._sparkAt || 0) > 60e3) this._renderSpark(false);
+    const st = this._hass.states[c.entity], reading = String(st?.last_updated || st?.state);
+    if (reading !== this._reading || Date.now() - (this._sparkAt || 0) > 60e3) { this._reading = reading; this._renderSpark(false); }
   }
 
   /* ---------- card history ---------- */
@@ -574,7 +577,10 @@ class TemperatureWowCard extends HTMLElement {
       last = r[r.length - 1];
     });
     const endX = W - (mini ? 4 : 0);
-    if (last && Math.abs(last[0] - endX) < 2) s += `<circle class="sdot2" cx="${f1(last[0] - (mini ? 0 : 1.5))}" cy="${f1(last[1])}" r="2.6"/><circle class="sdot" cx="${f1(last[0] - (mini ? 0 : 1.5))}" cy="${f1(last[1])}" r="2.6"/>`;
+    // Ping on the first draw and whenever a new reading arrives.
+    const go = anim || svg.dataset.ping !== this._reading;
+    svg.dataset.ping = this._reading;
+    if (last && Math.abs(last[0] - endX) < 2) s += `<circle class="sdot2${go && this._config.animations !== false ? " go" : ""}" cx="${f1(last[0] - (mini ? 0 : 1.5))}" cy="${f1(last[1])}" r="2.6"/><circle class="sdot" cx="${f1(last[0] - (mini ? 0 : 1.5))}" cy="${f1(last[1])}" r="2.6"/>`;
     svg.setAttribute("viewBox", `0 0 ${f1(W)} ${f1(H)}`);
     svg.innerHTML = s;
     if ((anim || !svg.dataset.drawn) && this._config.animations !== false) { svg.dataset.drawn = "1"; svg.classList.remove("draw"); void svg.getBoundingClientRect(); svg.classList.add("draw"); }

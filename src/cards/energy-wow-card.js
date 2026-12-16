@@ -429,10 +429,13 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 .on .i-up{animation:up 1.5s ease-in-out infinite}
 .on .i-down{animation:dn 1.5s ease-in-out infinite}
 .i-flow{stroke-dasharray:1.5 2.5}
-.on .i-flow{animation:flow .9s linear infinite}
+/* Stroke animations repaint the card on every frame, so they play when a new reading arrives
+   (the "go" class, see _replay) and then rest instead of looping forever. */
+.on.go .i-flow,.hb.on .i-flow{animation:flow .9s linear 6 both}
 .i-beat{stroke-dasharray:22;stroke-dashoffset:0}
-.on .i-beat{animation:beat 2.2s ease-in-out infinite}
-.on .i-flow.rev{animation-direction:reverse}
+/* 1.5 cycles: draw, erase and draw again, ending with the trace fully drawn. */
+.on.go .i-beat,.hb.on .i-beat{animation:beat 2.2s ease-in-out 1.5 both}
+.on .i-flow.rev,.hb.on .i-flow.rev{animation-direction:reverse}
 .name{font-size:13px;font-weight:500;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .val{display:flex;align-items:baseline;margin-top:7px;font-size:clamp(22px,23cqh,46px);font-weight:600;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 20px rgba(var(--rgb),calc(var(--k) * .9)),0 1px 2px rgba(0,0,0,.45)}
 .u{font-size:.46em;font-weight:500;opacity:.62;margin-left:3px;letter-spacing:0}
@@ -460,8 +463,8 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 .info .val{margin-top:4px}
 .stt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;margin-top:5px;white-space:nowrap;min-width:0;padding-left:1px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .stx{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.stt .dot{width:7px;height:7px;border-radius:50%;flex:none;background:currentColor;box-shadow:0 0 0 0 currentColor}
-.chg .stt .dot,.dis .stt .dot{animation:dotp 1.8s ease-out infinite}
+.stt .dot{width:7px;height:7px;border-radius:50%;flex:none;background:currentColor}
+.chg .stt .dot,.dis .stt .dot{animation:dotp 1.8s ease-out infinite}.chg .stt .dot,.dis .stt .dot{position:relative}.chg .stt .dot::after,.dis .stt .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none;animation:dotr 1.8s ease-out infinite}
 .bat .spark{left:auto;right:0;width:62%;opacity:.7;height:40%}
 @container (max-height:104px){.sub.est{display:none}}
 .sub.est{display:flex;gap:7px;align-items:baseline}
@@ -471,7 +474,7 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 @container (max-width:230px){.bat .spark{display:none}}
 @container (min-height:200px){.val{margin-top:auto}.badge{width:38px;height:38px}.ring{width:46px;height:46px;left:-4px;top:-4px}.ico{width:22px;height:22px}.name{font-size:15px}.sub{font-size:13px}}
 .paused *,.paused{animation-play-state:paused !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
 @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(-130cqh);opacity:0}}
 @keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:.7}100%{transform:translateY(130cqh);opacity:0}}
 @keyframes sheen{0%,62%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
@@ -487,7 +490,10 @@ ha-card.on{border-color:rgba(var(--rgb),.28)}
 @keyframes fadein{from{opacity:0}}
 @keyframes wave{from{transform:translateX(0)}to{transform:translateX(44px)}}
 @keyframes bub{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-58px);opacity:0}}
-@keyframes dotp{0%{box-shadow:0 0 0 0 currentColor;opacity:1}70%{opacity:.75}100%{box-shadow:0 0 0 5px transparent;opacity:1}}
+/* Pulse: the dot dims slightly while a ring grows and fades. Only opacity and transform are
+   animated (on a pseudo-element) so the compositor runs it without repainting the card. */
+@keyframes dotp{0%{opacity:1}70%{opacity:.75}100%{opacity:1}}
+@keyframes dotr{0%{transform:scale(1);opacity:.85}100%{transform:scale(2.6);opacity:0}}
 `;
 
 let EWC_UID = 0;
@@ -515,6 +521,14 @@ class EwcBase extends HTMLElement {
     if (this._dlg) this._dlg.close(true);
   }
   _pause() { this._card?.classList.toggle("paused", !this._visible || document.hidden || !!this._dlg); }
+  /* Restarts the finite "go" animations; called when the card's own readings change. */
+  _replay() {
+    const el = this._card;
+    if (!el || this._config?.animations === false) return;
+    el.classList.remove("go");
+    void el.offsetWidth; // force a style flush so the animations start again
+    el.classList.add("go");
+  }
 
   _ids() { return [this._config.entity]; }
   _factor(id) { const st = this._hass?.states[id]; return id === this._config.entity && this._isSoc ? 1 : unitFactor(st?.attributes?.unit_of_measurement); }
@@ -676,7 +690,7 @@ class EnergyWowCard extends EwcBase {
     this._hass = h;
     if (!this._card) this._build();
     const id = this._config.entity;
-    if (!old || old.states[id] !== h.states[id] || (this._config.energy_entity && old.states[this._config.energy_entity] !== h.states[this._config.energy_entity])) this._update();
+    if (!old || old.states[id] !== h.states[id] || (this._config.energy_entity && old.states[this._config.energy_entity] !== h.states[this._config.energy_entity])) { this._update(); this._replay(); }
     if (!this._fetchedAt && this.isConnected) this._fetch();
     if (this._dlg) this._dlg.refresh();
   }
@@ -824,7 +838,7 @@ class BatteryWowCard extends EwcBase {
     this._hass = h;
     if (!this._card) this._build();
     const ids = [this._config.entity, ...this._powerIds()];
-    if (!old || ids.some((id) => old.states[id] !== h.states[id])) this._update();
+    if (!old || ids.some((id) => old.states[id] !== h.states[id])) { this._update(); this._replay(); }
     if (!this._fetchedAt && this.isConnected) this._fetch();
     if (this._dlg) this._dlg.refresh();
   }
@@ -1001,7 +1015,7 @@ const DLG_CSS = `
 .hs{font-size:14px;margin-top:8px;opacity:.88;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:rgba(var(--rgb),.16);color:rgb(var(--rgb));font-weight:600;font-size:12.5px}
 .pill.dim{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}
-.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:dotp 1.8s ease-out infinite}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:dotp 1.8s ease-out infinite}.pill i{position:relative}.pill i::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none;animation:dotr 1.8s ease-out infinite}
 .rgs{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;gap:6px;padding:10px 16px;margin:0 -16px;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);background:rgba(10,12,17,.82)}
 .rg{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 0;border-radius:999px;background:rgba(255,255,255,.07);font-size:13.5px;font-weight:500;transition:background .3s,color .3s,transform .2s;-webkit-tap-highlight-color:transparent}
 .rg:active{transform:scale(.95)}
@@ -1698,7 +1712,7 @@ const sohRgb = (v) => (v === null ? "148,163,184" : v >= 90 ? "74,222,128" : v >
 const HEALTH_CSS = `
 .hw .fg{padding:12px 14px 16px}
 .hpill{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;color:rgb(var(--rgb));background:rgba(var(--rgb),.14);padding-left:8px}
-.hpill i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:dotp 2s ease-out infinite}
+.hpill i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:dotp 2s ease-out infinite}.hpill i{position:relative}.hpill i::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none;animation:dotr 2s ease-out infinite}
 .hgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;flex:1;min-height:0;margin-top:6px}
 .soh{position:relative;width:min(clamp(78px,30cqw,124px),58cqh);aspect-ratio:1;flex:none}
 .soh svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
@@ -1792,7 +1806,7 @@ class BatteryHealthWowCard extends EwcBase {
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
-    if (!old || this._all().some((id) => old.states[id] !== h.states[id])) this._update();
+    if (!old || this._all().some((id) => old.states[id] !== h.states[id])) { this._update(); this._replay(); }
     if (this._dlg) this._dlg.refresh();
   }
   _n(id) { return id ? num(this._hass?.states[id]?.state) : null; }
@@ -2212,7 +2226,9 @@ const RIVER_CSS = `
 .riv .stage{position:relative;flex:1;min-height:0;margin-top:6px}
 .riv svg.river{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .riv .rb{transition:opacity .2s}
-.riv .rd{fill:none;stroke:rgba(255,255,255,.85);stroke-linecap:round;animation:rvflow var(--dur,2s) linear infinite}
+.riv .rd{fill:none;stroke:rgba(255,255,255,.85);stroke-linecap:round}
+/* The river flows for about 3 s after each new reading, then rests (see _replay). */
+.riv.go .rd{animation:rvflow var(--dur,2s) linear var(--n,1) both}
 .riv .lnk.dim .rb{opacity:.18}.riv .lnk.dim .rd{opacity:.15}
 .riv .lnk.hl .rb{opacity:.95}
 .riv .nb{rx:3}
@@ -2347,7 +2363,7 @@ class EnergyFlowWowCard extends EwcBase {
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
-    if (!old || this._ids().some((id) => old.states[id] !== h.states[id])) this._update();
+    if (!old || this._ids().some((id) => old.states[id] !== h.states[id])) { this._update(); this._replay(); }
     if (!this._fetchedAt && this.isConnected) this._fetch();
     if (this._dlg) { if (this._proxy) this._proxy._hass = h; this._dlg.refresh(); }
   }
@@ -2595,7 +2611,9 @@ class EnergyFlowWowCard extends EwcBase {
       rd.setAttribute("stroke-dasharray", `0.1 ${f1(Math.max(9, 16 - h * 0.1))}`);
       // speed scales with power (constant, slow pace in the "today" view)
       const fr = V.unit === "e" ? 0.35 : clamp(Math.sqrt(v / 6000), 0.08, 1);
-      rd.style.setProperty("--dur", `${(3.2 - 2.4 * fr).toFixed(2)}s`);
+      const dur = 3.2 - 2.4 * fr;
+      rd.style.setProperty("--dur", `${dur.toFixed(2)}s`);
+      rd.style.setProperty("--n", String(Math.max(1, Math.floor(3 / dur))));
       rd.style.display = this._config.animations === false ? "none" : "";
       g.__info = { a, b, v, unit: V.unit };
     });

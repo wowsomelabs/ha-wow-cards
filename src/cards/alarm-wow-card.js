@@ -272,7 +272,7 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 /* ----- performance and accessibility states ----- */
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}.ring.spin>svg{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}.ring.spin>svg{animation:none !important}}
 @keyframes breathe{50%{opacity:calc(var(--k) * .5)}}
 @keyframes spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @keyframes rip{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}

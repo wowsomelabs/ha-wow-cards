@@ -409,7 +409,7 @@ ha-card.lt.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 45%),r
 .lt .more:hover{background:rgba(15,23,42,.07)}
 .lt .eta.err{color:#dc2626}
 .noanim,.noanim *{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}ha-card{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}ha-card{transition-duration:.01s !important}}
 @keyframes breath{50%{opacity:.6;transform:scale(.96)}}
 @keyframes pop{40%{transform:scale(1.12)}}
 @keyframes fadein{from{opacity:0}}

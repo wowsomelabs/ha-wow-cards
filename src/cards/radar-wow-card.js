@@ -839,7 +839,7 @@ ha-card.lt.hot{border-color:rgba(var(--rgb),.42)}
 .lt .ro:hover{color:color-mix(in srgb,rgb(var(--c)) 70%,#000)}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
 @keyframes breathe{50%{opacity:calc(var(--k) * .5)}}
 @keyframes ripple{0%{opacity:1;box-shadow:0 0 0 0 rgba(var(--rgb),.55)}100%{opacity:0;box-shadow:0 0 0 16px rgba(var(--rgb),0)}}
 @keyframes pop{40%{transform:scale(1.2)}}
@@ -1492,7 +1492,7 @@ const DLG_CSS = `
 .lt .e .d,.lt .e .r.now{color:color-mix(in srgb,rgb(var(--c)) 70%,#000)}
 .lt .skel{background:linear-gradient(90deg,rgba(15,23,42,.04),rgba(15,23,42,.09),rgba(15,23,42,.04));background-size:200% 100%}
 .lt .btn{background:rgba(15,23,42,.07)}.lt .btn:hover{background:rgba(15,23,42,.11)}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
 @keyframes float{to{transform:translate(8vmax,6vmax) scale(1.12)}}
 @keyframes fadein{from{opacity:0}}
 @keyframes upin{from{opacity:0;transform:translateY(14px)}}

@@ -252,7 +252,7 @@ ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-sha
 .lt .sb .lowb{color:color-mix(in srgb,rgb(${RGB.alert}) 82%,#000)}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}.ring .arc{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}.ring .arc{transition-duration:.01s !important}}
 ${AV_CSS}`;
 
 /* =====================================================================
@@ -712,7 +712,7 @@ const DLG_CSS = `
 .lt .e .d,.lt .e .r.now{color:color-mix(in srgb,rgb(var(--ec)) 70%,#000)}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}.ring .arc{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}.ring .arc{transition-duration:.01s !important}}
 @keyframes float{to{transform:translate(8vmax,6vmax) scale(1.12)}}
 @keyframes fadein{from{opacity:0}}
 @keyframes upin{from{opacity:0;transform:translateY(16px)}}

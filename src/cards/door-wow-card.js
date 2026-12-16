@@ -421,7 +421,7 @@ ha-card.lt.k-open,ha-card.lt.k-alert,ha-card.lt.k-moving{border-color:rgba(var(-
 .paused,.paused *{animation-play-state:paused !important}
 .noanim *,.noanim{animation:none !important}
 .noanim svg.door{transition:none}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}svg.door{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}svg.door{transition-duration:.01s !important}}
 @keyframes breathe{50%{opacity:calc(var(--k) * .55)}}
 @keyframes litp{50%{opacity:.45}}
 @keyframes mvp{50%{opacity:.55}}

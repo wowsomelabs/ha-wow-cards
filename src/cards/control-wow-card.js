@@ -232,7 +232,7 @@ ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-sha
 .lt .fl{background:linear-gradient(90deg,rgba(var(--rgb),.2),rgba(var(--rgb),.09))}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim *{animation:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}.sw i,.hl{transition-duration:.01s !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}.sw i,.hl{transition-duration:.01s !important}}
 /* tap ripple: the highlight radiates from the touch point */
 .fx{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
 .fx i{position:absolute;left:var(--px,50%);top:var(--py,50%);width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(var(--rgb),.4);transform:scale(0);opacity:0}
@@ -1197,7 +1197,7 @@ const DLG_CSS = `
 .lt .skel{background:linear-gradient(90deg,rgba(15,23,42,.04),rgba(15,23,42,.09),rgba(15,23,42,.04));background-size:200% 100%}
 .lt .btn{background:rgba(15,23,42,.07)}.lt .btn:hover{background:rgba(15,23,42,.11)}
 .noanim *{animation:none !important}
-@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
 @keyframes fadein{from{opacity:0}}
 @keyframes upin{from{opacity:0;transform:translateY(14px)}}
 @keyframes grow{from{transform:scaleX(0)}}
