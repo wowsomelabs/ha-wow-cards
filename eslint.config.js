@@ -11,7 +11,8 @@ import nounsanitized from "eslint-plugin-no-unsanitized";
  * - Never allowed: eval, new Function, string-based timers, document.write.
  */
 export default [
-  { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "coverage/**"] },
+  // Generated output and local Home Assistant data (make test-ha); keep in sync with .gitignore.
+  { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "blob-report/**", "coverage/**", ".ha-local/**", "ha-config/**"] },
   js.configs.recommended,
   {
     files: ["src/**/*.js"],

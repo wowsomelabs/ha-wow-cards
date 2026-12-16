@@ -1,6 +1,4 @@
 {
-  "security:attr:energy-wow-card": "S1 · a name containing quotes executes code in the fullscreen view (unescaped aria-label).",
-  "security:attr:battery-wow-card": "S1 · same fullscreen view as energy-wow-card.",
   "perf:climate-wow-card": "B1 · ~134 ms/s idle while heating: glowing embers and a pulsing dot animated with box-shadow.",
   "perf:temperature-wow-card": "B2 · ~41 ms/s idle: the dot ping animation never stops.",
   "perf:energy-flow-wow-card": "B3 · ~34 ms/s idle: dashed lines animated with stroke-dashoffset.",

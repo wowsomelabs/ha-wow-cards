@@ -1090,7 +1090,7 @@ class EnergyWowDialog extends HTMLElement {
     const m = this.m, r = this.shadowRoot;
     this._r = this.R[m.config.default_range] ? m.config.default_range : m.type === "flow" ? "today" : "24h";
     r.innerHTML = `<style>${TILE_CSS}${HEALTH_CSS}${DLG_CSS}${FLOWDLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true" aria-label="${m.name}">
+<div class="ov" role="dialog" aria-modal="true">
   <div class="aur"><i></i><i></i><i></i></div><div class="grid"></div>
   <div class="scroll"><div class="in">
     <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
@@ -1101,6 +1101,8 @@ class EnergyWowDialog extends HTMLElement {
     <div class="foot"><span class="upd"></span>${m.type === "flow" ? "" : `<button class="btn mi">Más información</button>`}</div>
   </div></div>
 </div>`;
+    // Set through the DOM, never interpolated: the name comes from Home Assistant.
+    r.querySelector(".ov").setAttribute("aria-label", m.name || "");
     const $ = (s) => r.querySelector(s);
     this._el = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), hero: $(".hero"), nm: $(".nm"), dt: $(".dt"), rgs: [...r.querySelectorAll(".rg")], nav: $(".rgs"), upd: $(".upd") };
     $(".x").addEventListener("click", () => this.close());
