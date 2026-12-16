@@ -48,8 +48,9 @@ const STORY = {
   "energy-wow-card": [[0.8, { "sensor.p": { state: 1800 } }], [2.4, { "sensor.p": { state: 3200 } }]],
   "battery-wow-card": [[0.8, { "sensor.batt_p": { state: 2400 }, "sensor.soc": { state: 63 } }], [2.6, { "sensor.soc": { state: 68 } }]],
   "energy-flow-wow-card": [[0.8, { "sensor.p": { state: 3100 }, "sensor.total": { state: 0 }, "sensor.grid_out": { state: 900 }, "sensor.batt_p": { state: 1200 } }]],
-  "battery-health-wow-card": [[1, { "sensor.soc": { state: 85 } }]],
-  "consumption-wow-card": [[1, { "sensor.total": { state: 2300 } }]],
+  "battery-health-wow-card": [[0.8, { "sensor.bh_a": { state: 24.5 }, "sensor.soc": { state: 72 }, "sensor.bh_tmax": { state: 27.9 } }],
+    [2, { "sensor.bh_cell_14": { state: 3.371 }, "sensor.bh_vmax": { state: 3.371 }, "sensor.soc": { state: 78 } }]],
+  "consumption-wow-card": [[0.8, { "sensor.total": { state: 4200 } }], [1.6, { "sensor.c_oven": { state: 30 }, "sensor.c_wash": { state: 1900 }, "sensor.total": { state: 3600 } }]],
   "climate-wow-card": [[0.8, { "climate.c": { state: "heat", temperature: 23 } }], [2, { "climate.c": { state: "heat", temperature: 24 } }]],
   "weather-wow-card": [[1.2, { "weather.w": { state: "rainy" } }]],
   "temperature-wow-card": [[0.8, { "sensor.t": { state: 24.5 } }], [2.4, { "sensor.t": { state: 27 } }]],
@@ -63,6 +64,41 @@ const STORY = {
   "control-wow-button": [[0.8, { "switch.s": { state: "off" } }], [2.4, { "switch.s": { state: "on" } }]],
   "person-wow-card": [[1, { "person.p": { state: "not_home" }, "device_tracker.p": { state: "not_home" } }]],
   "radar-wow-card": [[1, { "binary_sensor.win": { state: "on" } }]],
+};
+
+/*
+ * Richer setups than the test harness gives, for cards whose best side needs more entities.
+ * states: { entity_id: [state, attributes] }; their names are kept.
+ */
+const W = { unit_of_measurement: "W", device_class: "power", state_class: "measurement" };
+const V = { unit_of_measurement: "V", device_class: "voltage", state_class: "measurement" };
+const C = { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" };
+const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.333, 3.337, 3.331, 3.334, 3.342, 3.33, 3.332];
+const EXTRA = {
+  "battery-health-wow-card": {
+    config: {
+      soh_entity: "sensor.soh", soc_entity: "sensor.soc", chemistry: "lfp", cycles_entity: "sensor.bh_cycles",
+      cell_voltage_min_entity: "sensor.bh_vmin", cell_voltage_max_entity: "sensor.bh_vmax",
+      cell_temp_min_entity: "sensor.bh_tmin", cell_temp_max_entity: "sensor.bh_tmax",
+      voltage_entity: "sensor.bh_v", current_entity: "sensor.bh_a",
+      cell_entities: CELLS.map((_, i) => `sensor.bh_cell_${i + 1}`),
+    },
+    states: {
+      "sensor.bh_cycles": ["412", { state_class: "total_increasing" }],
+      "sensor.bh_vmin": [String(Math.min(...CELLS)), V], "sensor.bh_vmax": [String(Math.max(...CELLS)), V],
+      "sensor.bh_tmin": ["22.4", C], "sensor.bh_tmax": ["25.8", C],
+      "sensor.bh_v": ["53.3", V], "sensor.bh_a": ["-6.2", { unit_of_measurement: "A", device_class: "current", state_class: "measurement" }],
+      ...Object.fromEntries(CELLS.map((v, i) => [`sensor.bh_cell_${i + 1}`, [String(v), { ...V, friendly_name: `Cell ${i + 1}` }]])),
+    },
+  },
+  "consumption-wow-card": {
+    config: { total_entity: "sensor.total", entities: ["sensor.c_oven", "sensor.c_dish", "sensor.c_wash", "sensor.c_fridge", "sensor.c_tv"] },
+    states: {
+      "sensor.c_oven": ["2100", { ...W, friendly_name: "Oven" }], "sensor.c_dish": ["780", { ...W, friendly_name: "Dishwasher" }],
+      "sensor.c_wash": ["420", { ...W, friendly_name: "Washing machine" }], "sensor.c_fridge": ["95", { ...W, friendly_name: "Fridge" }],
+      "sensor.c_tv": ["70", { ...W, friendly_name: "TV" }],
+    },
+  },
 };
 
 /* Hero: a dashboard-like collage, positions in px on an 840 px wide canvas. */
@@ -91,8 +127,9 @@ try {
     await page.goto(`http://localhost:${PORT}/tests/harness/index.html?c=${card}&m=plain&theme=dark&lang=en`);
     await page.waitForFunction(() => window.__ready === true, null, { timeout: 20_000 });
     // Same cell size Home Assistant gives the card, readable names, then a fresh start so the intro animation is recorded.
-    await page.evaluate(([w, name]) => {
+    await page.evaluate(([w, name, card, extra]) => {
       const el = window.__card, slot = document.getElementById("slot");
+      if (extra?.config) el.setConfig({ type: `custom:${card}`, ...extra.config });
       const rows = el.getGridOptions?.().rows;
       slot.style.width = `${w}px`;
       if (typeof rows === "number") { slot.style.height = `${rows * 56 + (rows - 1) * 8}px`; el.style.height = "100%"; }
@@ -102,6 +139,9 @@ try {
       for (const [id, s] of Object.entries(base.states)) {
         states[id] = { ...s, last_changed: s.last_changed || now, attributes: { ...s.attributes, friendly_name: name } };
         if (id.startsWith("scene.")) states[id].state = new Date(Date.now() - 3 * 864e5).toISOString();
+      }
+      for (const [id, [state, attributes]] of Object.entries(extra?.states || {})) {
+        states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...attributes }, last_changed: now, last_updated: now, context: { id: "x" } };
       }
       const hass = { ...base, states };
       slot.removeChild(el);
@@ -118,8 +158,11 @@ try {
         el.hass = next;
       };
       window.__cur = hass;
-    }, [WIDTH, name]);
+    }, [WIDTH, name, card, EXTRA[card]]);
     const steps = [...(STORY[card] || [])];
+    // Every frame must have the same size for ffmpeg: cards without grid rows keep their first height.
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const slot = document.getElementById("slot"); if (!slot.style.height) slot.style.height = `${slot.offsetHeight}px`; });
     const box = page.locator("#slot");
     const start = Date.now();
     for (let i = 0; i < FPS * SECONDS; i++) {
