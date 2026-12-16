@@ -34,6 +34,9 @@ lint: ## ESLint and the security ratchet
 lang: ## Language check: English outside the UI translation tables
 	@npm run --silent lang
 
+i18n: build ## No Spanish in any card, fullscreen view or editor, in every UI language but Spanish
+	@rc=0; for l in en ca de nl zh; do echo "· $$l"; I18N_LANG=$$l npx playwright test --project=render tests/i18n.spec.js --reporter=line || rc=1; done; exit $$rc
+
 test: build ## All browser tests, including CPU budgets (~7 min)
 	npx playwright test
 
@@ -83,4 +86,4 @@ status: ## Pipelines, releases, pending release PR, security alerts and issues
 watch: ## Follow the latest GitHub Actions run live
 	@gh run watch --exit-status "$$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')"
 
-.PHONY: help doctor install github-setup build check lint lang test test-security test-perf test-ha serve new-card baselines images deploy pr beta release catalog-pr status watch
+.PHONY: help doctor install github-setup build check lint lang i18n test test-security test-perf test-ha serve new-card baselines images deploy pr beta release catalog-pr status watch
