@@ -164,7 +164,7 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
 | `language` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
-The tariff you set here (fixed price, 3 periods or a price sensor) is shared with the other energy cards. Tap any node to open its history.
+The tariff you set here (fixed price, the Spanish 2.0TD periods or a price sensor) is shared with the other energy cards. A price sensor works with any price that changes during the day, in any country: PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e. Tap any node to open its history.
 
 ### battery-health-wow-card
 
@@ -185,7 +185,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `name` | localised | Title |
 | `clean_names` | `true` | Cleans names ("plug", "Power", repeated words) |
 | `show_details` / `show_bar` / `show_cost` | `true` | On-time and today's kWh / share bar / money on the card |
-| `tariff` | from the energy flow card | `inherit`, `fixed`, `2.0td` or `sensor`, with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
+| `tariff` | from the energy flow card | `inherit`, `fixed`, `2.0td` (Spanish periods) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
 | `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
 | `currency` | Home Assistant's | ISO code or symbol |
 | `tap_action` | `history` | `history`, `more-info`, `none` |
