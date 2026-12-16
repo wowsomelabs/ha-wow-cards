@@ -40,63 +40,7 @@ function cDur(ms, T) {
   return m % 60 && h < 10 ? T("dur_hm", { h, m: String(m % 60).padStart(2, "0") }) : T("dur_h", { h });
 }
 
-/* =====================================================================
- * WOW i18n v1 · shared core for all WOW Cards
- *   Duplicated verbatim in each file and created only once (globalThis.__wowI18n), so it
- *   does not clash when all cards are bundled into wow-cards.js. Each file uses its own alias.
- *   Language: Home Assistant's (or the card's `language`); falls back to English.
- *   Currency: Home Assistant's (Settings > System > General) or `currency` (ISO code or symbol).
- * ===================================================================== */
-const CW_WI = (globalThis.__wowI18n = globalThis.__wowI18n || (() => {
-  const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
-  const NAMES = { es: "Español", en: "English", ca: "Català", de: "Deutsch", nl: "Nederlands", "zh-Hans": "简体中文" };
-  const PR = {}, NF = {};
-  const SYM = { "€": "EUR", "$": "USD", "us$": "USD", "£": "GBP", "¥": "CNY", "元": "CNY", "rmb": "CNY", "chf": "CHF", "fr": "CHF", "kr": "SEK", "zł": "PLN", "r$": "BRL", "₹": "INR" };
-  /* UI string language */
-  const lang = (hass, cfg) => {
-    const raw = String((cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || (typeof navigator !== "undefined" ? navigator.language : "")) || "en").toLowerCase();
-    if (raw.startsWith("zh")) return "zh-Hans";
-    const b = raw.split(/[-_]/)[0];
-    return LANGS.includes(b) ? b : "en";
-  };
-  /* Number and date locale: HA's as-is, even when there are no UI strings for that language */
-  const fmtLang = (hass, cfg) => (cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || "en");
-  /* Translate: dict[lang][key], with {variables} and plural forms { one, other } (Intl.PluralRules) */
-  const t = (dict, lg, key, vars) => {
-    let s = dict[lg]?.[key] ?? dict.en?.[key] ?? dict.es?.[key] ?? key;
-    if (s && typeof s === "object") {
-      const n = Number(vars?.n ?? 0);
-      let cat = "other";
-      try { cat = (PR[lg] = PR[lg] || new Intl.PluralRules(lg)).select(n); } catch (e) { cat = n === 1 ? "one" : "other"; }
-      s = s[cat] ?? s.other;
-    }
-    return vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m)) : s;
-  };
-  const currency = (hass, cfg) => {
-    const c = String(cfg?.currency || "").trim();
-    if (/^[A-Za-z]{3}$/.test(c)) return c.toUpperCase();
-    if (c && SYM[c.toLowerCase()]) return SYM[c.toLowerCase()];
-    return String(hass?.config?.currency || "EUR").toUpperCase();
-  };
-  /* Locale-aware amount (0,64 € · €0.64 · ¥64). extra = additional decimals (per-kWh prices) */
-  const money = (v, lg, cur = "EUR", extra = 0) => {
-    if (v === null || v === undefined || isNaN(v)) return "–";
-    const k = `${lg}|${cur}|${extra}`;
-    let f = NF[k];
-    if (!f) {
-      try {
-        const base = new Intl.NumberFormat(lg, { style: "currency", currency: cur }).resolvedOptions().maximumFractionDigits;
-        f = NF[k] = new Intl.NumberFormat(lg, { style: "currency", currency: cur, minimumFractionDigits: base + extra, maximumFractionDigits: base + extra });
-      } catch (e) { f = NF[k] = { format: (x) => `${Number(x).toFixed(2 + extra)} ${cur}` }; }
-    }
-    return f.format(v);
-  };
-  /* Smallest displayable amount in the currency (0.01 EUR · 1 JPY) */
-  const minUnit = (lg, cur) => { try { return Math.pow(10, -new Intl.NumberFormat(lg, { style: "currency", currency: cur }).resolvedOptions().maximumFractionDigits); } catch (e) { return 0.01; } };
-  /* Currency symbol for editor units (€/kWh, $/kWh) */
-  const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
-  return { v: 1, LANGS, NAMES, lang, fmtLang, t, currency, money, minUnit, curSym };
-})());
+const CW_WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
 /* ---------- Consumption card strings (es · en · ca · de · nl · zh-Hans) ---------- */
 const CW_I18N = {
