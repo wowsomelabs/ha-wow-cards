@@ -45,12 +45,119 @@ function stopRgb(stops, v) {
 }
 
 /* ---------- strings ---------- */
-const HVAC_L = { off: "Apagado", heat: "Calor", cool: "Frío", heat_cool: "Calor/Frío", auto: "Auto", dry: "Seco", fan_only: "Ventilador" };
-const ACT_L = { heating: "Calentando", preheating: "Precalentando", cooling: "Enfriando", defrosting: "Desescarchando", drying: "Deshumidificando", fan: "Ventilando", idle: "En espera", off: "Apagado" };
-const FAN_L = { auto: "Auto", low: "Bajo", medium: "Medio", middle: "Medio", mid: "Medio", high: "Alto", top: "Máximo", quiet: "Silencio", silent: "Silencio", turbo: "Turbo", focus: "Focal", diffuse: "Difuso", on: "Encendido", off: "Apagado" };
-const SWING_L = { on: "Oscilar", off: "Fijo", both: "Ambas", vertical: "Vertical", horizontal: "Horizontal" };
-const PRESET_L = { none: "Ninguno", eco: "Eco", away: "Fuera", boost: "Turbo", comfort: "Confort", home: "Casa", sleep: "Noche", activity: "Actividad" };
-const WH_L = { off: "Apagado", eco: "Eco", electric: "Eléctrico", gas: "Gas", heat_pump: "Bomba de calor", high_demand: "Alta demanda", performance: "Rendimiento" };
+const WI = globalThis.__wowI18n;
+/* Strings in English, Spanish and Catalan; anything missing falls back to COMMON (wow-core) and then English.
+ * hv_/act_/fan_/sw_/pr_/wh_ are fallbacks for when Home Assistant cannot format a mode itself. */
+const CW_I18N = {
+  en: {
+    hv_off: "Off", hv_heat: "Heat", hv_cool: "Cool", hv_heat_cool: "Heat/Cool", hv_auto: "Auto", hv_dry: "Dry", hv_fan_only: "Fan only",
+    act_heating: "Heating", act_preheating: "Preheating", act_cooling: "Cooling", act_defrosting: "Defrosting", act_drying: "Drying", act_fan: "Fan on", act_idle: "Idle", act_off: "Off",
+    fan_auto: "Auto", fan_low: "Low", fan_medium: "Medium", fan_middle: "Medium", fan_mid: "Medium", fan_high: "High", fan_top: "Top", fan_quiet: "Quiet", fan_silent: "Quiet", fan_turbo: "Turbo", fan_focus: "Focus", fan_diffuse: "Diffuse", fan_on: "On", fan_off: "Off",
+    sw_on: "On", sw_off: "Off", sw_both: "Both", sw_vertical: "Vertical", sw_horizontal: "Horizontal",
+    pr_none: "None", pr_eco: "Eco", pr_away: "Away", pr_boost: "Boost", pr_comfort: "Comfort", pr_home: "Home", pr_sleep: "Sleep", pr_activity: "Activity",
+    wh_off: "Off", wh_eco: "Eco", wh_electric: "Electric", wh_gas: "Gas", wh_heat_pump: "Heat pump", wh_high_demand: "High demand", wh_performance: "Performance",
+    rg_3d: "3 days", rg_7d: "7 days", r_6h_long: "the last 6 hours", r_3d_long: "the last 3 days",
+    st_unavail: "Unavailable", st_heating: "Heating", st_at_temp: "At temperature", st_idle: "Idle", not_found: "Not found: {id}",
+    a_power: "Turn on or off", a_on: "Turn on", a_up: "Raise", a_down: "Lower", dial_now: "Now {v}°",
+    updated: "Updated {t}", to_go: "{d}° to go", water_ready: "water ready",
+    c_mode: "Mode", c_away: "Away", c_away_on: "On", c_away_off: "Off", c_fan: "Fan", c_swing: "Swing", c_preset: "Preset",
+    ins_in: "Over {r} ", and: " and ",
+    p_heat: "it was <span class=\"h\">heating</span> for <b>{d}</b> ({p} of the time{n}){e}", p_heat_w: "it was heating the water for <b>{d}</b> ({p} of the time{n}){e}",
+    p_starts: ", in {n} starts", p_est: " judging by the temperature rise",
+    p_cool: "<span class=\"c\">cooling</span> for <b>{d}</b> ({p})", p_cool_only: "it was <span class=\"c\">cooling</span> for <b>{d}</b> ({p})",
+    p_off: "it was <b>off</b>", p_noheat: "it did not need to heat", p_none: "it needed neither heating nor cooling",
+    ins_temp: " The temperature went from <b>{lo}°</b> to <b>{hi}°</b>{avg}.", ins_avg: ", averaging {a}°", ins_dev: " It stayed within <b>±{d}°</b> of the target.",
+    k_heating: "Heating", k_heat: "Heat", k_cool: "Cool", k_dry: "Dry/fan",
+    s_avg: "Average", s_min: "Minimum", s_max: "Maximum", s_heating: "Heating", s_heating_c: "Heating", s_starts: { one: "{n} start", other: "{n} starts" }, s_est: "estimated",
+    s_cooling: "Cooling", s_acc: "Accuracy", s_acc_s: "average deviation from the target", s_off: "Off",
+    temperature: "Temperature", real: "Actual", target: "Target", run_day: "Running time per day", run_every: "Running time every {p}", summary: "Summary",
+    no_hist: "There is no history for this entity in {r}.", err_hist: "The history could not be loaded.", no_data: "No temperature data in this period.",
+    tip_target: "target", tip_heat: "heating", tip_cool: "cooling", tip_run: "running", tip_stopped: "stopped",
+    o_lay_auto: "Automatic (by height)", o_lay_compact: "Compact · 2 rows", o_lay_mid: "Medium · 3 rows", o_lay_dial: "Dial · 4 rows", o_same_layout: "Same as “Layout”",
+    dev_title: "Layout per device", dev_phone: "Phone", dev_tablet: "Tablet", dev_desktop: "Desktop", this_dev: " (this device)",
+    l_entity: "Entity (climate or water_heater)", l_humidity_entity: "Humidity sensor (optional)", l_heating_entity: "“Heating” sensor (hot water)",
+    l_on_mode: "Mode when turned on (e.g. heat_cool)", l_min_temp: "Dial minimum", l_max_temp: "Dial maximum", l_step: "Step", l_dial_drag: "Drag the dial on the dashboard", l_show_power: "Power button",
+    l_tap_action: "On tap",
+    h_heating_entity: "Without it, heating is inferred when the water temperature rises.",
+    h_layout_phone: "To also change the height per device, leave the card size on “default” in the Layout tab.",
+    h_dial_drag: "When off, the dashboard scrolls better on phones; in fullscreen the dial can always be dragged.",
+    err_entity: 'Set "entity" (climate.* or water_heater.*)', err_domain: "The entity must be climate.* or water_heater.*",
+    desc: "Thermostat and hot water with a dial, modes and fullscreen history.",
+  },
+  es: {
+    hv_off: "Apagado", hv_heat: "Calor", hv_cool: "Frío", hv_heat_cool: "Calor/Frío", hv_auto: "Auto", hv_dry: "Seco", hv_fan_only: "Ventilador",
+    act_heating: "Calentando", act_preheating: "Precalentando", act_cooling: "Enfriando", act_defrosting: "Desescarchando", act_drying: "Deshumidificando", act_fan: "Ventilando", act_idle: "En espera", act_off: "Apagado",
+    fan_auto: "Auto", fan_low: "Bajo", fan_medium: "Medio", fan_middle: "Medio", fan_mid: "Medio", fan_high: "Alto", fan_top: "Máximo", fan_quiet: "Silencio", fan_silent: "Silencio", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difuso", fan_on: "Encendido", fan_off: "Apagado",
+    sw_on: "Oscilar", sw_off: "Fijo", sw_both: "Ambas", sw_vertical: "Vertical", sw_horizontal: "Horizontal",
+    pr_none: "Ninguno", pr_eco: "Eco", pr_away: "Fuera", pr_boost: "Turbo", pr_comfort: "Confort", pr_home: "Casa", pr_sleep: "Noche", pr_activity: "Actividad",
+    wh_off: "Apagado", wh_eco: "Eco", wh_electric: "Eléctrico", wh_gas: "Gas", wh_heat_pump: "Bomba de calor", wh_high_demand: "Alta demanda", wh_performance: "Rendimiento",
+    rg_3d: "3 días", rg_7d: "7 días", r_6h_long: "las últimas 6 horas", r_3d_long: "los últimos 3 días",
+    st_unavail: "No disponible", st_heating: "Calentando", st_at_temp: "A temperatura", st_idle: "En espera", not_found: "No encontrada: {id}",
+    a_power: "Encender o apagar", a_on: "Encender", a_up: "Subir", a_down: "Bajar", dial_now: "Ahora {v}°",
+    updated: "Actualizado {t}", to_go: "faltan {d}°", water_ready: "agua lista",
+    c_mode: "Modo", c_away: "Fuera de casa", c_away_on: "Activado", c_away_off: "Desactivado", c_fan: "Ventilador", c_swing: "Oscilación", c_preset: "Preestablecido",
+    ins_in: "En {r} ", and: " y ",
+    p_heat: "ha estado <span class=\"h\">calentando</span> <b>{d}</b> ({p} del tiempo{n}){e}", p_heat_w: "ha estado calentando el agua <b>{d}</b> ({p} del tiempo{n}){e}",
+    p_starts: ", en {n} arranques", p_est: " según la subida de temperatura",
+    p_cool: "<span class=\"c\">enfriando</span> <b>{d}</b> ({p})", p_cool_only: "ha estado <span class=\"c\">enfriando</span> <b>{d}</b> ({p})",
+    p_off: "ha estado <b>apagado</b>", p_noheat: "no ha necesitado calentar", p_none: "no ha necesitado calentar ni enfriar",
+    ins_temp: " La temperatura ha ido de <b>{lo}°</b> a <b>{hi}°</b>{avg}.", ins_avg: ", con una media de {a}°", ins_dev: " Se ha mantenido a <b>±{d}°</b> del objetivo.",
+    k_heating: "Calentando", k_heat: "Calor", k_cool: "Frío", k_dry: "Seco/vent.",
+    s_avg: "Media", s_min: "Mínima", s_max: "Máxima", s_heating: "Calentando", s_heating_c: "Calefacción", s_starts: { one: "{n} arranque", other: "{n} arranques" }, s_est: "estimado",
+    s_cooling: "Refrigeración", s_acc: "Precisión", s_acc_s: "desviación media del objetivo", s_off: "Apagado",
+    temperature: "Temperatura", real: "Real", target: "Objetivo", run_day: "Funcionamiento por día", run_every: "Funcionamiento cada {p}", summary: "Resumen",
+    no_hist: "No hay historial de esta entidad en {r}.", err_hist: "No se pudo cargar el historial.", no_data: "Sin datos de temperatura en este periodo.",
+    tip_target: "objetivo", tip_heat: "calentando", tip_cool: "enfriando", tip_run: "en marcha", tip_stopped: "parado",
+    o_lay_auto: "Automático (según el alto)", o_lay_compact: "Compacto · 2 filas", o_lay_mid: "Medio · 3 filas", o_lay_dial: "Dial · 4 filas", o_same_layout: "Igual que «Formato»",
+    dev_title: "Formato por dispositivo", dev_phone: "Teléfono", dev_tablet: "Tablet", dev_desktop: "Escritorio", this_dev: " (este dispositivo)",
+    l_entity: "Entidad (climate o water_heater)", l_humidity_entity: "Sensor de humedad (opcional)", l_heating_entity: "Sensor de «calentando» (agua caliente)",
+    l_on_mode: "Modo al encender (p. ej. heat_cool)", l_min_temp: "Mínimo del dial", l_max_temp: "Máximo del dial", l_step: "Paso", l_dial_drag: "Arrastrar el dial en el panel", l_show_power: "Botón de encendido",
+    l_default_range: "Rango al abrir", l_tap_action: "Al tocar",
+    h_heating_entity: "Sin él, se deduce que calienta cuando la temperatura del agua sube.",
+    h_layout_phone: "Para que también cambie el alto según el dispositivo, deja el tamaño de la tarjeta en «predeterminado» en la pestaña Diseño.",
+    h_dial_drag: "Desactivado, el panel se desplaza mejor en el móvil; en pantalla completa siempre se puede arrastrar.",
+    err_entity: 'Indica "entity" (climate.* o water_heater.*)', err_domain: "La entidad tiene que ser climate.* o water_heater.*",
+    desc: "Termostato y agua caliente con dial, modos y historial a pantalla completa.",
+  },
+  ca: {
+    hv_off: "Apagat", hv_heat: "Calor", hv_cool: "Fred", hv_heat_cool: "Calor/Fred", hv_auto: "Auto", hv_dry: "Sec", hv_fan_only: "Ventilador",
+    act_heating: "Escalfant", act_preheating: "Preescalfant", act_cooling: "Refredant", act_defrosting: "Desglaçant", act_drying: "Deshumidificant", act_fan: "Ventilant", act_idle: "En espera", act_off: "Apagat",
+    fan_auto: "Auto", fan_low: "Baix", fan_medium: "Mitjà", fan_middle: "Mitjà", fan_mid: "Mitjà", fan_high: "Alt", fan_top: "Màxim", fan_quiet: "Silenci", fan_silent: "Silenci", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difús", fan_on: "Encès", fan_off: "Apagat",
+    sw_on: "Oscil·lar", sw_off: "Fix", sw_both: "Totes dues", sw_vertical: "Vertical", sw_horizontal: "Horitzontal",
+    pr_none: "Cap", pr_eco: "Eco", pr_away: "Fora", pr_boost: "Turbo", pr_comfort: "Confort", pr_home: "Casa", pr_sleep: "Nit", pr_activity: "Activitat",
+    wh_off: "Apagat", wh_eco: "Eco", wh_electric: "Elèctric", wh_gas: "Gas", wh_heat_pump: "Bomba de calor", wh_high_demand: "Alta demanda", wh_performance: "Rendiment",
+    rg_3d: "3 dies", rg_7d: "7 dies", r_6h_long: "les últimes 6 hores", r_3d_long: "els últims 3 dies",
+    st_unavail: "No disponible", st_heating: "Escalfant", st_at_temp: "A temperatura", st_idle: "En espera", not_found: "No trobada: {id}",
+    a_power: "Encén o apaga", a_on: "Encén", a_up: "Puja", a_down: "Baixa", dial_now: "Ara {v}°",
+    updated: "Actualitzat a les {t}", to_go: "falten {d}°", water_ready: "aigua a punt",
+    c_mode: "Mode", c_away: "Fora de casa", c_away_on: "Activat", c_away_off: "Desactivat", c_fan: "Ventilador", c_swing: "Oscil·lació", c_preset: "Predefinit",
+    ins_in: "En {r} ", and: " i ",
+    p_heat: "ha estat <span class=\"h\">escalfant</span> <b>{d}</b> ({p} del temps{n}){e}", p_heat_w: "ha estat escalfant l'aigua <b>{d}</b> ({p} del temps{n}){e}",
+    p_starts: ", en {n} arrencades", p_est: " segons la pujada de temperatura",
+    p_cool: "<span class=\"c\">refredant</span> <b>{d}</b> ({p})", p_cool_only: "ha estat <span class=\"c\">refredant</span> <b>{d}</b> ({p})",
+    p_off: "ha estat <b>apagat</b>", p_noheat: "no ha calgut escalfar", p_none: "no ha calgut ni escalfar ni refredar",
+    ins_temp: " La temperatura ha anat de <b>{lo}°</b> a <b>{hi}°</b>{avg}.", ins_avg: ", amb una mitjana de {a}°", ins_dev: " S'ha mantingut a <b>±{d}°</b> de l'objectiu.",
+    k_heating: "Escalfant", k_heat: "Calor", k_cool: "Fred", k_dry: "Sec/vent.",
+    s_avg: "Mitjana", s_min: "Mínima", s_max: "Màxima", s_heating: "Escalfant", s_heating_c: "Calefacció", s_starts: { one: "{n} arrencada", other: "{n} arrencades" }, s_est: "estimat",
+    s_cooling: "Refrigeració", s_acc: "Precisió", s_acc_s: "desviació mitjana de l'objectiu", s_off: "Apagat",
+    temperature: "Temperatura", real: "Real", target: "Objectiu", run_day: "Funcionament per dia", run_every: "Funcionament cada {p}", summary: "Resum",
+    no_hist: "No hi ha historial d'aquesta entitat en {r}.", err_hist: "No s'ha pogut carregar l'historial.", no_data: "Sense dades de temperatura en aquest període.",
+    tip_target: "objectiu", tip_heat: "escalfant", tip_cool: "refredant", tip_run: "en marxa", tip_stopped: "aturat",
+    o_lay_auto: "Automàtic (segons l'alçada)", o_lay_compact: "Compacte · 2 files", o_lay_mid: "Mitjà · 3 files", o_lay_dial: "Dial · 4 files", o_same_layout: "Igual que «Format»",
+    dev_title: "Format per dispositiu", dev_phone: "Telèfon", dev_tablet: "Tauleta", dev_desktop: "Escriptori", this_dev: " (aquest dispositiu)",
+    l_entity: "Entitat (climate o water_heater)", l_humidity_entity: "Sensor d'humitat (opcional)", l_heating_entity: "Sensor d'«escalfant» (aigua calenta)",
+    l_on_mode: "Mode en encendre (p. ex. heat_cool)", l_min_temp: "Mínim del dial", l_max_temp: "Màxim del dial", l_step: "Pas", l_dial_drag: "Arrossegar el dial al tauler", l_show_power: "Botó d'encesa",
+    l_default_range: "Interval en obrir", l_tap_action: "En tocar",
+    h_heating_entity: "Sense ell, es dedueix que escalfa quan la temperatura de l'aigua puja.",
+    h_layout_phone: "Perquè també canviï l'alçada segons el dispositiu, deixa la mida de la targeta en «predeterminat» a la pestanya Disseny.",
+    h_dial_drag: "Desactivat, el tauler es desplaça millor al mòbil; a pantalla completa sempre es pot arrossegar.",
+    err_entity: 'Indica "entity" (climate.* o water_heater.*)', err_domain: "L'entitat ha de ser climate.* o water_heater.*",
+    desc: "Termòstat i aigua calenta amb dial, modes i historial a pantalla completa.",
+  },
+};
+const T = (lg, k, v) => WI.t(CW_I18N, lg, k, v);
+/* Translated fallback label (prefix_value), or the raw value made readable. */
+const TL = (lg, pre, v) => { const k = `${pre}_${v}`, r = T(lg, k); return r === k ? pretty(v) : r; };
 const KIND_OF = (act) => (act === "heating" || act === "preheating" ? "heat" : act === "cooling" || act === "defrosting" ? "cool" : act === "drying" ? "dry" : act === "fan" ? "fan" : null);
 const MODE_KIND = { heat: "heat", cool: "cool", heat_cool: "auto", auto: "auto", dry: "dry", fan_only: "fan", off: "off" };
 
@@ -89,7 +196,6 @@ function arcD(a0, a1, r) {
 }
 let CWC_UID = 0;
 /* Device class: phone (< 600 px), tablet (touch screen) or desktop (mouse) */
-const DEVICES = { phone: "Teléfono", tablet: "Tablet", desktop: "Escritorio" };
 function deviceKind() {
   if (window.__cwcDevice) return window.__cwcDevice;
   const w = window.innerWidth || 1024;
@@ -544,12 +650,12 @@ class ClimateWowCard extends HTMLElement {
   constructor() { super(); this._uid = ++CWC_UID; this._visible = true; this._rows = null; }
   static getStubConfig(hass) {
     const e = Object.keys(hass?.states || {}).find((id) => id.startsWith("climate.")) || Object.keys(hass?.states || {}).find((id) => id.startsWith("water_heater."));
-    return { entity: e || "climate.salon" };
+    return { entity: e || "climate.living_room" };
   }
   static getConfigElement() { return document.createElement("climate-wow-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (climate.* o water_heater.*)');
-    if (!/^(climate|water_heater)\./.test(c.entity)) throw new Error("La entidad tiene que ser climate.* o water_heater.*");
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
+    if (!/^(climate|water_heater)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config?.entity;
     this._config = { layout: "auto", animations: true, tap_action: "fullscreen", show_power: true, default_range: "24h", ...c };
     if (prev && prev !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = null; }
@@ -557,7 +663,10 @@ class ClimateWowCard extends HTMLElement {
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
   get _dom() { return this._config.entity.split(".")[0]; }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   /* Layout for the current device: layout_phone / layout_tablet / layout_desktop, falling back to layout */
   get _layout() { const c = this._config || {}, d = c[`layout_${deviceKind()}`]; return d && d !== "default" ? d : c.layout || "auto"; }
   get _rowsDef() { return LAYOUT_ROWS[this._layout] || 2; }
@@ -568,10 +677,13 @@ class ClimateWowCard extends HTMLElement {
   set hass(h) {
     const old = this._hass;
     this._hass = h;
-    if (!this._card) this._build();
+    // The button labels are part of the markup, so a new language rebuilds the card.
+    const lc = !!this._card && this._bl !== this._tl;
+    if (!this._card || lc) this._build();
     this._theme();
     const ids = [this._config.entity, this._config.humidity_entity, this._config.heating_entity].filter(Boolean);
-    if (!old || ids.some((id) => old.states[id] !== h.states[id])) this._update();
+    if (!old || lc || ids.some((id) => old.states[id] !== h.states[id])) this._update();
+    if (lc) this._renderSpark(false);
     if (!this._fetchedAt && this.isConnected) this._fetch();
     if (this._dlg) this._dlg.refresh();
   }
@@ -608,17 +720,19 @@ class ClimateWowCard extends HTMLElement {
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._bl = this._tl;
+    const t = (k) => this._t(k);
     const parts = Array.from({ length: 10 }, () => `<i style="left:${(6 + Math.random() * 88).toFixed(1)}%;--y:${(10 + Math.random() * 80).toFixed(0)}%;animation-delay:${(-Math.random() * 6).toFixed(2)}s;width:${(2 + Math.random() * 2).toFixed(1)}px;height:${(2 + Math.random() * 2).toFixed(1)}px"></i>`).join("");
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <ha-card tabindex="0" role="button">
   <div class="bg"></div><div class="glow"></div><div class="parts">${parts}</div><svg class="spark"></svg><div class="strip"></div><div class="sheen"></div>
   <div class="fg">
-    <div class="head"><div class="badge"><span class="icw"></span></div><div class="name"></div><button class="pw" aria-label="Encender o apagar">${ico("off")}</button></div>
+    <div class="head"><div class="badge"><span class="icw"></span></div><div class="name"></div><button class="pw" aria-label="${t("a_power")}">${ico("off")}</button></div>
     <div class="cmp">
       <div class="cl"><div class="val"><span class="vi">–</span><span class="vd"></span><span class="vu">°</span></div><div class="sub"></div></div>
-      <div class="btns"><button class="bt up" aria-label="Subir">${ico("plus")}</button><button class="bt dn" aria-label="Bajar">${ico("minus")}</button><button class="pw bon" aria-label="Encender">${ico("off")}</button></div>
+      <div class="btns"><button class="bt up" aria-label="${t("a_up")}">${ico("plus")}</button><button class="bt dn" aria-label="${t("a_down")}">${ico("minus")}</button><button class="pw bon" aria-label="${t("a_on")}">${ico("off")}</button></div>
     </div>
-    <div class="dl"><div class="dw"><div class="dh"></div></div><div class="bts"><button class="bt dn" aria-label="Bajar">${ico("minus")}</button><button class="bt up" aria-label="Subir">${ico("plus")}</button></div></div>
+    <div class="dl"><div class="dw"><div class="dh"></div></div><div class="bts"><button class="bt dn" aria-label="${t("a_down")}">${ico("minus")}</button><button class="bt up" aria-label="${t("a_up")}">${ico("plus")}</button></div></div>
   </div>
 </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
@@ -664,7 +778,7 @@ class ClimateWowCard extends HTMLElement {
 
   /* ---------- state ---------- */
   state() {
-    const c = this._config, h = this._hass, st = h?.states[c.entity], dom = this._dom, lang = this._lang;
+    const c = this._config, h = this._hass, st = h?.states[c.entity], dom = this._dom, lang = this._lang, tl = this._tl;
     if (!st) return { missing: true, dom, lang };
     const a = st.attributes || {}, unavail = BAD.includes(st.state);
     const off = st.state === "off";
@@ -693,16 +807,16 @@ class ClimateWowCard extends HTMLElement {
     let rk = off || unavail ? "off" : kind || (isW ? "water" : MODE_KIND[st.state] || "auto");
     let rgb = RGB[rk];
     if (isW && !off && !unavail && !active) rgb = stopRgb(WATER_STOPS, cur ?? tgt);
-    const fmtState = (s) => { try { const r = h.formatEntityState?.(st, s); if (r && r !== s) return r; } catch (e) { /* formatter unavailable */ } return (isW ? WH_L[s] : HVAC_L[s]) || pretty(s); };
-    const fmtAttr = (k, v, map) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && r !== v) return r; } catch (e) { /* formatter unavailable */ } return map[v] || pretty(v); };
+    const fmtState = (s) => { try { const r = h.formatEntityState?.(st, s); if (r && r !== s) return r; } catch (e) { /* formatter unavailable */ } return TL(tl, isW ? "wh" : "hv", s); };
+    const fmtAttr = (k, v, pre) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && r !== v) return r; } catch (e) { /* formatter unavailable */ } return TL(tl, pre, v); };
     let label;
-    if (unavail) label = "No disponible";
-    else if (off) label = "Apagado";
-    else if (isW) label = act === "heating" ? "Calentando" : cur !== null && tgt !== null && cur >= tgt - 2 ? "A temperatura" : "En espera";
-    else label = ACT_L[act] || pretty(act);
+    if (unavail) label = T(tl, "st_unavail");
+    else if (off) label = T(tl, "act_off");
+    else if (isW) label = T(tl, act === "heating" ? "st_heating" : cur !== null && tgt !== null && cur >= tgt - 2 ? "st_at_temp" : "st_idle");
+    else label = TL(tl, "act", act);
     const hum = c.humidity_entity ? num(h.states[c.humidity_entity]?.state) : num(a.current_humidity);
     return {
-      st, a, dom, isW, lang, unavail, off, cur, tgt, lo, hi, range, min, max, step, act, kind, active, rk, rgb, label,
+      st, a, dom, isW, lang, tl, unavail, off, cur, tgt, lo, hi, range, min, max, step, act, kind, active, rk, rgb, label,
       mode: st.state, modeLabel: fmtState(st.state), fmtState, fmtAttr, hum,
       modes: isW ? a.operation_list || [] : a.hvac_modes || [],
       fan: a.fan_mode, fans: a.fan_modes || [], swing: a.swing_mode, swings: a.swing_modes || [], preset: a.preset_mode, presets: a.preset_modes || [],
@@ -780,7 +894,7 @@ class ClimateWowCard extends HTMLElement {
   _dialData(S) {
     const lang = S.lang;
     let sub = "";
-    if (S.cur !== null) sub = `Ahora ${fnum(S.cur, 1, lang)}°`;
+    if (S.cur !== null) sub = this._t("dial_now", { v: fnum(S.cur, 1, lang) });
     if (S.hum !== null && S.hum !== undefined) sub += `<tspan class="shum"> · ${fnum(S.hum, 0, lang)} %</tspan>`;
     return { min: S.min, max: S.max, step: S.step, cur: S.cur, tgt: S.tgt, lo: S.lo, hi: S.hi, range: S.range, cool: S.mode === "cool", off: S.off || S.unavail, unavail: S.unavail, active: S.active, label: S.label, sub, lang };
   }
@@ -788,7 +902,7 @@ class ClimateWowCard extends HTMLElement {
   _update(fromUser) {
     if (!this._hass || !this._card) return;
     const c = this._config, e = this._el, S = this.state();
-    if (S.missing) { e.name.textContent = c.name ?? c.entity; e.sub.textContent = `No encontrada: ${c.entity}`; return; }
+    if (S.missing) { e.name.textContent = c.name ?? c.entity; e.sub.textContent = this._t("not_found", { id: c.entity }); return; }
     const lang = S.lang;
     if (S.cur !== null) this._liveAdd(S.cur);
     this._card.style.setProperty("--rgb", S.rgb);
@@ -847,7 +961,7 @@ class ClimateWowCard extends HTMLElement {
       this._drawn = false;
       this._update();
       this._renderSpark(true);
-    } catch (e) { console.warn("climate-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
+    } catch (e) { console.warn("climate-wow-card: history not available", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
   _renderSpark(anim) {
@@ -904,12 +1018,14 @@ class ClimateWowCard extends HTMLElement {
 /* =====================================================================
  * Fullscreen dialog
  * ===================================================================== */
+/* Labels: rg_<key> in the table (the hour ranges read the same in every language); long names r_<key>_long. */
 const RANGES = {
-  "6h": { label: "6 h", long: "las últimas 6 horas", ms: 6 * HR, n: 72, bar: 30 * MIN },
-  "24h": { label: "24 h", long: "las últimas 24 horas", ms: 24 * HR, n: 144, bar: HR },
-  "3d": { label: "3 días", long: "los últimos 3 días", ms: 3 * DAY, n: 144, bar: 3 * HR },
-  "7d": { label: "7 días", long: "los últimos 7 días", ms: 7 * DAY, n: 168, bar: "day" },
+  "6h": { ms: 6 * HR, n: 72, bar: 30 * MIN },
+  "24h": { ms: 24 * HR, n: 144, bar: HR },
+  "3d": { ms: 3 * DAY, n: 144, bar: 3 * HR },
+  "7d": { ms: 7 * DAY, n: 168, bar: "day" },
 };
+const rgLabel = (lg, k) => (k.endsWith("h") ? k.replace("h", " h") : T(lg, `rg_${k}`));
 
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
@@ -1039,6 +1155,7 @@ let CWC_GID = 0;
 class ClimateWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; }
   get lang() { return this.S.lang; }
+  _t(k, v) { return this._card._t(k, v); }
   get ink() { return this._card?._dark === false ? "15,23,42" : "255,255,255"; }
   theme() {
     if (!this._el) return;
@@ -1059,14 +1176,14 @@ class ClimateWowDialog extends HTMLElement {
   <div class="aur"><i></i><i></i><i></i></div><div class="grid"></div>
   <div class="scroll"><div class="in">
     <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
-      <button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x" aria-label="${this._t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hero"><div class="hdial"></div>
-      <div class="hbts"><button class="bt dn" aria-label="Bajar">${ico("minus")}</button><button class="pw" aria-label="Encender o apagar">${ico("off")}</button><button class="bt up" aria-label="Subir">${ico("plus")}</button></div>
+      <div class="hbts"><button class="bt dn" aria-label="${this._t("a_down")}">${ico("minus")}</button><button class="pw" aria-label="${this._t("a_power")}">${ico("off")}</button><button class="bt up" aria-label="${this._t("a_up")}">${ico("plus")}</button></div>
       <div class="chipsx"></div></div>
     <div class="ctls"></div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${rgLabel(card._tl, k)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${this._t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -1152,7 +1269,7 @@ class ClimateWowDialog extends HTMLElement {
     ov.classList.toggle("isact", S.active);
     e.nm.textContent = S.name;
     e.dt.textContent = new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" });
-    e.upd.textContent = `Actualizado ${fTime(S.st.last_updated || Date.now(), lang)}`;
+    e.upd.textContent = this._t("updated", { t: fTime(S.st.last_updated || Date.now(), lang) });
     this._dial.set(this._card._dialData(S), !first);
     const canPw = c.show_power !== false && !S.unavail && (!S.isW || S.modes.includes("off"));
     e.pw.style.display = canPw ? "" : "none";
@@ -1161,7 +1278,7 @@ class ClimateWowDialog extends HTMLElement {
     const chips = [`<span class="pill c"><span class="d"></span>${S.label}</span>`];
     if (S.cur !== null) chips.push(`<span class="pill">${ico("thermo")}${fnum(S.cur, 1, lang)} °C</span>`);
     if (S.hum !== null && S.hum !== undefined) chips.push(`<span class="pill">${ico("hum")}${fnum(S.hum, 0, lang)} %</span>`);
-    if (S.isW && S.tgt !== null && S.cur !== null && !S.off) { const d = S.tgt - S.cur; chips.push(`<span class="pill">${d > 0.5 ? `faltan ${fnum(d, 0, lang)}°` : "agua lista"}</span>`); }
+    if (S.isW && S.tgt !== null && S.cur !== null && !S.off) { const d = S.tgt - S.cur; chips.push(`<span class="pill">${d > 0.5 ? this._t("to_go", { d: fnum(d, 0, lang) }) : this._t("water_ready")}</span>`); }
     const ch = chips.join("");
     if (ch !== this._chH) { this._chH = ch; e.chips.innerHTML = ch; }
     // controls
@@ -1171,13 +1288,13 @@ class ClimateWowDialog extends HTMLElement {
       segs.push(`<div class="card ctl"><h3>${title}</h3><div class="seg">${list.map((v) => `<button class="sg${v === curV ? " on" : ""}" data-k="${k}" data-v="${v}" style="--c:${colf ? colf(v) : S.rgb}">${icf ? ico(icf(v)) : ""}${lab(v)}</button>`).join("")}</div></div>`);
     };
     if (S.isW) {
-      segOf("Modo", "mode", S.modes, S.mode, (v) => S.fmtState(v), WH_IC, (v) => (v === "off" ? RGB.off : RGB.water));
-      if (S.away !== undefined && S.away !== null) segOf("Fuera de casa", "away", ["off", "on"], S.away === "on" || S.away === true ? "on" : "off", (v) => (v === "on" ? "Activado" : "Desactivado"), (v) => (v === "on" ? "away" : "off"));
+      segOf(this._t("c_mode"), "mode", S.modes, S.mode, (v) => S.fmtState(v), WH_IC, (v) => (v === "off" ? RGB.off : RGB.water));
+      if (S.away !== undefined && S.away !== null) segOf(this._t("c_away"), "away", ["off", "on"], S.away === "on" || S.away === true ? "on" : "off", (v) => this._t(v === "on" ? "c_away_on" : "c_away_off"), (v) => (v === "on" ? "away" : "off"));
     } else {
-      segOf("Modo", "mode", S.modes, S.mode, (v) => S.fmtState(v), (v) => HVAC_IC[v] || "thermo", (v) => RGB[MODE_KIND[v] || "auto"]);
-      segOf("Ventilador", "fan", S.fans, S.fan, (v) => S.fmtAttr("fan_mode", v, FAN_L), () => "fan");
-      segOf("Oscilación", "swing", S.swings, S.swing, (v) => S.fmtAttr("swing_mode", v, SWING_L), () => "swing");
-      segOf("Preestablecido", "preset", S.presets, S.preset, (v) => S.fmtAttr("preset_mode", v, PRESET_L), PRESET_IC);
+      segOf(this._t("c_mode"), "mode", S.modes, S.mode, (v) => S.fmtState(v), (v) => HVAC_IC[v] || "thermo", (v) => RGB[MODE_KIND[v] || "auto"]);
+      segOf(this._t("c_fan"), "fan", S.fans, S.fan, (v) => S.fmtAttr("fan_mode", v, "fan"), () => "fan");
+      segOf(this._t("c_swing"), "swing", S.swings, S.swing, (v) => S.fmtAttr("swing_mode", v, "sw"), () => "swing");
+      segOf(this._t("c_preset"), "preset", S.presets, S.preset, (v) => S.fmtAttr("preset_mode", v, "pr"), PRESET_IC);
     }
     const sh = segs.join("");
     if (sh !== this._ctH) { this._ctH = sh; e.ctls.innerHTML = sh; }
@@ -1201,7 +1318,7 @@ class ClimateWowDialog extends HTMLElement {
       const r = await fetchRows(card._hass, [id, hid].filter(Boolean), t0, now);
       if (tok !== this._tok || this._closing) return;
       out = this._build(r[id], hid ? r[hid] : null, t0, now, rg);
-    } catch (e) { console.error("climate-wow-card", e); out = { html: `<div class="card"><div class="empty">No se pudo cargar el historial.</div></div>`, charts: [] }; }
+    } catch (e) { console.error("climate-wow-card", e); out = { html: `<div class="card"><div class="empty">${this._t("err_hist")}</div></div>`, charts: [] }; }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
     this._charts = out.charts;
@@ -1215,12 +1332,11 @@ class ClimateWowDialog extends HTMLElement {
   _stats(items) { return `<div class="stats">${items.filter(Boolean).map((s) => `<div class="st"${s.c ? ` style="--rgb:${s.c}"` : ""}><div class="l">${s.l}</div><div class="v">${s.v}</div>${s.s ? `<div class="s">${s.s}</div>` : ""}</div>`).join("")}</div>`; }
   _leg(items) { return `<span class="leg">${items.map(([c, t, cls]) => `<span><b class="${cls || ""}" style="background:${c}"></b>${t}</span>`).join("")}</span>`; }
   _tipT(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? fTime(t, lang) : `${fWd(t, lang)} ${fDay(t, lang)} ${fTime(t, lang)}`; }
-  _when(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? `a las ${fTime(t, lang)}` : `el ${fWd(t, lang).toLowerCase()} a las ${fTime(t, lang)}`; }
 
   _build(rows, hrows, t0, t1, rg) {
-    const S = this.S, lang = this.lang, card = this._card, isW = S.isW;
+    const S = this.S, lang = this.lang, card = this._card, isW = S.isW, t = (k, v) => this._t(k, v), rl = t(`r_${this._r}_long`);
     rows = rows || [];
-    if (!rows.length) return { html: this._box("", `<div class="empty">No hay historial de esta entidad en ${rg.long}.</div>`), charts: [] };
+    if (!rows.length) return { html: this._box("", `<div class="empty">${t("no_hist", { r: rl })}</div>`), charts: [] };
     const seg = segments(card._dom, rows, t0, t1, hrows);
     let acts = actIntervals(seg);
     const est = isW && !hrows;
@@ -1243,14 +1359,14 @@ class ClimateWowDialog extends HTMLElement {
     const offMs = seg.filter((g) => g.act === "off" || g.s === "off").reduce((s, g) => s + g.b - g.a, 0);
     // summary sentence
     const pct = (ms) => `${Math.round((ms / Math.max(span, 1)) * 100)} %`;
-    let ins = `En ${rg.long} `;
+    let ins = t("ins_in", { r: rl });
     const parts = [];
-    if (tot.heat > MIN) parts.push(`ha estado ${isW ? "calentando el agua" : "<span class=\"h\">calentando</span>"} <b>${fDur(tot.heat)}</b> (${pct(tot.heat)} del tiempo${starts.heat > 1 ? `, en ${starts.heat} arranques` : ""})${est ? " según la subida de temperatura" : ""}`);
-    if (tot.cool > MIN) parts.push(`<span class="c">enfriando</span> <b>${fDur(tot.cool)}</b> (${pct(tot.cool)})`);
-    if (!parts.length) parts.push(offMs > span * 0.9 ? "ha estado <b>apagado</b>" : isW ? "no ha necesitado calentar" : "no ha necesitado calentar ni enfriar");
-    ins += parts.join(" y ") + ".";
-    if (lo && hi) ins += ` La temperatura ha ido de <b>${fnum(lo.v, 1, lang)}°</b> a <b>${fnum(hi.v, 1, lang)}°</b>${avg !== null ? `, con una media de ${fnum(avg, 1, lang)}°` : ""}.`;
-    if (mad !== null && !isW && devD > span * 0.3) ins += ` Se ha mantenido a <b>±${fnum(mad, 1, lang)}°</b> del objetivo.`;
+    if (tot.heat > MIN) parts.push(t(isW ? "p_heat_w" : "p_heat", { d: fDur(tot.heat), p: pct(tot.heat), n: starts.heat > 1 ? t("p_starts", { n: starts.heat }) : "", e: est ? t("p_est") : "" }));
+    if (tot.cool > MIN) parts.push(t(parts.length ? "p_cool" : "p_cool_only", { d: fDur(tot.cool), p: pct(tot.cool) }));
+    if (!parts.length) parts.push(t(offMs > span * 0.9 ? "p_off" : isW ? "p_noheat" : "p_none"));
+    ins += parts.join(t("and")) + ".";
+    if (lo && hi) ins += t("ins_temp", { lo: fnum(lo.v, 1, lang), hi: fnum(hi.v, 1, lang), avg: avg !== null ? t("ins_avg", { a: fnum(avg, 1, lang) }) : "" });
+    if (mad !== null && !isW && devD > span * 0.3) ins += t("ins_dev", { d: fnum(mad, 1, lang) });
     // temperature chart
     const stops = isW ? WATER_STOPS : ROOM_STOPS;
     const charts = [{ sel: ".c1", spec: { t0, t1, h: 250, bins: bs, tgt: tb, acts, stops, est } }];
@@ -1272,22 +1388,22 @@ class ClimateWowDialog extends HTMLElement {
     const hasBars = acts.length > 0;
     if (hasBars) charts.push({ sel: ".c2", bars: true, spec: { h: 170, cats: buckets, rg } });
     const kinds = [];
-    if (tot.heat) kinds.push([`rgba(${RGB.heat},.8)`, isW ? "Calentando" : "Calor", "blk"]);
-    if (tot.cool) kinds.push([`rgba(${RGB.cool},.8)`, "Frío", "blk"]);
-    if (tot.dry + tot.fan) kinds.push([`rgba(${RGB.dry},.8)`, "Seco/vent.", "blk"]);
+    if (tot.heat) kinds.push([`rgba(${RGB.heat},.8)`, t(isW ? "k_heating" : "k_heat"), "blk"]);
+    if (tot.cool) kinds.push([`rgba(${RGB.cool},.8)`, t("k_cool"), "blk"]);
+    if (tot.dry + tot.fan) kinds.push([`rgba(${RGB.dry},.8)`, t("k_dry"), "blk"]);
     const stats = this._stats([
-      { l: "Media", v: avg !== null ? `${fnum(avg, 1, lang)} °C` : "–", c: stopRgb(stops, avg) },
-      { l: "Mínima", v: lo ? `${fnum(lo.v, 1, lang)} °C` : "–", s: lo ? this._tipT(lo.t) : "", c: stopRgb(stops, lo?.v) },
-      { l: "Máxima", v: hi ? `${fnum(hi.v, 1, lang)} °C` : "–", s: hi ? this._tipT(hi.t) : "", c: stopRgb(stops, hi?.v) },
-      tot.heat ? { l: isW ? "Calentando" : "Calefacción", v: fDur(tot.heat), s: `${pct(tot.heat)}${starts.heat ? ` · ${starts.heat} arranque${starts.heat > 1 ? "s" : ""}` : ""}${est ? " · estimado" : ""}`, c: RGB.heat } : null,
-      tot.cool ? { l: "Refrigeración", v: fDur(tot.cool), s: `${pct(tot.cool)} · ${starts.cool} arranque${starts.cool !== 1 ? "s" : ""}`, c: RGB.cool } : null,
-      mad !== null && !isW && devD > span * 0.3 ? { l: "Precisión", v: `±${fnum(mad, 1, lang)}°`, s: "desviación media del objetivo", c: RGB.auto } : null,
-      offMs > MIN ? { l: "Apagado", v: fDur(offMs), s: pct(offMs), c: RGB.off } : null,
+      { l: t("s_avg"), v: avg !== null ? `${fnum(avg, 1, lang)} °C` : "–", c: stopRgb(stops, avg) },
+      { l: t("s_min"), v: lo ? `${fnum(lo.v, 1, lang)} °C` : "–", s: lo ? this._tipT(lo.t) : "", c: stopRgb(stops, lo?.v) },
+      { l: t("s_max"), v: hi ? `${fnum(hi.v, 1, lang)} °C` : "–", s: hi ? this._tipT(hi.t) : "", c: stopRgb(stops, hi?.v) },
+      tot.heat ? { l: t(isW ? "s_heating" : "s_heating_c"), v: fDur(tot.heat), s: `${pct(tot.heat)}${starts.heat ? ` · ${t("s_starts", { n: starts.heat })}` : ""}${est ? ` · ${t("s_est")}` : ""}`, c: RGB.heat } : null,
+      tot.cool ? { l: t("s_cooling"), v: fDur(tot.cool), s: `${pct(tot.cool)} · ${t("s_starts", { n: starts.cool })}`, c: RGB.cool } : null,
+      mad !== null && !isW && devD > span * 0.3 ? { l: t("s_acc"), v: `±${fnum(mad, 1, lang)}°`, s: t("s_acc_s"), c: RGB.auto } : null,
+      offMs > MIN ? { l: t("s_off"), v: fDur(offMs), s: pct(offMs), c: RGB.off } : null,
     ]);
     const html = this._box("", `<div class="ins">${ins}</div>`)
-      + this._box("Temperatura", `<div class="chart c1"></div>`, this._leg([["linear-gradient(90deg,rgb(56,189,248),rgb(250,204,21),rgb(239,68,68))", "Real"], [`rgb(${this.ink})`, "Objetivo", "dash"], ...kinds]))
-      + (hasBars ? this._box(rg.bar === "day" ? "Funcionamiento por día" : `Funcionamiento cada ${rg.bar >= HR ? `${rg.bar / HR} h` : `${rg.bar / MIN} min`}`, `<div class="chart c2"></div>`, this._leg(kinds)) : "")
-      + this._box("Resumen", stats);
+      + this._box(t("temperature"), `<div class="chart c1"></div>`, this._leg([["linear-gradient(90deg,rgb(56,189,248),rgb(250,204,21),rgb(239,68,68))", t("real")], [`rgb(${this.ink})`, t("target"), "dash"], ...kinds]))
+      + (hasBars ? this._box(rg.bar === "day" ? t("run_day") : t("run_every", { p: rg.bar >= HR ? `${rg.bar / HR} h` : `${rg.bar / MIN} min` }), `<div class="chart c2"></div>`, this._leg(kinds)) : "")
+      + this._box(t("summary"), stats);
     return { html, charts };
   }
 
@@ -1299,7 +1415,7 @@ class ClimateWowDialog extends HTMLElement {
     const gid = `w${++CWC_GID}`, H = spec.h, padL = 38, padR = 10, top = 34, bottom = 22, plotH = H - top - bottom, plotW = W - padL - padR, lang = this.lang;
     const { t0, t1 } = spec, X = (t) => padL + ((t - t0) / (t1 - t0)) * plotW;
     const vals = [...spec.bins.map((b) => b.v), ...spec.tgt.map((b) => b.v)].filter((v) => v !== null);
-    if (!vals.length) { host.innerHTML = `<div class="empty">Sin datos de temperatura en este periodo.</div>`; return; }
+    if (!vals.length) { host.innerHTML = '<div class="empty"></div>'; host.firstChild.textContent = this._t("no_data"); return; }
     let mn = Math.min(...vals), mx = Math.max(...vals);
     if (mx - mn < 2) { const m = (mx + mn) / 2; mn = m - 1; mx = m + 1; }
     const tk = niceTicks(mn - (mx - mn) * 0.08, mx + (mx - mn) * 0.08, 4), lo = tk.lo, hi = tk.hi;
@@ -1354,8 +1470,8 @@ class ClimateWowDialog extends HTMLElement {
       const a = spec.acts.find((q) => b.t >= q.a && b.t < q.b);
       let h = `<b>${this._tipT(b.t)}</b>`;
       if (b.v !== null) h += `<i style="background:rgb(${stopRgb(spec.stops, b.v)})"></i><b>${fnum(b.v, 1, lang)}°</b>`;
-      if (g && g.v !== null) h += `<i style="background:rgb(${INK});opacity:.6"></i>objetivo <b>${fnum(g.v, 1, lang)}°</b>`;
-      if (a) h += `<i style="background:rgb(${RGB[a.kind]})"></i>${a.kind === "heat" ? "calentando" : a.kind === "cool" ? "enfriando" : "en marcha"}`;
+      if (g && g.v !== null) h += `<i style="background:rgb(${INK});opacity:.6"></i>${this._t("tip_target")} <b>${fnum(g.v, 1, lang)}°</b>`;
+      if (a) h += `<i style="background:rgb(${RGB[a.kind]})"></i>${this._t(a.kind === "heat" ? "tip_heat" : a.kind === "cool" ? "tip_cool" : "tip_run")}`;
       tip.innerHTML = h; tip.style.display = "";
       const tw = tip.offsetWidth; tip.style.left = `${clamp(xx, tw / 2, W - tw / 2)}px`;
     };
@@ -1398,7 +1514,7 @@ class ClimateWowDialog extends HTMLElement {
       if (c.heat) h += `<i style="background:rgb(${RGB.heat})"></i>${fDur(c.heat)} (${Math.round((c.heat / c.L) * 100)} %)`;
       if (c.cool) h += `<i style="background:rgb(${RGB.cool})"></i>${fDur(c.cool)} (${Math.round((c.cool / c.L) * 100)} %)`;
       if (c.oth) h += `<i style="background:rgb(${RGB.dry})"></i>${fDur(c.oth)}`;
-      if (!c.heat && !c.cool && !c.oth) h += ` · parado`;
+      if (!c.heat && !c.cool && !c.oth) h += ` · ${this._t("tip_stopped")}`;
       tip.innerHTML = h; tip.style.display = "";
       const tw = tip.offsetWidth, x = padL + cw * (i + 0.5); tip.style.left = `${clamp(x, tw / 2, W - tw / 2)}px`;
     };
@@ -1412,18 +1528,19 @@ class ClimateWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const LAYOUT_OPTS = [["auto", "Automático (según el alto)"], ["compact", "Compacto · 2 filas"], ["mid", "Medio · 3 filas"], ["dial", "Dial · 4 filas"]];
-const DEV_OPTS = [["default", "Igual que «Formato»"], ...LAYOUT_OPTS];
-const C_SCHEMA = [
+/* Schema in the editor's language (lg); labels l_<name> and helpers h_<name> come from the table. */
+const C_SCHEMA = (lg) => {
+  const lay = ["auto", "compact", "mid", "dial"].map((k) => [k, T(lg, `o_lay_${k}`)]), dev = S_SEL([["default", T(lg, "o_same_layout")], ...lay]);
+  return [
   { name: "entity", required: true, selector: { entity: { domain: ["climate", "water_heater"] } } },
   { name: "name", selector: { text: {} } },
-  { name: "layout", selector: S_SEL(LAYOUT_OPTS) },
-  { type: "expandable", name: "", flatten: true, title: "Formato por dispositivo", schema: [
-    { name: "layout_phone", selector: S_SEL(DEV_OPTS) },
-    { name: "layout_tablet", selector: S_SEL(DEV_OPTS) },
-    { name: "layout_desktop", selector: S_SEL(DEV_OPTS) },
+  { name: "layout", selector: S_SEL(lay) },
+  { type: "expandable", name: "", flatten: true, title: T(lg, "dev_title"), schema: [
+    { name: "layout_phone", selector: dev },
+    { name: "layout_tablet", selector: dev },
+    { name: "layout_desktop", selector: dev },
   ] },
-  { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
+  { type: "expandable", name: "", flatten: true, title: T(lg, "advanced"), schema: [
     { name: "humidity_entity", selector: { entity: { domain: "sensor" } } },
     { name: "heating_entity", selector: { entity: {} } },
     { name: "on_mode", selector: { text: {} } },
@@ -1432,27 +1549,20 @@ const C_SCHEMA = [
       { name: "max_temp", selector: { number: { min: -10, max: 90, step: 0.5, mode: "box" } } },
       { name: "step", selector: { number: { min: 0.1, max: 5, step: 0.1, mode: "box" } } },
     ] },
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
+    { name: "theme", selector: S_SEL([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
+    { name: "language", selector: S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
     { name: "dial_drag", selector: { boolean: {} } },
     { name: "show_power", selector: { boolean: {} } },
-    { name: "default_range", selector: S_SEL(Object.entries(RANGES).map(([k, v]) => [k, v.label])) },
-    { name: "tap_action", selector: S_SEL([["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+    { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, rgLabel(lg, k)])) },
+    { name: "tap_action", selector: S_SEL([["fullscreen", T(lg, "o_fullscreen")], ["more-info", T(lg, "o_more_info")], ["none", T(lg, "o_none")]]) },
     { name: "animations", selector: { boolean: {} } },
   ] },
-];
-const C_LABELS = {
-  entity: "Entidad (climate o water_heater)", name: "Nombre", layout: "Formato", humidity_entity: "Sensor de humedad (opcional)", heating_entity: "Sensor de «calentando» (agua caliente)",
-  on_mode: "Modo al encender (p. ej. heat_cool)", min_temp: "Mínimo del dial", max_temp: "Máximo del dial", step: "Paso", dial_drag: "Arrastrar el dial en el panel", show_power: "Botón de encendido",
-  default_range: "Rango al abrir", tap_action: "Al tocar", animations: "Animaciones", theme: "Tema",
-};
-const C_HELP = {
-  heating_entity: "Sin él, se deduce que calienta cuando la temperatura del agua sube.",
-  layout_phone: "Para que también cambie el alto según el dispositivo, deja el tamaño de la tarjeta en «predeterminado» en la pestaña Diseño.",
-  dial_drag: "Desactivado, el panel se desplaza mejor en el móvil; en pantalla completa siempre se puede arrastrar.",
+  ];
 };
 class ClimateWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
+  get _lg() { return WI.lang(this._hass, this._config); }
   async _render() {
     if (!this._hass || !this._config) return;
     if (!customElements.get("ha-form") && !this._loading) {
@@ -1461,20 +1571,26 @@ class ClimateWowEditor extends HTMLElement {
     }
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => { const m = /^layout_(\w+)$/.exec(s.name); if (m) return `${DEVICES[m[1]]}${m[1] === deviceKind() ? " (este dispositivo)" : ""}`; return C_LABELS[s.name] ?? s.name; };
-      this._form.computeHelper = (s) => C_HELP[s.name];
+      this._form.computeLabel = (s) => {
+        const lg = this._lg, m = /^layout_(\w+)$/.exec(s.name);
+        if (m) return `${T(lg, `dev_${m[1]}`)}${m[1] === deviceKind() ? T(lg, "this_dev") : ""}`;
+        const k = `l_${s.name}`, v = T(lg, k);
+        return v === k ? s.name : v;
+      };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(this._lg, k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
-        Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || v[k] === "default") delete v[k]; });
+        Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || v[k] === "default" || (k === "language" && v[k] === "auto")) delete v[k]; });
         this._config = v;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = C_SCHEMA;
-    this._form.data = this._config;
+    const lg = this._lg;
+    if (lg !== this._slg) { this._slg = lg; this._form.schema = C_SCHEMA(lg); }
+    this._form.data = { language: "auto", ...this._config };
   }
 }
 
@@ -1487,6 +1603,6 @@ if (!customElements.get("climate-wow-dialog")) customElements.define("climate-wo
 if (!customElements.get("climate-wow-card")) {
   customElements.define("climate-wow-card", ClimateWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "climate-wow-card", name: "Climate WOW Card", description: "Termostato y agua caliente con dial, modos y historial a pantalla completa.", preview: true });
+  window.customCards.push({ type: "climate-wow-card", name: "Climate WOW Card", description: T(WI.haLang(), "desc"), preview: true });
   console.info(`%c CLIMATE-WOW-CARD %c v${CWC_VERSION} `, "background:#FF7A3D;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#38BDF8;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }

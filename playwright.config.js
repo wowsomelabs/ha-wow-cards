@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Override with PORT to run several checkouts in parallel.
+const PORT = process.env.PORT || 8767;
+
 /*
  * Tests run against dist/ (what is published), not the source files.
  * Run `npm run build` first; CI does it automatically.
@@ -12,13 +15,13 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]] : [["list"]],
   use: {
-    baseURL: "http://localhost:8767",
+    baseURL: `http://localhost:${PORT}`,
     ...devices["Desktop Chrome"],
     trace: "retain-on-failure",
   },
   webServer: {
     command: "node scripts/serve.mjs",
-    url: "http://localhost:8767/tests/harness/index.html",
+    url: `http://localhost:${PORT}/tests/harness/index.html`,
     reuseExistingServer: !process.env.CI,
   },
   projects: [

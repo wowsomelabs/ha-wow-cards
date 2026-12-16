@@ -196,7 +196,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Weather entity |
-| `name` | "Tiempo" | Header text |
+| `name` | localised ("Weather") | Header text |
 | `sun_entity` | `sun.sun` | Day/night and sunrise/sunset |
 | `uv_entity` | – | Your own UV sensor |
 | `visibility_entity` | – | Visibility sensor (replaces the estimated fog risk) |
@@ -204,6 +204,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `autoplay` | `0` | Seconds between pages (0 = off) |
 | `show_tabs` | `true` | Show the page tabs |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### climate-wow-card
 
@@ -219,6 +220,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `show_power` | `true` | Power button |
 | `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ### temperature-wow-card
 
@@ -234,6 +236,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `decimals` | `1` | Decimals shown |
 | `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 °F sensors are shown in °F.
 

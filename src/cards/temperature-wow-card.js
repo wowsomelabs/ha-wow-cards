@@ -13,6 +13,101 @@
  * entity: sensor.living_room_temperature
  */
 (() => {
+const WI = globalThis.__wowI18n;
+/* Strings in English, Spanish and Catalan; anything missing falls back to COMMON (wow-core) and then English. */
+const TW_I18N = {
+  en: {
+    k_room: "Indoor", k_outdoor: "Outdoor", k_water: "Hot water", k_flow: "Flow / circuit",
+    z_cold: "Cold", z_cool: "Cool", z_comfort: "Comfort", z_warm: "Warm", z_hot: "Hot", z_frost: "Frost", z_vcold: "Very cold", z_mild: "Mild", z_vhot: "Very hot",
+    z_wcold: "Cold", z_wmild: "Lukewarm", z_whot: "Hot", z_wvhot: "Very hot",
+    i_thermo: "Thermometer", i_room: "Room", i_outdoor: "Outdoor", i_tank: "Tank / hot water", i_floor: "Underfloor heating", i_radiator: "Radiator",
+    i_pipe: "Flow / return", i_circuit: "Circuit (flow and return)", i_pool: "Pool", i_fridge: "Fridge / freezer",
+    rg_3d: "3 days", rg_7d: "7 days", r_6h_long: "the last 6 hours", r_3d_long: "the last 3 days",
+    stable: "Steady", rising: "Rising", falling: "Falling", no_signal: "No signal", no_signal_l: "no signal", no_signal_ago: "No signal {a}", not_found: "{id} not found",
+    today_rng: "today {lo}–{hi}°", min_s: "min", max_s: "max", same_yday: "Same as yesterday", vs_yday: "{d}° vs yesterday",
+    box_today: "Box: today between {lo}° and {hi}°", since: "No signal since {t}", last_change: "Last change {a}",
+    at_t: "at {t}", on_wd_at: "on {WD} at {t}",
+    ins_range: "Over {r} it went from <b>{lo}°</b> {wl} to <b>{hi}°</b> {wh}, averaging {avg}°.", ins_flat: "Over {r} it held at <b>{avg}°</b>.",
+    ins_same: " Right now it is <b>the same as yesterday</b> at this time.", ins_more: " Right now it is <b class=\"{c}\">{d}° higher</b> than yesterday at this time.", ins_less: " Right now it is <b class=\"{c}\">{d}° lower</b> than yesterday at this time.",
+    ins_up: " It is <span class=\"w\">rising</span> at {r}° per hour.", ins_dn: " It is <span class=\"c\">falling</span> at {r}° per hour.", ins_st: " It is steady now.",
+    ins_comfort: " It was in the comfort zone ({a}–{b}°) <b>{p} %</b> of the time.", ins_frost: " It froze for <b>{h} h</b>.", lt1: "less than 1",
+    s_avg: "Average", s_min: "Minimum", s_max: "Maximum", s_swing: "Range", s_swing_s: "max − min", s_comfort: "In comfort", s_frost: "Below zero", s_frost_s: "hours of frost",
+    temperature: "Temperature", real: "Actual", yesterday: "Yesterday", minmax: "Min–max", min_to_max: "From minimum to maximum", summary: "Summary",
+    no_hist: "There is no history for this sensor in {r} yet. As soon as Home Assistant stores readings, they will appear here.",
+    err_hist: "The history could not be loaded. Check that Home Assistant's recorder keeps this sensor.", no_data: "No readings in this period.",
+    comfort_band: "comfort", aria_chart: "Temperature chart", aria_days: "Daily minimum and maximum", tip_yday: "yesterday {v}°",
+    o_kind_auto: "Automatic (from the name)", o_kind_room: "Indoor · comfort 20–24.5°", o_kind_outdoor: "Outdoor · from frost to heat", o_kind_water: "Hot water (DHW, tank)", o_kind_flow: "Flow, return or underfloor heating",
+    o_lay_auto: "Automatic (by height)", o_lay_row: "Row · 1 row", o_lay_compact: "Compact · 2 rows", o_lay_big: "Large · 3 rows",
+    l_entity: "Temperature sensor", l_kind: "Sensor type", l_humidity_entity: "Humidity sensor (optional)", l_min: "Scale minimum", l_max: "Scale maximum", l_decimals: "Decimals",
+    l_tap_action: "On tap",
+    h_kind: "Sets the colours: 31° is hot in a living room but lukewarm water in an underfloor heating circuit.",
+    h_layout: "On automatic, the card adapts to the height you give it on the dashboard.",
+    pick_t: "Icon", pick_h: "It fills up with the temperature. On automatic it is picked from the sensor's name.",
+    err_entity: 'Set "entity" (a temperature sensor)',
+    desc: "Temperature sensor coloured by degree, with trend, daily min/max and fullscreen history.",
+  },
+  es: {
+    k_room: "Interior", k_outdoor: "Exterior", k_water: "Agua caliente", k_flow: "Impulsión / circuito",
+    z_cold: "Frío", z_cool: "Fresco", z_comfort: "Confort", z_warm: "Cálido", z_hot: "Calor", z_frost: "Helada", z_vcold: "Muy frío", z_mild: "Templado", z_vhot: "Muy caluroso",
+    z_wcold: "Fría", z_wmild: "Templada", z_whot: "Caliente", z_wvhot: "Muy caliente",
+    i_thermo: "Termómetro", i_room: "Estancia", i_outdoor: "Exterior", i_tank: "Depósito / ACS", i_floor: "Suelo radiante", i_radiator: "Radiador",
+    i_pipe: "Impulsión / retorno", i_circuit: "Circuito (ida y vuelta)", i_pool: "Piscina", i_fridge: "Nevera / congelador",
+    rg_3d: "3 días", rg_7d: "7 días", r_6h_long: "las últimas 6 horas", r_3d_long: "los últimos 3 días",
+    stable: "Estable", rising: "Subiendo", falling: "Bajando", no_signal: "Sin señal", no_signal_l: "sin señal", no_signal_ago: "Sin señal {a}", not_found: "No encuentro {id}",
+    today_rng: "hoy {lo}–{hi}°", min_s: "mín", max_s: "máx", same_yday: "Igual que ayer", vs_yday: "{d}° que ayer",
+    box_today: "Recuadro: hoy entre {lo}° y {hi}°", since: "Sin señal desde {t}", last_change: "Último cambio {a}",
+    at_t: "a las {t}", on_wd_at: "el {wd} a las {t}",
+    ins_range: "En {r} ha ido de <b>{lo}°</b> {wl} a <b>{hi}°</b> {wh}, con una media de {avg}°.", ins_flat: "En {r} se ha mantenido en <b>{avg}°</b>.",
+    ins_same: " Ahora mismo hace <b>lo mismo que ayer</b> a esta hora.", ins_more: " Ahora hace <b class=\"{c}\">{d}° más</b> que ayer a esta hora.", ins_less: " Ahora hace <b class=\"{c}\">{d}° menos</b> que ayer a esta hora.",
+    ins_up: " Está <span class=\"w\">subiendo</span> a {r}° por hora.", ins_dn: " Está <span class=\"c\">bajando</span> a {r}° por hora.", ins_st: " Ahora está estable.",
+    ins_comfort: " Ha estado en la zona de confort ({a}–{b}°) el <b>{p} %</b> del tiempo.", ins_frost: " Ha helado durante <b>{h} h</b>.", lt1: "menos de 1",
+    s_avg: "Media", s_min: "Mínima", s_max: "Máxima", s_swing: "Oscilación", s_swing_s: "máxima − mínima", s_comfort: "En confort", s_frost: "Bajo cero", s_frost_s: "horas de helada",
+    temperature: "Temperatura", real: "Real", yesterday: "Ayer", minmax: "Mín–máx", min_to_max: "De mínima a máxima", summary: "Resumen",
+    no_hist: "Todavía no hay historial de este sensor en {r}. En cuanto Home Assistant guarde lecturas, aparecerán aquí.",
+    err_hist: "No he podido cargar el historial. Comprueba que el sensor se guarda en el registro de Home Assistant.", no_data: "Sin lecturas en este periodo.",
+    comfort_band: "confort", aria_chart: "Gráfico de temperatura", aria_days: "Mínima y máxima de cada día", tip_yday: "ayer {v}°",
+    o_kind_auto: "Automático (por el nombre)", o_kind_room: "Interior · confort 20–24,5°", o_kind_outdoor: "Exterior · de helada a calor", o_kind_water: "Agua caliente (ACS, depósito)", o_kind_flow: "Impulsión, retorno o suelo radiante",
+    o_lay_auto: "Automático (según el alto)", o_lay_row: "Fila · 1 fila", o_lay_compact: "Compacto · 2 filas", o_lay_big: "Grande · 3 filas",
+    l_entity: "Sensor de temperatura", l_kind: "Tipo de sensor", l_humidity_entity: "Sensor de humedad (opcional)", l_min: "Mínimo de la escala", l_max: "Máximo de la escala", l_decimals: "Decimales",
+    l_default_range: "Rango al abrir", l_tap_action: "Al tocar",
+    h_kind: "Decide los colores: 31° es calor en un salón pero agua templada en un circuito de suelo radiante.",
+    h_layout: "En automático, la tarjeta se adapta al alto que le des en el panel.",
+    pick_t: "Dibujo", pick_h: "Se llena con la temperatura. En automático se elige por el nombre del sensor.",
+    err_entity: 'Indica "entity" (un sensor de temperatura)',
+    desc: "Sensor de temperatura con color por grados, tendencia, mínima y máxima del día e historial a pantalla completa.",
+  },
+  ca: {
+    k_room: "Interior", k_outdoor: "Exterior", k_water: "Aigua calenta", k_flow: "Impulsió / circuit",
+    z_cold: "Fred", z_cool: "Fresc", z_comfort: "Confort", z_warm: "Càlid", z_hot: "Calor", z_frost: "Glaçada", z_vcold: "Molt fred", z_mild: "Temperat", z_vhot: "Molt calorós",
+    z_wcold: "Freda", z_wmild: "Tèbia", z_whot: "Calenta", z_wvhot: "Molt calenta",
+    i_thermo: "Termòmetre", i_room: "Estança", i_outdoor: "Exterior", i_tank: "Dipòsit / ACS", i_floor: "Terra radiant", i_radiator: "Radiador",
+    i_pipe: "Impulsió / retorn", i_circuit: "Circuit (anada i tornada)", i_pool: "Piscina", i_fridge: "Nevera / congelador",
+    rg_3d: "3 dies", rg_7d: "7 dies", r_6h_long: "les últimes 6 hores", r_3d_long: "els últims 3 dies",
+    stable: "Estable", rising: "Pujant", falling: "Baixant", no_signal: "Sense senyal", no_signal_l: "sense senyal", no_signal_ago: "Sense senyal {a}", not_found: "No trobo {id}",
+    today_rng: "avui {lo}–{hi}°", min_s: "mín", max_s: "màx", same_yday: "Igual que ahir", vs_yday: "{d}° respecte d'ahir",
+    box_today: "Requadre: avui entre {lo}° i {hi}°", since: "Sense senyal des de les {t}", last_change: "Últim canvi {a}",
+    at_t: "a les {t}", on_wd_at: "el {wd} a les {t}",
+    ins_range: "En {r} ha anat de <b>{lo}°</b> {wl} a <b>{hi}°</b> {wh}, amb una mitjana de {avg}°.", ins_flat: "En {r} s'ha mantingut a <b>{avg}°</b>.",
+    ins_same: " Ara mateix fa <b>el mateix que ahir</b> a aquesta hora.", ins_more: " Ara fa <b class=\"{c}\">{d}° més</b> que ahir a aquesta hora.", ins_less: " Ara fa <b class=\"{c}\">{d}° menys</b> que ahir a aquesta hora.",
+    ins_up: " Està <span class=\"w\">pujant</span> a {r}° per hora.", ins_dn: " Està <span class=\"c\">baixant</span> a {r}° per hora.", ins_st: " Ara està estable.",
+    ins_comfort: " Ha estat a la zona de confort ({a}–{b}°) el <b>{p} %</b> del temps.", ins_frost: " Ha glaçat durant <b>{h} h</b>.", lt1: "menys d'1",
+    s_avg: "Mitjana", s_min: "Mínima", s_max: "Màxima", s_swing: "Oscil·lació", s_swing_s: "màxima − mínima", s_comfort: "En confort", s_frost: "Sota zero", s_frost_s: "hores de glaçada",
+    temperature: "Temperatura", real: "Real", yesterday: "Ahir", minmax: "Mín–màx", min_to_max: "De mínima a màxima", summary: "Resum",
+    no_hist: "Encara no hi ha historial d'aquest sensor en {r}. Tan bon punt Home Assistant desi lectures, apareixeran aquí.",
+    err_hist: "No he pogut carregar l'historial. Comprova que el sensor es desa al registre de Home Assistant.", no_data: "Sense lectures en aquest període.",
+    comfort_band: "confort", aria_chart: "Gràfic de temperatura", aria_days: "Mínima i màxima de cada dia", tip_yday: "ahir {v}°",
+    o_kind_auto: "Automàtic (pel nom)", o_kind_room: "Interior · confort 20–24,5°", o_kind_outdoor: "Exterior · de glaçada a calor", o_kind_water: "Aigua calenta (ACS, dipòsit)", o_kind_flow: "Impulsió, retorn o terra radiant",
+    o_lay_auto: "Automàtic (segons l'alçada)", o_lay_row: "Fila · 1 fila", o_lay_compact: "Compacte · 2 files", o_lay_big: "Gran · 3 files",
+    l_entity: "Sensor de temperatura", l_kind: "Tipus de sensor", l_humidity_entity: "Sensor d'humitat (opcional)", l_min: "Mínim de l'escala", l_max: "Màxim de l'escala", l_decimals: "Decimals",
+    l_default_range: "Interval en obrir", l_tap_action: "En tocar",
+    h_kind: "Decideix els colors: 31° és calor en una sala d'estar però aigua tèbia en un circuit de terra radiant.",
+    h_layout: "En automàtic, la targeta s'adapta a l'alçada que li donis al tauler.",
+    pick_t: "Dibuix", pick_h: "S'omple amb la temperatura. En automàtic es tria pel nom del sensor.",
+    err_entity: 'Indica "entity" (un sensor de temperatura)',
+    desc: "Sensor de temperatura amb color segons els graus, tendència, mínima i màxima del dia i historial a pantalla completa.",
+  },
+};
+const T = (lg, k, v) => WI.t(TW_I18N, lg, k, v);
 const TWC_VERSION = "1.2.2";
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
@@ -25,37 +120,37 @@ const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-function fAgo(ms) {
+function fAgo(ms, lg) {
   const m = Math.max(0, Math.round(ms / MIN));
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
+  if (m < 1) return T(lg, "ago_now");
+  if (m < 60) return T(lg, "ago_m", { n: m });
   const h = Math.round(m / 60);
-  if (h < 48) return `hace ${h} h`;
-  return `hace ${Math.round(h / 24)} días`;
+  if (h < 48) return T(lg, "ago_h", { h });
+  return T(lg, "ago_d", { n: Math.round(h / 24) });
 }
 const BAD = ["unavailable", "unknown"];
 
-/* ---------- colour scales per sensor kind ---------- */
+/* ---------- colour scales per sensor kind (zone names are keys z_<zone> of the table) ---------- */
 const KINDS = {
   room: {
-    label: "Interior", min: 14, max: 30, rate: 0.2, comfort: [20, 24.5],
+    min: 14, max: 30, rate: 0.2, comfort: [20, 24.5],
     stops: [[14, [96, 165, 250]], [18, [56, 189, 248]], [20, [52, 211, 153]], [22, [163, 230, 53]], [24.5, [250, 204, 21]], [27, [251, 146, 60]], [30, [239, 68, 68]]],
-    zones: [[-99, "Frío"], [18, "Fresco"], [20, "Confort"], [24.5, "Cálido"], [27, "Calor"]],
+    zones: [[-99, "cold"], [18, "cool"], [20, "comfort"], [24.5, "warm"], [27, "hot"]],
   },
   outdoor: {
-    label: "Exterior", min: -5, max: 40, rate: 0.3, frost: 0,
+    min: -5, max: 40, rate: 0.3, frost: 0,
     stops: [[-5, [167, 139, 250]], [0, [96, 165, 250]], [8, [56, 189, 248]], [15, [52, 211, 153]], [22, [163, 230, 53]], [28, [250, 204, 21]], [33, [251, 146, 60]], [40, [239, 68, 68]]],
-    zones: [[-99, "Helada"], [0, "Muy frío"], [8, "Frío"], [15, "Templado"], [24, "Calor"], [32, "Muy caluroso"]],
+    zones: [[-99, "frost"], [0, "vcold"], [8, "cold"], [15, "mild"], [24, "hot"], [32, "vhot"]],
   },
   water: {
-    label: "Agua caliente", min: 20, max: 65, rate: 1,
+    min: 20, max: 65, rate: 1,
     stops: [[20, [56, 189, 248]], [32, [52, 211, 153]], [40, [250, 204, 21]], [50, [251, 146, 60]], [62, [239, 68, 68]]],
-    zones: [[-99, "Fría"], [30, "Templada"], [40, "Caliente"], [55, "Muy caliente"]],
+    zones: [[-99, "wcold"], [30, "wmild"], [40, "whot"], [55, "wvhot"]],
   },
   flow: {
-    label: "Impulsión / circuito", min: 15, max: 55, rate: 1,
+    min: 15, max: 55, rate: 1,
     stops: [[15, [96, 165, 250]], [22, [56, 189, 248]], [28, [52, 211, 153]], [34, [250, 204, 21]], [42, [251, 146, 60]], [52, [239, 68, 68]]],
-    zones: [[-99, "Fría"], [25, "Templada"], [32, "Caliente"], [42, "Muy caliente"]],
+    zones: [[-99, "wcold"], [25, "wmild"], [32, "whot"], [42, "wvhot"]],
   },
 };
 function guessKind(id, name, v) {
@@ -171,16 +266,16 @@ function runs(pts) { const r = []; let c = []; pts.forEach((p) => { if (p[1] ===
  * mercury, tank level, heat waves, sun or liquid in a pipe. */
 const WV = (x, y) => `<path class="wv" d="M${x} ${y}c-.9-1 .9-1.9 0-2.9s.9-1.9 0-2.9"/>`;
 const ICONS = {
-  thermo: { l: "Termómetro", svg: `<path d="M14 14.6V5a2 2 0 0 0-4 0v9.6a4 4 0 1 0 4 0z"/><rect class="f merc" x="10.95" y="6" width="2.1" height="10" rx="1.05"/><circle class="f" cx="12" cy="17.7" r="2.1"/>` },
-  room: { l: "Estancia", svg: `<path d="M3.5 11.2 12 4.2l8.5 7"/><path d="M5.6 9.6V20.3h12.8V9.6"/><path d="M13.3 15.3v-3.6a1.3 1.3 0 0 0-2.6 0v3.6a2.2 2.2 0 1 0 2.6 0z"/><rect class="f merc" x="11.5" y="11.2" width="1" height="4.6" rx=".5"/>` },
-  outdoor: { l: "Exterior", svg: `<circle class="sun" cx="8" cy="8" r="2.8"/><path class="ray" d="M8 2.6v1.1M2.6 8h1.1M4.2 4.2l.8.8M11.8 4.2l-.8.8"/><path d="M8.5 20h9a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.4 1.2 3 3 0 0 0-.1 6z"/>` },
-  tank: { l: "Depósito / ACS", svg: `<defs><clipPath id="CLIP"><rect x="6.9" y="3.9" width="10.2" height="16.2" rx="2.3"/></clipPath></defs><g clip-path="url(#CLIP)"><rect class="f merc liq" x="6" y="5.5" width="12" height="15"/></g><rect x="6" y="3" width="12" height="18" rx="3.2"/><path d="M9.5 21v1.6M14.5 21v1.6"/>` },
-  floor: { l: "Suelo radiante", svg: `${WV(7, 11)}${WV(12, 11)}${WV(17, 11)}<path d="M2.5 13.5h19"/><path class="pipe" d="M3.5 16.3h15.3a1.6 1.6 0 0 1 0 3.2H5"/>` },
-  radiator: { l: "Radiador", svg: `${WV(8, 6.2)}${WV(12, 6.2)}${WV(16, 6.2)}<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M7.8 8v11M12 8v11M16.2 8v11M6 19v2M18 19v2"/>` },
-  pipe: { l: "Impulsión / retorno", svg: `<rect class="liq4" x="2.5" y="13.2" width="19" height="7.3" rx="2"/><rect x="2" y="12.7" width="20" height="8.3" rx="2.4"/><path d="M14 12.7V5a2 2 0 0 0-4 0v7.7"/><rect class="f merc" x="11.05" y="5.6" width="1.9" height="9.5" rx=".9"/><circle class="f" cx="12" cy="16.9" r="2.3"/><path class="fl fr" d="M4.8 16.9h2.6M16.6 16.9h2.6"/>` },
-  circuit: { l: "Circuito (ida y vuelta)", svg: `<rect class="liq4" x="3" y="5" width="18" height="5" rx="2.5"/><rect class="liq4 lo" x="3" y="14" width="18" height="5" rx="2.5"/><rect x="2.5" y="4.5" width="19" height="6" rx="3"/><rect x="2.5" y="13.5" width="19" height="6" rx="3"/><g class="fl fr"><path d="M7 7.5h9M14 5.8l2 1.7-2 1.7"/></g><g class="fl fb"><path d="M17 16.5H8M10 14.8l-2 1.7 2 1.7"/></g>` },
-  pool: { l: "Piscina", svg: `<path d="M8 15V5.4a1.6 1.6 0 0 1 3.2 0M14 15V5.4a1.6 1.6 0 0 1 3.2 0M8 8.5h6M8 12h6"/><path class="wave" d="M2.5 17.5c1.6 1.1 3.3 1.1 4.9 0s3.3-1.1 4.9 0 3.3 1.1 4.9 0 2.4-.8 3.3-.4M2.5 21c1.6 1.1 3.3 1.1 4.9 0s3.3-1.1 4.9 0 3.3 1.1 4.9 0 2.4-.8 3.3-.4"/>` },
-  fridge: { l: "Nevera / congelador", svg: `<rect x="5.5" y="2.5" width="13" height="19" rx="2.6"/><path d="M5.5 9.5h13M9 5.3v1.6M9 12.4v3.4"/><path class="frost" d="M14.5 13v5M12.3 14.2l4.4 2.6M12.3 16.8l4.4-2.6"/>` },
+  thermo: { svg: `<path d="M14 14.6V5a2 2 0 0 0-4 0v9.6a4 4 0 1 0 4 0z"/><rect class="f merc" x="10.95" y="6" width="2.1" height="10" rx="1.05"/><circle class="f" cx="12" cy="17.7" r="2.1"/>` },
+  room: { svg: `<path d="M3.5 11.2 12 4.2l8.5 7"/><path d="M5.6 9.6V20.3h12.8V9.6"/><path d="M13.3 15.3v-3.6a1.3 1.3 0 0 0-2.6 0v3.6a2.2 2.2 0 1 0 2.6 0z"/><rect class="f merc" x="11.5" y="11.2" width="1" height="4.6" rx=".5"/>` },
+  outdoor: { svg: `<circle class="sun" cx="8" cy="8" r="2.8"/><path class="ray" d="M8 2.6v1.1M2.6 8h1.1M4.2 4.2l.8.8M11.8 4.2l-.8.8"/><path d="M8.5 20h9a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.4 1.2 3 3 0 0 0-.1 6z"/>` },
+  tank: { svg: `<defs><clipPath id="CLIP"><rect x="6.9" y="3.9" width="10.2" height="16.2" rx="2.3"/></clipPath></defs><g clip-path="url(#CLIP)"><rect class="f merc liq" x="6" y="5.5" width="12" height="15"/></g><rect x="6" y="3" width="12" height="18" rx="3.2"/><path d="M9.5 21v1.6M14.5 21v1.6"/>` },
+  floor: { svg: `${WV(7, 11)}${WV(12, 11)}${WV(17, 11)}<path d="M2.5 13.5h19"/><path class="pipe" d="M3.5 16.3h15.3a1.6 1.6 0 0 1 0 3.2H5"/>` },
+  radiator: { svg: `${WV(8, 6.2)}${WV(12, 6.2)}${WV(16, 6.2)}<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M7.8 8v11M12 8v11M16.2 8v11M6 19v2M18 19v2"/>` },
+  pipe: { svg: `<rect class="liq4" x="2.5" y="13.2" width="19" height="7.3" rx="2"/><rect x="2" y="12.7" width="20" height="8.3" rx="2.4"/><path d="M14 12.7V5a2 2 0 0 0-4 0v7.7"/><rect class="f merc" x="11.05" y="5.6" width="1.9" height="9.5" rx=".9"/><circle class="f" cx="12" cy="16.9" r="2.3"/><path class="fl fr" d="M4.8 16.9h2.6M16.6 16.9h2.6"/>` },
+  circuit: { svg: `<rect class="liq4" x="3" y="5" width="18" height="5" rx="2.5"/><rect class="liq4 lo" x="3" y="14" width="18" height="5" rx="2.5"/><rect x="2.5" y="4.5" width="19" height="6" rx="3"/><rect x="2.5" y="13.5" width="19" height="6" rx="3"/><g class="fl fr"><path d="M7 7.5h9M14 5.8l2 1.7-2 1.7"/></g><g class="fl fb"><path d="M17 16.5H8M10 14.8l-2 1.7 2 1.7"/></g>` },
+  pool: { svg: `<path d="M8 15V5.4a1.6 1.6 0 0 1 3.2 0M14 15V5.4a1.6 1.6 0 0 1 3.2 0M8 8.5h6M8 12h6"/><path class="wave" d="M2.5 17.5c1.6 1.1 3.3 1.1 4.9 0s3.3-1.1 4.9 0 3.3 1.1 4.9 0 2.4-.8 3.3-.4M2.5 21c1.6 1.1 3.3 1.1 4.9 0s3.3-1.1 4.9 0 3.3 1.1 4.9 0 2.4-.8 3.3-.4"/>` },
+  fridge: { svg: `<rect x="5.5" y="2.5" width="13" height="19" rx="2.6"/><path d="M5.5 9.5h13M9 5.3v1.6M9 12.4v3.4"/><path class="frost" d="M14.5 13v5M12.3 14.2l4.4 2.6M12.3 16.8l4.4-2.6"/>` },
 };
 let ICON_UID = 0;
 const iconSvg = (k, cls = "ico") => { const c = `twc${++ICON_UID}`; return `<svg class="${cls} ic-${k}" viewBox="0 0 24 24">${(ICONS[k] || ICONS.thermo).svg.replace(/CLIP/g, c)}</svg>`; };
@@ -348,18 +443,21 @@ class TemperatureWowCard extends HTMLElement {
   static getStubConfig(hass) {
     const st = hass?.states || {};
     const e = Object.keys(st).find((id) => id.startsWith("sensor.") && st[id].attributes?.device_class === "temperature");
-    return { entity: e || "sensor.temperatura" };
+    return { entity: e || "sensor.temperature" };
   }
   static getConfigElement() { return document.createElement("temperature-wow-editor"); }
   setConfig(c) {
-    if (!c || !c.entity) throw new Error('Indica "entity" (un sensor de temperatura)');
+    if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
     const prev = this._config?.entity;
     this._config = { kind: "auto", layout: "auto", animations: true, tap_action: "fullscreen", default_range: "24h", ...c };
     if (prev && prev !== c.entity) { this._ser = null; this._fetchedAt = 0; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "es"; }
+  /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lang() { return WI.fmtLang(this._hass, this._config); }
+  get _tl() { return WI.lang(this._hass, this._config); }
+  _t(k, v) { return T(this._tl, k, v); }
   get _rowsDef() { const L = this._config?.layout; return L === "row" ? 1 : L === "big" ? 3 : 2; }
   getCardSize() { return this._rowsDef; }
   getGridOptions() { return { columns: 6, rows: this._rowsDef, min_columns: 3, min_rows: 1 }; }
@@ -371,7 +469,9 @@ class TemperatureWowCard extends HTMLElement {
     if (!this._card) this._build();
     this._theme();
     const ids = [this._config.entity, this._config.humidity_entity].filter(Boolean);
-    if (!old || ids.some((id) => old.states[id] !== h.states[id])) this._update();
+    const lc = this._ul !== this._tl;
+    if (lc) { this._ul = this._tl; this._subH = null; }
+    if (!old || lc || ids.some((id) => old.states[id] !== h.states[id])) this._update();
     if (!this._fetchedAt && this.isConnected) this._fetch();
     if (this._dlg) this._dlg.refresh();
   }
@@ -421,6 +521,7 @@ class TemperatureWowCard extends HTMLElement {
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
     this._iconK = "thermo";
+    this._subH = null;
     this._el = { badge: $(".badge"), name: $(".name"), hum: $(".hum"), vi: $(".vi"), vd: $(".vd"), vu: $(".vu"), sub: $(".sub"), spark: $(".spark"), mini: $(".mini"), dfill: $(".dfill"), dmark: $(".dmark"), dlo: $(".dlo"), dhi: $(".dhi") };
     this._card.addEventListener("click", () => this._onTap());
     this._card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._onTap(); } });
@@ -468,19 +569,19 @@ class TemperatureWowCard extends HTMLElement {
     const hum = c.humidity_entity ? num(h.states[c.humidity_entity]?.state) : null;
     const rgb = unavail || vc === null ? "148,163,184" : stopRgb(K.stops, vc);
     const icon = c.icon_style && c.icon_style !== "auto" && ICONS[c.icon_style] ? c.icon_style : guessIcon(c.entity, name, kk);
-    return { st, lang, unavail, v, vc, unit, isF, name, kk, K, icon, dec, rate, dir, today, yday, hum, rgb, zone: vc === null ? null : zoneOf(K, vc), since: Date.parse(st.last_changed) || now };
+    return { st, lang, tl: this._tl, unavail, v, vc, unit, isF, name, kk, K, icon, dec, rate, dir, today, yday, hum, rgb, zone: vc === null ? null : zoneOf(K, vc), since: Date.parse(st.last_changed) || now };
   }
   _trendHtml(S, long) {
     if (!S.dir) return "";
     const lang = S.lang;
-    if (S.dir === "st") return `<span class="tr st">${ARROW}Estable</span>`;
+    if (S.dir === "st") return `<span class="tr st">${ARROW}${this._t("stable")}</span>`;
     return `<span class="tr ${S.dir}">${ARROW}${fsign(S.rate, 1, lang)}°/h</span>`;
   }
 
   _update() {
     if (!this._hass || !this._card) return;
     const c = this._config, e = this._el, S = this.state();
-    if (S.missing) { e.name.textContent = S.name; e.sub.innerHTML = `<span class="rng">No encuentro ${c.entity}</span>`; this._card.classList.add("dead"); return; }
+    if (S.missing) { e.name.textContent = S.name; e.sub.innerHTML = '<span class="rng"></span>'; e.sub.firstChild.textContent = this._t("not_found", { id: c.entity }); this._subH = null; this._card.classList.add("dead"); return; }
     const lang = S.lang;
     if (S.v !== null) this._liveAdd(S.v);
     this._card.style.setProperty("--rgb", S.rgb);
@@ -496,7 +597,7 @@ class TemperatureWowCard extends HTMLElement {
     this._card.style.setProperty("--spd", `${speed.toFixed(1)}s`);
     if (S.icon !== this._iconK) { this._iconK = S.icon; e.badge.innerHTML = iconSvg(S.icon); }
     e.name.textContent = S.name;
-    this._card.setAttribute("aria-label", `${S.name}: ${S.v === null ? "sin señal" : `${fnum(S.v, S.dec, lang)} ${S.unit}`}`);
+    this._card.setAttribute("aria-label", `${S.name}: ${S.v === null ? this._t("no_signal_l") : `${fnum(S.v, S.dec, lang)} ${S.unit}`}`);
     e.hum.innerHTML = S.hum !== null ? `${DROP}${fnum(S.hum, 0, lang)}%` : "";
     // value
     const s = S.v === null ? "–" : fnum(S.v, S.dec, lang), i = s.search(/[,.]\d+$/);
@@ -505,11 +606,11 @@ class TemperatureWowCard extends HTMLElement {
     e.vu.textContent = S.isF ? "°F" : "°";
     // bottom line
     let sub;
-    if (S.unavail) sub = `<span class="tr st">${OFFLINE}Sin señal</span><span class="sep">·</span><span class="rng">${fAgo(Date.now() - S.since)}</span>`;
+    if (S.unavail) sub = `<span class="tr st">${OFFLINE}${this._t("no_signal")}</span><span class="sep">·</span><span class="rng">${fAgo(Date.now() - S.since, this._tl)}</span>`;
     else {
       const tr = this._trendHtml(S);
-      const rng = S.today?.lo && S.today?.hi && S.today.hi.v - S.today.lo.v >= 0.1 ? `hoy ${fnum(S.today.lo.v, 1, lang)}–${fnum(S.today.hi.v, 1, lang)}°` : S.zone;
-      sub = tr ? `${tr}<span class="sep">·</span><span class="rng">${rng}</span>` : `<span class="rng">${S.zone}</span>`;
+      const rng = S.today?.lo && S.today?.hi && S.today.hi.v - S.today.lo.v >= 0.1 ? this._t("today_rng", { lo: fnum(S.today.lo.v, 1, lang), hi: fnum(S.today.hi.v, 1, lang) }) : this._t(`z_${S.zone}`);
+      sub = tr ? `${tr}<span class="sep">·</span><span class="rng">${rng}</span>` : `<span class="rng">${this._t(`z_${S.zone}`)}</span>`;
     }
     if (sub !== this._subH) { this._subH = sub; e.sub.innerHTML = sub; }
     // daily thermometer
@@ -522,8 +623,8 @@ class TemperatureWowCard extends HTMLElement {
       e.dfill.style.left = `${P(lo)}%`; e.dfill.style.width = `${Math.max(1, P(hi) - P(lo))}%`;
       e.dfill.style.background = `linear-gradient(90deg,${g})`;
       e.dmark.style.left = `${P(S.vc ?? lo)}%`;
-      e.dlo.innerHTML = `mín <b>${fnum(S.today.lo.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.lo.t, lang)}</span>`;
-      e.dhi.innerHTML = `máx <b>${fnum(S.today.hi.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.hi.t, lang)}</span>`;
+      e.dlo.innerHTML = `${this._t("min_s")} <b>${fnum(S.today.lo.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.lo.t, lang)}</span>`;
+      e.dhi.innerHTML = `${this._t("max_s")} <b>${fnum(S.today.hi.v, 1, lang)}°</b><span class="tm"> · ${fTime(S.today.hi.t, lang)}</span>`;
     }
     const st = this._hass.states[c.entity], reading = String(st?.last_updated || st?.state);
     if (reading !== this._reading || Date.now() - (this._sparkAt || 0) > 60e3) { this._reading = reading; this._renderSpark(false); }
@@ -547,7 +648,7 @@ class TemperatureWowCard extends HTMLElement {
       [this._el.spark, this._el.mini].forEach((s) => { delete s.dataset.drawn; });
       this._update();
       this._renderSpark(true);
-    } catch (e) { console.warn("temperature-wow-card: historial no disponible", e); this._fetchedAt = Date.now(); }
+    } catch (e) { console.warn("temperature-wow-card: history not available", e); this._fetchedAt = Date.now(); }
     this._fetching = false;
   }
   /* Draws the 24 h chart as a background (2-3 rows) or in its own slot (1 row). */
@@ -605,12 +706,14 @@ class TemperatureWowCard extends HTMLElement {
 /* =====================================================================
  * Full-screen view
  * ===================================================================== */
+/* Labels: rg_<key> in the table (the hour ranges read the same in every language); long names r_<key>_long. */
 const RANGES = {
-  "6h": { label: "6 h", long: "las últimas 6 horas", ms: 6 * HR, n: 72 },
-  "24h": { label: "24 h", long: "las últimas 24 horas", ms: 24 * HR, n: 144 },
-  "3d": { label: "3 días", long: "los últimos 3 días", ms: 3 * DAY, n: 144, days: true },
-  "7d": { label: "7 días", long: "los últimos 7 días", ms: 7 * DAY, n: 168, days: true },
+  "6h": { ms: 6 * HR, n: 72 },
+  "24h": { ms: 24 * HR, n: 144 },
+  "3d": { ms: 3 * DAY, n: 144, days: true },
+  "7d": { ms: 7 * DAY, n: 168, days: true },
 };
+const rgLabel = (lg, k) => (k.endsWith("h") ? k.replace("h", " h") : T(lg, `rg_${k}`));
 
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
@@ -734,6 +837,7 @@ let TWC_GID = 0;
 class TemperatureWowDialog extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._tok = 0; }
   get lang() { return this.S.lang; }
+  _t(k, v) { return this._card._t(k, v); }
   get ink() { return this._lt ? "15,23,42" : "255,255,255"; }
   theme() {
     if (!this._el) return;
@@ -753,16 +857,16 @@ class TemperatureWowDialog extends HTMLElement {
   <div class="aur"><i></i><i></i><i></i></div><div class="grid"></div>
   <div class="scroll"><div class="in">
     <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
-      <button class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x" aria-label="${this._t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hero">
       <div class="big"><span class="vi"></span><span class="vd"></span><span class="vu"></span></div>
       <div class="chipsx"></div>
       <div class="scale"><div class="strk"><i class="stoday"></i><i class="snow"></i></div><div class="szones"></div></div>
       <div class="slegend"></div>
     </div>
-    <nav class="rgs">${Object.entries(RANGES).map(([k, v]) => `<button class="rg" data-r="${k}">${v.label}</button>`).join("")}</nav>
+    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${rgLabel(card._tl, k)}</button>`).join("")}</nav>
     <div class="panel"></div>
-    <div class="foot"><span class="upd"></span><button class="btn mi">Más información</button></div>
+    <div class="foot"><span class="upd"></span><button class="btn mi">${this._t("more_info")}</button></div>
   </div></div>
 </div>`;
     const $ = (s) => r.querySelector(s);
@@ -831,18 +935,18 @@ class TemperatureWowDialog extends HTMLElement {
     const [cr, cg, cb] = S.rgb.split(",").map(Number);
     e.ov.style.setProperty("--on", 0.2126 * cr + 0.7152 * cg + 0.0722 * cb > 150 ? "#0b0d12" : "#fff");
     e.nm.textContent = S.name;
-    e.dt.textContent = `${K.label} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
-    e.upd.textContent = S.unavail ? `Sin señal desde ${fTime(S.since, lang)}` : `Último cambio ${fAgo(Date.now() - S.since)}`;
+    e.dt.textContent = `${this._t(`k_${S.kk}`)} · ${new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}`;
+    e.upd.textContent = S.unavail ? this._t("since", { t: fTime(S.since, lang) }) : this._t("last_change", { a: fAgo(Date.now() - S.since, S.tl) });
     const s = S.v === null ? "–" : fnum(S.v, S.dec, lang), i = s.search(/[,.]\d+$/);
     e.vi.textContent = i < 0 ? s : s.slice(0, i);
     e.vd.textContent = i < 0 ? "" : s.slice(i);
     e.vu.textContent = S.isF ? "°F" : "°";
     // pills
     const chips = [];
-    if (S.unavail) chips.push(`<span class="pill c">${OFFLINE}Sin señal ${fAgo(Date.now() - S.since)}</span>`);
-    else if (S.zone) chips.push(`<span class="pill c">${S.zone}</span>`);
-    if (S.dir) chips.push(`<span class="pill ${S.dir}">${ARROW}${S.dir === "st" ? "Estable" : `${S.dir === "up" ? "Subiendo" : "Bajando"} ${fsign(S.rate, 1, lang)}°/h`}</span>`);
-    if (S.yday !== null) chips.push(`<span class="pill">${Math.abs(S.yday) < 0.2 ? "Igual que ayer" : `${fsign(S.yday, 1, lang)}° que ayer`}</span>`);
+    if (S.unavail) chips.push(`<span class="pill c">${OFFLINE}${this._t("no_signal_ago", { a: fAgo(Date.now() - S.since, S.tl) })}</span>`);
+    else if (S.zone) chips.push(`<span class="pill c">${this._t(`z_${S.zone}`)}</span>`);
+    if (S.dir) chips.push(`<span class="pill ${S.dir}">${ARROW}${S.dir === "st" ? this._t("stable") : `${this._t(S.dir === "up" ? "rising" : "falling")} ${fsign(S.rate, 1, lang)}°/h`}</span>`);
+    if (S.yday !== null) chips.push(`<span class="pill">${Math.abs(S.yday) < 0.2 ? this._t("same_yday") : this._t("vs_yday", { d: fsign(S.yday, 1, lang) })}</span>`);
     if (S.hum !== null) chips.push(`<span class="pill">${DROP}${fnum(S.hum, 0, lang)} %</span>`);
     const ch = chips.join("");
     if (ch !== this._chH) { this._chH = ch; e.chips.innerHTML = ch; }
@@ -853,13 +957,13 @@ class TemperatureWowDialog extends HTMLElement {
     if (S.today?.lo && S.today?.hi) {
       const a = +P(toC(S.today.lo.v)), b = +P(toC(S.today.hi.v));
       e.stoday.style.display = ""; e.stoday.style.left = `calc(${a}% - 5px)`; e.stoday.style.width = `calc(${Math.max(0, b - a)}% + 10px)`;
-      e.slegend.innerHTML = `Recuadro: hoy entre ${fnum(S.today.lo.v, 1, lang)}° y ${fnum(S.today.hi.v, 1, lang)}°`;
+      e.slegend.textContent = this._t("box_today", { lo: fnum(S.today.lo.v, 1, lang), hi: fnum(S.today.hi.v, 1, lang) });
     } else { e.stoday.style.display = "none"; e.slegend.textContent = ""; }
     e.snow.style.display = S.vc === null ? "none" : "";
     if (S.vc !== null) e.snow.style.left = `${P(S.vc)}%`;
     const zs = K.zones.map(([a, l], j) => {
       const b = j + 1 < K.zones.length ? K.zones[j + 1][0] : K.max, a2 = Math.max(a, K.min), mid = (a2 + b) / 2;
-      return `<span class="${l === S.zone ? "on" : ""}" style="left:${P(mid)}%">${l}</span>`;
+      return `<span class="${l === S.zone ? "on" : ""}" style="left:${P(mid)}%">${this._t(`z_${l}`)}</span>`;
     }).join("");
     if (zs !== this._zsH) { this._zsH = zs; e.szones.innerHTML = zs; }
   }
@@ -881,7 +985,7 @@ class TemperatureWowDialog extends HTMLElement {
       const r = await fetchSer(card._hass, [id], overlay ? t0 - DAY : t0, now);
       if (tok !== this._tok || this._closing) return;
       out = this._build(r[id], t0, now, rg, overlay);
-    } catch (e) { console.error("temperature-wow-card", e); out = { html: `<div class="card"><div class="empty">No he podido cargar el historial. Comprueba que el sensor se guarda en el registro de Home Assistant.</div></div>`, charts: [] }; }
+    } catch (e) { console.error("temperature-wow-card", e); out = { html: `<div class="card"><div class="empty">${this._t("err_hist")}</div></div>`, charts: [] }; }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
     this._charts = out.charts;
@@ -895,30 +999,30 @@ class TemperatureWowDialog extends HTMLElement {
   _stats(items) { return `<div class="stats">${items.filter(Boolean).map((s) => `<div class="st"${s.c ? ` style="--rgb:${s.c}"` : ""}><div class="l">${s.l}</div><div class="v">${s.v}</div>${s.s ? `<div class="s">${s.s}</div>` : ""}</div>`).join("")}</div>`; }
   _leg(items) { return `<span class="leg">${items.map(([c, t, cls]) => `<span><b class="${cls || ""}" style="background:${c}"></b>${t}</span>`).join("")}</span>`; }
   _tipT(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? fTime(t, lang) : `${fWd(t, lang)} ${fDay(t, lang)} ${fTime(t, lang)}`; }
-  _when(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? `a las ${fTime(t, lang)}` : `el ${fWd(t, lang).toLowerCase()} a las ${fTime(t, lang)}`; }
+  _when(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? this._t("at_t", { t: fTime(t, lang) }) : this._t("on_wd_at", { wd: fWd(t, lang).toLowerCase(), WD: fWd(t, lang), t: fTime(t, lang) }); }
 
   _build(ser, t0, t1, rg, overlay) {
-    const S = this.S, lang = this.lang, K = S.K;
-    if (!ser || !ser.some((p) => p[1] !== null && p[0] < t1)) return { html: this._box("", `<div class="empty">Todavía no hay historial de este sensor en ${rg.long}. En cuanto Home Assistant guarde lecturas, aparecerán aquí.</div>`), charts: [] };
+    const S = this.S, lang = this.lang, K = S.K, t = (k, v) => this._t(k, v), rl = t(`r_${this._r}_long`);
+    if (!ser || !ser.some((p) => p[1] !== null && p[0] < t1)) return { html: this._box("", `<div class="empty">${t("no_hist", { r: rl })}</div>`), charts: [] };
     const toC = (x) => (S.isF ? ((x - 32) * 5) / 9 : x);
     const seg = segsOf(ser, t0, t1), ex = extremes(seg), lo = ex.lo, hi = ex.hi, avg = ex.avg;
     const bs = binsOf(seg, t0, t1, rg.n);
     const yb = overlay ? binsOf(segsOf(ser, t0 - DAY, t1 - DAY), t0 - DAY, t1 - DAY, rg.n) : null;
     const hasY = yb && yb.filter((b) => b.v !== null).length > rg.n * 0.3;
     // summary sentence
-    let ins = `En ${rg.long} `;
-    if (lo && hi && hi.v - lo.v >= 0.1) ins += `ha ido de <b>${fnum(lo.v, 1, lang)}°</b> ${this._when(lo.t)} a <b>${fnum(hi.v, 1, lang)}°</b> ${this._when(hi.t)}, con una media de ${fnum(avg, 1, lang)}°.`;
-    else if (avg !== null) ins += `se ha mantenido en <b>${fnum(avg, 1, lang)}°</b>.`;
-    if (S.yday !== null && overlay) ins += Math.abs(S.yday) < 0.2 ? " Ahora mismo hace <b>lo mismo que ayer</b> a esta hora." : ` Ahora hace <b class="${S.yday > 0 ? "w" : "c"}">${fnum(Math.abs(S.yday), 1, lang)}° ${S.yday > 0 ? "más" : "menos"}</b> que ayer a esta hora.`;
-    if (S.dir === "up") ins += ` Está <span class="w">subiendo</span> a ${fnum(Math.abs(S.rate), 1, lang)}° por hora.`;
-    else if (S.dir === "dn") ins += ` Está <span class="c">bajando</span> a ${fnum(Math.abs(S.rate), 1, lang)}° por hora.`;
-    else if (S.dir === "st") ins += " Ahora está estable.";
+    let ins = "";
+    if (lo && hi && hi.v - lo.v >= 0.1) ins += t("ins_range", { r: rl, lo: fnum(lo.v, 1, lang), wl: this._when(lo.t), hi: fnum(hi.v, 1, lang), wh: this._when(hi.t), avg: fnum(avg, 1, lang) });
+    else if (avg !== null) ins += t("ins_flat", { r: rl, avg: fnum(avg, 1, lang) });
+    if (S.yday !== null && overlay) ins += Math.abs(S.yday) < 0.2 ? t("ins_same") : t(S.yday > 0 ? "ins_more" : "ins_less", { c: S.yday > 0 ? "w" : "c", d: fnum(Math.abs(S.yday), 1, lang) });
+    if (S.dir === "up") ins += t("ins_up", { r: fnum(Math.abs(S.rate), 1, lang) });
+    else if (S.dir === "dn") ins += t("ins_dn", { r: fnum(Math.abs(S.rate), 1, lang) });
+    else if (S.dir === "st") ins += t("ins_st");
     // time in comfort range (room) or below freezing (outdoor)
     let comfort = null, frost = null;
     if (K.comfort && ex.dur) { let d = 0; seg.forEach((g) => { if (g.v !== null && toC(g.v) >= K.comfort[0] && toC(g.v) <= K.comfort[1]) d += g.b - g.a; }); comfort = d / ex.dur; }
     if (K.frost !== undefined) { let d = 0; seg.forEach((g) => { if (g.v !== null && toC(g.v) < K.frost) d += g.b - g.a; }); if (d > 10 * MIN) frost = d; }
-    if (comfort !== null && rg.ms >= DAY) ins += ` Ha estado en la zona de confort (${fnum(K.comfort[0], 0, lang)}–${fnum(K.comfort[1], 1, lang)}°) el <b>${Math.round(comfort * 100)} %</b> del tiempo.`;
-    if (frost) ins += ` Ha helado durante <b>${Math.round(frost / HR) || "menos de 1"} h</b>.`;
+    if (comfort !== null && rg.ms >= DAY) ins += t("ins_comfort", { a: fnum(K.comfort[0], 0, lang), b: fnum(K.comfort[1], 1, lang), p: Math.round(comfort * 100) });
+    if (frost) ins += t("ins_frost", { h: Math.round(frost / HR) || t("lt1") });
     const charts = [{ sel: ".c1", spec: { t0, t1, h: 250, bins: bs, yb: hasY ? yb : null } }];
     // daily range
     let dayCats = null;
@@ -929,18 +1033,18 @@ class TemperatureWowDialog extends HTMLElement {
     }
     const c = (x) => (x === null || x === undefined ? null : stopRgb(K.stops, toC(x)));
     const stats = this._stats([
-      { l: "Media", v: avg !== null ? `${fnum(avg, 1, lang)}°` : "–", c: c(avg) },
-      { l: "Mínima", v: lo ? `${fnum(lo.v, 1, lang)}°` : "–", s: lo ? this._tipT(lo.t) : "", c: c(lo?.v) },
-      { l: "Máxima", v: hi ? `${fnum(hi.v, 1, lang)}°` : "–", s: hi ? this._tipT(hi.t) : "", c: c(hi?.v) },
-      lo && hi ? { l: "Oscilación", v: `${fnum(hi.v - lo.v, 1, lang)}°`, s: "máxima − mínima", c: S.rgb } : null,
-      comfort !== null ? { l: "En confort", v: `${Math.round(comfort * 100)} %`, s: `${fnum(K.comfort[0], 0, lang)}–${fnum(K.comfort[1], 1, lang)}°`, c: "52,211,153" } : null,
-      frost ? { l: "Bajo cero", v: `${Math.round(frost / HR) || "<1"} h`, s: "horas de helada", c: "167,139,250" } : null,
+      { l: t("s_avg"), v: avg !== null ? `${fnum(avg, 1, lang)}°` : "–", c: c(avg) },
+      { l: t("s_min"), v: lo ? `${fnum(lo.v, 1, lang)}°` : "–", s: lo ? this._tipT(lo.t) : "", c: c(lo?.v) },
+      { l: t("s_max"), v: hi ? `${fnum(hi.v, 1, lang)}°` : "–", s: hi ? this._tipT(hi.t) : "", c: c(hi?.v) },
+      lo && hi ? { l: t("s_swing"), v: `${fnum(hi.v - lo.v, 1, lang)}°`, s: t("s_swing_s"), c: S.rgb } : null,
+      comfort !== null ? { l: t("s_comfort"), v: `${Math.round(comfort * 100)} %`, s: `${fnum(K.comfort[0], 0, lang)}–${fnum(K.comfort[1], 1, lang)}°`, c: "52,211,153" } : null,
+      frost ? { l: t("s_frost"), v: `${Math.round(frost / HR) || "<1"} h`, s: t("s_frost_s"), c: "167,139,250" } : null,
     ]);
     const grad = `linear-gradient(90deg,${K.stops.map(([, x]) => `rgb(${x.join(",")})`).join(",")})`;
     const html = this._box("", `<div class="ins">${ins}</div>`)
-      + this._box("Temperatura", `<div class="chart c1"></div>`, this._leg([[grad, "Real"], ...(hasY ? [[`rgb(${this.ink})`, "Ayer", "dash"]] : []), [`rgba(var(--rgb),.6)`, "Mín–máx", "blk"]]))
-      + (dayCats && dayCats.length > 1 ? this._box("Cada día", `<div class="chart c2"></div>`, this._leg([[grad, "De mínima a máxima"]])) : "")
-      + this._box("Resumen", stats);
+      + this._box(t("temperature"), `<div class="chart c1"></div>`, this._leg([[grad, t("real")], ...(hasY ? [[`rgb(${this.ink})`, t("yesterday"), "dash"]] : []), [`rgba(var(--rgb),.6)`, t("minmax"), "blk"]]))
+      + (dayCats && dayCats.length > 1 ? this._box(t("each_day"), `<div class="chart c2"></div>`, this._leg([[grad, t("min_to_max")]])) : "")
+      + this._box(t("summary"), stats);
     return { html, charts };
   }
 
@@ -952,7 +1056,7 @@ class TemperatureWowDialog extends HTMLElement {
     const gid = `w${++TWC_GID}`, H = spec.h, padL = 38, padR = 10, top = 16, bottom = 22, plotH = H - top - bottom, plotW = W - padL - padR, lang = this.lang;
     const { t0, t1 } = spec, X = (t) => padL + ((t - t0) / (t1 - t0)) * plotW;
     const vals = [...spec.bins.flatMap((b) => [b.min, b.max]), ...(spec.yb || []).map((b) => b.v)].filter((v) => v !== null && v !== undefined);
-    if (!vals.length) { host.innerHTML = `<div class="empty">Sin lecturas en este periodo.</div>`; return; }
+    if (!vals.length) { host.innerHTML = '<div class="empty"></div>'; host.firstChild.textContent = this._t("no_data"); return; }
     let mn = Math.min(...vals), mx = Math.max(...vals);
     if (mx - mn < 2) { const m = (mx + mn) / 2; mn = m - 1; mx = m + 1; }
     const tk = niceTicks(mn - (mx - mn) * 0.08, mx + (mx - mn) * 0.08, 4), lo = tk.lo, hi = tk.hi;
@@ -965,7 +1069,7 @@ class TemperatureWowDialog extends HTMLElement {
     // comfort zone as a soft band
     if (K.comfort) {
       const ca = Y(Math.min(hi, Math.max(lo, S.isF ? K.comfort[1] * 9 / 5 + 32 : K.comfort[1]))), cb = Y(Math.max(lo, Math.min(hi, S.isF ? K.comfort[0] * 9 / 5 + 32 : K.comfort[0])));
-      if (cb - ca > 2) s += `<rect class="band" x="${padL}" y="${f1(ca)}" width="${f1(plotW)}" height="${f1(cb - ca)}" fill="rgb(52,211,153)" opacity="${this._lt ? 0.07 : 0.06}"/><text class="ax" x="${W - padR - 4}" y="${f1(ca + 11)}" text-anchor="end" style="fill:rgb(52,211,153);opacity:.8">confort</text>`;
+      if (cb - ca > 2) s += `<rect class="band" x="${padL}" y="${f1(ca)}" width="${f1(plotW)}" height="${f1(cb - ca)}" fill="rgb(52,211,153)" opacity="${this._lt ? 0.07 : 0.06}"/><text class="ax" x="${W - padR - 4}" y="${f1(ca + 11)}" text-anchor="end" style="fill:rgb(52,211,153);opacity:.8">${this._t("comfort_band")}</text>`;
     }
     const span = t1 - t0;
     if (span <= 26 * HR) {
@@ -1004,7 +1108,7 @@ class TemperatureWowDialog extends HTMLElement {
     });
     s += `<line x1="${f1(X(t1))}" x2="${f1(X(t1))}" y1="${top}" y2="${top + plotH}" stroke="rgba(${INK},.25)"/>`;
     s += `<line class="cur" x1="0" x2="0" y1="${top - 4}" y2="${top + plotH}" style="display:none"/><circle class="cd" r="4.8" style="display:none" fill="#fff"/>`;
-    host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}" role="img" aria-label="Gráfico de temperatura"><defs>${defs}</defs>${s}</svg><div class="tip" style="display:none"></div>`;
+    host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}" role="img" aria-label="${this._t("aria_chart")}"><defs>${defs}</defs>${s}</svg><div class="tip" style="display:none"></div>`;
     const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), cur = host.querySelector(".cur"), dot = host.querySelector(".cd");
     const show = (e) => {
       const r = svg.getBoundingClientRect(), x = clamp(e.clientX - r.left, padL, W - padR), t = t0 + ((x - padL) / plotW) * (t1 - t0);
@@ -1015,7 +1119,7 @@ class TemperatureWowDialog extends HTMLElement {
       let h = `<b>${this._tipT(b.t)}</b>`;
       if (b.v !== null) h += `<i style="background:rgb(${stopRgb(K.stops, toC(b.v))})"></i><b>${fnum(b.v, 1, lang)}°</b>`;
       if (b.min !== null && b.max - b.min >= 0.2) h += ` <span style="opacity:.7">(${fnum(b.min, 1, lang)}–${fnum(b.max, 1, lang)})</span>`;
-      if (y && y.v !== null) h += `<i style="background:rgb(${INK});opacity:.5"></i>ayer ${fnum(y.v, 1, lang)}°`;
+      if (y && y.v !== null) h += `<i style="background:rgb(${INK});opacity:.5"></i>${this._t("tip_yday", { v: fnum(y.v, 1, lang) })}`;
       tip.innerHTML = h; tip.style.display = "";
       const tw = tip.offsetWidth; tip.style.left = `${clamp(xx, tw / 2, W - tw / 2)}px`;
     };
@@ -1045,7 +1149,7 @@ class TemperatureWowDialog extends HTMLElement {
       s += `<text class="xl" x="${f1(x + bw / 2)}" y="${H - 5}" text-anchor="middle">${fWd(c.a, lang)}</text>`;
       if (cw > 46) s += `<text class="ax" x="${f1(x + bw / 2)}" y="${f1(y1 - 5)}" text-anchor="middle" style="opacity:.75">${fnum(c.hi.v, 0, lang)}°</text>`;
     });
-    host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}" role="img" aria-label="Mínima y máxima de cada día"><defs>${defs}</defs>${s}</svg><div class="tip" style="display:none"></div>`;
+    host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}" role="img" aria-label="${this._t("aria_days")}"><defs>${defs}</defs>${s}</svg><div class="tip" style="display:none"></div>`;
     const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), els = [...host.querySelectorAll(".bar")];
     const show = (e) => {
       const r = svg.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left - padL) / cw), 0, n - 1), c = spec.cats[i];
@@ -1064,32 +1168,26 @@ class TemperatureWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const T_SCHEMA = [
+/* Schema in the editor's language (lg); labels l_<name> and helpers h_<name> come from the table. */
+const T_SCHEMA = (lg) => [
   { name: "entity", required: true, selector: { entity: { domain: "sensor", device_class: "temperature" } } },
   { name: "name", selector: { text: {} } },
-  { name: "kind", selector: S_SEL([["auto", "Automático (por el nombre)"], ["room", "Interior · confort 20–24,5°"], ["outdoor", "Exterior · de helada a calor"], ["water", "Agua caliente (ACS, depósito)"], ["flow", "Impulsión, retorno o suelo radiante"]]) },
+  { name: "kind", selector: S_SEL(["auto", "room", "outdoor", "water", "flow"].map((k) => [k, T(lg, `o_kind_${k}`)])) },
   { name: "humidity_entity", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
-  { type: "expandable", name: "", flatten: true, title: "Avanzado", schema: [
-    { name: "layout", selector: S_SEL([["auto", "Automático (según el alto)"], ["row", "Fila · 1 fila"], ["compact", "Compacto · 2 filas"], ["big", "Grande · 3 filas"]]) },
+  { type: "expandable", name: "", flatten: true, title: T(lg, "advanced"), schema: [
+    { name: "layout", selector: S_SEL(["auto", "row", "compact", "big"].map((k) => [k, T(lg, `o_lay_${k}`)])) },
     { type: "grid", name: "", flatten: true, schema: [
       { name: "min", selector: { number: { min: -40, max: 100, step: 1, mode: "box" } } },
       { name: "max", selector: { number: { min: -40, max: 100, step: 1, mode: "box" } } },
       { name: "decimals", selector: { number: { min: 0, max: 2, step: 1, mode: "box" } } },
     ] },
-    { name: "theme", selector: S_SEL([["auto", "Automático (como Home Assistant)"], ["light", "Claro"], ["dark", "Oscuro"]]) },
-    { name: "default_range", selector: S_SEL(Object.entries(RANGES).map(([k, v]) => [k, v.label])) },
-    { name: "tap_action", selector: S_SEL([["fullscreen", "Pantalla completa"], ["more-info", "Más información de HA"], ["none", "Nada"]]) },
+    { name: "theme", selector: S_SEL([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
+    { name: "language", selector: S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
+    { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, rgLabel(lg, k)])) },
+    { name: "tap_action", selector: S_SEL([["fullscreen", T(lg, "o_fullscreen")], ["more-info", T(lg, "o_more_info")], ["none", T(lg, "o_none")]]) },
     { name: "animations", selector: { boolean: {} } },
   ] },
 ];
-const T_LABELS = {
-  entity: "Sensor de temperatura", name: "Nombre", kind: "Tipo de sensor", humidity_entity: "Sensor de humedad (opcional)", layout: "Formato",
-  min: "Mínimo de la escala", max: "Máximo de la escala", decimals: "Decimales", theme: "Tema", default_range: "Rango al abrir", tap_action: "Al tocar", animations: "Animaciones",
-};
-const T_HELP = {
-  kind: "Decide los colores: 31° es calor en un salón pero agua templada en un circuito de suelo radiante.",
-  layout: "En automático, la tarjeta se adapta al alto que le des en el panel.",
-};
 const PICK_CSS = `
 :host{display:block}
 .pk{margin:0 0 16px}
@@ -1110,8 +1208,9 @@ const PICK_CSS = `
 class TemperatureWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
+  get _lg() { return WI.lang(this._hass, this._config); }
   _emit(v) {
-    Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || (k === "icon_style" && v[k] === "auto")) delete v[k]; });
+    Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || (k === "icon_style" && v[k] === "auto") || (k === "language" && v[k] === "auto")) delete v[k]; });
     this._config = v;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
   }
@@ -1119,7 +1218,7 @@ class TemperatureWowEditor extends HTMLElement {
     const c = this._config, st = this._hass?.states[c.entity], name = c.name ?? st?.attributes?.friendly_name ?? c.entity ?? "";
     const kind = c.kind && c.kind !== "auto" && KINDS[c.kind] ? c.kind : guessKind(c.entity || "", name, num(st?.state));
     const g = guessIcon(c.entity || "", name, kind), cur = c.icon_style && ICONS[c.icon_style] ? c.icon_style : "auto";
-    const items = [["auto", `Automático<small>${ICONS[g].l}</small>`, g], ...Object.entries(ICONS).map(([k, v]) => [k, v.l, k])];
+    const lg = this._lg, items = [["auto", `${T(lg, "o_auto")}<small>${T(lg, `i_${g}`)}</small>`, g], ...Object.keys(ICONS).map((k) => [k, T(lg, `i_${k}`), k])];
     const html = items.map(([k, l, ic]) => `<button class="it${cur === k ? " on" : ""}" data-k="${k}" aria-pressed="${cur === k}">${iconSvg(ic, "")}<span>${l}</span></button>`).join("");
     if (html !== this._pkH) { this._pkH = html; this._grid.innerHTML = html; }
   }
@@ -1131,19 +1230,21 @@ class TemperatureWowEditor extends HTMLElement {
     }
     if (!this._form) {
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-      this.shadowRoot.innerHTML = `<style>${PICK_CSS}</style><div class="pk"><div class="pt">Dibujo</div><div class="ph">Se llena con la temperatura. En automático se elige por el nombre del sensor.</div><div class="grid"></div></div>`;
+      this.shadowRoot.innerHTML = `<style>${PICK_CSS}</style><div class="pk"><div class="pt"></div><div class="ph"></div><div class="grid"></div></div>`;
       this._grid = this.shadowRoot.querySelector(".grid");
       this._grid.addEventListener("click", (e) => { const b = e.target.closest(".it"); if (b) this._emit({ ...this._config, icon_style: b.dataset.k }); });
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => T_LABELS[s.name] ?? s.name;
-      this._form.computeHelper = (s) => T_HELP[s.name];
+      this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(this._lg, k); return v === k ? s.name : v; };
+      this._form.computeHelper = (s) => { const k = `h_${s.name}`, v = T(this._lg, k); return v === k ? undefined : v; };
       this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
       this.shadowRoot.appendChild(this._form);
     }
+    const lg = this._lg;
+    if (lg !== this._plg) { this._plg = lg; this.shadowRoot.querySelector(".pt").textContent = T(lg, "pick_t"); this.shadowRoot.querySelector(".ph").textContent = T(lg, "pick_h"); this._schema = T_SCHEMA(lg); }
     this._picker();
     this._form.hass = this._hass;
-    this._form.schema = T_SCHEMA;
-    this._form.data = this._config;
+    if (this._form.schema !== this._schema) this._form.schema = this._schema;
+    this._form.data = { language: "auto", ...this._config };
   }
 }
 
@@ -1152,7 +1253,7 @@ if (!customElements.get("temperature-wow-dialog")) customElements.define("temper
 if (!customElements.get("temperature-wow-card")) {
   customElements.define("temperature-wow-card", TemperatureWowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "temperature-wow-card", name: "Temperature WOW Card", description: "Sensor de temperatura con color por grados, tendencia, mínima y máxima del día e historial a pantalla completa.", preview: true });
+  window.customCards.push({ type: "temperature-wow-card", name: "Temperature WOW Card", description: T(WI.haLang(), "desc"), preview: true });
   console.info(`%c TEMPERATURE-WOW-CARD %c v${TWC_VERSION} `, "background:#34D399;color:#0b0d12;border-radius:3px 0 0 3px;padding:2px 4px", "background:#FB923C;color:#0b0d12;border-radius:0 3px 3px 0;padding:2px 4px");
 }
 })();
