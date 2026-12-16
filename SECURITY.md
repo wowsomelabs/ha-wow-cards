@@ -6,7 +6,22 @@ WOW Cards run inside your Home Assistant dashboard, so we take security seriousl
 
 Please **don't open a public issue**. Report it privately via
 [GitHub security advisories](https://github.com/wowsomelabs/ha-wow-cards/security/advisories/new).
-You'll get an answer within 7 days. Once it's fixed we publish a release and credit you, if you want.
+Include the card, its configuration and the steps or entity names that trigger the problem.
+
+## What happens next
+
+| When | What |
+|---|---|
+| Within 7 days | We confirm we received the report and tell you whether we can reproduce it. |
+| Within 30 days | A fixed release is published, or we explain why it needs longer and agree on a date with you. |
+| At release | We publish a GitHub security advisory describing the problem and the fixed version, and credit you if you want. |
+
+Please keep the details private until the fixed release is out, or until 90 days after your report, whichever comes first.
+
+## Scope
+
+In scope: anything in this repository that runs in a Home Assistant dashboard, such as code injection through entity names, states, attributes or card configuration, data sent anywhere other than your own Home Assistant, or a card that freezes the dashboard.
+Out of scope: Home Assistant itself, the Marketplace (HACS) and other custom cards; report those to their own projects.
 
 ## Supported versions
 
