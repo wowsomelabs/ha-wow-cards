@@ -99,7 +99,16 @@ await conn.call({ type: "lovelace/resources/create", res_type: "module", url: "/
 const types = CARDS.flatMap((f) => f.cards.map((c) => c.type));
 // Dedicated dashboard: since 2026.x the default dashboard is the auto-generated Overview.
 await conn.call({ type: "lovelace/dashboards/create", url_path: "wow-test", title: "WOW", mode: "storage", show_in_sidebar: true, require_admin: false });
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", cards: types.map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) })) }] } });
+// Door lab view: each simulated door next to what really happens (motor and position), for testing by hand.
+const lab = (name, door, extra) => [
+  { type: "custom:door-wow-card", name, entity: `binary_sensor.${door === "garage" ? "garage_door_lab" : door}`, control_entity: `input_button.${door}_pulse`, ...extra },
+  { type: "entities", title: `${name} · real`, entities: [`input_select.${door}_motor`, `input_number.${door}_position`, { entity: `input_button.${door}_pulse`, name: "Remote control (outside the card)" }] },
+];
+const doors = { title: "Doors", path: "doors", type: "sections", sections: [
+  { type: "grid", cards: lab("Sliding gate", "sliding_gate", { door_type: "sliding", travel_time: 20, pulse_mode: "reverse", confirm: "never" }) },
+  { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
+] };
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", cards: types.map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) })) }, doors] } });
 conn.close();
 
 const browser = await chromium.launch();

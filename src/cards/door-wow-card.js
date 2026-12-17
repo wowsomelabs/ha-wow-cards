@@ -39,6 +39,9 @@ try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, i
 const RGB = { closed: "52,211,153", open: "251,146,60", alert: "239,68,68", moving: "56,189,248", off: "148,163,184" };
 const C2 = { closed: "#0EA5E9", open: "#F43F5E", alert: "#F97316", moving: "#6366F1", off: "#475569" };
 const BAD = ["unavailable", "unknown"];
+/* A button or script that was never used reads "unknown": only "unavailable" means it cannot be used */
+const STATELESS = ["button", "input_button", "script", "automation"];
+const ctlUsable = (id, st) => !!st && (STATELESS.includes(id.split(".")[0]) ? st.state !== "unavailable" : !BAD.includes(st.state));
 const OPEN_STATES = ["on", "open", "opening", "true", "1", "abierta", "abierto"]; // lang-allow: values some integrations report
 
 /* ---------- door types ---------- */
@@ -61,7 +64,7 @@ const D_I18N = {
     t_barrier: "Barrier", th_barrier: "Parking barrier arm",
     err_entity: 'Set "entity" (binary_sensor.* or cover.*)', err_domain: "The entity must be a door sensor, a cover or the button that opens it",
     no_reply_door: "No response. Check that nothing is blocking the door.", no_reply_barrier: "No response. Check that nothing is blocking the barrier.",
-    opening: "Opening…", closing: "Closing…", ajar: "Partly open", open: "Open", closed: "Closed", latch_open: "Latch open", latched: "Latched",
+    opening: "Opening…", closing: "Closing…", ajar: "Partly open", stopped: "Stopped part-way", open: "Open", closed: "Closed", latch_open: "Latch open", latched: "Latched",
     hold_open: "Press and hold to open", hold_close: "Press and hold to close", hold_s_open: "Hold to open", hold_s_close: "Hold to close",
     hold_suffix: " (press and hold)", tap_open: "Tap to open", tap_close: "Tap to close", tap_stop: "Tap to stop",
     act_open: "Open", act_close: "Close", act_stop: "Stop",
@@ -91,7 +94,9 @@ const D_I18N = {
     o_compact: "Compact · 6 × 2", o_tile: "Tile · 6 × 3", o_row: "Row · 6 × 1", o_wide: "Wide · 12 × 2",
     o_confirm_open: "Only to open", o_confirm_always: "To open and close", o_confirm_never: "Never", o_yes_open: "Yes, to open", o_no: "No",
     l_entity: "Door (sensor, cover or button)", l_mode: "How it works", l_latch_time: "Time to push", l_control_entity: "What opens it (optional)",
-    l_confirm: "Press and hold", l_warn_after: "Warn if left open for more than", l_invert: "Invert the sensor", l_travel_time: "Time it takes to open or close",
+    l_confirm: "Press and hold", l_warn_after: "Warn if left open for more than", l_invert: "Invert the sensor", l_travel_time: "Time it takes to open or close", l_pulse_mode: "A press while it moves",
+    o_pulse_stop_opening: "Stops it opening, reverses it closing", o_pulse_reverse: "Always reverses it", o_pulse_stop: "Always stops it",
+    h_pulse_mode: "What your door does when the button is pressed mid-travel, so the card can show it and stop it.",
     l_show_button: "Open and close button",
     h_control_entity: "Switch, button, script or cover that moves it. Not needed when the entity is already a cover.",
     h_confirm: "Prevents opening with an accidental tap.",
@@ -99,7 +104,7 @@ const D_I18N = {
     h_latch_time: "Button only: how long the latch is shown as open.",
     h_warn_after: "Turns red if left open longer. 0 = no warning.",
     h_invert: "For sensors that report “on” while the door is closed.",
-    h_travel_time: "Only for the illustration while it moves.",
+    h_travel_time: "For the illustration and to know where the door is while it moves.",
     h_tap_action: "“Open or close” uses the whole card as a button.",
     h_double_tap_action: "Only when a tap opens or closes.",
     h_show_button: "Action label, or a corner button when a tap opens the fullscreen view.",
@@ -118,7 +123,7 @@ const D_I18N = {
     t_barrier: "Barrera", th_barrier: "Brazo de parking",
     err_entity: 'Indica "entity" (binary_sensor.* o cover.*)', err_domain: "La entidad tiene que ser un sensor de puerta, un cover o el pulsador que la abre",
     no_reply_door: "No ha respondido. Revisa que nada bloquee la puerta.", no_reply_barrier: "No ha respondido. Revisa que nada bloquee la barrera.",
-    opening: "Abriendo…", closing: "Cerrando…", ajar: "Entreabierta", open: "Abierta", closed: "Cerrada", latch_open: "Pestillo abierto", latched: "Con pestillo",
+    opening: "Abriendo…", closing: "Cerrando…", ajar: "Entreabierta", stopped: "Parada a medias", open: "Abierta", closed: "Cerrada", latch_open: "Pestillo abierto", latched: "Con pestillo",
     hold_open: "Mantén pulsado para abrir", hold_close: "Mantén pulsado para cerrar", hold_s_open: "Mantén para abrir", hold_s_close: "Mantén para cerrar",
     hold_suffix: " (mantén pulsado)", tap_open: "Toca para abrir", tap_close: "Toca para cerrar", tap_stop: "Toca para parar",
     act_open: "Abrir", act_close: "Cerrar", act_stop: "Parar",
@@ -148,7 +153,9 @@ const D_I18N = {
     o_compact: "Compacto · 6 × 2", o_tile: "Tarjeta · 6 × 3", o_row: "Fila · 6 × 1", o_wide: "Ancho · 12 × 2",
     o_confirm_open: "Solo para abrir", o_confirm_always: "Para abrir y cerrar", o_confirm_never: "Nunca", o_yes_open: "Sí, para abrir", o_no: "No",
     l_entity: "Puerta (sensor, cover o pulsador)", l_mode: "Cómo funciona", l_latch_time: "Tiempo para empujar", l_control_entity: "Qué la abre (opcional)",
-    l_confirm: "Mantener pulsado", l_warn_after: "Avisar si sigue abierta más de", l_invert: "Invertir el sensor", l_travel_time: "Lo que tarda en abrirse o cerrarse",
+    l_confirm: "Mantener pulsado", l_warn_after: "Avisar si sigue abierta más de", l_invert: "Invertir el sensor", l_travel_time: "Lo que tarda en abrirse o cerrarse", l_pulse_mode: "Si se pulsa mientras se mueve",
+    o_pulse_stop_opening: "Al abrir se para, al cerrar da la vuelta", o_pulse_reverse: "Siempre da la vuelta", o_pulse_stop: "Siempre se para",
+    h_pulse_mode: "Lo que hace tu puerta si pulsas a medio recorrido, para que la tarjeta lo muestre y puedas pararla.",
     l_show_button: "Botón de abrir y cerrar",
     h_control_entity: "Interruptor, botón, script o cover que la mueve. Si la entidad ya es un cover, no hace falta.",
     h_confirm: "Evita abrir por un toque sin querer.",
@@ -156,7 +163,7 @@ const D_I18N = {
     h_latch_time: "Solo pulsador: cuánto rato se muestra el pestillo abierto.",
     h_warn_after: "Se pone en rojo si se queda abierta más tiempo. 0 = no avisar.",
     h_invert: "Para sensores que marcan «encendido» con la puerta cerrada.",
-    h_travel_time: "Solo para el dibujo mientras se mueve.",
+    h_travel_time: "Para el dibujo y para saber por dónde va la puerta mientras se mueve.",
     h_tap_action: "«Abrir o cerrar» usa toda la tarjeta como botón.",
     h_double_tap_action: "Solo cuando al tocar se abre o se cierra.",
     h_show_button: "Etiqueta de la acción, o botón en la esquina si al tocar se abre la pantalla completa.",
@@ -175,7 +182,7 @@ const D_I18N = {
     t_barrier: "Barrera", th_barrier: "Braç d'aparcament",
     err_entity: 'Indica "entity" (binary_sensor.* o cover.*)', err_domain: "L'entitat ha de ser un sensor de porta, un cover o el polsador que l'obre",
     no_reply_door: "No ha respost. Comprova que res no bloquegi la porta.", no_reply_barrier: "No ha respost. Comprova que res no bloquegi la barrera.",
-    opening: "Obrint…", closing: "Tancant…", ajar: "Entreoberta", open: "Oberta", closed: "Tancada", latch_open: "Pestell obert", latched: "Amb pestell",
+    opening: "Obrint…", closing: "Tancant…", ajar: "Entreoberta", stopped: "Aturada a mig camí", open: "Oberta", closed: "Tancada", latch_open: "Pestell obert", latched: "Amb pestell",
     hold_open: "Mantén premut per obrir", hold_close: "Mantén premut per tancar", hold_s_open: "Mantén per obrir", hold_s_close: "Mantén per tancar",
     hold_suffix: " (mantén premut)", tap_open: "Toca per obrir", tap_close: "Toca per tancar", tap_stop: "Toca per aturar",
     act_open: "Obrir", act_close: "Tancar", act_stop: "Aturar",
@@ -205,7 +212,9 @@ const D_I18N = {
     o_compact: "Compacte · 6 × 2", o_tile: "Targeta · 6 × 3", o_row: "Fila · 6 × 1", o_wide: "Ample · 12 × 2",
     o_confirm_open: "Només per obrir", o_confirm_always: "Per obrir i tancar", o_confirm_never: "Mai", o_yes_open: "Sí, per obrir", o_no: "No",
     l_entity: "Porta (sensor, cover o polsador)", l_mode: "Com funciona", l_latch_time: "Temps per empènyer", l_control_entity: "Què l'obre (opcional)",
-    l_confirm: "Mantenir premut", l_warn_after: "Avisar si segueix oberta més de", l_invert: "Invertir el sensor", l_travel_time: "El que triga a obrir-se o tancar-se",
+    l_confirm: "Mantenir premut", l_warn_after: "Avisar si segueix oberta més de", l_invert: "Invertir el sensor", l_travel_time: "El que triga a obrir-se o tancar-se", l_pulse_mode: "Si es prem mentre es mou",
+    o_pulse_stop_opening: "En obrir s'atura, en tancar fa la volta", o_pulse_reverse: "Sempre fa la volta", o_pulse_stop: "Sempre s'atura",
+    h_pulse_mode: "El que fa la teva porta si prems a mig recorregut, perquè la targeta ho mostri i la puguis aturar.",
     l_show_button: "Botó d'obrir i tancar",
     h_control_entity: "Interruptor, botó, script o cover que la mou. Si l'entitat ja és un cover, no cal.",
     h_confirm: "Evita obrir amb un toc sense voler.",
@@ -213,7 +222,7 @@ const D_I18N = {
     h_latch_time: "Només polsador: quanta estona es mostra el pestell obert.",
     h_warn_after: "Es posa vermella si es queda oberta més temps. 0 = no avisar.",
     h_invert: "Per a sensors que marquen «encès» amb la porta tancada.",
-    h_travel_time: "Només per al dibuix mentre es mou.",
+    h_travel_time: "Per al dibuix i per saber per on va la porta mentre es mou.",
     h_tap_action: "«Obrir o tancar» fa servir tota la targeta com a botó.",
     h_double_tap_action: "Només quan en tocar s'obre o es tanca.",
     h_show_button: "Etiqueta de l'acció, o botó a la cantonada si en tocar s'obre la pantalla completa.",
@@ -603,8 +612,8 @@ class DoorWowCard extends HTMLElement {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
     if (!/^(binary_sensor|cover|input_boolean|switch|button|input_button|script|lock)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config;
-    this._config = { layout: "auto", door_type: "auto", confirm: "open", warn_after: 10, travel_time: 15, tap_action: "toggle", double_tap_action: "fullscreen", show_button: true, default_range: "24h", animations: true, ...c };
-    if (prev && prev.entity !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = null; }
+    this._config = { layout: "auto", door_type: "auto", confirm: "open", warn_after: 10, travel_time: 15, pulse_mode: "stop_opening", tap_action: "toggle", double_tap_action: "fullscreen", show_button: true, default_range: "24h", animations: true, ...c };
+    if (prev && prev.entity !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = this._run = this._halt = null; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
   }
@@ -665,7 +674,7 @@ class DoorWowCard extends HTMLElement {
     this._io?.disconnect(); this._ro?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
     try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia unavailable */ }
-    clearInterval(this._tick); clearInterval(this._refT); clearInterval(this._latchT); clearTimeout(this._pulseT); clearTimeout(this._refT2); clearTimeout(this._msgT);
+    clearInterval(this._tick); clearInterval(this._refT); clearInterval(this._latchT); clearTimeout(this._pulseT); clearTimeout(this._runT); this._runT = null; clearTimeout(this._refT2); clearTimeout(this._msgT);
     if (this._dlg) this._dlg.close(true);
   }
   _pause() { this._card?.classList.toggle("paused", !this._visible || document.hidden || !!this._dlg); }
@@ -728,6 +737,7 @@ class DoorWowCard extends HTMLElement {
       if (fired) { fired = false; return; }
       const S = this.state();
       if (!S.next) { clearTimeout(single); single = null; this._onDouble(true); return; }
+      if (S.run || S.dir) { clearTimeout(single); single = null; vibrate(10); this.act(S.next); return; } // safety: no double-tap wait while it moves
       if (single) { clearTimeout(single); single = null; this._onDouble(); return; }
       single = setTimeout(() => {
         single = null;
@@ -813,7 +823,9 @@ class DoorWowCard extends HTMLElement {
       moving = st.state === "opening" ? "opening" : st.state === "closing" ? "closing" : null;
       pos = num(a.current_position);
     } else open = this._cls(st.state) === "open";
-    // pending command: considered done as soon as the state changes
+    const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null;
+    const ctlOk = !!ctl && ctlUsable(ctl, h.states[ctl]);
+    // pending cover command: considered done as soon as the state changes
     const p = this._pend;
     if (p) {
       if (st.last_changed !== p.lc || unavail) this._pend = null;
@@ -823,30 +835,67 @@ class DoorWowCard extends HTMLElement {
       }
     }
     const pend = this._pend;
-    const dir = moving || (pend && pend.dir !== "stop" ? (pend.dir === "open" ? "opening" : "closing") : null);
+    /* A momentary control (button, relay, script) only sends pulses, and a contact sensor only knows
+       closed or open, so the card follows the travel itself: where the door is, which way it moves
+       and what the next pulse does. This keeps a moving door stoppable. */
+    const run = this._runNow(st, open, unavail, travel, type, now), halt = this._halt;
+    if (halt && (st.last_changed !== halt.lc || unavail)) this._halt = null;
+    const dir = run ? (run.dir === "open" ? "opening" : "closing") : moving || (pend && pend.dir !== "stop" ? (pend.dir === "open" ? "opening" : "closing") : null);
+    const stopped = !dir && !!this._halt;
     const since = Date.parse(st.last_changed) || now, dur = now - since;
     const warn = num(c.warn_after) ?? 0;
     const alert = !unavail && open && !dir && warn > 0 && dur >= warn * MIN;
     const kind = unavail ? "off" : dir ? "moving" : alert ? "alert" : open ? "open" : "closed";
-    const label = this._t(unavail ? "unavailable" : dir || (open ? (dom === "cover" && pos !== null && pos > 0 && pos < 100 ? "ajar" : "open") : "closed"));
+    const label = this._t(unavail ? "unavailable" : dir || (stopped ? "stopped" : open ? (dom === "cover" && pos !== null && pos > 0 && pos < 100 ? "ajar" : "open") : "closed"));
     // illustration position
-    let dp, slow = false;
+    let dp, slow = false, left = travel;
     if (unavail) dp = this._lastDp ?? (this._lastKnown() === "open" ? 1 : 0);
+    else if (run) { const at = this._runPos(run, travel, now); dp = run.dir === "open" ? 1 : 0; slow = true; left = Math.max(0.3, Math.abs(dp - at) * travel); }
+    else if (stopped) dp = this._halt.dp;
     else if (pos !== null) dp = clamp(pos / 100, 0, 1);
     else if (dir) { dp = dir === "opening" ? 1 : 0; slow = !(dom !== "cover" && dir === "opening" && open); }
     else dp = open ? 1 : 0;
     if (!unavail) this._lastDp = dp;
-    const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null;
-    const ctlOk = !!ctl && !!h.states[ctl] && !BAD.includes(h.states[ctl].state);
     let next = null;
-    if (ctlOk && !unavail) next = dir && cdom === "cover" ? "stop" : dir ? (dir === "opening" ? "close" : "open") : open ? "close" : "open";
-    if (dir && cdom !== "cover") next = null; // a momentary control cannot stop mid-travel
-    return { st, a, dom, lang, name, type, unavail, open, moving, dir, pos, since, dur, warn, alert, kind, label, dp, slow, travel, ctl, cdom, next, pending: !!pend };
+    if (ctlOk && !unavail) {
+      if (cdom === "cover") next = dir ? "stop" : open ? "close" : "open";
+      else if (run) next = this._pulseDoes(run.dir);
+      else if (stopped) next = this._halt.last === "open" ? "close" : "open";
+      else next = open ? "close" : "open";
+    }
+    return { st, a, dom, lang, name, type, unavail, open, moving, dir, pos, since, dur, warn, alert, kind, label, dp, slow, travel: left, ctl, cdom, next, pending: !!pend || !!run, run: !!run, stopped };
+  }
+  /* Pulse behaviour of the door's controller while it moves: "reverse" (each pulse changes direction,
+     like most sliding gates), "stop_opening" (a pulse stops it while opening and reverses it while
+     closing, like many up-and-over doors) or "stop" (step by step: open, stop, close, stop). */
+  _pulseDoes(dir) {
+    const m = this._config.pulse_mode;
+    if (dir === "open") return m === "reverse" ? "close" : "stop";
+    return m === "stop" ? "stop" : "open";
+  }
+  /* Estimated position (0 closed, 1 open) of a travel the card started */
+  _runPos(r, travel, now) { return clamp(r.from + (r.dir === "open" ? 1 : -1) * ((now - r.at) / (travel * 1000)), 0, 1); }
+  /* The travel in progress, if any: ends when the door gets there, and warns when the sensor never confirms it */
+  _runNow(st, open, unavail, travel, type, now) {
+    const r = this._run;
+    if (!r) return null;
+    const at = this._runPos(r, travel, now), there = r.dir === "open" ? at >= 1 : at <= 0;
+    const ok = r.dir === "open" ? open : !open;
+    const late = !ok && now - r.at > (Math.abs(r.end - r.from) * travel + 25) * 1000;
+    const end = unavail || late || (r.dir === "open" && !open && st.last_changed !== r.lc) // closed by someone else
+      || (ok && (there || (r.dir === "close" && st.last_changed !== r.lc)));
+    if (end) {
+      this._run = null; clearTimeout(this._runT); this._runT = null;
+      if (late && !unavail) this._msg(this._t(type === "barrier" ? "no_reply_barrier" : "no_reply_door"), "err", 8000);
+      return null;
+    }
+    if (!this._runT) this._runT = setTimeout(() => { this._runT = null; this._update(); this._dlg?.refresh(); }, Math.max(300, (there ? 1 : Math.abs(r.end - at) * travel) * 1000 + 200));
+    return r;
   }
   /* Latch mode: there is no door sensor, so the card shows the latch rather than the door */
   _latchState(c, h, st, now, type, name, lang, travel) {
     const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null, cst = ctl ? h.states[ctl] : null;
-    const unavail = ctl ? !cst || BAD.includes(cst.state) : BAD.includes(st.state);
+    const unavail = ctl ? !ctlUsable(ctl, cst) : BAD.includes(st.state);
     const lt = clamp(num(c.latch_time) ?? 5, 1, 60) * 1000;
     const lockOpen = cdom === "lock" && !!cst && ["unlocked", "open", "opening", "unlocking"].includes(cst.state);
     const timer = !!this._unlockAt && now - this._unlockAt < lt;
@@ -868,7 +917,7 @@ class DoorWowCard extends HTMLElement {
     return null;
   }
   _needHold(dir) {
-    if (!dir || dir === "stop") return false;
+    if (!dir || dir === "stop" || this._run) return false; // a moving door is stopped or turned back at once
     const m = this._config.confirm;
     return m === "always" || (m !== "never" && dir === "open");
   }
@@ -900,14 +949,21 @@ class DoorWowCard extends HTMLElement {
     else if (d === "lock") call = ["lock", dir === "open" ? "open" : "lock"];
     else if (d === "automation") call = ["automation", "trigger"];
     else call = ["homeassistant", "toggle"];
-    this._pend = dir === "stop" ? null : { dir, at: Date.now(), lc: S.st.last_changed };
+    if (d === "cover") this._pend = dir === "stop" ? null : { dir, at: Date.now(), lc: S.st.last_changed };
+    else {
+      const now = Date.now(), travel = clamp(num(this._config.travel_time) ?? 15, 2, 120), r = this._run;
+      const at = r ? this._runPos(r, travel, now) : this._halt ? this._halt.dp : S.open ? 1 : 0;
+      clearTimeout(this._runT); this._runT = null;
+      if (dir === "stop") { this._run = null; this._halt = { dp: at, last: r?.dir || "open", lc: S.st.last_changed }; }
+      else { this._halt = null; this._run = { dir, from: at, end: dir === "open" ? 1 : 0, at: now, lc: S.st.last_changed }; }
+    }
     this._m = null;
     this._update();
     this._dlg?.refresh();
     try {
       const r = this._hass.callService(call[0], call[1], { entity_id: ctl });
-      if (r && r.catch) r.catch((e) => { console.warn("door-wow-card", e); this._pend = null; this._msg(this._t("send_fail_retry"), "err", 6000); });
-    } catch (e) { console.warn("door-wow-card", e); this._pend = null; this._msg(this._t("send_fail"), "err", 6000); }
+      if (r && r.catch) r.catch((e) => { console.warn("door-wow-card", e); this._pend = this._run = null; this._msg(this._t("send_fail_retry"), "err", 6000); });
+    } catch (e) { console.warn("door-wow-card", e); this._pend = this._run = null; this._msg(this._t("send_fail"), "err", 6000); }
   }
 
   /* Releases the latch: pulses a relay (on then off), presses a button or unlocks a lock */
@@ -993,7 +1049,7 @@ class DoorWowCard extends HTMLElement {
     e.act.tabIndex = this._tapMode ? -1 : 0;
     if (this._tapMode) e.act.setAttribute("aria-hidden", "true"); else e.act.removeAttribute("aria-hidden");
     if (showBtn) {
-      card.style.setProperty("--b", S.next === "open" ? RGB.open : S.next === "close" ? RGB.closed : RGB.moving);
+      card.style.setProperty("--b", S.next === "open" ? RGB.open : S.next === "close" ? RGB.closed : RGB.alert);
       if (this._aiK !== S.next) { this._aiK = S.next; e.ai.innerHTML = ico(ACT_IC[S.next]); }
       const need = this._needHold(S.next);
       e.al.textContent = this._t(need ? `hold_s_${S.next}` : `act_${S.next}`);
@@ -1546,6 +1602,7 @@ const dSchema = (lg) => {
       { name: "invert", selector: { boolean: {} } },
       { name: "latch_time", selector: { number: { min: 1, max: 60, step: 1, mode: "box", unit_of_measurement: "s" } } },
       { name: "travel_time", selector: { number: { min: 2, max: 120, step: 1, mode: "box", unit_of_measurement: "s" } } },
+      { name: "pulse_mode", selector: S_SEL([["stop_opening", O("o_pulse_stop_opening")], ["reverse", O("o_pulse_reverse")], ["stop", O("o_pulse_stop")]]) },
       { name: "show_button", selector: { boolean: {} } },
       { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
       { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
@@ -1570,14 +1627,14 @@ const ED_CSS = `
 .desc{font-size:12px;color:var(--secondary-text-color);margin-top:8px;min-height:16px}
 ${DOOR_CSS}${INK_CSS}`;
 
-const LATCH_HIDE = ["warn_after", "invert", "travel_time"];
+const LATCH_HIDE = ["warn_after", "invert", "travel_time", "pulse_mode"];
 const schemaFor = (latch, lg) => {
   const sc = dSchema(lg);
   return latch
     ? sc.filter((x) => !LATCH_HIDE.includes(x.name)).map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => !LATCH_HIDE.includes(y.name)).map((y) => (y.name === "confirm" ? { ...y, selector: S_SEL([["open", T(lg, "o_yes_open")], ["never", T(lg, "o_no")]]) } : y)) } : x))
     : sc.map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => y.name !== "latch_time") } : x));
 };
-const ED_DEF = { language: "auto", mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, show_button: true, animations: true, default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
+const ED_DEF = { language: "auto", mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, pulse_mode: "stop_opening", show_button: true, animations: true, default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
 class DoorWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }

@@ -313,7 +313,8 @@ Drag on the drawing to set the position (sent on release). Venetians: drag sidew
 | `confirm` | `open` | Hold to confirm: `open`, `always` or `never` |
 | `warn_after` | `10` | Minutes open before the card turns red; `0` turns it off |
 | `invert` | `false` | For sensors that are on when closed |
-| `travel_time` | `15` | Seconds the door takes to move (animation) |
+| `travel_time` | `15` | Seconds the door takes to move: drives the animation and tells the card where the door is while it moves |
+| `pulse_mode` | `stop_opening` | With a momentary `control_entity` (button, relay, script), what a press does while the door moves: `stop_opening` (stops it while opening, reverses it while closing, as many up-and-over doors do), `reverse` (always reverses it, as most sliding gates do) or `stop` (always stops it: open, stop, close, stop). The button stays available while the door moves, so it can always be stopped or turned back |
 | `tap_action` | `toggle` | `toggle` (hold to open, tap to close), `fullscreen`, `more-info`, `none` |
 | `double_tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
 | `layout` | `auto` | `compact` (6 × 2), `tile` (6 × 3), `row` (6 × 1) or `wide` (12 × 2) |

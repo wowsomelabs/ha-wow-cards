@@ -27,6 +27,111 @@ input_number:
     min: 0
     max: 100
     step: 1
+  sliding_gate_position:
+    name: Sliding gate position (real)
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: "%"
+  garage_position:
+    name: Garage door position (real)
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: "%"
+
+# Door lab: two simulated motors driven by a one-button remote, for testing door-wow-card by hand
+# (dashboard view "Doors"). The sliding gate takes 20 s and every press reverses it; the up-and-over
+# garage door takes 15 s, a press stops it while opening and reverses it while closing.
+input_button:
+  sliding_gate_pulse:
+    name: Sliding gate button
+  garage_pulse:
+    name: Garage door button
+
+input_select:
+  sliding_gate_motor:
+    name: Sliding gate motor (real)
+    options: [stopped, opening, closing]
+  garage_motor:
+    name: Garage door motor (real)
+    options: [stopped, opening, closing]
+
+automation:
+  - alias: Sliding gate controller
+    id: wow_lab_sliding_gate
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_button.sliding_gate_pulse
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.sliding_gate_motor
+        data:
+          option: >-
+            {% set m = states('input_select.sliding_gate_motor') %}
+            {% set p = states('input_number.sliding_gate_position') | float(0) %}
+            {% if m == 'opening' %}closing{% elif m == 'closing' %}opening{% elif p <= 0 %}opening{% else %}closing{% endif %}
+  - alias: Garage door controller
+    id: wow_lab_garage
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_button.garage_pulse
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.garage_motor
+        data:
+          option: >-
+            {% set m = states('input_select.garage_motor') %}
+            {% set p = states('input_number.garage_position') | float(0) %}
+            {% if m == 'opening' %}stopped{% elif m == 'closing' %}opening{% elif p <= 0 %}opening{% else %}closing{% endif %}
+  - alias: Door lab motors
+    id: wow_lab_motors
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        seconds: "/1"
+    conditions:
+      - condition: or
+        conditions:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_select.sliding_gate_motor
+                state: stopped
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_select.garage_motor
+                state: stopped
+    actions:
+      - repeat:
+          for_each:
+            - { door: sliding_gate, step: 5 }
+            - { door: garage, step: 6.67 }
+          sequence:
+            - variables:
+                motor: "{{ states('input_select.' ~ repeat.item.door ~ '_motor') }}"
+                pos: "{{ states('input_number.' ~ repeat.item.door ~ '_position') | float(0) }}"
+                to: >-
+                  {% if motor == 'opening' %}{{ [100, pos + repeat.item.step] | min }}{% elif motor == 'closing' %}{{ [0, pos - repeat.item.step] | max }}{% else %}{{ pos }}{% endif %}
+            - if: "{{ motor != 'stopped' }}"
+              then:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "input_number.{{ repeat.item.door }}_position"
+                  data:
+                    value: "{{ to }}"
+                - if: "{{ to >= 100 or to <= 0 }}"
+                  then:
+                    - action: input_select.select_option
+                      target:
+                        entity_id: "input_select.{{ repeat.item.door }}_motor"
+                      data:
+                        option: stopped
 
 alarm_control_panel:
   - platform: manual
@@ -96,6 +201,15 @@ template:
         unique_id: wow_garage_door
         device_class: garage_door
         state: "{{ is_state('input_boolean.door_relay', 'on') }}"
+      # Door lab contact sensors: open as soon as the door leaves the closed position
+      - name: Sliding gate
+        unique_id: wow_lab_sliding_gate
+        device_class: garage_door
+        state: "{{ states('input_number.sliding_gate_position') | float(0) > 0 }}"
+      - name: Garage door lab
+        unique_id: wow_lab_garage
+        device_class: garage_door
+        state: "{{ states('input_number.garage_position') | float(0) > 0 }}"
   - light:
       - name: Living room lamp
         unique_id: wow_lamp
