@@ -637,7 +637,7 @@ class WeatherWowCard extends HTMLElement {
     return r === k ? cond : r;
   }
   _fmt(v, d = 0) { if (v === null || v === undefined || isNaN(v)) return "–"; if (Math.abs(v) < 0.5 / Math.pow(10, d)) v = 0; return Number(v).toLocaleString(this._lang, { maximumFractionDigits: d, minimumFractionDigits: d }); }
-  _time(d) { return new Date(d).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit" }); }
+  _time(d) { return WI.time(d, this._lang); }
 
   _sun() {
     const s = this._hass.states[this._config.sun_entity];
@@ -1250,7 +1250,7 @@ class WeatherWowCard extends HTMLElement {
     s += `<path class="crv" d="${line}" pathLength="1" stroke-dasharray="1" fill="none" stroke="url(#${id}s)" stroke-width="3" stroke-linecap="round"/>`;
     hrs.forEach((h, i) => {
       const cx = cw * (i + 0.5), dt = new Date(h.datetime), hh = dt.getHours();
-      const lbl = i === 0 ? this._t("p_now") : hh === 0 ? this._wd(dt) : `${hh}h`;
+      const lbl = i === 0 ? this._t("p_now") : hh === 0 ? this._wd(dt) : WI.hour(dt, this._lang);
       const night = this._isNightAt(dt, sun);
       const dl = `style="animation-delay:${(0.15 + i * 0.06).toFixed(2)}s"`;
       s += `<text x="${cx}" y="10" text-anchor="middle" class="t-time" ${i === 0 ? 'style="opacity:1;font-weight:600"' : ""}>${lbl}</text>`;
@@ -1278,7 +1278,7 @@ class WeatherWowCard extends HTMLElement {
     const hrs = (this._hourly || []).slice(0, n);
     hs.innerHTML = hrs.length ? hrs.map((h, i) => {
       const dt = new Date(h.datetime), hh = dt.getHours();
-      return `<div class="si${i === 0 ? " now" : ""}" style="animation-delay:${(i * 0.05).toFixed(2)}s"><span class="st">${i === 0 ? this._t("p_now") : hh === 0 ? this._wd(dt) : `${hh}h`}</span><svg viewBox="0 0 32 32" overflow="visible">${wIcon(h.condition, this._isNightAt(dt, sun))}</svg><b>${this._fmt(num(h.temperature))}°</b></div>`;
+      return `<div class="si${i === 0 ? " now" : ""}" style="animation-delay:${(i * 0.05).toFixed(2)}s"><span class="st">${i === 0 ? this._t("p_now") : hh === 0 ? this._wd(dt) : WI.hour(dt, this._lang)}</span><svg viewBox="0 0 32 32" overflow="visible">${wIcon(h.condition, this._isNightAt(dt, sun))}</svg><b>${this._fmt(num(h.temperature))}°</b></div>`;
     }).join("") : `<span class="st">${this._t(this._fc.hourly ? "no_fc" : "loading")}</span>`;
     const days = (this._daily || []).slice(0, n);
     ds.innerHTML = days.length ? days.map((d, i) => `<div class="si${i === 0 ? " now" : ""}" style="animation-delay:${(i * 0.05).toFixed(2)}s"><span class="st">${i === 0 ? this._t("today") : this._wd(d.datetime)}</span><svg viewBox="0 0 32 32" overflow="visible">${wIcon(d.condition, false)}</svg><b>${this._fmt(num(d.temperature))}°</b><span class="slo">${this._fmt(num(d.templow))}°</span></div>`).join("") : "";
@@ -1694,7 +1694,7 @@ class WeatherWowDialog extends HTMLElement {
   get wsUnit() { return this.m.a.wind_speed_unit || "km/h"; }
   kmh(v) { return v === null ? null : this.m.windMs(v) * 3.6; }
   get latlon() { const c = this.m.hass.config || {}; return num(c.latitude) !== null && num(c.longitude) !== null ? [num(c.latitude), num(c.longitude)] : null; }
-  hourLabel(d, i) { if (i === 0) return this._t("p_now"); const x = new Date(d); return x.getHours() === 0 ? this.m.wd(x) : `${x.getHours()}h`; }
+  hourLabel(d, i) { if (i === 0) return this._t("p_now"); const x = new Date(d); return x.getHours() === 0 ? this.m.wd(x) : WI.hour(x, this.m.lang); }
   tipLabel(d, i) { if (i === 0) return this._t("p_now"); const x = new Date(d); return `${this.m.wd(x)} ${this.m.time(x)}`; }
   argMax(arr) { let b = -1, bv = -Infinity; arr.forEach((v, i) => { if (v !== null && v > bv) { bv = v; b = i; } }); return b; }
   argMin(arr) { let b = -1, bv = Infinity; arr.forEach((v, i) => { if (v !== null && v < bv) { bv = v; b = i; } }); return b; }

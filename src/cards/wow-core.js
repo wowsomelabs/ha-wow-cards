@@ -4,12 +4,15 @@
  * globalThis.__wowI18n
  *   lang(hass, cfg)          UI language: the card's `language`, else Home Assistant's; English
  *                            when there are no strings for it.
- *   fmtLang(hass, cfg)       number and date locale: Home Assistant's, even without UI strings.
+ *   fmtLang(hass, cfg)       number and date locale: Home Assistant's, even without UI strings,
+ *                            carrying its 12/24-hour setting (hass.locale.time_format).
  *   haLang()                 UI language outside a card (editors, card picker).
  *   t(dict, lang, key, vars) dict[lang][key] → COMMON[lang][key] → English → Spanish → key,
  *                            with {variables} and plural forms { one, other }.
  *   dur(ms, lang)            "less than 1 min", "12 min", "2 h 05 min", "3 days".
  *   ago(ms, lang)            "just now", "12 min ago", "yesterday", "3 days ago".
+ *   time(ms, lang)           "14:05" or "2:05 PM", following the 12/24-hour setting.
+ *   hour(x, lang)            chart axis hour, from a time or an hour of the day (0–24): "14h" or "2 PM".
  *   currency, money, minUnit, curSym   currency helpers (see below).
  *
  * globalThis.__wowA11y
@@ -69,7 +72,23 @@
     const b = raw.split(/[-_]/)[0];
     return LANGS.includes(b) ? b : "en";
   };
-  const fmtLang = (hass, cfg) => (cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language || "en");
+  /* Home Assistant's 12/24-hour setting (profile → Time format) travels in the locale as a Unicode
+     extension (en-u-hc-h23), so every Intl date format honours it; "system" takes the browser's. */
+  const hcOf = (lg) => { try { return new Intl.DateTimeFormat(lg, { hour: "numeric" }).resolvedOptions().hourCycle; } catch (e) { return ""; } };
+  const fmtLang = (hass, cfg) => {
+    const lg = String((cfg?.language && cfg.language !== "auto" ? cfg.language : hass?.locale?.language || hass?.language) || "en");
+    const tf = hass?.locale?.time_format, hc = tf === "system" ? hcOf() : { 12: "h12", 24: "h23" }[tf];
+    try { return hc && !/-u-/i.test(lg) ? Intl.getCanonicalLocales(`${lg}-u-hc-${hc}`)[0] : lg; } catch (e) { return lg; }
+  };
+  const H12 = {};
+  const is12 = (lg) => (H12[lg] ??= /h1[12]/.test(hcOf(lg)));
+  /* Clock time as Home Assistant shows it: "14:05" or "2:05 PM". */
+  const time = (ms, lg) => new Date(ms).toLocaleTimeString(lg, { hour: is12(lg) ? "numeric" : "2-digit", minute: "2-digit" });
+  /* Hour on a chart axis, from a time or a fixed hour of the day (0–24): "14h" or "2 PM". */
+  const hour = (x, lg) => {
+    const fixed = typeof x === "number" && x <= 24, d = fixed ? new Date(2000, 0, 1, x) : new Date(x);
+    return is12(lg) ? d.toLocaleTimeString(lg, { hour: "numeric" }) : `${fixed ? x : d.getHours()}h`;
+  };
   const haLang = () => lang(typeof document !== "undefined" ? document.querySelector("home-assistant")?.hass : null);
   const t = (dict, lg, key, vars) => {
     let s = dict?.[lg]?.[key] ?? COMMON[lg]?.[key] ?? dict?.en?.[key] ?? COMMON.en[key] ?? dict?.es?.[key] ?? key;
@@ -122,7 +141,7 @@
   /* Currency symbol for editor units (€/kWh, $/kWh) */
   const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
 
-  globalThis.__wowI18n = { v: 2, LANGS, NAMES, COMMON, lang, fmtLang, haLang, t, dur, ago, currency, money, minUnit, curSym };
+  globalThis.__wowI18n = { v: 3, LANGS, NAMES, COMMON, lang, fmtLang, haLang, t, dur, ago, time, hour, is12, currency, money, minUnit, curSym };
 
   /* A hand-written aria-label replaces the visible text, so speech-input users cannot name what
      they see and screen readers hear something else. The visible text stays the name; the rest

@@ -619,7 +619,7 @@ function fDur(ms) {
   const h = Math.floor(m / 60);
   return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")} min` : `${h} h`;
 }
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1780,7 +1780,7 @@ class EnergyWowDialog extends HTMLElement {
     }
     // sources of home energy
     const G = d.groups, cats = G.map((o) => ({ t: o.a + (day ? HR / 2 : 12 * HR), a: o.a, b: o.a + (day ? HR : DAY) }));
-    const lab = (cc, i) => (day ? (new Date(cc.a).getHours() % 3 === 0 ? `${new Date(cc.a).getHours()}h` : "") : rg.days <= 7 ? fWd(cc.a, lang) : `${new Date(cc.a).getDate()}`);
+    const lab = (cc, i) => (day ? (new Date(cc.a).getHours() % 3 === 0 ? WI.hour(cc.a, lang) : "") : rg.days <= 7 ? fWd(cc.a, lang) : `${new Date(cc.a).getDate()}`);
     const tip = (cc) => (day ? `${fTime(cc.a, lang)}–${fTime(cc.b, lang)}` : `${fWd(cc.a, lang)} ${fDay(cc.a, lang)}`);
     const kwh = (v) => (Math.abs(v) >= 1000 ? fnum(Math.abs(v) / 1000, Math.abs(v) % 1000 ? 1 : 0, lang) : fnum(Math.abs(v), 0, lang));
     const big = Math.max(...G.map((o) => o.fs + o.fb + o.fg), 0) >= 1000;
@@ -1913,7 +1913,7 @@ class EnergyWowDialog extends HTMLElement {
     const lang = this.lang;
     if (rg.bar === "day") return rg.days <= 7 ? fWd(c.a, lang) : new Date(c.a).getDate() + "";
     const h = new Date(c.a);
-    return rg.bar === HR ? `${h.getHours()}h` : h.getMinutes() === 0 ? `${h.getHours()}h` : "";
+    return rg.bar === HR ? WI.hour(h, lang) : h.getMinutes() === 0 ? WI.hour(h, lang) : "";
   }
   _barTip(c, rg) {
     const lang = this.lang;
@@ -2023,7 +2023,7 @@ class EnergyWowDialog extends HTMLElement {
       for (; t < t1 - 15 * MIN; t += step) {
         const hh = new Date(t).getHours();
         s += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${top}" y2="${top + plotH}" stroke="rgba(255,255,255,${hh === 0 ? 0.18 : 0.05})"/>`;
-        s += `<text class="xl" x="${f1(X(t))}" y="${H - 5}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : `${hh}h`}</text>`;
+        s += `<text class="xl" x="${f1(X(t))}" y="${H - 5}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : WI.hour(t, lang)}</text>`;
       }
     } else {
       const every = span > 10 * DAY ? Math.ceil(span / DAY / Math.max(4, plotW / 60)) : 1;

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ALL_CARDS, openCard, known } from "./helpers.js";
+import { ALL_CARDS, openCard, tapCard, known } from "./helpers.js";
 
 /*
  * Every card speaks the user's language: rendered in English (or in I18N_LANG), neither the card,
@@ -145,4 +145,51 @@ for (const { type } of ALL_CARDS) {
     const spanish = all.filter((t) => !OWN_NAMES.includes(t) && SPANISH.test(t.replace(/Living room/g, "")));
     expect(spanish, `Spanish text in the ${LANG} card`).toEqual([]);
   });
+}
+
+/*
+ * Clock times follow Home Assistant's 12/24-hour setting (profile → Time format), not only the
+ * language: English with "24" shows 16:08, Spanish with "12" shows 4:08 p. m.
+ */
+const CLOCK = [
+  { lang: "en", tf: "24", time: /^16:08$/, hour: /^16h$/ },
+  { lang: "en", tf: "12", time: /^4:08\sPM$/, hour: /^4\sPM$/ },
+  { lang: "en", tf: "language", time: /^4:08\sPM$/, hour: /^4\sPM$/ },
+  { lang: "es", tf: "12", time: /^4:08\sp\.\sm\.$/, hour: /^4\sp\.\sm\.$/ },
+  { lang: "es", tf: "language", time: /^16:08$/, hour: /^16h$/ },
+];
+for (const { lang, tf, time, hour } of CLOCK) {
+  test(`clock · ${lang} with time format ${tf}`, async ({ page }) => {
+    await openCard(page, { card: "weather-wow-card", lang, tf });
+    const out = await page.evaluate(() => {
+      const W = globalThis.__wowI18n, lg = W.fmtLang(window.__hass ?? document.querySelector("#slot > *").hass, {});
+      const t = new Date(2026, 11, 17, 16, 8).getTime();
+      return { time: W.time(t, lg), hour: W.hour(t, lg), fixed: W.hour(16, lg) };
+    });
+    expect(out.time).toMatch(time);
+    expect(out.hour).toMatch(hour);
+    expect(out.fixed).toMatch(hour);
+  });
+}
+
+/* Hour labels and times in real cards follow the setting too: the history axes and "since" times. */
+for (const card of ["person-wow-card", "cover-wow-card"]) {
+  for (const [tf, want, never] of [["12", /^\d{1,2}\s[AP]M$/, /^\d+h$|\b\d{2}:\d{2}\b/], ["24", /^\d{1,2}h$/, /\d\s?[AP]M/]]) {
+    test(`clock · ${card} with time format ${tf}`, async ({ page }) => {
+      await openCard(page, { card, lang: "en", tf });
+      await tapCard(page);
+      const texts = await page.evaluate(() => {
+        const out = [];
+        const walk = (r) => {
+          const tw = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+          while (tw.nextNode()) if (!["SCRIPT", "STYLE"].includes(tw.currentNode.parentElement?.tagName)) out.push(tw.currentNode.textContent.trim());
+          r.querySelectorAll("*").forEach((el) => el.shadowRoot && walk(el.shadowRoot));
+        };
+        walk(document.body);
+        return out.filter(Boolean);
+      });
+      expect(texts.filter((s) => want.test(s)).length).toBeGreaterThan(2);
+      expect(texts.filter((s) => never.test(s))).toEqual([]);
+    });
+  }
 }

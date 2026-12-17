@@ -24,7 +24,7 @@
   </script>
   <script type="module">
     /*
-     * ?c=<card>  &m=plain|tag|attr|attr1  &theme=dark|light  &lang=es|en|ca…  &open=1 (tap the card)
+     * ?c=<card>  &m=plain|tag|attr|attr1  &theme=dark|light  &lang=es|en|ca…  &open=1 (tap the card)  &tf=12|24|language|system
      * Loads the published loader (dist/wow-cards.js) exactly as Home Assistant does and waits for
      * the card with customElements.whenDefined(), so on-demand loading is exercised too.
      */
@@ -37,7 +37,7 @@
     await import("/dist/wow-cards.js");
     if (!card) { window.__ready = true; } else {
       await customElements.whenDefined(card);
-      const hass = makeHass({ name: ATTACKS[mode](card), dark, lang: q.get("lang") || "es" });
+      const hass = makeHass({ name: ATTACKS[mode](card), dark, lang: q.get("lang") || "es", tf: q.get("tf") || "24" });
       const el = document.createElement(card);
       try { el.setConfig({ type: "custom:" + card, ...CONFIGS[card] }); } catch (e) { window.__errors.push("setConfig: " + e.message); }
       const slot = document.getElementById("slot");

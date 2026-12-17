@@ -26,7 +26,7 @@ const HR = 3600e3, MIN = 60e3, DAY = 864e5, HOLD_MS = 600, DBL_MS = 260;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1482,12 +1482,12 @@ class DoorWowDialog extends HTMLElement {
     });
     // hour axis
     const yb = H - 6, r0 = rows[0];
-    if (week) [0, 6, 12, 18, 24].forEach((hh) => { const x = padL + (hh / 24) * plotW; s += `<text class="ax" x="${f1(x)}" y="${yb}" text-anchor="${hh === 0 ? "start" : hh === 24 ? "end" : "middle"}">${hh}h</text>`; });
+    if (week) [0, 6, 12, 18, 24].forEach((hh) => { const x = padL + (hh / 24) * plotW; s += `<text class="ax" x="${f1(x)}" y="${yb}" text-anchor="${hh === 0 ? "start" : hh === 24 ? "end" : "middle"}">${WI.hour(hh, lang)}</text>`; });
     else {
       const step = 3 * HR, d0 = new Date(r0.a); d0.setMinutes(0, 0, 0);
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
-      for (; t < r0.b - 30 * MIN; t += step) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${r0.y + rowH}" y2="${r0.y + rowH + 4}" stroke="rgba(${INK},.3)"/><text class="ax" x="${f1(x)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : `${hh}h`}</text>`; }
+      for (; t < r0.b - 30 * MIN; t += step) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${r0.y + rowH}" y2="${r0.y + rowH + 4}" stroke="rgba(${INK},.3)"/><text class="ax" x="${f1(x)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : WI.hour(t, lang)}</text>`; }
       s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">${this._t("now")}</text>`;
     }
     s += `<line class="cur" x1="0" x2="0" y1="0" y2="0" style="display:none"/>`;

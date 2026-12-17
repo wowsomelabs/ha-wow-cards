@@ -566,7 +566,7 @@ class AlarmWowCard extends HTMLElement {
       case "triggered": return `${I.open.length ? T2("trig_by", { s: esc(joinNames(I.open.map((s) => this._sensorName(s)), tl)) }) : T2("trig")} · ${WI.ago(now - I.since, tl)}`;
       case "disarming": return T2("one_moment");
       default: {
-        let t = T2("since", { t: new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) });
+        let t = T2("since", { t: WI.time(I.since, lang) });
         if (now - I.since > 20 * 3600e3) t = cap(WI.ago(now - I.since, tl));
         if (I.by) t += ` · ${esc(I.by)}`;
         if (I.kind === "armed" && I.bypass.length) t += ` · ${T2("bypassed", { n: I.bypass.length })}`;
@@ -907,7 +907,7 @@ ${m ? this._msgH(m) : ""}${areas}</div>`;
     let ctas = "";
     if (I.kind === "pending" || I.kind === "triggered") ctas = `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button></div>`;
     else if (I.kind === "arming") ctas = `<div class="ctas"><button class="cta ghost" data-a="m|disarm">${ico("x")}${this._t("cancel")}</button>${I.alarmo ? `<button class="cta" data-a="skip" style="--b:${RGB.armed}">${ico("skip")}${this._t("arm_now")}</button>` : ""}</div>`;
-    const foot = I.st ? `${this._t("foot", { d: new Date(I.since).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", ""), t: new Date(I.since).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}${I.by ? ` · ${esc(I.by)}` : ""}` : "";
+    const foot = I.st ? `${this._t("foot", { d: new Date(I.since).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", ""), t: WI.time(I.since, lang) })}${I.by ? ` · ${esc(I.by)}` : ""}` : "";
     const urgent = I.kind === "pending" || I.kind === "triggered";
     return `<div class="full">
 <div class="top"><div class="name">${esc(this._title)}</div>${c._dlg ? `<button class="ib" data-a="close" aria-label="${this._t("close")}">${ico("x")}</button>` : `<button class="ib" data-a="mi" aria-label="${this._t("more_info")}" title="${this._t("more_info")}">${ico("dots")}</button>`}</div>

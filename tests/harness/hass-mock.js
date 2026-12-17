@@ -1,7 +1,7 @@
 /*
  * Simulated Home Assistant for the browser tests.
  *
- * makeHass({ name, dark, lang }) returns a `hass` object with entities for every domain the
+ * makeHass({ name, dark, lang, tf }) returns a `hass` object with entities for every domain the
  * cards use. `name` is the friendly name of ALL entities; the security tests set it to an
  * injection payload.
  */
@@ -15,7 +15,7 @@ export const ATTACKS = {
   attr1: (card) => `Living' tabindex='0' autofocus onfocus='hit("${card}")' x='`,
 };
 
-export function makeHass({ name = "Living room", dark = true, lang = "es" } = {}) {
+export function makeHass({ name = "Living room", dark = true, lang = "es", tf = "24" } = {}) {
   const now = new Date().toISOString();
   const st = (id, state, attrs = {}) => [id, { entity_id: id, state: String(state), attributes: { friendly_name: name, ...attrs }, last_changed: now, last_updated: now, context: { id: "x" } }];
   const states = Object.fromEntries([
@@ -59,7 +59,7 @@ export function makeHass({ name = "Living room", dark = true, lang = "es" } = {}
     states,
     themes: { darkMode: dark, theme: "default", themes: {} },
     selectedTheme: null,
-    locale: { language: lang, number_format: "language", time_format: "24" },
+    locale: { language: lang, number_format: "language", time_format: tf },
     language: lang,
     config: { currency: "EUR", unit_system: { temperature: "°C", length: "km", wind_speed: "km/h" }, time_zone: "Europe/Madrid", latitude: 41, longitude: 0.6, version: "2026.12.0", components: [] },
     user: { id: "u1", name: "Test", is_admin: true },

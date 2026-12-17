@@ -1056,7 +1056,7 @@ class WowMigratorCard extends HTMLElement {
   /* ---------- view ---------- */
   _when(t) {
     const lang = this._lang, d = new Date(t), today = new Date().toDateString() === d.toDateString();
-    return this._t("when", { d: today ? this._t("today") : d.toLocaleDateString(lang, { day: "numeric", month: "short" }), t: d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) });
+    return this._t("when", { d: today ? this._t("today") : d.toLocaleDateString(lang, { day: "numeric", month: "short" }), t: WI.time(d, lang) });
   }
   _histHtml() {
     const H = this.s.hist;

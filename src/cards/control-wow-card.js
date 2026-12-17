@@ -31,7 +31,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pad = (n) => String(n).padStart(2, "0");
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibration unsupported */ } };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const fWd = (t, lang) => new Date(t).toLocaleDateString(lang, { weekday: "long" });
 /* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
 const C_I18N = {
@@ -1274,7 +1274,7 @@ function buckets(range, t1, lang, tl) {
   } else {
     const h = new Date(t1); h.setMinutes(0, 0, 0);
     const last = h.getTime();
-    for (let i = 23; i >= 0; i--) { const a = last - i * HR; out.push({ a, b: a + HR, hour: new Date(a).getHours(), tip: `${pad(new Date(a).getHours())}:00 – ${pad(new Date(a + HR).getHours())}:00`, n: 0 }); }
+    for (let i = 23; i >= 0; i--) { const a = last - i * HR; out.push({ a, b: a + HR, hour: new Date(a).getHours(), tip: `${WI.time(a, lang)} – ${WI.time(a + HR, lang)}`, n: 0 }); }
   }
   return out;
 }
@@ -1802,12 +1802,12 @@ class ControlWowDialog extends HTMLElement {
       });
     });
     const yb = H - 6, r0 = rows[0];
-    if (week) [0, 6, 12, 18, 24].forEach((hh) => { const x = padL + (hh / 24) * plotW; s += `<text class="ax" x="${x.toFixed(1)}" y="${yb}" text-anchor="${hh === 0 ? "start" : hh === 24 ? "end" : "middle"}">${hh}h</text>`; });
+    if (week) [0, 6, 12, 18, 24].forEach((hh) => { const x = padL + (hh / 24) * plotW; s += `<text class="ax" x="${x.toFixed(1)}" y="${yb}" text-anchor="${hh === 0 ? "start" : hh === 24 ? "end" : "middle"}">${WI.hour(hh, lang)}</text>`; });
     else {
       const d0 = new Date(r0.a); d0.setMinutes(0, 0, 0);
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
-      for (; t < r0.b - 30 * MIN; t += 3 * HR) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${x.toFixed(1)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWdS(t, lang) : `${hh}h`}</text>`; }
+      for (; t < r0.b - 30 * MIN; t += 3 * HR) { const hh = new Date(t).getHours(), x = r0.X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${x.toFixed(1)}" y="${yb}" text-anchor="middle">${hh === 0 ? fWdS(t, lang) : WI.hour(t, lang)}</text>`; }
       s += `<text class="ax" x="${W - padR}" y="${yb}" text-anchor="end">${this._t("now")}</text>`;
     }
     s += '<line class="cur" x1="0" x2="0" y1="0" y2="0" style="display:none"/>';
@@ -1844,7 +1844,7 @@ class ControlWowDialog extends HTMLElement {
       const x = i * (bw + gap), h = b.n ? Math.max(5, (b.n / max) * ph) : 3, y = H - padB - h;
       s += `<rect class="bar" style="animation-delay:${(i * 0.015).toFixed(3)}s" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5, bw / 2).toFixed(1)}" fill="${b.n ? `rgb(${spec.tone})` : `rgba(${INK},.08)`}"/>`;
       if (b.n && bw >= 13) s += `<text class="nv" x="${(x + bw / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${b.n}</text>`;
-      const lab = spec.week ? b.label : b.hour % 6 === 0 ? `${b.hour}h` : i === n - 1 ? this._t("now") : "";
+      const lab = spec.week ? b.label : b.hour % 6 === 0 ? WI.hour(b.a, this.lang) : i === n - 1 ? this._t("now") : "";
       if (lab && (spec.week || i < n - 2 || i === n - 1)) s += `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 && !spec.week ? "end" : "middle"}">${lab}</text>`;
     });
     host.innerHTML = `<svg viewBox="0 0 ${W.toFixed(1)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;

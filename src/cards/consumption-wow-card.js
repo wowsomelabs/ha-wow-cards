@@ -1100,7 +1100,7 @@ class ConsumptionWowCard extends HTMLElement {
     if (tr) {
       let nx = "";
       if (tr.next) {
-        const ms = tr.next.t - Date.now(), hh = new Date(tr.next.t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+        const ms = tr.next.t - Date.now(), hh = CW_WI.time(tr.next.t, lang);
         const dd = Math.round((cSod(tr.next.t) - cSod(Date.now())) / 864e5);
         const wd = new Date(tr.next.t).toLocaleDateString(lang, { weekday: "long" });
         const when = ms < 3 * C_HR ? T("w_in", { d: cDur(ms, T) }) : dd === 0 ? T("w_at", { t: hh }) : dd === 1 ? T("w_tom", { t: hh }) : T("w_day", { t: hh, wd });
