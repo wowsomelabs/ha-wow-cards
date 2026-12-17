@@ -450,6 +450,7 @@ class TemperatureWowCard extends HTMLElement {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
     const prev = this._config?.entity;
     this._config = { kind: "auto", layout: "auto", animations: true, tap_action: "fullscreen", default_range: "24h", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (prev && prev !== c.entity) { this._ser = null; this._fetchedAt = 0; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -464,6 +465,7 @@ class TemperatureWowCard extends HTMLElement {
   getLayoutOptions() { return { grid_columns: 2, grid_rows: this._rowsDef }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1185,7 +1187,7 @@ const T_SCHEMA = (lg) => [
     { name: "language", selector: S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
     { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, rgLabel(lg, k)])) },
     { name: "tap_action", selector: S_SEL([["fullscreen", T(lg, "o_fullscreen")], ["more-info", T(lg, "o_more_info")], ["none", T(lg, "o_none")]]) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
 ];
 const PICK_CSS = `
@@ -1212,7 +1214,7 @@ class TemperatureWowEditor extends HTMLElement {
   _emit(v) {
     Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || (k === "icon_style" && v[k] === "auto") || (k === "language" && v[k] === "auto")) delete v[k]; });
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
   }
   _picker() {
     const c = this._config, st = this._hass?.states[c.entity], name = c.name ?? st?.attributes?.friendly_name ?? c.entity ?? "";
@@ -1244,7 +1246,7 @@ class TemperatureWowEditor extends HTMLElement {
     this._picker();
     this._form.hass = this._hass;
     if (this._form.schema !== this._schema) this._form.schema = this._schema;
-    this._form.data = { language: "auto", ...this._config };
+    this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...this._config });
   }
 }
 

@@ -489,6 +489,7 @@ class ControlWowCard extends HTMLElement {
     if (!c || (!Array.isArray(c.entities) && !c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_entities"));
     this._solo = !Array.isArray(c.entities) && !!c.entity;
     this._config = { animations: true, layout: "auto", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._rows = normRows(c);
     this.toggleAttribute("solo", this._solo);
     this._pend = {}; this._msg = {}; this._flash = {};
@@ -516,6 +517,7 @@ class ControlWowCard extends HTMLElement {
   get layout() { return this._grid ? "grid" : undefined; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card || this._bl !== this._tl) this._build();
@@ -955,7 +957,7 @@ const topSchema = (lg) => [
   { type: "grid", name: "", flatten: true, schema: [
     { name: "theme", selector: THEME_SEL(lg) },
     { name: "language", selector: LANG_SEL(lg) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
 ];
 const rowSchema = (kind, lg) => [
@@ -1000,7 +1002,7 @@ const ED_CSS = `
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ico .f{fill:currentColor;stroke:none}
 `;
-const ED_DEF = { language: "auto", theme: "auto", animations: true, double_tap_action: "fullscreen" };
+const ED_DEF = { language: "auto", theme: "auto", animations: "auto", double_tap_action: "fullscreen" };
 
 class ControlWowEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._open = new Set(); }
@@ -1011,7 +1013,7 @@ class ControlWowEditor extends HTMLElement {
     Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || ED_DEF[k] === v[k]) delete v[k]; });
     if (!v.entities) v.entities = [];
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   _setRows(rows) { const c = { ...this._config, entities: rows.map(compact) }; delete c.entity; this._emit(c); }
@@ -1048,7 +1050,7 @@ class ControlWowEditor extends HTMLElement {
     this._add.label = T(lg, "add");
     this._top.hass = this._hass;
     this._top.schema = topSchema(lg);
-    this._top.data = { ...ED_DEF, title: this._config.title ?? "", theme: this._config.theme ?? "auto", language: this._config.language ?? "auto", animations: this._config.animations ?? true, double_tap_action: this._config.double_tap_action ?? "fullscreen" };
+    this._top.data = globalThis.__wowSettings.edIn({ ...ED_DEF, title: this._config.title ?? "", theme: this._config.theme ?? "auto", language: this._config.language ?? "auto", animations: this._config.animations, double_tap_action: this._config.double_tap_action ?? "fullscreen" });
     this._add.hass = this._hass;
     if (this._add.value === undefined) this._add.value = "";
     const rows = normRows(this._config);
@@ -1170,7 +1172,7 @@ const BTN_SCHEMA = (kind, lg) => [
     { name: "default_range", selector: S_SEL([["24h", T(lg, "r_24h")], ["7d", T(lg, "r_7d")]]) },
     { name: "theme", selector: THEME_SEL(lg) },
     { name: "language", selector: LANG_SEL(lg) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
 ];
 class ControlWowButtonEditor extends HTMLElement {
@@ -1191,7 +1193,7 @@ class ControlWowButtonEditor extends HTMLElement {
     if (k === "timer" && durStr(o.duration)) o.duration = durStr(o.duration); else delete o.duration;
     Object.keys(o).forEach((x) => { if (o[x] === "" || o[x] === undefined || o[x] === null) delete o[x]; });
     this._config = o;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: o }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(o) }, bubbles: true, composed: true }));
     this._render();
   }
   async _render() {
@@ -1227,7 +1229,7 @@ class ControlWowButtonEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.schema = BTN_SCHEMA(kind, lg);
     const c = this._config;
-    this._form.data = { ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", language: c.language ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" };
+    this._form.data = globalThis.__wowSettings.edIn({ ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", language: c.language ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" });
   }
 }
 

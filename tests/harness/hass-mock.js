@@ -15,6 +15,31 @@ export const ATTACKS = {
   attr1: (card) => `Living' tabindex='0' autofocus onfocus='hit("${card}")' x='`,
 };
 
+/*
+ * Home Assistant's system store (frontend/*_system_data), shared by every hass object on the page, so a
+ * write reaches every subscribed card as it would on another device. `window.__sysStore` holds it;
+ * `window.__noSystemStore = true` makes it behave like Home Assistant before 2025.12 (no such command).
+ */
+const SYS = (globalThis.__sysStore = globalThis.__sysStore || { data: {}, subs: new Map() });
+const sysSubscribe = async (cb, m) => {
+  if (globalThis.__noSystemStore) throw { code: "unknown_command", message: "Unknown command." };
+  const list = SYS.subs.get(m.key) || [];
+  list.push(cb);
+  SYS.subs.set(m.key, list);
+  cb({ value: SYS.data[m.key] ?? null });
+  return async () => list.splice(list.indexOf(cb), 1);
+};
+const sysSet = (key, value) => {
+  SYS.data[key] = value;
+  (SYS.subs.get(key) || []).forEach((cb) => cb({ value }));
+};
+globalThis.__sysSet = sysSet;
+/* One connection per page, as in Home Assistant: every hass object a card gets carries the same one. */
+const CONN = {
+  subscribeMessage: async (cb, m) => (m?.type === "frontend/subscribe_system_data" ? sysSubscribe(cb, m) : () => {}),
+  subscribeEvents: async () => () => {},
+};
+
 export function makeHass({ name = "Living room", dark = true, lang = "es", tf = "24" } = {}) {
   const now = new Date().toISOString();
   const st = (id, state, attrs = {}) => [id, { entity_id: id, state: String(state), attributes: { friendly_name: name, ...attrs }, last_changed: now, last_updated: now, context: { id: "x" } }];
@@ -44,6 +69,8 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     st("weather.w", "sunny", { temperature: 20, humidity: 50, wind_speed: 10, pressure: 1015, temperature_unit: "°C", wind_speed_unit: "km/h", pressure_unit: "hPa" }),
     st("sun.sun", "above_horizon", { next_rising: now, next_setting: now, elevation: 30, azimuth: 180 }),
   ]);
+  const user = { id: "u1", name: "Test", is_admin: true };
+  const connection = CONN;
   const callWS = async (m) => {
     if (m.type === "history/history_during_period") {
       const o = {};
@@ -53,6 +80,12 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     if (m.type === "lovelace/dashboards/list") return [];
     if (m.type === "lovelace/config") return { views: [] };
     if (m.type === "frontend/get_user_data") return { value: null };
+    if (m.type === "frontend/set_system_data") {
+      if (globalThis.__noSystemStore) throw { code: "unknown_command", message: "Unknown command." };
+      if (!user.is_admin) throw { code: "unauthorized", message: "Unauthorized" };
+      sysSet(m.key, m.value);
+      return null;
+    }
     return {};
   };
   return {
@@ -62,11 +95,11 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     locale: { language: lang, number_format: "language", time_format: tf },
     language: lang,
     config: { currency: "EUR", unit_system: { temperature: "°C", length: "km", wind_speed: "km/h" }, time_zone: "Europe/Madrid", latitude: 41, longitude: 0.6, version: "2026.12.0", components: [] },
-    user: { id: "u1", name: "Test", is_admin: true },
+    user,
     callWS,
     callApi: async () => ({}),
     callService: async () => {},
-    connection: { subscribeMessage: async () => () => {}, subscribeEvents: async () => () => {} },
+    connection,
     entities: {},
     areas: {},
     devices: {},

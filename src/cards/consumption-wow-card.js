@@ -732,6 +732,7 @@ class ConsumptionWowCard extends HTMLElement {
   setConfig(c) {
     if (c && c.entities && !Array.isArray(c.entities)) throw new Error(CW_WI.t(CW_I18N, CW_WI.lang(this._hass, c), "err_entities"));
     this._config = { threshold: 10, max_items: 8, clean_names: true, show_bar: true, show_details: true, tap_action: "history", animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._cands = null; this._candAt = 0;
     this._build();
     if (this._hass) { this._theme(); this._update(); }
@@ -763,6 +764,7 @@ class ConsumptionWowCard extends HTMLElement {
   }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1292,10 +1294,10 @@ class ConsumptionWowCard extends HTMLElement {
 /* =====================================================================
  * Visual editor
  * ===================================================================== */
-const CW_DEF = { threshold: 10, max_items: 8, clean_names: true, show_bar: true, show_details: true, tap_action: "history", animations: true, theme: "auto", show_cost: true, tariff: "inherit", unmonitored: true, language: "auto" };
+const CW_DEF = { threshold: 10, max_items: 8, clean_names: true, show_bar: true, show_details: true, tap_action: "history", animations: "auto", theme: "auto", show_cost: true, tariff: "inherit", unmonitored: true, language: "auto" };
 const CW_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 /* Editor form, in the card's language */
-function CW_SCHEMA_F(c, T, sym) {
+function CW_SCHEMA_F(c, T, sym, lg) {
   const P = (n) => ({ name: n, selector: { number: { min: 0, max: 1000, step: 0.001, mode: "box", unit_of_measurement: `${sym}/kWh` } } });
   const tf = c.tariff || "inherit", days = (n) => T("o_days", { n });
   return [
@@ -1326,7 +1328,7 @@ function CW_SCHEMA_F(c, T, sym) {
       { name: "tap_action", selector: CW_SEL([["history", T("o_history")], ["more-info", T("o_moreinfo")], ["none", T("o_none")]]) },
       { name: "default_range", selector: CW_SEL([["6h", "6 h"], ["24h", "24 h"], ["7d", days(7)], ["30d", days(30)]]) },
       { name: "theme", selector: CW_SEL([["auto", T("o_auto_theme")], ["light", T("o_light")], ["dark", T("o_dark")]]) },
-      { name: "animations", selector: { boolean: {} } },
+      { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
     ] },
   ];
 }
@@ -1373,7 +1375,7 @@ class ConsumptionWowEditor extends HTMLElement {
   get _cur() { return CW_WI.currency(this._hass, { currency: this._config?.currency || cwPriceCfg(this._config || {})?.currency }); }
   _emit(v) {
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   _hint(t) { this._hintT = t; clearTimeout(this._hintTO); this._hintTO = setTimeout(() => { this._hintT = null; this._chipsRender(true); }, 5000); this._chipsRender(true); }
@@ -1536,7 +1538,7 @@ class ConsumptionWowEditor extends HTMLElement {
         const relang = (v.language || "auto") !== (this._config.language || "auto");
         this._config = v;
         if (relang) { this._sk = null; this._ck = null; this._umKey = null; if (this._um) this._um._h = null; this._render(); }
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
       this._chipsInit();
@@ -1549,9 +1551,9 @@ class ConsumptionWowEditor extends HTMLElement {
     data.exclude_starts = ex.filter((x) => !this._hass.states[x]);
     delete data.exclude;
     this._form.hass = this._hass;
-    const sch = CW_SCHEMA_F(this._config, (k, v) => this._t(k, v), CW_WI.curSym(this._lang, this._cur)), sk = JSON.stringify(sch) + CW_WI.lang(this._hass, this._config);
+    const sch = CW_SCHEMA_F(this._config, (k, v) => this._t(k, v), CW_WI.curSym(this._lang, this._cur), CW_WI.lang(this._hass, this._config)), sk = JSON.stringify(sch) + CW_WI.lang(this._hass, this._config);
     if (sk !== this._sk) { this._sk = sk; this._form.schema = sch; }
-    this._form.data = data;
+    this._form.data = globalThis.__wowSettings.edIn(data);
   }
 }
 async function cwEditor() {

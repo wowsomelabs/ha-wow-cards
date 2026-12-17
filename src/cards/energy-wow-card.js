@@ -1089,6 +1089,7 @@ class EnergyWowCard extends EwcBase {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_power"));
     const prev = this._config?.entity;
     this._config = { hours_to_show: 24, idle_threshold: 10, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (prev && prev !== c.entity) { this._pts = {}; this._fetchedAt = 0; this._shown = null; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -1135,6 +1136,7 @@ class EnergyWowCard extends EwcBase {
   }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1277,6 +1279,7 @@ class BatteryWowCard extends EwcBase {
   setConfig(c) {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_soc"));
     this._config = { hours_to_show: 24, idle_threshold: 20, reserve: 0, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._pts = {}; this._fetchedAt = 0; this._shown = null;
     this._build();
     if (this._hass) { this._update(); this._fetch(); }
@@ -1285,6 +1288,7 @@ class BatteryWowCard extends EwcBase {
   _powerIds() { const c = this._config; return [c.power_entity, c.charge_entity, c.discharge_entity].filter(Boolean); }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -2231,6 +2235,7 @@ class BatteryHealthWowCard extends EwcBase {
       throw new Error(T(WI.lang(this._hass, c), "err_health"));
     }
     this._config = { chemistry: "lfp", delta_warn: 30, delta_alert: 60, temp_warn: 38, temp_alert: 45, cold_warn: 8, cold_alert: 0, soh_warn: 85, soh_alert: 70, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._config.entity = c.soh_entity || c.cell_voltage_max_entity || c.cell_voltage_min_entity || c.cell_temp_max_entity || (c.cell_entities || [])[0];
     this._build();
     if (this._hass) this._update();
@@ -2262,6 +2267,7 @@ class BatteryHealthWowCard extends EwcBase {
       ...(c.alarm_entities || []), ...this._cells(), ...this._temps().map((t) => t.entity)].filter(Boolean);
   }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     const rb = !this._card || this._bl !== this._tl;
@@ -2746,6 +2752,7 @@ class EnergyFlowWowCard extends EwcBase {
   setConfig(c) {
     if (!c || !(c.solar_entity || c.grid_entity || c.grid_buy_entity || c.battery_power_entity || c.battery_charge_entity)) throw new Error(T(WI.lang(this._hass, c), "err_flow"));
     this._config = { idle_threshold: 10, animations: true, tap_action: "history", default_view: "now", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._config.entity = c.home_entity || c.solar_entity || c.grid_buy_entity || c.grid_entity;
     this._view = this._config.default_view === "today" ? "today" : "now";
     this._day = null; this._shownV = null;
@@ -2822,6 +2829,7 @@ class EnergyFlowWowCard extends EwcBase {
   }
   _all() { return this._ids(); }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     const rb = !this._card || this._bl !== this._tl;
@@ -3194,7 +3202,7 @@ const ADV = (lg, extra = []) => ({ type: "expandable", name: "", flatten: true, 
   { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) },
   { name: "theme", selector: S_SEL(THEME_OPTS(lg)) },
   LANG_SEL(lg),
-  { name: "animations", selector: S_BOOL },
+  { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
 ] });
 const EXP = (title, schema) => ({ type: "expandable", name: "", flatten: true, title, schema });
 const KIND_KEYS = ["solar", "consumption", "charge", "discharge", "grid_buy", "grid_sell", "generic"];
@@ -3274,7 +3282,7 @@ const SCHEMAS = (lg) => ({
     EXP(T(lg, "sec_names"), [
       { type: "grid", name: "", flatten: true, schema: [{ name: "solar_name", selector: S_TXT }, { name: "grid_name", selector: S_TXT }, { name: "home_name", selector: S_TXT }, { name: "battery_name", selector: S_TXT }] },
       { name: "default_view", selector: S_SEL([["now", T(lg, "now_c")], ["today", T(lg, "today")]]) }, { name: "idle_threshold", selector: S_NUM(0, 1000) },
-      { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) }, { name: "theme", selector: S_SEL(THEME_OPTS(lg)) }, LANG_SEL(lg), { name: "animations", selector: S_BOOL },
+      { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) }, { name: "theme", selector: S_SEL(THEME_OPTS(lg)) }, LANG_SEL(lg), { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
     ]),
   ],
 });
@@ -3356,7 +3364,7 @@ class EwcEditor extends HTMLElement {
         const v = { ...ev.detail.value };
         Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || (Array.isArray(v[k]) && !v[k].length) || (k.startsWith("layout_") && v[k] === "default") || (k === "tariff" && v[k] === "inherit") || (k === "show_cost" && v[k] === true) || (k === "language" && v[k] === "auto")) delete v[k]; });
         this._config = v;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
@@ -3368,7 +3376,7 @@ class EwcEditor extends HTMLElement {
     const data = t === "energy-flow-wow-card" ? { ...this._config, tariff: tariffOf(this._config) }
       : t === "energy-wow-card" ? { show_cost: true, ...this._config, tariff: this._config.tariff || (wowOwnPrice(this._config) ? wowOwnPrice(this._config).tariff : "inherit") }
       : t === "battery-wow-card" ? { show_cost: true, ...this._config } : this._config;
-    this._form.data = { language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data };
+    this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data });
   }
 }
 if (!customElements.get("energy-wow-editor")) customElements.define("energy-wow-editor", EwcEditor);
