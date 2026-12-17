@@ -32,7 +32,7 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 4. **Redraw only when your own entities change.**
 5. **Never patch another card from the inside.**
 6. **Friendly errors.** No uncaught exception reaches the console in normal use.
-7. **Light and dark theme**, and keyboard accessible.
+7. **Light and dark theme**, keyboard and screen-reader accessible: `tests/a11y.spec.js` runs axe on every card in both themes and on the view a tap opens, and fails on serious or critical violations.
 
 ## Code style
 
@@ -50,7 +50,7 @@ make               # every recipe: test-ha (real Home Assistant), new-card, prâ€
 
 ## Tests
 
-Every new feature, card or option comes with tests in the same PR, and every bug fix with a test that fails without the fix. The suites live in `tests/` (loader, render, security, performance and i18n) and run on every PR; a PR is only merged with green CI. Run them with `make check`, or `make test` to include the CPU budgets.
+Every new feature, card or option comes with tests in the same PR, and every bug fix with a test that fails without the fix. The suites live in `tests/` (loader, render, security, performance, i18n and accessibility) and run on every PR; a PR is only merged with green CI. Run them with `make check`, or `make test` to include the CPU budgets.
 
 ## Commits and releases
 
