@@ -108,7 +108,22 @@ const doors = { title: "Doors", path: "doors", type: "sections", sections: [
   { type: "grid", cards: lab("Sliding gate", "sliding_gate", { door_type: "sliding", travel_time: 20, pulse_mode: "reverse", confirm: "never" }) },
   { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
 ] };
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", cards: types.map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) })) }, doors] } });
+// A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
+// edited by hand. A card missing from GROUPS still goes in, in the last section.
+const GROUPS = [
+  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
+  ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["People", ["person-wow-card", "radar-wow-card"]],
+  ["WOW Cards", []],
+];
+const placed = new Set(GROUPS.flatMap(([, g]) => g));
+GROUPS.at(-1)[1].push(...types.filter((t) => !placed.has(t)));
+const sections = GROUPS.map(([heading, g]) => ({
+  type: "grid",
+  cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
+}));
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 4, sections }, doors] } });
 conn.close();
 
 const browser = await chromium.launch();

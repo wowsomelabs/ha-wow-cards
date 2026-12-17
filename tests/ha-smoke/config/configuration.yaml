@@ -164,6 +164,10 @@ timer:
     name: Oven
     duration: "00:05:00"
 
+# The energy and temperature sensors follow a normal day (sun, meals, evening, battery), with the
+# same curves wow_lab uses for the past days, so history and the present join up.
+wow_lab:
+
 template:
   - sensor:
       - name: Solar power
@@ -171,31 +175,36 @@ template:
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 2300 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{{ (3200 * ((pi * (h - 7) / 12) | sin) * c) | round(0) if 7 < h < 19 else 0 }}
       - name: House consumption
         unique_id: wow_consumption
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 900 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{{ (300 + 500 * e ** (0 - ((h - 8) / 1) ** 2) + 600 * e ** (0 - ((h - 14) / 1.5) ** 2) + 900 * e ** (0 - ((h - 21) / 1.5) ** 2)) | round(0) }}
       - name: Battery SOC
         unique_id: wow_soc
         unit_of_measurement: "%"
         device_class: battery
         state_class: measurement
-        state: "{{ 64 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% if h < 7 %}{{ (40 - 15 * (h + 6) / 13) | round(0) }}{% elif h < 9 %}25{% elif h < 16 %}{{ (25 + 65 * (h - 9) / 7) | round(0) }}{% elif h < 18 %}90{% else %}{{ (90 - 50 * (h - 18) / 6) | round(0) }}{% endif %}
       - name: Battery power
         unique_id: wow_batt_p
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 400 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{% if 9 <= h < 16 %}{{ (1600 * ((pi * (h - 9) / 7) | sin) * c) | round(0) }}{% elif h >= 18 or h < 7 %}-450{% else %}0{% endif %}
       - name: Living room temperature
         unique_id: wow_temp
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
-        state: "{{ 21.4 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{{ (20.5 + 1.5 * ((pi * (h - 9) / 12) | sin)) | round(1) }}
   - binary_sensor:
       - name: Garage door
         unique_id: wow_garage_door

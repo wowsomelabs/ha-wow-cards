@@ -19,7 +19,7 @@ stop() {
 
 stop
 rm -rf "$ROOT/config"; mkdir -p "$ROOT/config/www"
-cp tests/ha-smoke/config/configuration.yaml "$ROOT/config/"
+cp -R tests/ha-smoke/config/. "$ROOT/config/"
 cp dist/*.js "$ROOT/config/www/"
 
 step "Starting Home Assistant ($VERSION)"
