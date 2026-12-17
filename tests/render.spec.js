@@ -167,12 +167,15 @@ test("door-wow-card · a moving door is stopped with one tap, without holding or
   await DOOR(page);
   await page.evaluate(() => window.__card.setConfig({ ...window.__card._config, confirm: "always" }));
   await page.evaluate(() => window.__card.act("open"));
+  // Let it travel: stopped a few milliseconds in, closing back takes as little and may already be over.
+  await after(page, 4);
   const btn = page.locator("door-wow-card .act");
   await expect(btn).toHaveAttribute("aria-label", /^Stop/);
   await btn.click({ force: true }); // the button pulses while the door moves
   expect(await view(page)).toMatchObject({ stopped: true });
   await page.evaluate(() => window.__card.act("close"));
   expect(await view(page)).toMatchObject({ dir: "closing", next: "open" });
+  await after(page, 1);
   await page.locator("door-wow-card ha-card").click({ position: { x: 20, y: 20 }, force: true }); // tap mode: acts at once
   expect(await view(page)).toMatchObject({ dir: "opening" });
 });

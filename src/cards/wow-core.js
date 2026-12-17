@@ -193,12 +193,17 @@
   const readLS = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
   const writeLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } };
   const S = { home: null, device: readLS(LS_DEV), status: "loading", conn: null, cards: new Set(), subs: new Set() };
+  /* Cards are held weakly: Home Assistant drops and rebuilds them, and may reconnect one later. */
   const notify = () => {
-    for (const card of S.cards) {
+    for (const ref of S.cards) {
+      const card = ref.deref();
+      if (!card) { S.cards.delete(ref); continue; }
       if (!card.isConnected || !card._config) continue;
       card._config.animations = resolve("animations", card.__wowAnim, true);
       card._card?.classList.toggle("noanim", card._config.animations === false);
+      try { card.__wowOnSettings?.(); } catch (e) { console.warn("wow settings", e); } // other settings, such as the price
     }
+    migrate();
     S.subs.forEach((f) => { try { f(); } catch (e) { console.warn("wow settings", e); } });
   };
   /* Card values: true/false as before, or "on" / "off"; anything else ("auto", unset) inherits. */
@@ -215,6 +220,7 @@
   };
   /* Starts (once per connection) listening to the home settings. Cards call it from `set hass`. */
   const hass = (h) => {
+    if (h) S.h = h;
     const conn = h?.connection;
     if (!conn || conn === S.conn) return;
     S.conn = conn;
@@ -226,7 +232,7 @@
   /* Called from a card's setConfig: remembers the card's own value and returns the one to use. */
   const anim = (card, c) => {
     card.__wowAnim = c?.animations;
-    S.cards.add(card);
+    if (!card.__wowRef) S.cards.add((card.__wowRef = new WeakRef(card)));
     return resolve("animations", c?.animations, true);
   };
   const setHome = async (h, patch) => {
@@ -234,6 +240,19 @@
     Object.keys(next).forEach((k) => next[k] === undefined && delete next[k]);
     if (S.status === "home") await h.callWS({ type: "frontend/set_system_data", key: KEY, value: next });
     else { writeLS(LS_HOME, next); S.home = next; notify(); }
+  };
+  /*
+   * Once: the electricity price older versions kept in each browser ("wow-energy-price", written by
+   * the Energy Flow card) moves to the home, the first time an admin opens a page with WOW cards.
+   */
+  const migrate = () => {
+    const h = S.h;
+    if (S.status !== "home" || S.home?.price || S.mig || !h?.user?.is_admin) return;
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem("wow-energy-price") || "null"); } catch (e) { /* unreadable */ }
+    if (!p || typeof p !== "object" || !p.tariff) return;
+    S.mig = 1;
+    setHome(h, { price: p }).catch(() => { S.mig = 0; });
   };
   const setDevice = (patch) => {
     S.device = { ...S.device, ...patch };
@@ -262,7 +281,7 @@
     return customElements.whenDefined("wow-settings-card").then((C) => C[fn]?.(...a));
   };
   globalThis.__wowSettings = {
-    v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut, open: later("open"), edLink: later("edLink"),
+    v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut, migrate, open: later("open"), edLink: later("edLink"),
     get home() { return S.home; }, get device() { return S.device; }, get status() { return S.status; },
     on: (f) => { S.subs.add(f); return () => S.subs.delete(f); },
   };

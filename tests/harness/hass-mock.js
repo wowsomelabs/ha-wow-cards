@@ -67,9 +67,12 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     st("device_tracker.p", "home", { source_type: "gps", latitude: 41, longitude: 0.6, gps_accuracy: 10 }),
     st("zone.home", "1", { latitude: 41, longitude: 0.6, radius: 100 }),
     st("weather.w", "sunny", { temperature: 20, humidity: 50, wind_speed: 10, pressure: 1015, temperature_unit: "°C", wind_speed_unit: "km/h", pressure_unit: "hPa" }),
+    // electricity price sensors for the settings' sensor search
+    st("sensor.pvpc", "0.142", { unit_of_measurement: "€/kWh", friendly_name: "PVPC" }),
+    st("sensor.octopus_export", "0.065", { unit_of_measurement: "€/kWh", friendly_name: "Octopus export" }),
     st("sun.sun", "above_horizon", { next_rising: now, next_setting: now, elevation: 30, azimuth: 180 }),
   ]);
-  const user = { id: "u1", name: "Test", is_admin: true };
+  const user = { id: "u1", name: "Test", is_admin: !globalThis.__notAdmin }; // __notAdmin: a regular user from the start
   const connection = CONN;
   const callWS = async (m) => {
     if (m.type === "history/history_during_period") {

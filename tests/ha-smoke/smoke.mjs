@@ -71,7 +71,8 @@ function ws(token) {
 const DASH = {
   "energy-wow-card": { entity: "sensor.solar_power" },
   "battery-wow-card": { entity: "sensor.battery_soc", power_entity: "sensor.battery_power" },
-  "energy-flow-wow-card": { solar_entity: "sensor.solar_power", home_entity: "sensor.house_consumption", battery_power_entity: "sensor.battery_power", battery_soc_entity: "sensor.battery_soc" },
+  // with a price of its own, as before 1.1: it must move to the home settings when an admin opens the dashboard
+  "energy-flow-wow-card": { solar_entity: "sensor.solar_power", home_entity: "sensor.house_consumption", battery_power_entity: "sensor.battery_power", battery_soc_entity: "sensor.battery_soc", tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07 },
   "battery-health-wow-card": { soc_entity: "sensor.battery_soc", soh_entity: "sensor.battery_soc" },
   "consumption-wow-card": { total_entity: "sensor.house_consumption" },
   "climate-wow-card": { entity: "climate.living_room" },
@@ -153,7 +154,8 @@ const settings = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 1500));
   return { status, before, after, stored: stored?.value, restored: card._config.animations };
 });
-const settingsOk = settings.status === "home" && settings.before === true && settings.after === false && settings.stored?.animations === false && settings.restored === true;
+const settingsOk = settings.status === "home" && settings.before === true && settings.after === false && settings.stored?.animations === false && settings.restored === true
+  && settings.stored?.price?.tariff === "2.0td" && settings.stored?.price?.price_peak === 0.18; // the Energy Flow price moved to the home
 report.push(`${settingsOk ? "✓" : "✗"} settings in the system store ${JSON.stringify(settings)}`);
 if (!settingsOk) fail = true;
 const errCards = await page.locator("hui-error-card").count();

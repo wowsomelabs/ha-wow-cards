@@ -168,7 +168,7 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
 | `language` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
-The tariff you set here (fixed price, the Spanish 2.0TD periods or a price sensor) is shared with the other energy cards. A price sensor works with any price that changes during the day, in any country: PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e. Tap any node to open its history.
+The electricity price is the home's, set once in the [WOW Cards settings](#wow-settings-card) for every energy card and device: a fixed price, the Spanish 2.0TD periods or a price sensor, which works with any price that changes during the day, in any country (PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e). Without a price, the money strip offers to set it. A price written in this card by an earlier version moves to the home settings the first time an administrator opens the dashboard. Tap any node to open its history.
 
 ### battery-health-wow-card
 
@@ -189,7 +189,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `name` | localised | Title |
 | `clean_names` | `true` | Cleans names ("plug", "Power", repeated words) |
 | `show_details` / `show_bar` / `show_cost` | `true` | On-time and today's kWh / share bar / money on the card |
-| `tariff` | from the energy flow card | `inherit`, `fixed`, `2.0td` (Spanish periods) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
+| `tariff` | the home's | `inherit` (the home price, from the [settings](#wow-settings-card)), or a price of this card's own: `fixed`, `2.0td` (Spanish periods) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
 | `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
 | `currency` | Home Assistant's | ISO code or symbol |
 | `tap_action` | `history` | `history`, `more-info`, `none` |
@@ -422,9 +422,10 @@ type: custom:wow-settings-card
 Settings every card shares, so you change them once instead of card by card:
 
 - **Home:** for every device and every user, saved in Home Assistant and applied at once. Only an administrator can change them; everyone else sees them. Needs Home Assistant 2025.12 or later; on older versions they are kept in that browser.
+  - **Electricity price:** a fixed price, the Spanish 2.0TD periods or a price sensor (found with a search that suggests your price sensors first), and an optional selling price or sensor. Energy Flow, Energy, Battery and Consumption use it; Energy and Consumption can still have a price of their own.
 - **This device:** only in this browser, for example to turn off animations on an old wall tablet.
 
-An option written in a card always wins, then this device, then the home. Each card's editor tells you where its value comes from. The card can also create the **WOW Cards** dashboard in the sidebar, with the settings and the migrator. Today it covers animations; more settings will follow.
+An option written in a card always wins, then this device, then the home. Each card's editor tells you where its value comes from. You don't need to add this card anywhere: every card editor has a **WOW Cards settings** line at the top that opens them over the page (energy cards show the home price there), and Energy Flow without a price offers to set it. The settings can also create the **WOW Cards** dashboard in the sidebar, with the settings and the migrator.
 
 | Option | Default | Description |
 |---|---|---|
