@@ -176,9 +176,10 @@ for (const { lang, tf, time, hour } of CLOCK) {
   });
 }
 
-/* Hour labels and times in real cards follow the setting too: the history axes and "since" times. */
+/* Hour labels and times in real cards follow the setting too: the history axes and "since" times.
+   In 12-hour format "10:04 PM" is right; only a time without AM/PM gives the 24-hour clock away. */
 for (const card of ["person-wow-card", "cover-wow-card"]) {
-  for (const [tf, want, never] of [["12", /^\d{1,2}\s[AP]M$/, /^\d+h$|\b\d{2}:\d{2}\b/], ["24", /^\d{1,2}h$/, /\d\s?[AP]M/]]) {
+  for (const [tf, want, never] of [["12", /^\d{1,2}\s[AP]M$/, /^\d+h$|\b\d{2}:\d{2}\b(?!\s?[AP]M)/], ["24", /^\d{1,2}h$/, /\d\s?[AP]M/]]) {
     test(`clock · ${card} with time format ${tf}`, async ({ page }) => {
       await openCard(page, { card, lang: "en", tf });
       await tapCard(page);
