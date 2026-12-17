@@ -506,7 +506,8 @@ class ControlWowCard extends HTMLElement {
     return 1 + (this._rows?.length || 1) + (this._config?.title ? 1 : 0);
   }
   getGridOptions() {
-    if (!this._solo) return { columns: 6, min_columns: 4 };
+    // a list needs the width for names and buttons, like Home Assistant's entities card
+    if (!this._solo) return { columns: 12, min_columns: 6 };
     const L = this._config.layout;
     if (L === "row") return { columns: 6, rows: 1, min_columns: 3, min_rows: 1 };
     if (L === "wide") return { columns: 12, rows: 2, min_columns: 6, min_rows: 1 };

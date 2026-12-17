@@ -427,7 +427,8 @@ class AlarmWowCard extends HTMLElement {
     const L = this._lay;
     if (L === "compact") return { columns: 6, rows: 1, min_columns: 3, min_rows: 1 };
     if (L === "small") return { columns: 6, rows: 2, min_columns: 4, min_rows: 2 };
-    return { columns: 6, min_columns: 4 };
+    // the full card has a row of six modes: at half a section their names get cut
+    return { columns: 12, min_columns: 6 };
   }
 
   set hass(h) {
