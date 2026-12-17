@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - name: Build
         run: npm run build
+      - name: Release archive the Marketplace can install
+        run: scripts/ops/pack-release.sh
       - name: Lint and security ratchet (unescaped HTML sinks may only decrease)
         run: npm run lint
       - name: Language check (English outside translation tables)
