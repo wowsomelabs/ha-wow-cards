@@ -884,7 +884,7 @@ ${q ? `<button class="qa${busy ? " busy" : ""}" data-a="q" style="--b:${q.rgb}" 
       : `<span>${esc(this._title)}</span>${dots ? `<span class="dots" aria-hidden="true">${dots}</span>` : ""}`;
     const sub = I.cd ? `<span class="sub"> · <span class="cds" data-end="${I.cd.end}"></span></span>` : "";
     return `<div class="sml">
-<div class="hd" data-a="open" role="button" tabindex="0" aria-label="${this._t("aria_open_l", { n: esc(this._title), l: esc(I.label) })}">${this._ring(I)}<div class="txt"><div class="name">${top}</div><div class="lab">${esc(I.label)}${sub}</div></div><span class="chev">${ico("chev")}</span></div>
+<span id="hd-desc" hidden>${this._t("aria_open", { n: esc(this._title) })}</span><div class="hd" data-a="open" role="button" tabindex="0" aria-describedby="hd-desc">${this._ring(I)}<div class="txt"><div class="name">${top}</div><div class="lab">${esc(I.label)}${sub}</div></div><span class="chev">${ico("chev")}</span></div>
 ${urgent ? `<button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button>` : this._modesH(I)}
 </div>`;
   }
@@ -893,7 +893,7 @@ ${urgent ? `<button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">$
     const sub = rd?.warn ? `<span class="wtxt">${esc(rd.text)}</span>` : this._sub(I);
     const areas = this._areasList.length ? `<div class="amini">${this._areasList.map((id) => { const A = this.info(id); return `<button class="am" data-a="open|${id}" style="--c:${RGB[A.kind]}" aria-label="${esc(A.name)}: ${esc(A.short)}"><i></i>${esc(A.name)}<small>${A.cd ? `<span class="cds" data-end="${A.cd.end}"></span>` : esc(A.short)}</small></button>`; }).join("")}</div>` : "";
     return `<div class="med">
-<div class="hd" data-a="open" role="button" tabindex="0" aria-label="${this._t("aria_open", { n: esc(this._title) })}">${this._ring(I)}<div class="txt"><div class="name">${esc(this._title)}</div><div class="lab">${esc(I.label)}</div><div class="sub">${sub}</div></div><span class="chev">${ico("chev")}</span></div>
+<span id="hd-desc" hidden>${this._t("aria_open", { n: esc(this._title) })}</span><div class="hd" data-a="open" role="button" tabindex="0" aria-describedby="hd-desc">${this._ring(I)}<div class="txt"><div class="name">${esc(this._title)}</div><div class="lab">${esc(I.label)}</div><div class="sub">${sub}</div></div><span class="chev">${ico("chev")}</span></div>
 ${urgent ? `<div class="ctas"><button class="cta" data-a="m|disarm" style="--b:${RGB.triggered}">${ico("disarm")}${this._t("disarm")}</button></div>` : this._modesH(I)}
 ${m ? this._msgH(m) : ""}${areas}</div>`;
   }

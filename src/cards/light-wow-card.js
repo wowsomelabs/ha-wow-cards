@@ -39,6 +39,7 @@
 (() => {
 const LWC_VERSION = "1.0.0";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1122,7 +1123,7 @@ class LightWowCard extends HTMLElement {
     }
     e.scs.style.display = showSc && this._scList?.length ? "" : "none";
     const ta = ["toggle", "fullscreen", "more-info"].includes(c.tap_action) ? this._t(`ta_${c.tap_action}`) : "";
-    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}.${ta ? this._t("aria_enter", { a: ta }) : ""}${S.canDim ? this._t("aria_arrows") : ""}`);
+    WA.describe(card, `${ta ? this._t("aria_enter", { a: ta }) : ""}${S.canDim ? this._t("aria_arrows") : ""}`);
     card.classList.toggle("notap", c.tap_action === "none");
     card.title = S.ctlOk ? `${S.canDim ? this._t("title_drag") : ""}${c.tap_action === "toggle" ? this._t("title_tap") : ""}${this._t("title_hold")}` : "";
   }
@@ -2178,7 +2179,7 @@ class SceneWowCard extends HTMLElement {
     if (m.others > 0) det += `${det ? t("and") : ""}${t("others", { n: m.others })}`;
     e.det.textContent = det;
     e.det.style.display = det && (lay === "tile" || lay === "wide") ? "-webkit-box" : "none";
-    card.setAttribute("aria-label", t("sc_aria", { name: c.name || m.name, s: stl || eta, det }));
+    WA.describe(card, t("sc_aria", { name: c.name || m.name, s: stl || eta, det }));
     card.title = m.unavail ? "" : `${c.tap_action === "activate" ? t("tap_activate") : ""}${det ? ` · ${det}` : ""}`;
   }
   _updMulti(models, act) {

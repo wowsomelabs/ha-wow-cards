@@ -20,6 +20,7 @@
 (() => {
 const DWC_VERSION = "1.3.0";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5, HOLD_MS = 600, DBL_MS = 260;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1002,7 +1003,7 @@ class DoorWowCard extends HTMLElement {
     card.classList.toggle("notap", c.tap_action === "none");
     card.classList.toggle("tap", this._tapMode);
     const how = this._tapMode && S.next ? this._t("kb_how", { a: this._t(`act_${S.next}`).toLowerCase() }) : "";
-    card.setAttribute("aria-label", `${S.name}: ${S.label}${si.t ? `, ${si.t}` : ""}${how}`);
+    WA.describe(card, how);
     card.title = this._tapMode && S.next ? this._t("title_how", { a: this._t(`${this._needHold(S.next) ? "hold" : "tap"}_${S.next}`) }) : "";
   }
   async _fetch() {

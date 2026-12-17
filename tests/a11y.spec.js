@@ -53,3 +53,24 @@ for (const { type } of ALL_CARDS) {
     check(await scan(page), "after a tap");
   });
 }
+
+/*
+ * The accessible name is the visible text (WCAG 2.5.3); keyboard hints and details that are not
+ * shown move to the description instead of being lost.
+ */
+const DESCRIBED = [
+  ["light-wow-card", "ha-card", /Living room/, /Enter/],
+  ["cover-wow-card", "ha-card", /Living room/, /Enter/],
+  ["control-wow-card", ".k-script", /Living room/, /Enter/],
+  ["energy-flow-wow-card", ".money", /Bought today/, /statistics/],
+  ["alarm-wow-card", ".hd", /Living room/, /Open/],
+];
+for (const [type, sel, name, desc] of DESCRIBED) {
+  test(`${type} · accessible name is the visible text and the hints are its description`, async ({ page }) => {
+    await openCard(page, { card: type, lang: "en" });
+    const el = page.locator(`${type} ${sel}`).first();
+    await expect(el).not.toHaveAttribute("aria-label", /./);
+    await expect(el).toHaveAccessibleName(name);
+    await expect(el).toHaveAccessibleDescription(desc);
+  });
+}

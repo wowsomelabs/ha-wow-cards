@@ -11,6 +11,10 @@
  *   dur(ms, lang)            "less than 1 min", "12 min", "2 h 05 min", "3 days".
  *   ago(ms, lang)            "just now", "12 min ago", "yesterday", "3 days ago".
  *   currency, money, minUnit, curSym   currency helpers (see below).
+ *
+ * globalThis.__wowA11y
+ *   describe(el, text)       accessible name from the element's visible text (WCAG 2.5.3) and
+ *                            `text` (keyboard hints, details that are not shown) as its description.
  */
 (() => {
   const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
@@ -119,4 +123,33 @@
   const curSym = (lg, cur) => { try { return new Intl.NumberFormat(lg, { style: "currency", currency: cur }).formatToParts(1).find((x) => x.type === "currency")?.value || cur; } catch (e) { return cur; } };
 
   globalThis.__wowI18n = { v: 2, LANGS, NAMES, COMMON, lang, fmtLang, haLang, t, dur, ago, currency, money, minUnit, curSym };
+
+  /* A hand-written aria-label replaces the visible text, so speech-input users cannot name what
+     they see and screen readers hear something else. The visible text stays the name; the rest
+     goes in a hidden element referenced by aria-describedby, which is still read out. */
+  let seq = 0;
+  const describe = (el, text) => {
+    if (!el) return;
+    el.removeAttribute("aria-label");
+    const txt = String(text || "").replace(/^[\s.·:,]+/, "").trim();
+    let d = el.__wowDesc;
+    if (!txt) {
+      if (d) d.remove();
+      el.__wowDesc = null;
+      el.removeAttribute("aria-describedby");
+      return;
+    }
+    if (!d) {
+      d = el.__wowDesc = document.createElement("span");
+      d.id = `wow-desc-${++seq}`;
+      d.hidden = true;
+    }
+    if (!d.isConnected) {
+      const root = el.getRootNode();
+      (root instanceof ShadowRoot ? root : el.parentNode)?.appendChild(d);
+    }
+    if (d.textContent !== txt) d.textContent = txt;
+    el.setAttribute("aria-describedby", d.id);
+  };
+  globalThis.__wowA11y = { v: 1, describe };
 })();
