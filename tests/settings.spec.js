@@ -26,7 +26,7 @@ test.describe("settings · animations follow the levels", () => {
     expect(await page.evaluate(() => [localStorage.getItem("wow-cards-device"), localStorage.getItem("wow-cards-home")])).toEqual([null, null]);
   });
 
-  for (const { type } of ALL_CARDS.filter((c) => c.type !== "wow-migrator-card")) {
+  for (const { type } of ALL_CARDS.filter((c) => !["wow-migrator-card", "wow-settings-card"].includes(c.type))) {
     test(`${type} · the home setting turns its animations off`, async ({ page }) => {
       await seed(page, { home: { animations: false } });
       await openCard(page, { card: type });
@@ -80,7 +80,7 @@ test.describe("settings · animations follow the levels", () => {
     await seed(page, { home: { other: 1 } });
     await openCard(page, { card: "light-wow-card" });
     await page.evaluate(() => globalThis.__wowSettings.setHome(window.__hass, { animations: false }));
-    expect(await page.evaluate((KEY) => window.__sysStore.data[KEY], KEY)).toEqual({ other: 1, animations: false });
+    expect(await page.evaluate((KEY) => window.__sysStore.data[KEY], KEY)).toEqual({ other: 1, animations: false, version: 1 });
     expect(await anim(page)).toBe(false);
   });
 
@@ -101,7 +101,7 @@ test.describe("settings · animations follow the levels", () => {
     expect(await anim(page)).toBe(true);
     await page.evaluate(() => globalThis.__wowSettings.setHome(window.__hass, { animations: false }));
     expect(await anim(page)).toBe(false);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wow-cards-home")))).toEqual({ animations: false });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wow-cards-home")))).toEqual({ animations: false, version: 1 });
     expect(await page.evaluate(() => window.__errors)).toEqual([]);
   });
 });
@@ -129,7 +129,7 @@ test.describe("settings · editors", () => {
     return { value, auto: field.selector.select?.options?.[0]?.label, emitted: emitted === "none" ? null : "animations" in emitted ? emitted.animations : "unset" };
   }, cfg);
 
-  for (const { type } of ALL_CARDS.filter((c) => c.type !== "wow-migrator-card")) {
+  for (const { type } of ALL_CARDS.filter((c) => !["wow-migrator-card", "wow-settings-card"].includes(c.type))) {
     test(`${type} · the editor says where the animations setting comes from`, async ({ page }) => {
       await seed(page, { home: { animations: false } });
       await openCard(page, { card: type, lang: "en" });
@@ -148,5 +148,89 @@ test.describe("settings · editors", () => {
     expect(out).toEqual({ animations: true, layout: "tile" });
     expect(await page.evaluate(() => globalThis.__wowSettings.edIn({ animations: true }).animations)).toBe("on");
     expect(await page.evaluate(() => globalThis.__wowSettings.edIn({}).animations)).toBe("auto");
+  });
+});
+
+test.describe("settings · wow-settings-card", () => {
+  const card = "wow-settings-card";
+  const seg = (page, n) => page.locator(`${card} [role=radiogroup]`).nth(n);
+  const msg = (page) => page.locator(`${card} .msg`);
+  /* Records the websocket calls the card makes, answering the dashboard ones. */
+  const spy = (page, dashboards = []) => page.evaluate((dashboards) => {
+    window.__calls = [];
+    const base = window.__hass, callWS = async (m) => {
+      window.__calls.push(m);
+      if (m.type === "lovelace/dashboards/list") return dashboards;
+      if (m.type === "lovelace/dashboards/create" || m.type === "lovelace/config/save") return null;
+      return base.callWS(m);
+    };
+    window.__hass = { ...base, callWS };
+    window.__card.hass = window.__hass;
+  }, dashboards);
+
+  test("turning the home animations off saves them for every device, and the cards follow", async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await expect(seg(page, 0).locator("[aria-checked=true]")).toHaveText("On");
+    await seg(page, 0).getByRole("radio", { name: "Off" }).click();
+    await expect(msg(page)).toHaveText("Saved. It is already on all your devices.");
+    expect(await page.evaluate((KEY) => window.__sysStore.data[KEY], KEY)).toEqual({ animations: false, version: 1 });
+    await expect(seg(page, 0).locator("[aria-checked=true]")).toHaveText("Off");
+    // this device follows the home, and says so
+    await expect(page.locator(`${card} .row small`).nth(2)).toHaveText("Now off, as the home.");
+  });
+
+  test("this device can go its own way, with the arrow keys too", async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    const dev = seg(page, 1);
+    await expect(dev.locator("[aria-checked=true]")).toHaveText("As the home");
+    await dev.locator("[aria-checked=true]").focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(dev.locator("[aria-checked=true]")).toHaveText("Off");
+    await expect(dev.locator("[aria-checked=true]")).toBeFocused();
+    await expect(msg(page)).toHaveText("Saved on this device.");
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wow-cards-device")))).toEqual({ animations: false });
+    expect(await page.evaluate((KEY) => window.__sysStore.data[KEY] ?? null, KEY)).toBeNull();
+  });
+
+  test("a user who is not an admin sees the home settings but cannot change them", async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await page.evaluate(() => { window.__hass.user.is_admin = false; window.__card.hass = { ...window.__hass }; });
+    await expect(seg(page, 0)).toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator(`${card} .note.info`).first()).toBeVisible();
+    await expect(seg(page, 1)).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator(`${card} .dash`)).toBeHidden();
+  });
+
+  test("without the system store it says so, and home settings are kept in this browser", async ({ page }) => {
+    await seed(page, { noStore: true });
+    await openCard(page, { card, lang: "en" });
+    await expect(page.locator(`${card} .note[role=status]`)).toBeVisible();
+    await seg(page, 0).getByRole("radio", { name: "Off" }).click();
+    await expect(msg(page)).toHaveText("Saved in this browser.");
+  });
+
+  test("it creates the WOW Cards dashboard with the settings and the migrator", async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await spy(page);
+    await page.evaluate(() => window.__card._checkDash());
+    const btn = page.locator(`${card} .dash button`);
+    await expect(btn).toHaveText("Create the dashboard");
+    await btn.click();
+    await expect(page.locator(`${card} .dash a`)).toBeVisible();
+    await expect(page.locator(`${card} .dash small`)).toHaveText("It is in the sidebar.");
+    const calls = await page.evaluate(() => window.__calls);
+    const create = calls.find((c) => c.type === "lovelace/dashboards/create");
+    expect(create).toMatchObject({ url_path: "wow-cards", show_in_sidebar: true, require_admin: false });
+    const saved = calls.find((c) => c.type === "lovelace/config/save");
+    expect(saved.config.views[0].sections.flatMap((s) => s.cards.map((c) => c.type))).toEqual(["custom:wow-settings-card", "custom:wow-migrator-card"]);
+  });
+
+  test("when the dashboard exists it offers to open it", async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await spy(page, [{ url_path: "wow-cards", title: "WOW Cards" }]);
+    await page.evaluate(() => window.__card._checkDash());
+    await expect(page.locator(`${card} .dash a`)).toHaveText("Open");
+    await expect(page.locator(`${card} .dash button`)).toBeHidden();
   });
 });

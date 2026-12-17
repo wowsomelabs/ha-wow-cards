@@ -131,4 +131,5 @@ export const CONFIGS = {
   "person-wow-card": { entities: ["person.p"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "wow-settings-card": {},
 };

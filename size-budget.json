@@ -12,5 +12,6 @@
   "control": 36,
   "person": 24,
   "radar": 45,
-  "migrator": 30
+  "migrator": 30,
+  "settings": 6.5
 }
