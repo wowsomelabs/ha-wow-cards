@@ -16,6 +16,7 @@
 const WWC_VERSION = "1.7.0";
 
 const WI = globalThis.__wowI18n;
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 /* Strings in English, Spanish and Catalan; anything missing falls back to COMMON (wow-core) and then English.
  * c_<condition> is used when Home Assistant cannot name the condition in the card's language. */
 const WW_I18N = {
@@ -27,7 +28,7 @@ const WW_I18N = {
     fog_0: "Low", fog_1: "Medium", fog_2: "High", fog_3: "Fog", fogc_0: "Low", fogc_1: "Medium", fogc_2: "High", fogc_3: "Now", fog_risk: "{L} risk", fogr_0: "Low", fogr_1: "Medium", fogr_2: "High",
     bf_0: "Calm", bf_1: "Light air", bf_2: "Light breeze", bf_3: "Gentle breeze", bf_4: "Moderate breeze", bf_5: "Fresh breeze", bf_6: "Strong breeze", bf_7: "Near gale", bf_8: "Gale", bf_9: "Strong gale", bf_10: "Storm", bf_11: "Violent storm", bf_12: "Hurricane",
     tab_general: "General", tab_viento: "Wind", tab_lluvia: "Rain", tab_uv: "UV", tab_niebla: "Fog", tab_humedad: "Humidity", tab_sensacion: "Feels like", tab_presion: "Pressure", tab_sol: "Sun",
-    p_now: "Now", p_hourly: "Hours", p_daily: "Week", weather: "Weather",
+    p_now: "Now", p_hourly: "Hours", p_daily: "Week", weather: "Weather", kb_pages: "Arrows: change page. Enter: details",
     err_entity: 'Set "entity" (for example weather.home)', not_found: "Entity not found: {id}",
     feels: "Feels like {v}°", feels_s: "Feels {v}°", wind_c: "Wind {c}", gusts_v: "Gusts {v}", humidity: "Humidity", dew_v: "Dew point {v}°", visibility: "Visibility", fog: "Fog",
     sunrise: "Sunrise", sunset: "Sunset", pressure: "Pressure", snow: "Snow", rain: "Rain", rain12: "Rain 12 h", no: "No", mm12: "{v} mm in 12 h",
@@ -83,7 +84,7 @@ const WW_I18N = {
     fog_0: "Baja", fog_1: "Media", fog_2: "Alta", fog_3: "Niebla", fogc_0: "Baja", fogc_1: "Media", fogc_2: "Alta", fogc_3: "Ahora", fog_risk: "Riesgo {l}", fogr_0: "bajo", fogr_1: "medio", fogr_2: "alto",
     bf_0: "Calma", bf_1: "Ventolina", bf_2: "Brisa muy débil", bf_3: "Brisa débil", bf_4: "Brisa moderada", bf_5: "Brisa fresca", bf_6: "Brisa fuerte", bf_7: "Viento fuerte", bf_8: "Temporal", bf_9: "Temporal fuerte", bf_10: "Temporal muy duro", bf_11: "Borrasca", bf_12: "Huracán",
     tab_general: "General", tab_viento: "Viento", tab_lluvia: "Lluvia", tab_uv: "UV", tab_niebla: "Niebla", tab_humedad: "Humedad", tab_sensacion: "Sensación", tab_presion: "Presión", tab_sol: "Sol",
-    p_now: "Ahora", p_hourly: "Horas", p_daily: "Semana", weather: "Tiempo",
+    p_now: "Ahora", p_hourly: "Horas", p_daily: "Semana", weather: "Tiempo", kb_pages: "Flechas: cambiar de página. Intro: detalles",
     err_entity: 'Indica "entity" (por ejemplo weather.casa)', not_found: "Entidad no encontrada: {id}",
     feels: "Sensación {v}°", feels_s: "Sens. {v}°", wind_c: "Viento {c}", gusts_v: "Rachas {v}", humidity: "Humedad", dew_v: "Punto de rocío {v}°", visibility: "Visibilidad", fog: "Niebla",
     sunrise: "Amanecer", sunset: "Ocaso", pressure: "Presión", snow: "Nieve", rain: "Lluvia", rain12: "Lluvia 12 h", no: "No", mm12: "{v} mm en 12 h",
@@ -139,7 +140,7 @@ const WW_I18N = {
     fog_0: "Baix", fog_1: "Mitjà", fog_2: "Alt", fog_3: "Boira", fogc_0: "Baix", fogc_1: "Mitjà", fogc_2: "Alt", fogc_3: "Ara", fog_risk: "Risc {l}", fogr_0: "baix", fogr_1: "mitjà", fogr_2: "alt",
     bf_0: "Calma", bf_1: "Ventolina", bf_2: "Brisa molt fluixa", bf_3: "Brisa fluixa", bf_4: "Brisa moderada", bf_5: "Brisa fresca", bf_6: "Brisa forta", bf_7: "Vent fort", bf_8: "Temporal", bf_9: "Temporal fort", bf_10: "Temporal molt dur", bf_11: "Borrasca", bf_12: "Huracà",
     tab_general: "General", tab_viento: "Vent", tab_lluvia: "Pluja", tab_uv: "UV", tab_niebla: "Boira", tab_humedad: "Humitat", tab_sensacion: "Sensació", tab_presion: "Pressió", tab_sol: "Sol",
-    p_now: "Ara", p_hourly: "Hores", p_daily: "Setmana", weather: "Temps",
+    p_now: "Ara", p_hourly: "Hores", p_daily: "Setmana", weather: "Temps", kb_pages: "Fletxes: canviar de pàgina. Retorn: detalls",
     err_entity: 'Indica "entity" (per exemple weather.casa)', not_found: "Entitat no trobada: {id}",
     feels: "Sensació {v}°", feels_s: "Sens. {v}°", wind_c: "Vent {c}", gusts_v: "Ràfegues {v}", humidity: "Humitat", dew_v: "Punt de rosada {v}°", visibility: "Visibilitat", fog: "Boira",
     sunrise: "Sortida del sol", sunset: "Posta de sol", pressure: "Pressió", snow: "Neu", rain: "Pluja", rain12: "Pluja 12 h", no: "No", mm12: "{v} mm en 12 h",
@@ -361,6 +362,7 @@ canvas.fx{width:100%;height:100%}
 .notabs .tabs{display:none}
 .pages{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .pages::-webkit-scrollbar{display:none}
+.pages:focus{outline:none}.pages:focus-visible{outline:2px solid rgba(255,255,255,.85);outline-offset:-3px;border-radius:12px}
 .page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;box-sizing:border-box;padding:4px 12px 10px 14px;position:relative;min-width:0;overflow:hidden}
 .page{cursor:pointer}
 .chip{transition:transform .2s,background .2s}.chip:active{transform:scale(.95);background:rgba(10,20,40,.36)}
@@ -461,6 +463,7 @@ svg.chart text{fill:#fff;font-family:inherit}
 .light .rbar{background:rgba(19,35,61,.12)}
 .light .rdot{box-shadow:0 0 0 3px rgba(19,35,61,.12),0 1px 3px rgba(19,35,61,.3)}
 .light .cstrip{background:rgba(255,255,255,.58);border-color:rgba(19,35,61,.08)}
+.light .pages:focus-visible{outline-color:#13233D}
 .light .dots i{background:rgba(19,35,61,.25)}.light .dots i.on{background:#13233D}
 .light .lpages{border-top-color:rgba(19,35,61,.1)}
 .light svg.chart text{fill:#13233D}
@@ -684,7 +687,7 @@ class WeatherWowCard extends HTMLElement {
           <div class="cline"><span class="lo"></span><span class="sep">/</span><span class="hi"></span><span class="sub"></span></div>
         </div>
         <div class="cstrip">
-          <div class="pages"><section class="sp"><div class="hstrip"></div></section><section class="sp"><div class="dstrip"></div></section></div>
+          <div class="pages" tabindex="0" role="group"><section class="sp"><div class="hstrip"></div></section><section class="sp"><div class="dstrip"></div></section></div>
           <div class="dots"><i></i><i></i></div>
         </div>
       </div>
@@ -701,7 +704,7 @@ class WeatherWowCard extends HTMLElement {
         </div>
         <div class="chips"></div>
       </section>
-      <div class="pages lpages">
+      <div class="pages lpages" tabindex="0" role="group">
         <section class="page hourly"><svg class="chart hsvg"></svg></section>
         <section class="page daily"><svg class="chart dsvg"></svg></section>
       </div>
@@ -710,7 +713,7 @@ class WeatherWowCard extends HTMLElement {
       <div class="head"><div class="title"></div>
         <div class="tabs" role="tablist"><button data-p="0" role="tab">${t("p_now")}</button><button data-p="1" role="tab">${t("p_hourly")}</button><button data-p="2" role="tab">${t("p_daily")}</button></div>
       </div>
-      <div class="pages">
+      <div class="pages" tabindex="0" role="group">
         <section class="page now">
           <div class="main">
             <div class="temp"><span class="ti">–</span><span class="td"></span><span class="tu">°</span></div>
@@ -761,17 +764,37 @@ class WeatherWowCard extends HTMLElement {
       }, 90);
     }, { passive: true });
     const tapTargets = this._large ? [...this._el.pageEls, this._el.now] : this._el.pageEls;
-    tapTargets.forEach((pg) => pg.addEventListener("click", (ev) => {
+    const tap = (k) => {
       const ta = this._config.tap_action || "fullscreen";
       if (ta === "none") return;
       if (ta === "more-info") {
         this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._config.entity } }));
         return;
       }
-      const chip = ev.target.closest && ev.target.closest(".chip");
-      const k = chip ? chip.dataset.k : ev.target.closest && ev.target.closest(".sub") ? "sensacion" : "general";
       this._openDialog(k);
+    };
+    tapTargets.forEach((pg) => pg.addEventListener("click", (ev) => {
+      const chip = ev.target.closest && ev.target.closest(".chip");
+      tap(chip ? chip.dataset.k : ev.target.closest && ev.target.closest(".sub") ? "sensacion" : "general");
     }));
+    /* The pages scroll sideways, so they take focus: arrows change page (WCAG 2.1.1) and Enter does what a tap does. */
+    const last = () => this._el.pageEls.length > 1 ? this._el.pageEls.length - 1 : this._el.dots.length - 1;
+    this._el.pages.addEventListener("keydown", (ev) => {
+      if (ev.target !== this._el.pages || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const k = ev.key, n = last();
+      let i = null;
+      if (k === "ArrowRight") i = Math.min(n, this._page + 1);
+      else if (k === "ArrowLeft") i = Math.max(0, this._page - 1);
+      else if (k === "Home") i = 0;
+      else if (k === "End") i = n;
+      else if (k === "Enter" || k === " ") { ev.preventDefault(); tap("general"); return; }
+      else return;
+      ev.preventDefault();
+      if (i !== this._page) { this._goto(i, true); this._startAutoplay(); }
+    });
+    const ta0 = this._config.tap_action || "fullscreen";
+    WA.describe(this._el.pages, ta0 === "none" ? this._t("kb_pages").split(".")[0] : this._t("kb_pages"));
+    this._el.pages.setAttribute("aria-label", this._t("weather"));
     this._ro?.disconnect();
     this._ro = new ResizeObserver(() => {
       const r = this._el.wwc.getBoundingClientRect();
