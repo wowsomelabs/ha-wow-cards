@@ -1733,6 +1733,7 @@ class LightWowEditor extends HTMLElement {
     DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
     data.color = normColor(data.color) || "auto";
     [fA, fB, fC].forEach((f) => { f.hass = this._hass; f.data = globalThis.__wowSettings.edIn(data); });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
     fA.schema = schemaA; fB.schema = schemaB; fC.schema = schemaC;
     this._renderScenes();
   }
@@ -2307,6 +2308,7 @@ class SceneWowEditor extends HTMLElement {
     const data = { ...SE_DEF, ...c, entities: ents, per_device: this._pd };
     DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
     this._form.data = globalThis.__wowSettings.edIn(data);
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("scene-wow-editor")) customElements.define("scene-wow-editor", SceneWowEditor);

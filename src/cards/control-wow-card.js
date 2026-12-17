@@ -1053,6 +1053,7 @@ class ControlWowEditor extends HTMLElement {
     this._top.hass = this._hass;
     this._top.schema = topSchema(lg);
     this._top.data = globalThis.__wowSettings.edIn({ ...ED_DEF, title: this._config.title ?? "", theme: this._config.theme ?? "auto", language: this._config.language ?? "auto", animations: this._config.animations, double_tap_action: this._config.double_tap_action ?? "fullscreen" });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
     this._add.hass = this._hass;
     if (this._add.value === undefined) this._add.value = "";
     const rows = normRows(this._config);
@@ -1232,6 +1233,7 @@ class ControlWowButtonEditor extends HTMLElement {
     this._form.schema = BTN_SCHEMA(kind, lg);
     const c = this._config;
     this._form.data = globalThis.__wowSettings.edIn({ ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", language: c.language ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

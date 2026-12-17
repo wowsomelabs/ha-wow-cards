@@ -16,6 +16,7 @@
 const WI = globalThis.__wowI18n, WS = globalThis.__wowSettings; // from wow-core.js (deps: ["core"])
 const VERSION = "1.0.0";
 const DASH = "wow-cards";
+const SECTIONS = ["home", "device"];
 
 const I18N = {
   en: {
@@ -33,7 +34,8 @@ const I18N = {
     err_save: "It could not be saved. Try again.",
     dash_t: "Keep it at hand", dash_d: "Create the WOW Cards dashboard in the sidebar, with these settings and the migrator.",
     dash_btn: "Create the dashboard", dash_busy: "Creating…", dash_ok: "It is in the sidebar.", dash_open: "Open", dash_err: "The dashboard could not be created. Try again.",
-    dash_view: "Settings",
+    dash_view: "Settings", close: "Close",
+    link: "Settings for every card at once: animations and more.", link_btn: "WOW Cards settings",
   },
   es: {
     title: "Ajustes de WOW Cards", card_desc: "Ajustes para todas las tarjetas WOW: de toda la casa y de este dispositivo.",
@@ -50,7 +52,8 @@ const I18N = {
     err_save: "No se ha podido guardar. Inténtalo de nuevo.",
     dash_t: "Tenlo siempre a mano", dash_d: "Crea el panel WOW Cards en la barra lateral, con estos ajustes y el migrador.",
     dash_btn: "Crear el panel", dash_busy: "Creando…", dash_ok: "Ya está en la barra lateral.", dash_open: "Abrir", dash_err: "No se ha podido crear el panel. Inténtalo de nuevo.",
-    dash_view: "Ajustes",
+    dash_view: "Ajustes", close: "Cerrar",
+    link: "Ajustes para todas las tarjetas a la vez: animaciones y más.", link_btn: "Ajustes de WOW Cards",
   },
   ca: {
     title: "Ajustos de WOW Cards", card_desc: "Ajustos per a totes les targetes WOW: de tota la casa i d'aquest dispositiu.",
@@ -67,7 +70,8 @@ const I18N = {
     err_save: "No s'ha pogut desar. Torna-ho a provar.",
     dash_t: "Tingues-ho sempre a mà", dash_d: "Crea el tauler WOW Cards a la barra lateral, amb aquests ajustos i el migrador.",
     dash_btn: "Crear el tauler", dash_busy: "Creant…", dash_ok: "Ja és a la barra lateral.", dash_open: "Obre", dash_err: "No s'ha pogut crear el tauler. Torna-ho a provar.",
-    dash_view: "Ajustos",
+    dash_view: "Ajustos", close: "Tanca",
+    link: "Ajustos per a totes les targetes alhora: animacions i més.", link_btn: "Ajustos de WOW Cards",
   },
 };
 const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -112,6 +116,10 @@ h3{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercas
 .btn:active{transform:scale(.96)}
 .btn.sec{background:rgba(var(--ink),.08);color:rgb(var(--ink))}
 .btn[aria-disabled="true"]{opacity:.55;pointer-events:none}
+.x{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mut);transition:background .2s,color .2s}
+.x:hover{background:rgba(var(--ink),.08);color:rgb(var(--ink))}
+.x:focus-visible{outline:2px solid rgb(var(--rgb));outline-offset:2px}
+@media (max-width:600px){:host([dialog]) ha-card{min-height:100dvh;border-radius:0;border:none}}
 [hidden]{display:none!important}
 .noanim *{transition:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -124,6 +132,7 @@ const ICONS = {
   info: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 16v-4", "M12 8h.01"],
   alert: ["M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "M12 9v4", "M12 17h.01"],
   side: ["M3 3h18v18H3z", "M9 3v18"],
+  x: ["M18 6 6 18", "M6 6l12 12"],
 };
 const NS = "http://www.w3.org/2000/svg";
 const icon = (n) => {
@@ -153,8 +162,65 @@ function isDark(hass, cfg) {
 const reduceMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 let seq = 0;
 
+/* The settings over any page: a modal dialog (top layer, so it also covers an open card editor). */
+const DLG_CSS = `
+dialog.wow-settings-dlg{border:none;padding:0;margin:auto;background:transparent;width:min(560px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;border-radius:var(--ha-card-border-radius,12px);overscroll-behavior:contain}
+dialog.wow-settings-dlg:focus{outline:none}
+dialog.wow-settings-dlg::backdrop{background:rgba(0,0,0,.55)}
+dialog.wow-settings-dlg[open]{animation:wow-settings-in .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes wow-settings-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@media (max-width:600px){dialog.wow-settings-dlg{width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}}
+@media (prefers-reduced-motion:reduce){dialog.wow-settings-dlg[open]{animation:none}}
+`;
+const deepActive = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+const haHass = () => document.querySelector("home-assistant")?.hass;
+
 class WowSettingsCard extends HTMLElement {
   static getStubConfig() { return {}; }
+  /* Opens the settings over the current page; `section` scrolls to one of them ("home", "device"). */
+  static open(hass, section) {
+    hass = hass || haHass();
+    if (!hass) return null;
+    if (!document.getElementById("wow-settings-css")) {
+      const st = document.createElement("style");
+      st.id = "wow-settings-css";
+      st.textContent = DLG_CSS;
+      document.head.append(st);
+    }
+    document.querySelector("dialog.wow-settings-dlg")?.close();
+    const back = deepActive(), d = document.createElement("dialog"), card = document.createElement("wow-settings-card");
+    d.className = "wow-settings-dlg";
+    d.setAttribute("aria-label", T(WI.lang(hass, {}), "title"));
+    card.setConfig({ dialog: true, section });
+    card._close = () => d.close();
+    card.hass = hass;
+    d.append(card);
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // the backdrop
+    // Esc closes ours, not a Home Assistant dialog underneath (which may also be listening).
+    d.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); d.close(); } });
+    d.addEventListener("close", () => { d.remove(); back?.focus?.(); });
+    document.body.append(d);
+    d.showModal();
+    // After the frame: a Home Assistant dialog underneath may pull the focus back to itself first.
+    const focusX = () => card.shadowRoot?.querySelector(".x")?.focus();
+    focusX();
+    requestAnimationFrame(focusX);
+    return d;
+  }
+  /* A line at the top of a card editor that opens the settings: where people already are. */
+  static edLink(ed) {
+    const root = ed?.shadowRoot || ed;
+    if (!root) return;
+    const hass = ed._hass || ed.hass, lg = WI.lang(hass, ed._config);
+    let box = [...root.children].find((c) => c.classList?.contains("wow-set-link"));
+    if (box?.dataset.lg === lg) return;
+    box?.remove();
+    const btn = h("button", { type: "button", style: "background:none;border:none;padding:6px 4px;font:inherit;font-weight:600;color:var(--primary-color);cursor:pointer;white-space:nowrap;border-radius:8px" }, T(lg, "link_btn"));
+    btn.addEventListener("click", () => WowSettingsCard.open(ed._hass || ed.hass));
+    box = h("div.wow-set-link", { "data-lg": lg, style: "display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;margin:0 0 16px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--secondary-text-color);background:rgba(var(--rgb-primary-color,3,169,244),.08)" },
+      h("span", { style: "flex:1 1 200px" }, T(lg, "link")), btn);
+    root.prepend(box);
+  }
   setConfig(c) {
     this._config = { ...(c || {}) };
     if (this._built) this._build();
@@ -222,6 +288,8 @@ class WowSettingsCard extends HTMLElement {
     const id = `ws${++seq}`, t = (k, v) => this._t(k, v);
     const e = (this._el = {});
     e.st = h("p.st", { id: `${id}-st` });
+    e.x = h("button.x", { type: "button", "aria-label": t("close"), title: t("close") }, icon("x"));
+    e.x.addEventListener("click", () => this._close?.());
     e.local = h("div.note", { role: "status", hidden: true }, icon("alert"), h("span", null, t("st_local")));
     e.admin = h("div.note.info", { hidden: true }, icon("info"), h("span", null, t("not_admin")));
     e.home = this._seg(`${id}-ha`, [["on", t("on")], ["off", t("off")]], (v) => this._save("home", v === "on"));
@@ -235,6 +303,7 @@ class WowSettingsCard extends HTMLElement {
     e.dashOpen.addEventListener("click", (ev) => {
       // Navigate inside the Home Assistant app instead of reloading the page.
       ev.preventDefault();
+      this._close?.();
       history.pushState(null, "", e.dashOpen.getAttribute("href"));
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     });
@@ -242,13 +311,13 @@ class WowSettingsCard extends HTMLElement {
     e.dash = h("div.dash", { hidden: true }, h("span.bdg", null, icon("side")), h("div.lbl", null, h("b", null, t("dash_t")), e.dashD), e.dashBtn, e.dashOpen);
     e.card = h("ha-card", { lang: this._tl, "aria-labelledby": `${id}-t` },
       h("div.glow", { "aria-hidden": "true" }),
-      h("div.hd", null, h("span.bdg", null, icon("gear")), h("div", null, h("h2", { id: `${id}-t` }, t("title")), e.st)),
+      h("div.hd", null, h("span.bdg", null, icon("gear")), h("div", null, h("h2", { id: `${id}-t` }, t("title")), e.st), this._config.dialog && e.x),
       e.local,
-      h("section", { "aria-labelledby": `${id}-hh` },
+      h("section", { "aria-labelledby": `${id}-hh`, "data-sec": "home" },
         h("h3", { id: `${id}-hh` }, t("h_home")),
         h("div.row", null, h("div.lbl", null, h("b", { id: `${id}-ha` }, t("anim")), h("small", null, t("anim_home_d"))), e.home),
         e.admin),
-      h("section", { "aria-labelledby": `${id}-dh` },
+      h("section", { "aria-labelledby": `${id}-dh`, "data-sec": "device" },
         h("h3", { id: `${id}-dh` }, t("h_device")),
         h("div.row", null, h("div.lbl", null, h("b", { id: `${id}-da` }, t("anim")), h("small", null, t("anim_dev_d")), e.devNow), e.dev),
         e.reduce),
@@ -259,6 +328,9 @@ class WowSettingsCard extends HTMLElement {
     this.shadowRoot.replaceChildren(style, e.card);
     this._built = true;
     this._update(true);
+    this.toggleAttribute("dialog", !!this._config.dialog);
+    const sec = SECTIONS.includes(this._config.section) && this.shadowRoot.querySelector(`[data-sec="${this._config.section}"]`);
+    if (sec) requestAnimationFrame(() => sec.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" }));
     this._paintDash();
   }
 

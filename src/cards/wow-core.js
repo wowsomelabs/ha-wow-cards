@@ -18,6 +18,7 @@
  * globalThis.__wowSettings
  *   anim(card, cfg)          animations for a card: card > this device > home > default (see below).
  *   hass(h), setHome, setDevice, on(fn), animSel(), edIn(data)   levels, writing and editors.
+ *   open(hass, section), edLink(editor)   the settings screen over any page, and the editors' link to it.
  *
  * globalThis.__wowA11y
  *   describe(el, text)       accessible name from the element's visible text (WCAG 2.5.3) and
@@ -255,8 +256,13 @@
   const edIn = (data) => { const v = cardVal(data?.animations); return { ...data, animations: v === true ? "on" : v === false ? "off" : "auto" }; };
   /* Editors: back to the YAML older versions read (true / false), or nothing when automatic */
   const edOut = (cfg) => { const v = cardVal(cfg?.animations), o = { ...cfg }; if (v === undefined) delete o.animations; else o.animations = v; return o; };
+  /* The settings screen and the editors' link to it live in the settings bundle, loaded on first use. */
+  const later = (fn) => (...a) => {
+    globalThis.__wowLoader?.load?.("settings")?.catch?.(() => {}); // the loader ignores whenDefined from our own bundles
+    return customElements.whenDefined("wow-settings-card").then((C) => C[fn]?.(...a));
+  };
   globalThis.__wowSettings = {
-    v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut,
+    v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut, open: later("open"), edLink: later("edLink"),
     get home() { return S.home; }, get device() { return S.device; }, get status() { return S.status; },
     on: (f) => { S.subs.add(f); return () => S.subs.delete(f); },
   };

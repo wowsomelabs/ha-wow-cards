@@ -1191,6 +1191,7 @@ class PersonWowEditor extends HTMLElement {
     this._form.schema = pSchema(lg);
     const ents = (this._config.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).filter(Boolean);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, title: T(lg, "people"), ...this._config, entities: ents });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

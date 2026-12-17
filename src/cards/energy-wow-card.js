@@ -3377,6 +3377,7 @@ class EwcEditor extends HTMLElement {
       : t === "energy-wow-card" ? { show_cost: true, ...this._config, tariff: this._config.tariff || (wowOwnPrice(this._config) ? wowOwnPrice(this._config).tariff : "inherit") }
       : t === "battery-wow-card" ? { show_cost: true, ...this._config } : this._config;
     this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("energy-wow-editor")) customElements.define("energy-wow-editor", EwcEditor);

@@ -1246,6 +1246,7 @@ class TemperatureWowEditor extends HTMLElement {
     this._form.hass = this._hass;
     if (this._form.schema !== this._schema) this._form.schema = this._schema;
     this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

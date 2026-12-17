@@ -1689,6 +1689,7 @@ class DoorWowEditor extends HTMLElement {
     const m = this._config.mode, latch = m === "latch" || (m !== "sensor" && /^(switch|button|input_button|script|lock)\./.test(this._config.entity || ""));
     this._form.schema = schemaFor(latch, lg);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

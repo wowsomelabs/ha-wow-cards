@@ -1596,6 +1596,7 @@ class ClimateWowEditor extends HTMLElement {
     const lg = this._lg;
     if (lg !== this._slg) { this._slg = lg; this._form.schema = C_SCHEMA(lg); }
     this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 
