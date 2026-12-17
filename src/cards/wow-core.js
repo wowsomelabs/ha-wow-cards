@@ -282,7 +282,7 @@
   };
   globalThis.__wowSettings = {
     v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut, migrate, open: later("open"), edLink: later("edLink"),
-    get home() { return S.home; }, get device() { return S.device; }, get status() { return S.status; },
+    get home() { return S.home; }, get device() { return S.device; }, get status() { return S.status; }, get h() { return S.h; },
     on: (f) => { S.subs.add(f); return () => S.subs.delete(f); },
   };
 })();

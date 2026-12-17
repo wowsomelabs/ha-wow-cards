@@ -4,8 +4,9 @@
  * - file:  source file in src/cards/
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
- *          shared translation helpers and defines no card. Besides that, energy provides
- *          the light theme, per-device layout and editor to climate/weather, and
+ *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
+ *          electricity price by the hour, for the energy cards and the settings. Besides
+ *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
  *          dialogs; the migrator needs all of them. Most of these go away once a
  *          shared wow-core module exists.
@@ -25,10 +26,17 @@ export const CARDS = [
     cards: [],
   },
   {
+    id: "tariff",
+    file: "wow-tariff.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
     id: "energy",
     file: "energy-wow-card.js",
     tags: ["energy-wow-card", "battery-wow-card", "energy-flow-wow-card", "battery-health-wow-card", "energy-wow-dialog", "energy-wow-editor"],
-    deps: ["core"],
+    deps: ["tariff", "core"],
     cards: [
       { type: "energy-wow-card", name: "Energy WOW Card", description: "Live power with glow, particles and a 24 h chart. Tap for fullscreen history." },
       { type: "battery-wow-card", name: "Battery WOW Card", description: "Battery with an animated liquid level, status and estimated runtime. Tap for fullscreen history." },
@@ -40,7 +48,7 @@ export const CARDS = [
     id: "consumption",
     file: "consumption-wow-card.js",
     tags: ["consumption-wow-card", "consumption-wow-editor"],
-    deps: ["energy", "core"],
+    deps: ["energy", "tariff", "core"],
     cards: [{ type: "consumption-wow-card", name: "Consumption WOW Card", description: "What is using power right now: devices ranked live, share of the total, runtime, today's usage and cost." }],
   },
   {
@@ -128,7 +136,7 @@ export const CARDS = [
     id: "settings",
     file: "wow-settings-card.js",
     tags: ["wow-settings-card"],
-    deps: ["core"],
+    deps: ["tariff", "core"],
     cards: [{ type: "wow-settings-card", name: "WOW Cards settings", description: "Settings for every WOW card: for the whole home and for this device.", preview: false }],
   },
   {

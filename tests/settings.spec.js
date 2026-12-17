@@ -267,7 +267,7 @@ test.describe("settings · from anywhere", () => {
     const dlg = page.locator("dialog.wow-settings-dlg");
     await expect(dlg).toBeVisible();
     await expect(dlg).toHaveAttribute("aria-label", "WOW Cards settings");
-    await expect(dlg.locator("wow-settings-card [role=radiogroup]")).toHaveCount(3);
+    await expect(dlg.locator("wow-settings-card [role=radiogroup]")).toHaveCount(6); // animations ×2, tariff, template, periods, paint
     await expect(dlg.locator("wow-settings-card .x")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dlg).toHaveCount(0);
@@ -289,7 +289,7 @@ test.describe("settings · from anywhere", () => {
     test(`the settings dialog has no accessibility issues (${theme})`, async ({ page }) => {
       await openCard(page, { card: "light-wow-card", lang: "en", theme });
       await page.evaluate(() => globalThis.__wowSettings.open(window.__hass));
-      await expect(page.locator("dialog.wow-settings-dlg wow-settings-card [role=radiogroup]")).toHaveCount(3);
+      await expect(page.locator("dialog.wow-settings-dlg wow-settings-card [role=radiogroup]")).toHaveCount(6); // animations ×2, tariff, template, periods, paint
       await page.waitForTimeout(400);
       const r = await new AxeBuilder({ page }).include("dialog.wow-settings-dlg").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
@@ -390,16 +390,6 @@ test.describe("settings · electricity price at home level", () => {
     const card = "wow-settings-card";
     const sec = (page) => page.locator(`${card} [data-sec=price]`);
 
-    test("3 periods: prices with a comma or a point are saved for the whole home", async ({ page }) => {
-      await openCard(page, { card, lang: "en" });
-      await sec(page).getByRole("radio", { name: "3 periods (2.0TD)" }).click();
-      await sec(page).getByRole("textbox", { name: /^Peak €\/kWh$/ }).fill("0,182");
-      await sec(page).getByRole("textbox", { name: /^Standard €\/kWh$/ }).fill("0.118");
-      await sec(page).getByRole("textbox", { name: /^Off-peak €\/kWh$/ }).fill("0.07");
-      await sec(page).getByRole("textbox", { name: /^Off-peak €\/kWh$/ }).press("Tab");
-      await expect.poll(() => stored(page)).toEqual({ tariff: "2.0td", price_peak: 0.182, price_flat: 0.118, price_valley: 0.07 });
-    });
-
     test("a wrong number is not saved and says why", async ({ page }) => {
       await openCard(page, { card, lang: "en" });
       await sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ }).fill("cheap");
@@ -441,7 +431,7 @@ test.describe("settings · electricity price at home level", () => {
       await openCard(page, { card, lang: "en" });
       await expect(sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ })).toHaveValue("0.2");
       await expect(sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ })).toBeDisabled();
-      await expect(sec(page).locator("[role=radiogroup]")).toHaveAttribute("aria-disabled", "true");
+      await expect(sec(page).locator("[role=radiogroup]").first()).toHaveAttribute("aria-disabled", "true");
     });
 
     test("the price section has no accessibility issues, with the sensor list open", async ({ page }) => {
@@ -453,4 +443,160 @@ test.describe("settings · electricity price at home level", () => {
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
   });
+});
+
+test.describe("settings · price by the hour (time-of-use)", () => {
+  test.use({ timezoneId: "Europe/Madrid" });
+  const card = "wow-settings-card";
+  const sec = (page) => page.locator(`${card} [data-sec=price]`);
+  const stored = (page) => page.evaluate((KEY) => window.__sysStore.data[KEY]?.price ?? null, KEY);
+  const at = (iso) => new Date(iso).getTime();
+  // Wednesday 16 December 2026, 9:15 in Madrid: standard (llano) in the 2.0TD, until peak at 10:00
+  const WED = "2026-12-16T09:15:00+01:00";
+  const IT = { tariff: "tou", tou: { tpl: "it", prices: [0.31, 0.27, 0.22] } };
+  const FR = { tariff: "tou", tou: { tpl: "fr", prices: [0.25, 0.18] } };
+
+  test("the 2.0TD of before gives exactly the same periods, every half hour of a year", async ({ page }) => {
+    await openCard(page, { card: "energy-wow-card", lang: "en" });
+    const diff = await page.evaluate(() => {
+      const HOLI = ["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"];
+      const old = (t) => { const d = new Date(t), wd = d.getDay(), h = d.getHours(); if (wd === 0 || wd === 6 || HOLI.includes(`${d.getMonth() + 1}-${d.getDate()}`) || h < 8) return "valley"; return (h >= 10 && h < 14) || (h >= 18 && h < 22) ? "peak" : "flat"; };
+      const T = globalThis.__wowTariff, u = T.of({ tariff: "2.0td", price_peak: 0.2, price_flat: 0.12, price_valley: 0.07 }), out = [];
+      for (let t = new Date(2027, 0, 1).getTime(); t < new Date(2028, 0, 1).getTime(); t += 30 * 60e3) if (T.key(u, T.at(u, t)) !== old(t)) out.push(new Date(t).toString());
+      return out;
+    });
+    expect(diff).toEqual([]);
+  });
+
+  test("By the hour starts from the home's country template and keeps prices typed with a comma", async ({ page }) => {
+    await page.clock.setFixedTime(at(WED));
+    await openCard(page, { card, lang: "en" });
+    await sec(page).getByRole("radio", { name: "By the hour" }).click();
+    await expect(sec(page).getByRole("radio", { name: "Spain 2.0TD" })).toHaveAttribute("aria-checked", "true");
+    for (const [n, v] of [["Peak", "0,182"], ["Standard", "0.118"], ["Off-peak", "0,071"]]) {
+      const f = sec(page).getByRole("textbox", { name: new RegExp(`^${n} `) });
+      await f.fill(v);
+      await f.press("Tab");
+    }
+    await expect.poll(() => stored(page)).toEqual({ tariff: "tou", tou: { tpl: "es", prices: [0.182, 0.118, 0.071], hol: "es" } });
+    await expect(sec(page).locator(".nowl")).toHaveText("Now: Standard · rises to peak at 10:00");
+    await expect(sec(page).locator("[role=grid]").first().locator("[role=gridcell]").nth(20)).toHaveAccessibleName("10:00 to 10:30: Peak");
+  });
+
+  test("an older 2.0TD price shows as the Spanish template, with its prices", async ({ page }) => {
+    await seed(page, { home: { price: { tariff: "2.0td", price_peak: 0.2, price_flat: 0.12, price_valley: 0.07 } } });
+    await openCard(page, { card, lang: "en" });
+    await expect(sec(page).getByRole("radio", { name: "By the hour" })).toHaveAttribute("aria-checked", "true");
+    await expect(sec(page).getByRole("radio", { name: "Spain 2.0TD" })).toHaveAttribute("aria-checked", "true");
+    await expect(sec(page).getByRole("textbox", { name: /^Peak / })).toHaveValue("0.2");
+  });
+
+  test("Italy: F1, F2 and F3, with the prices kept from the template before", async ({ page }) => {
+    await page.clock.setFixedTime(at(WED));
+    await seed(page, { home: { price: { tariff: "tou", tou: { tpl: "es", prices: [0.2, 0.12, 0.07] } } } });
+    await openCard(page, { card, lang: "en" });
+    await sec(page).getByRole("radio", { name: "Italy F1·F2·F3" }).click();
+    await expect.poll(() => stored(page)).toEqual({ tariff: "tou", tou: { tpl: "it", prices: [0.2, 0.12, 0.07], hol: "" } });
+    await expect(sec(page).getByRole("textbox", { name: /^F1 / })).toHaveValue("0.2");
+    await expect(sec(page).locator(".nowl")).toHaveText("Now: F1 · drops to F2 at 19:00");
+    await expect(sec(page).locator(".hint").filter({ hasText: "Workday" })).toHaveText(/^No holidays/);
+  });
+
+  test("dragging over the hours paints them and makes the schedule your own", async ({ page }) => {
+    await seed(page, { home: { price: { tariff: "tou", tou: { tpl: "es", prices: [0.2, 0.12, 0.07] } } } });
+    await openCard(page, { card, lang: "en" });
+    await sec(page).getByRole("radio", { name: "Off-peak", exact: true }).click();
+    const row = sec(page).locator("[role=row]").first(), b = await row.boundingBox();
+    await page.mouse.move(b.x + (b.width * 28.3) / 48, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + (b.width * 31.7) / 48, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    // 14:00 to 16:00 on weekdays, now off-peak
+    await expect.poll(() => stored(page).then((p) => p?.tou?.wk)).toBe("222222222222222211110000000022221111000000001111");
+    expect((await stored(page)).tou).toMatchObject({ tpl: "mine", n: 3, prices: [0.2, 0.12, 0.07], sat: "2".repeat(48) });
+    await expect(sec(page).getByRole("radio", { name: "My own" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("with the keyboard: arrows move, a number paints with that period", async ({ page }) => {
+    await page.clock.setFixedTime(at(WED));
+    await seed(page, { home: { price: { tariff: "tou", tou: { tpl: "es", prices: [0.2, 0.12, 0.07] } } } });
+    await openCard(page, { card, lang: "en" });
+    const cells = sec(page).locator("[role=grid]").first().locator("[role=gridcell]");
+    await cells.nth(18).focus(); // 9:00, the current half hour's row and slot
+    await page.keyboard.press("ArrowRight");
+    await expect(cells.nth(19)).toBeFocused();
+    await page.keyboard.press("1");
+    await expect.poll(() => stored(page).then((p) => p?.tou?.wk?.[19])).toBe("0");
+    await page.keyboard.press("ArrowDown");
+    await expect(sec(page).locator("[role=grid]").nth(1).locator("[role=gridcell]").nth(19)).toBeFocused();
+  });
+
+  test("My own with 2 periods: the dearest and the cheapest keep their price", async ({ page }) => {
+    await seed(page, { home: { price: { tariff: "tou", tou: { tpl: "es", prices: [0.2, 0.12, 0.07] } } } });
+    await openCard(page, { card, lang: "en" });
+    await sec(page).getByRole("radio", { name: "My own" }).click();
+    await sec(page).getByRole("radio", { name: "2 periods" }).click();
+    await expect.poll(() => stored(page).then((p) => p?.tou)).toMatchObject({ tpl: "mine", n: 2, prices: [0.2, 0.07] });
+    expect((await stored(page)).tou.wk).toBe("111111111111111100000000000000000000000000000000");
+    await expect(sec(page).getByRole("textbox", { name: /^Standard / })).toBeHidden();
+  });
+
+  test("a user who is not an admin sees the hours but cannot paint them", async ({ page }) => {
+    await seed(page, { home: { price: IT }, notAdmin: true });
+    await openCard(page, { card, lang: "en" });
+    await expect(sec(page).locator("[role=grid]").first()).toHaveAttribute("aria-readonly", "true");
+    const row = sec(page).locator("[role=row]").first(), b = await row.boundingBox();
+    await page.mouse.click(b.x + 5, b.y + b.height / 2);
+    await page.waitForTimeout(300);
+    expect(await stored(page)).toEqual(IT);
+  });
+
+  test("France HP/HC: Consumption knows the cheap hours start at 22:00", async ({ page }) => {
+    await page.clock.setFixedTime(at("2026-12-16T21:10:00+01:00"));
+    await seed(page, { home: { price: FR } });
+    await openCard(page, { card: "consumption-wow-card", lang: "en" });
+    const r = await page.evaluate(() => { const x = window.__card._tramo(); return { label: x.label, px: x.px, next: x.next && { label: x.next.label, at: new Date(x.next.t).toTimeString().slice(0, 5), cheaper: x.next.cheaper } }; });
+    expect(r).toEqual({ label: "peak", px: 0.25, next: { label: "off-peak", at: "22:00", cheaper: true } });
+  });
+
+  test("Italy: the energy cards name the period F1", async ({ page }) => {
+    await page.clock.setFixedTime(at(WED.replace("09:15", "11:00")));
+    await seed(page, { home: { price: IT } });
+    await openCard(page, { card: "energy-wow-card", lang: "en" });
+    expect(await page.evaluate(() => { const x = window.__card._tramo(); return [x.label, x.px]; })).toEqual(["F1", 0.31]);
+  });
+
+  test("Energy Flow adds up what is bought in each of 2 periods", async ({ page }) => {
+    await seed(page, { home: { price: FR } });
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    const r = await page.evaluate(() => {
+      const c = window.__card, S = { n: 2, hrs: () => 1, t: (i) => new Date(2026, 11, 16, i ? 23 : 12).getTime(), a: (i) => new Date(2026, 11, 16, i ? 23 : 12).getTime(), get: () => null };
+      c._inputs = () => ({ s: 0, gb: 1000, gs: 0, bc: 0, bd: 0, home: 1000 });
+      const T = c._accum(S).T;
+      return Object.fromEntries(Object.entries(T.per).map(([k, v]) => [k, [v.wh, Math.round(v.cost * 100) / 100]]));
+    });
+    expect(r).toEqual({ peak: [1000, 0.25], valley: [1000, 0.18] });
+  });
+
+  test("the editor of an energy card says the home price by the hour", async ({ page }) => {
+    await seed(page, { home: { price: IT } });
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    await page.evaluate(async () => {
+      const ed = await customElements.get("energy-flow-wow-card").getConfigElement();
+      ed.hass = window.__hass;
+      ed.setConfig({ ...window.__card.__wowCfg, type: "custom:energy-flow-wow-card" });
+      document.body.prepend(ed);
+    });
+    await expect(page.locator(".wow-set-link span")).toHaveText(/^Electricity price for the whole home: F1 0\.31 · F2 0\.27 · F3 0\.22 .\/kWh\.$/);
+  });
+
+  for (const theme of ["dark", "light"]) {
+    test(`the hours editor has no accessibility issues (${theme})`, async ({ page }) => {
+      await seed(page, { home: { price: { tariff: "tou", tou: { tpl: "mine", n: 3, prices: [0.2, 0.12, 0.07], wk: "2".repeat(16) + "1".repeat(32), sat: "2".repeat(48), sun: "2".repeat(48) } } } });
+      await openCard(page, { card, lang: "en", theme });
+      await page.waitForTimeout(400);
+      const r = await new AxeBuilder({ page }).include(card).analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
 });

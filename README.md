@@ -168,7 +168,7 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
 | `language` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
-The electricity price is the home's, set once in the [WOW Cards settings](#wow-settings-card) for every energy card and device: a fixed price, the Spanish 2.0TD periods or a price sensor, which works with any price that changes during the day, in any country (PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e). Without a price, the money strip offers to set it. A price written in this card by an earlier version moves to the home settings the first time an administrator opens the dashboard. Tap any node to open its history.
+The electricity price is the home's, set once in the [WOW Cards settings](#wow-settings-card) for every energy card and device: a fixed price, a price by the hour (Spain 2.0TD, Italy F1·F2·F3, France HP/HC, UK Economy 7 or your own schedule) or a price sensor, which works with any price that changes during the day, in any country (PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e). Without a price, the money strip offers to set it. A price written in this card by an earlier version moves to the home settings the first time an administrator opens the dashboard. Tap any node to open its history.
 
 ### battery-health-wow-card
 
@@ -189,7 +189,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `name` | localised | Title |
 | `clean_names` | `true` | Cleans names ("plug", "Power", repeated words) |
 | `show_details` / `show_bar` / `show_cost` | `true` | On-time and today's kWh / share bar / money on the card |
-| `tariff` | the home's | `inherit` (the home price, from the [settings](#wow-settings-card)), or a price of this card's own: `fixed`, `2.0td` (Spanish periods) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
+| `tariff` | the home's | `inherit` (the home price, from the [settings](#wow-settings-card)), or a price of this card's own: `fixed`, `2.0td` (Spanish periods), `tou` (by the hour, see below) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley`, `tou` or `buy_price_entity` |
 | `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
 | `currency` | Home Assistant's | ISO code or symbol |
 | `tap_action` | `history` | `history`, `more-info`, `none` |
@@ -422,7 +422,8 @@ type: custom:wow-settings-card
 Settings every card shares, so you change them once instead of card by card:
 
 - **Home:** for every device and every user, saved in Home Assistant and applied at once. Only an administrator can change them; everyone else sees them. Needs Home Assistant 2025.12 or later; on older versions they are kept in that browser.
-  - **Electricity price:** a fixed price, the Spanish 2.0TD periods or a price sensor (found with a search that suggests your price sensors first), and an optional selling price or sensor. Energy Flow, Energy, Battery and Consumption use it; Energy and Consumption can still have a price of their own.
+  - **Electricity price:** a fixed price, a price by the hour or a price sensor (found with a search that suggests your price sensors first), and an optional selling price or sensor. Energy Flow, Energy, Battery and Consumption use it; Energy and Consumption can still have a price of their own.
+  - **By the hour:** pick your tariff (Spain 2.0TD, Italy F1·F2·F3, France HP/HC, UK Economy 7) and write the price of each period. The 24-hour strips show the schedule for weekdays, Saturdays and Sundays and holidays; tap or drag over them to paint hours with another period, and the schedule becomes your own (2 or 3 periods, by the half hour). A line below says which period it is now and when it changes. Holidays come from Home Assistant's Workday integration when you have it, and the Spanish template also knows the national ones. In YAML, a card of its own takes `tariff: tou` with `tou: { tpl: it, prices: [0.31, 0.27, 0.22] }`, or `tpl: mine` with `n`, `prices` and `wk`, `sat`, `sun`: 48 digits each, one per half hour from 0:00, 0 being the dearest period.
 - **This device:** only in this browser, for example to turn off animations on an old wall tablet.
 
 An option written in a card always wins, then this device, then the home. Each card's editor tells you where its value comes from. You don't need to add this card anywhere: every card editor has a **WOW Cards settings** line at the top that opens them over the page (energy cards show the home price there), and Energy Flow without a price offers to set it. The settings can also create the **WOW Cards** dashboard in the sidebar, with the settings and the migrator.

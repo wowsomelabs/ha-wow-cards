@@ -89,7 +89,7 @@ const CW_I18N = {
     o_inherit: "La de la casa (ajustes de WOW Cards)", o_fixed: "Precio fijo", o_td: "3 tramos (2.0TD España): punta, llano y valle", o_sensor: "Precio que cambia durante el día (sensor: PVPC, Octopus…)",
     o_history: "Abrir historial", o_moreinfo: "Más información de HA", o_none: "Nada", o_days: { one: "{n} día", other: "{n} días" },
     o_auto_theme: "Automático (como Home Assistant)", o_light: "Claro", o_dark: "Oscuro", o_auto_lang: "Automático (como Home Assistant)",
-    tf_td: "3 tramos (punta {a} · llano {b} · valle {c} por kWh)", tf_sensor: "precio por horas ({e})", tf_fixed: "precio fijo de {p} por kWh",
+    tf_td: "3 tramos (punta {a} · llano {b} · valle {c} por kWh)", tf_sensor: "precio por horas ({e})", tf_fixed: "precio fijo de {p} por kWh", tf_tou: "por horas ({p} por kWh)", o_tou: "Por horas (su propio horario)", h_tariff_tou: "Sus horas están en el YAML (tou). Para toda la casa, ponlas en los ajustes de WOW Cards.",
     cost_own: "Tarifa propia: {t}.", cost_fill: "Completa los precios de abajo.", cost_shared: "Precio de la casa: {t}.", cost_none: "Aún no hay precio de la luz: ponlo para toda la casa en los ajustes de WOW Cards, o elige uno aquí.",
     cost_hidden: "Ocultos en la tarjeta. Al tocar un aparato, su vista ampliada muestra siempre lo que cuesta.", cost_shown: "Se ven en la tarjeta y siempre en la vista ampliada de cada aparato.",
     ex_example: "Por ejemplo «sensor.victron_», «enchufe_tele» o «*_total*». Puedes añadir varios.", ex_none: "Ahora mismo no coincide ningún sensor de potencia.",
@@ -152,7 +152,7 @@ const CW_I18N = {
     o_inherit: "The home's (WOW Cards settings)", o_fixed: "Fixed price", o_td: "3 periods (Spanish 2.0TD): peak, standard, off-peak", o_sensor: "Price that changes during the day (sensor)",
     o_history: "Open history", o_moreinfo: "HA more info", o_none: "Nothing", o_days: { one: "{n} day", other: "{n} days" },
     o_auto_theme: "Automatic (like Home Assistant)", o_light: "Light", o_dark: "Dark", o_auto_lang: "Automatic (like Home Assistant)",
-    tf_td: "3 periods (peak {a} · standard {b} · off-peak {c} per kWh)", tf_sensor: "hourly price ({e})", tf_fixed: "fixed price of {p} per kWh",
+    tf_td: "3 periods (peak {a} · standard {b} · off-peak {c} per kWh)", tf_sensor: "hourly price ({e})", tf_fixed: "fixed price of {p} per kWh", tf_tou: "by the hour ({p} per kWh)", o_tou: "By the hour (its own schedule)", h_tariff_tou: "Its hours are in the YAML (tou). For the whole home, set them in the WOW Cards settings.",
     cost_own: "Own tariff: {t}.", cost_fill: "Fill in the prices below.", cost_shared: "Home price: {t}.", cost_none: "No electricity price yet: set it for the whole home in WOW Cards settings, or choose one here.",
     cost_hidden: "Hidden on the card. Tapping a device, its full view always shows what it costs.", cost_shown: "Shown on the card and always in each device's full view.",
     ex_example: "For example “sensor.victron_”, “plug_tv” or “*_total*”. You can add several.", ex_none: "No power sensor matches right now.",
@@ -215,7 +215,7 @@ const CW_I18N = {
     o_inherit: "La de la casa (ajustos de WOW Cards)", o_fixed: "Preu fix", o_td: "3 trams (2.0TD Espanya): punta, pla i vall", o_sensor: "Preu que canvia durant el dia (sensor: PVPC, Octopus…)",
     o_history: "Obre l'historial", o_moreinfo: "Més informació de HA", o_none: "Res", o_days: { one: "{n} dia", other: "{n} dies" },
     o_auto_theme: "Automàtic (com Home Assistant)", o_light: "Clar", o_dark: "Fosc", o_auto_lang: "Automàtic (com Home Assistant)",
-    tf_td: "3 trams (punta {a} · pla {b} · vall {c} per kWh)", tf_sensor: "preu per hores ({e})", tf_fixed: "preu fix de {p} per kWh",
+    tf_td: "3 trams (punta {a} · pla {b} · vall {c} per kWh)", tf_sensor: "preu per hores ({e})", tf_fixed: "preu fix de {p} per kWh", tf_tou: "per hores ({p} per kWh)", o_tou: "Per hores (el seu propi horari)", h_tariff_tou: "Les seves hores són al YAML (tou). Per a tota la casa, posa-les als ajustos de WOW Cards.",
     cost_own: "Tarifa pròpia: {t}.", cost_fill: "Completa els preus de sota.", cost_shared: "Preu de la casa: {t}.", cost_none: "Encara no hi ha preu de la llum: posa'l per a tota la casa als ajustos de WOW Cards, o tria'n un aquí.",
     cost_hidden: "Amagats a la targeta. En tocar un aparell, la seva vista ampliada sempre mostra el que costa.", cost_shown: "Es veuen a la targeta i sempre a la vista ampliada de cada aparell.",
     ex_example: "Per exemple «sensor.victron_», «endoll_tele» o «*_total*». En pots afegir diversos.", ex_none: "Ara mateix no hi coincideix cap sensor de potència.",
@@ -278,7 +278,7 @@ const CW_I18N = {
     o_inherit: "Der des Zuhauses (WOW Cards-Einstellungen)", o_fixed: "Festpreis", o_td: "3 Zeitfenster (spanischer 2.0TD-Tarif)", o_sensor: "Preis, der sich im Tagesverlauf ändert (Sensor)",
     o_history: "Verlauf öffnen", o_moreinfo: "HA-Details", o_none: "Nichts", o_days: { one: "{n} Tag", other: "{n} Tage" },
     o_auto_theme: "Automatisch (wie Home Assistant)", o_light: "Hell", o_dark: "Dunkel", o_auto_lang: "Automatisch (wie Home Assistant)",
-    tf_td: "3 Zeitfenster (Hoch {a} · Mittel {b} · Nieder {c} pro kWh)", tf_sensor: "stündlicher Preis ({e})", tf_fixed: "Festpreis von {p} pro kWh",
+    tf_td: "3 Zeitfenster (Hoch {a} · Mittel {b} · Nieder {c} pro kWh)", tf_sensor: "stündlicher Preis ({e})", tf_fixed: "Festpreis von {p} pro kWh", tf_tou: "nach Uhrzeit ({p} pro kWh)", o_tou: "Nach Uhrzeit (eigener Zeitplan)", h_tariff_tou: "Die Zeiten stehen im YAML (tou). Für das ganze Zuhause stellst du sie in den WOW Cards-Einstellungen ein.",
     cost_own: "Eigener Tarif: {t}.", cost_fill: "Trage unten die Preise ein.", cost_shared: "Preis des Zuhauses: {t}.", cost_none: "Noch kein Strompreis: Lege ihn in den WOW Cards-Einstellungen für das ganze Zuhause fest oder wähle hier einen.",
     cost_hidden: "Auf der Karte ausgeblendet. Beim Antippen eines Geräts zeigt die Vollansicht immer, was es kostet.", cost_shown: "Auf der Karte sichtbar und immer in der Vollansicht jedes Geräts.",
     ex_example: "Zum Beispiel „sensor.victron_“, „steckdose_tv“ oder „*_total*“. Du kannst mehrere angeben.", ex_none: "Gerade passt kein Leistungssensor.",
@@ -341,7 +341,7 @@ const CW_I18N = {
     o_inherit: "Die van het huis (WOW Cards-instellingen)", o_fixed: "Vaste prijs", o_td: "3 periodes (Spaans 2.0TD-tarief)", o_sensor: "Prijs die over de dag verandert (sensor)",
     o_history: "Geschiedenis openen", o_moreinfo: "Meer info van HA", o_none: "Niets", o_days: { one: "{n} dag", other: "{n} dagen" },
     o_auto_theme: "Automatisch (zoals Home Assistant)", o_light: "Licht", o_dark: "Donker", o_auto_lang: "Automatisch (zoals Home Assistant)",
-    tf_td: "3 periodes (piek {a} · normaal {b} · dal {c} per kWh)", tf_sensor: "uurprijs ({e})", tf_fixed: "vaste prijs van {p} per kWh",
+    tf_td: "3 periodes (piek {a} · normaal {b} · dal {c} per kWh)", tf_sensor: "uurprijs ({e})", tf_fixed: "vaste prijs van {p} per kWh", tf_tou: "per uur ({p} per kWh)", o_tou: "Per uur (eigen schema)", h_tariff_tou: "De uren staan in de YAML (tou). Voor het hele huis stel je ze in bij de WOW Cards-instellingen.",
     cost_own: "Eigen tarief: {t}.", cost_fill: "Vul hieronder de prijzen in.", cost_shared: "Prijs van het huis: {t}.", cost_none: "Nog geen stroomprijs: stel hem in de WOW Cards-instellingen in voor het hele huis, of kies er hier een.",
     cost_hidden: "Verborgen op de kaart. Bij tikken op een apparaat toont de volledige weergave altijd wat het kost.", cost_shown: "Zichtbaar op de kaart en altijd in de volledige weergave van elk apparaat.",
     ex_example: "Bijvoorbeeld ‘sensor.victron_’, ‘stekker_tv’ of ‘*_total*’. Je kunt er meerdere toevoegen.", ex_none: "Er past nu geen enkele vermogenssensor.",
@@ -404,7 +404,7 @@ const CW_I18N = {
     o_inherit: "使用全屋电价（WOW Cards 设置）", o_fixed: "固定电价", o_td: "三个时段（西班牙 2.0TD）", o_sensor: "随时段变化的电价（传感器）",
     o_history: "打开历史", o_moreinfo: "HA 详细信息", o_none: "无", o_days: { other: "{n} 天" },
     o_auto_theme: "自动（跟随 Home Assistant）", o_light: "浅色", o_dark: "深色", o_auto_lang: "自动（跟随 Home Assistant）",
-    tf_td: "三个时段（峰时 {a} · 平时 {b} · 谷时 {c} 每 kWh）", tf_sensor: "分时电价（{e}）", tf_fixed: "固定电价 {p} 每 kWh",
+    tf_td: "三个时段（峰时 {a} · 平时 {b} · 谷时 {c} 每 kWh）", tf_sensor: "分时电价（{e}）", tf_fixed: "固定电价 {p} 每 kWh", tf_tou: "分时段（{p} 每 kWh）", o_tou: "分时段（自定义时段）", h_tariff_tou: "时段写在 YAML（tou）中。如需用于全屋，请在 WOW Cards 设置中设定。",
     cost_own: "本卡片电价：{t}。", cost_fill: "请填写下面的价格。", cost_shared: "全屋电价：{t}。", cost_none: "还没有电价：请在 WOW Cards 设置中为全屋设置，或在这里选择。",
     cost_hidden: "卡片上已隐藏。点按电器时，详情页始终显示费用。", cost_shown: "卡片上显示，并且在每个电器的详情页中始终显示。",
     ex_example: "例如“sensor.victron_”、“plug_tv”或“*_total*”。可以添加多个。", ex_none: "目前没有匹配的功率传感器。",
@@ -518,23 +518,22 @@ function cwAll(hass, c) {
 }
 
 /* ---------- Electricity price: same source as the energy flow card (energy-wow-card.js) ----------
-   Shared format: { tariff: fixed | 2.0td | sensor, buy_price, buy_price_entity, price_peak, price_flat, price_valley, currency } */
-const CW_HOLI = ["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"];
-function cwTd(t) {
-  const d = new Date(t), wd = d.getDay(), h = d.getHours();
-  if (wd === 0 || wd === 6 || CW_HOLI.includes(`${d.getMonth() + 1}-${d.getDate()}`) || h < 8) return "valley";
-  return (h >= 10 && h < 14) || (h >= 18 && h < 22) ? "peak" : "flat";
-}
+   Shared format: { tariff: fixed | 2.0td | tou | sensor, buy_price, buy_price_entity, price_peak, price_flat, price_valley, tou, currency }
+   Time-of-use schedules (tou, and the Spanish 2.0TD) come from wow-core. */
+const CW_TOU = globalThis.__wowTariff, CW_TOU_C = new WeakMap();
+const cwTou = (p) => { if (!p || typeof p !== "object") return null; let u = CW_TOU_C.get(p); if (u === undefined) CW_TOU_C.set(p, (u = CW_TOU.of(p))); return u; };
+/* Italy's periods are F1, F2 and F3; the others peak, standard and off-peak in the card's language. */
+const cwTierName = (u, i, T) => (u.tpl === "it" ? `F${i + 1}` : T(`tier_${CW_TOU.key(u, i)}`));
 const CW_TD_NAME = { peak: "punta", flat: "llano", valley: "valle" };
 const CW_TD_COL = { peak: "251,113,133", flat: "251,191,36", valley: "74,222,128" };
-const CW_PRICE_KEYS = ["tariff", "buy_price", "buy_price_entity", "price_peak", "price_flat", "price_valley", "currency"];
+const CW_PRICE_KEYS = ["tariff", "buy_price", "buy_price_entity", "price_peak", "price_flat", "price_valley", "tou", "currency"];
 const cOk = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
 const cPriceF = (st) => { const u = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return /mwh/.test(u) ? 0.001 : /kwh/.test(u) ? 1 : /wh/.test(u) ? 1000 : 1; };
 function cwOwnPrice(c) {
   if (!c || !c.tariff || c.tariff === "inherit") return null;
   const p = {};
   CW_PRICE_KEYS.forEach((k) => { if (c[k] !== undefined && c[k] !== "") p[k] = c[k]; });
-  const has = p.tariff === "sensor" ? !!p.buy_price_entity || cOk(p.buy_price) : p.tariff === "2.0td" ? [p.price_peak, p.price_flat, p.price_valley].some(cOk) : cOk(p.buy_price);
+  const has = p.tariff === "sensor" ? !!p.buy_price_entity || cOk(p.buy_price) : p.tariff === "2.0td" || p.tariff === "tou" ? CW_TOU.ok(CW_TOU.of(p)) : cOk(p.buy_price);
   return has ? p : null;
 }
 /* The home's price (WOW Cards settings), else the one an older Energy Flow card left in this browser. */
@@ -553,6 +552,8 @@ function cwPriceCfg(c) {
 }
 const cwTariffTxt = (p, lang, T, cur) => {
   const f = (v) => (cOk(v) ? CW_WI.money(Number(v), lang, cur, 1) : "–");
+  const u = p.tariff === "tou" ? CW_TOU.of(p) : null;
+  if (u) return T("tf_tou", { p: u.prices.map((v, i) => `${cwTierName(u, i, T)} ${f(v)}`).join(" · ") });
   return p.tariff === "2.0td" ? T("tf_td", { a: f(p.price_peak), b: f(p.price_flat), c: f(p.price_valley) }) : p.tariff === "sensor" ? T("tf_sensor", { e: p.buy_price_entity || "–" }) : T("tf_fixed", { p: f(p.buy_price) });
 };
 /* Amount in HA's currency and locale; values below the smallest unit render as "< 0,01 €" */
@@ -837,7 +838,8 @@ class ConsumptionWowCard extends HTMLElement {
   _pxAt(t) {
     const p = this._pc;
     if (!p) return null;
-    if (p.tariff === "2.0td") { const v = p[`price_${cwTd(t)}`]; if (cOk(v)) return Number(v); const any = [p.price_flat, p.price_peak, p.price_valley].find(cOk); return any !== undefined ? Number(any) : null; }
+    const u = cwTou(p);
+    if (u) return CW_TOU.px(u, t);
     if (p.tariff === "sensor" && p.buy_price_entity) {
       if (t < Date.now() - C_MIN && this._ppts && this._ppts.length) { let v = null; for (const [pt, pv] of this._ppts) { if (pt > t) break; if (pv !== null) v = pv; } if (v !== null) return v; }
       const st = this._hass?.states[p.buy_price_entity], v = cNum(st?.state);
@@ -849,7 +851,8 @@ class ConsumptionWowCard extends HTMLElement {
   _steps(a, now) {
     const p = this._pc;
     if (!p) return [];
-    if (p.tariff === "2.0td") { const out = []; let t = a; while (t < now) { const v = this._pxAt(t); if (!out.length || out[out.length - 1][1] !== v) out.push([t, v]); t = Math.floor(t / C_HR) * C_HR + C_HR; } return out; }
+    // periods change on the half hour (23:30 in France, 0:30 in Economy 7)
+    if (cwTou(p)) { const out = []; let t = a; while (t < now) { const v = this._pxAt(t); if (!out.length || out[out.length - 1][1] !== v) out.push([t, v]); t = Math.floor(t / (C_HR / 2)) * (C_HR / 2) + C_HR / 2; } return out; }
     if (p.tariff === "sensor" && this._ppts && this._ppts.length) {
       const out = [[a, this._pxAt(a)]];
       this._ppts.forEach(([t, v]) => { if (t > a && v !== null) out.push([t, v]); });
@@ -883,12 +886,11 @@ class ConsumptionWowCard extends HTMLElement {
   _tramo() {
     const p = this._pc, now = Date.now(), px = this._pxAt(now);
     if (!p || px === null || p.tariff === "fixed") return null;
-    if (p.tariff === "2.0td") {
-      const per = cwTd(now);
-      let t = Math.floor(now / C_HR) * C_HR + C_HR, n = 0;
-      while (cwTd(t) === per && n++ < 96) t += C_HR;
-      const nx = cwTd(t), nxPx = this._pxAt(t);
-      return { label: this._t(`tier_${per}`), col: CW_TD_COL[per], px, next: { t, label: this._t(`tier_${nx}`), cheaper: nxPx !== null && nxPx < px - 1e-6 } };
+    const u = cwTou(p);
+    if (u) {
+      const i = CW_TOU.at(u, now), nx = CW_TOU.next(u, now), T = (k) => this._t(k);
+      const next = nx ? { t: nx.t, label: cwTierName(u, nx.i, T), cheaper: (this._pxAt(nx.t) ?? px) < px - 1e-6 } : null;
+      return { label: cwTierName(u, i, T), col: CW_TD_COL[CW_TOU.key(u, i)], px, next };
     }
     const vals = (this._ppts || []).filter(([t, v]) => t >= cSod(now) && v !== null).map(([, v]) => v);
     if (vals.length < 3) return { label: this._t("price_now"), plain: true, col: "148,163,184", px };
@@ -1320,7 +1322,7 @@ function CW_SCHEMA_F(c, T, sym, lg) {
     { name: "unmonitored", selector: { boolean: {} } },
     { type: "expandable", name: "", flatten: true, title: T("sec_price"), schema: [
       { name: "show_cost", selector: { boolean: {} } },
-      { name: "tariff", selector: CW_SEL([["inherit", T("o_inherit")], ["fixed", T("o_fixed")], ["2.0td", T("o_td")], ["sensor", T("o_sensor")]]) },
+      { name: "tariff", selector: CW_SEL([["inherit", T("o_inherit")], ["fixed", T("o_fixed")], ["2.0td", T("o_td")], ...(tf === "tou" ? [["tou", T("o_tou")]] : []), ["sensor", T("o_sensor")]]) },
       ...(tf === "2.0td" ? [{ type: "grid", name: "", flatten: true, schema: [P("price_peak"), P("price_flat"), P("price_valley")] }]
         : tf === "sensor" ? [{ name: "buy_price_entity", selector: { entity: { filter: { domain: "sensor" } } } }] : tf === "fixed" ? [P("buy_price")] : []),
       { name: "currency", selector: { text: {} } },
@@ -1519,6 +1521,7 @@ class ConsumptionWowEditor extends HTMLElement {
     if (name === "exclude_starts") return this._exHelp();
     if (name === "show_cost") return this._costHelp();
     if (name === "tariff" && this._config.tariff === "2.0td") return T("h_tariff_td");
+    if (name === "tariff" && this._config.tariff === "tou") return T("h_tariff_tou");
     if (name === "currency") return T("h_currency", { cur: String(this._hass?.config?.currency || "EUR").toUpperCase() });
     if (name === "language") return T("h_language");
     return CW_HELP_KEYS.includes(name) ? T(`h_${name}`) : undefined;

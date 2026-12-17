@@ -17,7 +17,16 @@ const WI = globalThis.__wowI18n, WS = globalThis.__wowSettings; // from wow-core
 const VERSION = "1.0.0";
 const DASH = "wow-cards";
 const SECTIONS = ["home", "price", "device"];
-const PRICE_NUMS = ["buy_price", "price_peak", "price_flat", "price_valley", "sell_price"];
+const TOU = globalThis.__wowTariff;
+const TPLS = ["es", "it", "fr", "uk", "mine"];
+const COUNTRY_TPL = { ES: "es", IT: "it", FR: "fr", GB: "uk" };
+const DAYS = ["wk", "sat", "sun"];
+const PER_COL = { peak: "251,113,133", flat: "251,191,36", valley: "74,222,128" };
+/* Period name: Italy's are F1, F2 and F3; the others peak, standard and off-peak. */
+const perName = (u, i, lg) => (u.tpl === "it" ? `F${i + 1}` : T(lg, TOU.key(u, i)));
+/* Prices kept when the number of periods changes: the dearest and the cheapest stay where they are. */
+const fitPrices = (pr, from, to) => (from === to ? pr.slice(0, to) : to === 2 ? [pr[0], pr[2]] : [pr[0], undefined, pr[1]]);
+const fitDay = (d, from, to) => (from === to ? d : to === 2 ? d.replace(/1/g, "0").replace(/2/g, "1") : d.replace(/1/g, "2"));
 const okNum = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
 /* "0,15" or "0.15" → 0.15; empty → undefined; anything else → NaN. */
 const parseNum = (v) => { const x = String(v).trim().replace(",", "."); return x === "" ? undefined : /^\d*\.?\d+$|^\d+\.$/.test(x) ? Number(x) : NaN; };
@@ -32,9 +41,8 @@ function priceSum(p, lg, hass) {
     const st = hass?.states?.[p.buy_price_entity];
     return `${st?.attributes?.friendly_name || p.buy_price_entity} (${T(lg, "t_sensor").toLowerCase()})`;
   }
-  if (tf === "2.0td" && ["price_peak", "price_flat", "price_valley"].some((k) => okNum(p[k]))) {
-    return ["peak", "flat", "valley"].filter((k) => okNum(p[`price_${k}`])).map((k) => `${T(lg, k)} ${f(p[`price_${k}`])}`).join(" · ") + ` ${u}`;
-  }
+  const tu = TOU.of(p);
+  if (tu && TOU.ok(tu)) return tu.prices.map((v, i) => (okNum(v) ? `${perName(tu, i, lg)} ${f(v)}` : null)).filter(Boolean).join(" · ") + ` ${u}`;
   return okNum(p.buy_price) ? `${f(p.buy_price)} ${u}` : null;
 }
 
@@ -57,9 +65,15 @@ const I18N = {
     dash_view: "Settings", close: "Close",
     link: "Settings for every card at once: electricity price, animations and more.",
     h_price: "Electricity price", price_d: "For the whole home: the energy cards use it to show what you pay and what you save.",
-    t_fixed: "Fixed", t_td: "3 periods (2.0TD)", t_sensor: "Sensor",
+    t_fixed: "Fixed", t_tou: "By the hour", t_sensor: "Sensor",
     buy: "Buying price", peak: "Peak", flat: "Standard", valley: "Off-peak",
-    td_hint: "Spanish 2.0TD: peak 10–14 h and 18–22 h; standard 8–10 h, 14–18 h and 22–24 h; off-peak 0–8 h, weekends and national holidays.",
+    tpl_l: "Your tariff", tpl_es: "Spain 2.0TD", tpl_it: "Italy F1·F2·F3", tpl_fr: "France HP/HC", tpl_uk: "UK Economy 7", tpl_mine: "My own",
+    n_l: "Periods", n2: "2 periods", n3: "3 periods", prices_l: "Price of each period",
+    paint: "Paint with", d_wk: "Monday to Friday", d_sat: "Saturdays", d_sun: "Sundays and holidays",
+    strip_hint: "Tap or drag over the hours to paint them with the chosen period; that makes the schedule your own. With the keyboard: arrows, then Space, or 1, 2 and 3.",
+    cell: "{a} to {b}: {p}", now_is: "Now: {p}", goes_down: "drops to {p} {w}", goes_up: "rises to {p} {w}", at_t: "at {t}", on_at: "on {d} at {t}",
+    hol_wd: "Holidays: those of your Workday integration ({n}), all day as a Sunday.", hol_es: "Spanish national holidays, all day as a Sunday.",
+    hol_none: "No holidays. Add Home Assistant's Workday integration and your country's will count.",
     sensor_l: "Price sensor", sensor_hint: "For a price that changes during the day: PVPC, Octopus, Tibber, Nord Pool…",
     sell_t: "If you sell your surplus (optional)", sell: "Selling price", sell_sensor: "Selling price sensor",
     pick_ph: "Search a sensor…", pick_change: "Change", pick_clear: "Remove", pick_none: "No sensor matches. Try another name.",
@@ -85,9 +99,15 @@ const I18N = {
     dash_view: "Ajustes", close: "Cerrar",
     link: "Ajustes para todas las tarjetas a la vez: precio de la luz, animaciones y más.",
     h_price: "Precio de la luz", price_d: "Para toda la casa: las tarjetas de energía lo usan para mostrar lo que pagas y lo que ahorras.",
-    t_fixed: "Fijo", t_td: "3 tramos (2.0TD)", t_sensor: "Sensor",
+    t_fixed: "Fijo", t_tou: "Por horas", t_sensor: "Sensor",
     buy: "Precio de compra", peak: "Punta", flat: "Llano", valley: "Valle",
-    td_hint: "2.0TD: punta de 10 a 14 h y de 18 a 22 h; llano de 8 a 10 h, de 14 a 18 h y de 22 a 24 h; valle de 0 a 8 h, fines de semana y festivos nacionales.",
+    tpl_l: "Tu tarifa", tpl_es: "España 2.0TD", tpl_it: "Italia F1·F2·F3", tpl_fr: "Francia HP/HC", tpl_uk: "Reino Unido Economy 7", tpl_mine: "La mía",
+    n_l: "Tramos", n2: "2 tramos", n3: "3 tramos", prices_l: "Precio de cada tramo",
+    paint: "Pintar con", d_wk: "De lunes a viernes", d_sat: "Sábados", d_sun: "Domingos y festivos",
+    strip_hint: "Toca o arrastra sobre las horas para pintarlas con el tramo elegido; así el horario pasa a ser el tuyo. Con el teclado: flechas y luego Espacio, o 1, 2 y 3.",
+    cell: "De {a} a {b}: {p}", now_is: "Ahora: {p}", goes_down: "baja a {p} {w}", goes_up: "sube a {p} {w}", at_t: "a las {t}", on_at: "el {d} a las {t}",
+    hol_wd: "Festivos: los de tu integración Workday ({n}), todo el día como domingo.", hol_es: "Festivos nacionales de España, todo el día como domingo.",
+    hol_none: "Sin festivos. Si añades la integración Workday de Home Assistant, contarán los de tu país.",
     sensor_l: "Sensor del precio", sensor_hint: "Para un precio que cambia durante el día: PVPC, Octopus, Tibber, Nord Pool…",
     sell_t: "Si vendes lo que te sobra (opcional)", sell: "Precio de venta", sell_sensor: "Sensor del precio de venta",
     pick_ph: "Busca un sensor…", pick_change: "Cambiar", pick_clear: "Quitar", pick_none: "Ningún sensor coincide. Prueba con otro nombre.",
@@ -113,9 +133,15 @@ const I18N = {
     dash_view: "Ajustos", close: "Tanca",
     link: "Ajustos per a totes les targetes alhora: preu de la llum, animacions i més.",
     h_price: "Preu de la llum", price_d: "Per a tota la casa: les targetes d'energia el fan servir per mostrar el que pagues i el que estalvies.",
-    t_fixed: "Fix", t_td: "3 trams (2.0TD)", t_sensor: "Sensor",
+    t_fixed: "Fix", t_tou: "Per hores", t_sensor: "Sensor",
     buy: "Preu de compra", peak: "Punta", flat: "Pla", valley: "Vall",
-    td_hint: "2.0TD: punta de 10 a 14 h i de 18 a 22 h; pla de 8 a 10 h, de 14 a 18 h i de 22 a 24 h; vall de 0 a 8 h, caps de setmana i festius nacionals.",
+    tpl_l: "La teva tarifa", tpl_es: "Espanya 2.0TD", tpl_it: "Itàlia F1·F2·F3", tpl_fr: "França HP/HC", tpl_uk: "Regne Unit Economy 7", tpl_mine: "La meva",
+    n_l: "Trams", n2: "2 trams", n3: "3 trams", prices_l: "Preu de cada tram",
+    paint: "Pinta amb", d_wk: "De dilluns a divendres", d_sat: "Dissabtes", d_sun: "Diumenges i festius",
+    strip_hint: "Toca o arrossega sobre les hores per pintar-les amb el tram triat; així l'horari passa a ser el teu. Amb el teclat: fletxes i després Espai, o 1, 2 i 3.",
+    cell: "De {a} a {b}: {p}", now_is: "Ara: {p}", goes_down: "baixa a {p} {w}", goes_up: "puja a {p} {w}", at_t: "a les {t}", on_at: "el {d} a les {t}",
+    hol_wd: "Festius: els de la teva integració Workday ({n}), tot el dia com diumenge.", hol_es: "Festius nacionals d'Espanya, tot el dia com diumenge.",
+    hol_none: "Sense festius. Si afegeixes la integració Workday de Home Assistant, comptaran els del teu país.",
     sensor_l: "Sensor del preu", sensor_hint: "Per a un preu que canvia durant el dia: PVPC, Octopus, Tibber, Nord Pool…",
     sell_t: "Si vens el que et sobra (opcional)", sell: "Preu de venda", sell_sensor: "Sensor del preu de venda",
     pick_ph: "Cerca un sensor…", pick_change: "Canvia", pick_clear: "Treu", pick_none: "Cap sensor coincideix. Prova amb un altre nom.",
@@ -200,6 +226,25 @@ h3{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercas
 .lnkb:hover{background:rgba(var(--rgb),.12)}
 .lnkb:focus-visible{outline:2px solid rgb(var(--rgb))}
 .lnkb:disabled{display:none}
+.tou{display:flex;flex-direction:column;gap:12px}
+.tou .seg{align-self:flex-start}
+.ttl{font-size:12.5px;color:var(--mut);margin:0 0 -6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:rgb(var(--c))}
+.fl{display:flex;align-items:center}
+.day{display:flex;flex-direction:column;gap:4px}
+.day>span{font-size:12.5px;color:var(--mut)}
+.cells{display:flex;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;padding-top:7px}
+.ro .cells{cursor:default}
+.c{flex:1;min-width:0;height:28px;background:rgb(var(--c));opacity:.8;position:relative;transition:background .15s;border-radius:3px 0 0 3px}
+.c:nth-child(2n){border-radius:0 3px 3px 0;margin-right:2px}
+.c:first-child{border-radius:7px 0 0 7px}
+.c:last-child{border-radius:0 7px 7px 0;margin-right:0}
+.c:focus-visible{outline:2px solid rgb(var(--ink));outline-offset:1px;z-index:1;opacity:1}
+.c.now::after{content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:4px solid transparent;border-top-color:rgb(var(--ink))}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:-6px}
+.nowl{margin:0;font-size:13.5px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
+.nowl b{font-weight:600}
+.nowl .dot{margin:0 5px 0 6px}
 [hidden]{display:none!important}
 .noanim *{transition:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -392,11 +437,13 @@ class WowSettingsCard extends HTMLElement {
       inp.addEventListener("change", () => this._numChange(k, inp));
       const u = h("i.u", { id: `${id}-${k}-u` });
       e.nums[k] = inp; e.units.push(u);
-      return h("label.fld", { for: inp.id }, h("span", { id: `${id}-${k}-l` }, label), h("span.inp", null, inp, u));
+      const lb = h("span", { id: `${id}-${k}-l` }, label);
+      (e.labs = e.labs || {})[k] = lb;
+      return h("label.fld", { for: inp.id }, lb, h("span.inp", null, inp, u));
     };
-    e.pSeg = this._seg(`${id}-ph`, [["fixed", t("t_fixed")], ["2.0td", t("t_td")], ["sensor", t("t_sensor")]], (v) => { this._clearErr(); this._savePrice({ tariff: v }); });
+    e.pSeg = this._seg(`${id}-ph`, [["fixed", t("t_fixed")], ["tou", t("t_tou")], ["sensor", t("t_sensor")]], (v) => { this._clearErr(); if (v === "tou") this._saveTou(this._touCfg()); else this._savePrice({ tariff: v }); });
     e.pFixed = h("div.flds", null, num("buy_price", t("buy")));
-    e.pTd = h("div.flds", null, num("price_peak", t("peak")), num("price_flat", t("flat")), num("price_valley", t("valley")), h("small.hint", null, t("td_hint")));
+    e.pTd = this._buildTou(num);
     e.pSensor = h("div.flds", null, this._picker("buy_price_entity", t("sensor_l")), h("small.hint", null, t("sensor_hint")));
     e.pErr = h("small.hint", { id: `${id}-err`, role: "alert" });
     e.price = h("div.row.col", null,
@@ -447,7 +494,8 @@ class WowSettingsCard extends HTMLElement {
     const e = this._el;
     if (!e || !this._hass) return;
     // Home Assistant sends a new hass on every state change in the house: repaint only for what this card shows.
-    const key = [isDark(this._hass, this._config), this._admin, WS.status, JSON.stringify(WS.home), JSON.stringify(WS.device), this._dash].join("|");
+    // the minute too: the price section says which period it is now
+    const key = [isDark(this._hass, this._config), this._admin, WS.status, JSON.stringify(WS.home), JSON.stringify(WS.device), this._dash, Math.floor(Date.now() / 6e4)].join("|");
     if (!force && key === this._key) return;
     this._key = key;
     e.card.classList.toggle("lt", !isDark(this._hass, this._config));
@@ -471,15 +519,19 @@ class WowSettingsCard extends HTMLElement {
   get _price() { return WS.home?.price && typeof WS.home.price === "object" ? WS.home.price : {}; }
   _paintPrice(ro) {
     const e = this._el, p = this._price, lang = WI.fmtLang(this._hass, this._config);
-    const tf = p.tariff || (p.buy_price_entity ? "sensor" : okNum(p.price_peak) ? "2.0td" : "fixed");
+    let tf = p.tariff || (p.buy_price_entity ? "sensor" : okNum(p.price_peak) ? "2.0td" : "fixed");
+    if (tf === "2.0td") tf = "tou";
     this._setSeg(e.pSeg, tf, ro);
-    e.pFixed.hidden = tf !== "fixed"; e.pTd.hidden = tf !== "2.0td"; e.pSensor.hidden = tf !== "sensor";
+    e.pFixed.hidden = tf !== "fixed"; e.pTd.hidden = tf !== "tou"; e.pSensor.hidden = tf !== "sensor";
+    const tu = tf === "tou" ? TOU.of(p.tariff === "2.0td" ? p : { ...p, tariff: "tou" }) : null;
+    if (tu) this._paintTou(tu, ro);
     const u = `${curSymOf(this._hass)}/kWh`;
     e.units.forEach((x) => { x.textContent = u; });
     for (const [k, inp] of Object.entries(e.nums)) {
       inp.disabled = ro;
       // never rewrite a field while someone is typing in it
-      if (this.shadowRoot.activeElement !== inp && inp.getAttribute("aria-invalid") !== "true") inp.value = fmtNum(p[k], lang);
+      const v = /^tou\d$/.test(k) ? tu?.prices[Number(k[3])] : p[k];
+      if (this.shadowRoot.activeElement !== inp && inp.getAttribute("aria-invalid") !== "true") inp.value = fmtNum(v, lang);
     }
     for (const [k, pk] of Object.entries(e.picks)) pk.paint(p[k], ro);
   }
@@ -492,6 +544,7 @@ class WowSettingsCard extends HTMLElement {
     }
     inp.removeAttribute("aria-invalid");
     this._el.pErr.textContent = "";
+    if (/^tou\d$/.test(k)) { const c = this._touCfg(), pr = [...(c.prices || [])]; pr[Number(k[3])] = v; if (pr[Number(k[3])] !== (c.prices || [])[Number(k[3])]) this._saveTou({ ...c, prices: pr }); return; }
     if (v !== this._price[k]) this._savePrice({ [k]: v });
   }
   _clearErr() {
@@ -504,6 +557,174 @@ class WowSettingsCard extends HTMLElement {
     if (!next.tariff) next.tariff = "fixed";
     Object.keys(next).forEach((k) => next[k] === undefined && delete next[k]);
     return this._save("home", { price: next });
+  }
+  /* ---------- by the hour: templates, the price of each period and a 24-hour strip per kind of day ---------- */
+  /* The Workday integration's sensor, if there is one: it knows the holidays of the user's country. */
+  get _workday() { return Object.values(this._hass?.states || {}).find((st) => st.entity_id.startsWith("binary_sensor.") && Array.isArray(st.attributes?.workdays))?.entity_id || ""; }
+  _holFor(tpl) { return this._workday || (tpl === "es" ? "es" : ""); }
+  /* What is stored under `tou`, or a start for it: the old 2.0TD prices, else the template of the home's country. */
+  _touCfg() {
+    const p = this._price;
+    if (p.tariff === "tou" && p.tou && typeof p.tou === "object") return { ...p.tou };
+    if (p.tariff === "2.0td") return { tpl: "es", prices: [p.price_peak, p.price_flat, p.price_valley], hol: this._holFor("es") };
+    const tpl = COUNTRY_TPL[this._hass?.config?.country] || "es";
+    return { tpl, prices: [], hol: this._holFor(tpl) };
+  }
+  _saveTou(tou) {
+    const o = { ...tou };
+    if (o.tpl !== "mine") ["wk", "sat", "sun", "n"].forEach((k) => delete o[k]);
+    if (Array.isArray(o.prices)) o.prices = o.prices.map((v) => (okNum(v) ? Number(v) : null));
+    return this._savePrice({ tariff: "tou", tou: o, price_peak: undefined, price_flat: undefined, price_valley: undefined });
+  }
+  _setTpl(tpl) {
+    const u = TOU.of({ tariff: "tou", tou: this._touCfg() }), c = this._touCfg();
+    if (tpl === "mine") return this._saveTou({ tpl, n: u.n, prices: u.prices, wk: u.wk, sat: u.sat, sun: u.sun, hol: c.hol || this._holFor(tpl) });
+    return this._saveTou({ tpl, prices: fitPrices(u.prices, u.n, TOU.TPL[tpl].n), hol: this._holFor(tpl) });
+  }
+  _setN(n) {
+    const u = TOU.of({ tariff: "tou", tou: this._touCfg() });
+    if (u.n === n) return;
+    this._brush = Math.min(this._brush || 0, n - 1);
+    this._saveTou({ ...this._touCfg(), tpl: "mine", n, prices: fitPrices(u.prices, u.n, n), wk: fitDay(u.wk, u.n, n), sat: fitDay(u.sat, u.n, n), sun: fitDay(u.sun, u.n, n) });
+  }
+  _buildTou(num) {
+    const id = this._id, t = (k, v) => this._t(k, v), e = this._el;
+    e.tTpl = this._seg(`${id}-tl`, TPLS.map((k) => [k, t(`tpl_${k}`)]), (v) => this._setTpl(v));
+    e.tN = this._seg(`${id}-nl`, [["2", t("n2")], ["3", t("n3")]], (v) => this._setN(Number(v)));
+    e.tNBox = h("div.tou", null, h("p.ttl", { id: `${id}-nl` }, t("n_l")), e.tN);
+    e.tPrices = h("div.flds", { role: "group", "aria-labelledby": `${id}-pl` }, num("tou0", ""), num("tou1", ""), num("tou2", ""));
+    e.tDots = [0, 1, 2].map((i) => { const d = h("i.dot", { "aria-hidden": "true" }), lb = e.labs[`tou${i}`], fl = h("span.fl"); lb.replaceWith(fl); fl.append(d, lb); return d; });
+    this._brush = 0;
+    e.tPal = this._seg(`${id}-pa`, [0, 1, 2].map((i) => [String(i), ""]), (v) => { this._brush = Number(v); this._setSeg(e.tPal, v, false); });
+    e.tCells = {}; e.tGrids = {};
+    const days = DAYS.map((d) => {
+      const cells = [];
+      for (let i = 0; i < 48; i++) cells.push(h("span.c", { role: "gridcell", tabindex: "-1" }));
+      const row = h("div.cells", { role: "row" }, cells);
+      const grid = h("div", { role: "grid", "aria-labelledby": `${id}-${d}`, "aria-describedby": `${id}-sh` }, row);
+      e.tCells[d] = cells; e.tGrids[d] = grid;
+      this._strip(d, row, cells);
+      return h("div.day", null, h("span", { id: `${id}-${d}` }, t(`d_${d}`)), grid);
+    });
+    const lang = WI.fmtLang(this._hass, this._config);
+    e.tNow = h("p.nowl", { role: "status" });
+    e.tHol = h("small.hint");
+    return h("div.tou", null,
+      h("p.ttl", { id: `${id}-tl` }, t("tpl_l")), e.tTpl, e.tNBox,
+      h("p.ttl", { id: `${id}-pl` }, t("prices_l")), e.tPrices,
+      h("div.pal", null, h("p.ttl", { id: `${id}-pa` }, t("paint")), e.tPal),
+      ...days,
+      h("div.ticks", { "aria-hidden": "true" }, ...[0, 6, 12, 18, 24].map((x) => h("span", null, WI.hour(x, lang)))),
+      e.tNow, e.tHol, h("small.hint", { id: `${id}-sh` }, t("strip_hint")));
+  }
+  /* Painting: pointer (tap or drag, saved on release) and keyboard (roving focus; saved shortly after). */
+  _strip(d, row, cells) {
+    let drag = false;
+    const at = (x) => { const r = row.getBoundingClientRect(); return Math.max(0, Math.min(47, Math.floor(((x - r.left) / r.width) * 48))); };
+    row.addEventListener("pointerdown", (ev) => {
+      if (this._roTou || ev.button > 0) return;
+      drag = true;
+      row.setPointerCapture?.(ev.pointerId);
+      ev.preventDefault();
+      this._paintCell(d, at(ev.clientX));
+    });
+    row.addEventListener("pointermove", (ev) => { if (drag) this._paintCell(d, at(ev.clientX)); });
+    const end = () => { if (drag) { drag = false; this._commitTou(0); } };
+    row.addEventListener("pointerup", end);
+    row.addEventListener("pointercancel", end);
+    row.addEventListener("keydown", (ev) => {
+      const i = cells.indexOf(ev.target);
+      if (i < 0) return;
+      const mv = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: 47 - i }[ev.key];
+      const dv = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+      if (mv !== undefined || dv !== undefined) {
+        ev.preventDefault();
+        const nd = dv ? DAYS[Math.max(0, Math.min(2, DAYS.indexOf(d) + dv))] : d, j = Math.max(0, Math.min(47, i + (mv || 0)));
+        this._focusCell(nd, j);
+        if (ev.shiftKey && !this._roTou) { this._paintCell(nd, j); this._commitTou(700); }
+        return;
+      }
+      if (this._roTou) return;
+      const n = this._tu?.n || 3, k = /^[1-3]$/.test(ev.key) ? Number(ev.key) - 1 : null;
+      if (k !== null && k < n) { this._brush = k; this._setSeg(this._el.tPal, String(k), false); }
+      if (k !== null && k >= n) return;
+      if (ev.key === " " || ev.key === "Enter" || k !== null) { ev.preventDefault(); this._paintCell(d, i); this._commitTou(700); }
+    });
+  }
+  _focusCell(d, j) {
+    for (const dd of DAYS) this._el.tCells[dd].forEach((c, i) => { c.tabIndex = dd === d && i === j ? 0 : -1; });
+    this._fc = [d, j];
+    this._el.tCells[d][j].focus();
+  }
+  _paintCell(d, i) {
+    const u = this._tu;
+    if (!u) return;
+    const dr = (this._draft = this._draft || { wk: u.wk, sat: u.sat, sun: u.sun }), b = String(Math.min(this._brush || 0, u.n - 1));
+    if (dr[d][i] === b) return;
+    dr[d] = dr[d].slice(0, i) + b + dr[d].slice(i + 1);
+    this._paintStrip({ ...u, ...dr });
+  }
+  _commitTou(wait) {
+    clearTimeout(this._dT);
+    this._dT = setTimeout(() => {
+      const dr = this._draft, u = this._tu;
+      this._draft = null;
+      if (!dr || !u || DAYS.every((d) => dr[d] === u[d])) return;
+      this._saveTou({ ...this._touCfg(), tpl: "mine", n: u.n, prices: u.prices, ...dr, hol: this._touCfg().hol ?? this._holFor("mine") });
+    }, wait);
+  }
+  _paintTou(u, ro) {
+    const e = this._el, lg = this._tl, lang = WI.fmtLang(this._hass, this._config), t = (k, v) => this._t(k, v);
+    this._tu = u; this._roTou = ro;
+    e.pTd.classList.toggle("ro", ro);
+    this._setSeg(e.tTpl, u.tpl, ro);
+    e.tNBox.hidden = u.tpl !== "mine";
+    this._setSeg(e.tN, String(u.n), ro);
+    for (let i = 0; i < 3; i++) {
+      const on = i < u.n, k = TOU.key(u, Math.min(i, u.n - 1));
+      e.nums[`tou${i}`].closest(".fld").hidden = !on;
+      e.labs[`tou${i}`].textContent = on ? perName(u, i, lg) : "";
+      e.tDots[i].style.setProperty("--c", PER_COL[k]);
+      const b = e.tPal.children[i];
+      b.hidden = !on;
+      if (on) b.replaceChildren(h("i.dot", { "aria-hidden": "true", style: `--c:${PER_COL[k]}` }), perName(u, i, lg));
+    }
+    if ((this._brush || 0) >= u.n) this._brush = u.n - 1;
+    this._setSeg(e.tPal, String(this._brush || 0), ro);
+    this._paintStrip(this._draft ? { ...u, ...this._draft } : u);
+    // now, and the next change
+    const now = Date.now(), i = TOU.at(u, now), nx = TOU.next(u, now);
+    const dot = (j) => h("i.dot", { "aria-hidden": "true", style: `--c:${PER_COL[TOU.key(u, j)]}` });
+    const parts = [h("span", null, t("now_is", { p: "" })), dot(i), h("b", null, perName(u, i, lg))];
+    if (nx) {
+      const sameDay = new Date(nx.t).toDateString() === new Date(now).toDateString(), tm = WI.time(nx.t, lang);
+      const w = sameDay ? t("at_t", { t: tm }) : t("on_at", { d: new Date(nx.t).toLocaleDateString(lang, { weekday: "long" }), t: tm });
+      const nm = u.tpl === "it" ? perName(u, nx.i, lg) : perName(u, nx.i, lg).toLowerCase(); // in a sentence: "drops to off-peak"
+      parts.push(h("span", null, "\u00a0·\u00a0"), h("span", null, t(nx.i > i ? "goes_down" : "goes_up", { p: nm, w })));
+    }
+    e.tNow.replaceChildren(...parts);
+    const wd = u.hol && u.hol.includes(".") ? this._hass?.states?.[u.hol] : null;
+    e.tHol.textContent = wd ? t("hol_wd", { n: wd.attributes?.friendly_name || u.hol }) : u.hol === "es" || u.tpl === "es" ? t("hol_es") : t("hol_none");
+  }
+  _paintStrip(u) {
+    const e = this._el, lg = this._tl, lang = WI.fmtLang(this._hass, this._config), now = new Date();
+    const today = now.getDay() === 0 ? "sun" : now.getDay() === 6 ? "sat" : "wk", slot = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0);
+    const tm = (k) => WI.time(new Date(2000, 0, 1, Math.floor(k / 2), (k % 2) * 30).getTime(), lang);
+    const names = [0, 1, 2].map((i) => (i < u.n ? perName(u, i, lg) : ""));
+    const sig = [u[DAYS[0]], u[DAYS[1]], u[DAYS[2]], names.join(), today, slot, this._roTou].join("|");
+    if (sig === this._stripSig) return;
+    this._stripSig = sig;
+    if (!this._fc) this._fc = [today, slot];
+    for (const d of DAYS) {
+      e.tGrids[d].setAttribute("aria-readonly", String(!!this._roTou));
+      e.tCells[d].forEach((c, k) => {
+        const j = Math.min(u.n - 1, Number(u[d][k]) || 0);
+        c.style.setProperty("--c", PER_COL[TOU.key(u, j)]);
+        c.setAttribute("aria-label", this._t("cell", { a: tm(k), b: tm(k + 1), p: names[j] }));
+        c.classList.toggle("now", d === today && k === slot);
+        c.tabIndex = this._fc[0] === d && this._fc[1] === k ? 0 : -1;
+      });
+    }
   }
   /* A sensor search of our own: Home Assistant's entity picker only renders inside its card editor. */
   _picker(key, label) {
