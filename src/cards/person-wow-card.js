@@ -355,6 +355,7 @@ class PersonWowCard extends HTMLElement {
     if (bad !== undefined) throw new Error(T(WI.lang(this._hass, c), "err_bad", { id: bad || "?" }));
     const prev = this._config;
     this._config = { layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (prev && JSON.stringify(prev.entities) !== JSON.stringify(c.entities)) { this._real = {}; this._fetchedAt = 0; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -375,6 +376,7 @@ class PersonWowCard extends HTMLElement {
   getLayoutOptions() { return { grid_columns: 2, grid_rows: this._rowsDef }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1147,12 +1149,12 @@ const pSchema = (lg) => {
     { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
     { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
     { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
   ];
 };
 /* The default title is the translated "People", so it is never written to the config */
-const ED_DEF = { language: "auto", layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", theme: "auto", animations: true };
+const ED_DEF = { language: "auto", layout: "auto", tap_action: "details", show_summary: true, show_distance: true, show_battery: true, battery_warn: 20, just_minutes: 10, default_range: "24h", theme: "auto", animations: "auto" };
 class PersonWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -1169,7 +1171,7 @@ class PersonWowEditor extends HTMLElement {
     if (v.title === T(lg, "people")) delete v.title;
     if (v.title === undefined && this._config.title === "") v.title = "";
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
   }
   async _render() {
     if (!this._hass || !this._config) return;
@@ -1188,7 +1190,7 @@ class PersonWowEditor extends HTMLElement {
     const lg = WI.lang(this._hass, this._config);
     this._form.schema = pSchema(lg);
     const ents = (this._config.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).filter(Boolean);
-    this._form.data = { ...ED_DEF, title: T(lg, "people"), ...this._config, entities: ents };
+    this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, title: T(lg, "people"), ...this._config, entities: ents });
   }
 }
 

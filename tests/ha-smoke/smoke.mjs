@@ -132,6 +132,30 @@ for (const t of types) {
   report.push(`${n ? "✓" : "✗"} ${t}`);
   if (!n) fail = true;
 }
+// Settings: the home level lives in Home Assistant's system store (frontend/*_system_data), an internal
+// part of its frontend. A write must reach the cards at once; if a Home Assistant release drops or
+// changes it, this fails here and in the nightly run against the Home Assistant beta.
+const settings = await page.evaluate(async () => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const S = globalThis.__wowSettings, hass = document.querySelector("home-assistant")?.hass;
+  const card = deep(document, "light-wow-card")[0];
+  if (!S || !hass || !card) return { error: "settings, hass or a light card not found" };
+  const status = S.status, before = card._config.animations;
+  await S.setHome(hass, { animations: false });
+  await new Promise((r) => setTimeout(r, 1500));
+  const after = card._config.animations;
+  const stored = await hass.callWS({ type: "frontend/get_system_data", key: "wow_cards" });
+  await S.setHome(hass, { animations: undefined });
+  await new Promise((r) => setTimeout(r, 1500));
+  return { status, before, after, stored: stored?.value, restored: card._config.animations };
+});
+const settingsOk = settings.status === "home" && settings.before === true && settings.after === false && settings.stored?.animations === false && settings.restored === true;
+report.push(`${settingsOk ? "✓" : "✗"} settings in the system store ${JSON.stringify(settings)}`);
+if (!settingsOk) fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));

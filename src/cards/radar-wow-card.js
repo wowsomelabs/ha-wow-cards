@@ -808,6 +808,7 @@ class RadarWowCard extends HTMLElement {
     if (preset === "custom" && !(c.entities && c.entities.length)) throw E("err_custom");
     const P = PRESETS[preset];
     this._config = { max_items: 6, undo_seconds: 5, warn_after: P.warn, show_unavailable: P.unav, tap_action: "fullscreen", animations: true, hide_when_empty: false, ...c, preset };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._P = P;
     this._ids = null; this._idsAt = 0; this._expanded = false; this._first = true; this._grace = new Map(); this._bulk = null;
     this._build();
@@ -817,6 +818,7 @@ class RadarWowCard extends HTMLElement {
   getGridOptions() { return { columns: 12, rows: "auto", min_columns: 3 }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) return;
@@ -1232,7 +1234,7 @@ class RadarWowCard extends HTMLElement {
         this.shadowRoot.appendChild(this._box);
       }
       el = document.createElement(tag);
-      el.setConfig({ theme: this._config.theme, animations: this._config.animations, ...(this._config.language ? { language: this._config.language } : {}), ...cfg });
+      el.setConfig({ theme: this._config.theme, animations: this.__wowAnim, ...(this._config.language ? { language: this._config.language } : {}), ...cfg });
       this._box.appendChild(el);
       el.hass = this._hass;
       if (typeof el.openFullscreen !== "function") throw new Error(`${tag} has no openFullscreen()`);
@@ -1716,7 +1718,7 @@ if (!customElements.get("radar-wow-dialog")) customElements.define("radar-wow-di
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
 /* The schema is built through the translator so the editor switches language immediately */
-function edSchema(p, T) {
+function edSchema(p, T, lg) {
   const P = PRESETS[p], ent = { multiple: true };
   if (P.filter) ent.filter = P.filter;
   return [
@@ -1737,13 +1739,13 @@ function edSchema(p, T) {
       P.bin || p === "custom" ? { name: "invert", selector: { boolean: {} } } : null,
       { name: "tap_action", selector: S_SEL([["fullscreen", T("o_fs")], ["more-info", T("o_mi")], ["none", T("o_none")]]) },
       { name: "theme", selector: S_SEL([["auto", T("o_theme_auto")], ["light", T("o_light")], ["dark", T("o_dark")]]) },
-      { name: "animations", selector: { boolean: {} } },
+      { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
       { name: "language", selector: S_SEL([["auto", T("o_lang_auto")], ...RW_WI.LANGS.map((l) => [l, RW_WI.NAMES[l]])]) },
     ].filter(Boolean) },
   ].filter(Boolean);
 }
 const ED_HELP_KEYS = ["entities", "exclude_prefix", "active_states", "warn_after", "undo_seconds", "max_items", "hide_when_empty", "invert", "language"];
-const ED_DEF = { max_items: 6, undo_seconds: 5, tap_action: "fullscreen", animations: true, hide_when_empty: false, theme: "auto", invert: false, language: "auto" };
+const ED_DEF = { max_items: 6, undo_seconds: 5, tap_action: "fullscreen", animations: "auto", hide_when_empty: false, theme: "auto", invert: false, language: "auto" };
 const ED_CSS = `
 :host{display:block;margin-bottom:14px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px}
@@ -1789,7 +1791,7 @@ class RadarWowEditor extends HTMLElement {
   _emit(v) {
     Object.keys(v).forEach((k) => { const x = v[k]; if (x === "" || x === undefined || x === null || (Array.isArray(x) && !x.length) || ED_DEF[k] === x) delete v[k]; });
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   _count(p) {
@@ -1855,8 +1857,8 @@ class RadarWowEditor extends HTMLElement {
     }
     const P = PRESETS[p];
     this._form.hass = this._hass;
-    if (this._schK !== `${p}|${tl}`) { this._schK = `${p}|${tl}`; this._form.schema = edSchema(p, T); }
-    this._form.data = { ...ED_DEF, warn_after: P.warn, show_unavailable: P.unav, ...this._config };
+    if (this._schK !== `${p}|${tl}`) { this._schK = `${p}|${tl}`; this._form.schema = edSchema(p, T, tl); }
+    this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, warn_after: P.warn, show_unavailable: P.unav, ...this._config });
   }
   /* Every discovered entity as a chip; tapping one excludes or re-includes it */
   _renderChips(p) {

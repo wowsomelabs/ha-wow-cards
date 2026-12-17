@@ -410,6 +410,7 @@ class AlarmWowCard extends HTMLElement {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_entity"));
     if (!/^alarm_control_panel\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     this._config = { layout: "medium", show_areas: true, animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._sel = c._sel || c.entity;
     if (c._kp) this._kpReq = c._kp;
     this._build();
@@ -430,6 +431,7 @@ class AlarmWowCard extends HTMLElement {
   }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1043,7 +1045,7 @@ const eSchema = (lg) => {
     { name: "show_areas", selector: { boolean: {} } },
     { name: "theme", selector: SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
     { name: "language", selector: SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
   ];
 };
@@ -1066,14 +1068,14 @@ const ED_CSS = `
 .o svg rect:first-child{fill:color-mix(in srgb,var(--primary-text-color) 6%,transparent);stroke:color-mix(in srgb,var(--primary-text-color) 30%,transparent);stroke-width:1}
 .o .a{fill:#34D399}.o .t{fill:color-mix(in srgb,var(--primary-text-color) 45%,transparent)}.o .b{fill:color-mix(in srgb,var(--primary-text-color) 16%,transparent)}
 `;
-const ED_DEF = { language: "auto", layout: "medium", show_areas: true, animations: true, theme: "auto" };
+const ED_DEF = { language: "auto", layout: "medium", show_areas: true, animations: "auto", theme: "auto" };
 class AlarmWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
   _emit(v) {
     Object.keys(v).forEach((k) => { const x = v[k]; if (x === "" || x === undefined || x === null || (Array.isArray(x) && !x.length) || ED_DEF[k] === x) delete v[k]; });
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   async _render() {
@@ -1108,7 +1110,7 @@ class AlarmWowEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.schema = eSchema(lg);
-    this._form.data = { ...ED_DEF, ...this._config };
+    this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
   }
 }
 
