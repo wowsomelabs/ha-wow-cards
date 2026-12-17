@@ -60,7 +60,7 @@ for (const { type } of ALL_CARDS) {
  */
 const DESCRIBED = [
   ["light-wow-card", "ha-card", /Living room/, /Enter/],
-  ["cover-wow-card", "ha-card", /Living room/, /Enter/],
+  ["cover-wow-card", ".name", /Living room/, /Enter/],
   ["control-wow-card", ".k-script", /Living room/, /Enter/],
   ["energy-flow-wow-card", ".money", /Bought today/, /statistics/],
   ["alarm-wow-card", ".hd", /Living room/, /Open/],
@@ -93,3 +93,23 @@ test("weather-wow-card · pages work with the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("weather-wow-card .ov, .ov[role=dialog]").first()).toBeVisible();
 });
+
+/*
+ * Climate, cover and door hold their own buttons, so the card itself is not a button: the keyboard
+ * reaches the card action through the name.
+ */
+for (const type of ["climate-wow-card", "cover-wow-card", "door-wow-card"]) {
+  test(`${type} · the name opens the card from the keyboard, without nesting controls`, async ({ page }) => {
+    await openCard(page, { card: type, lang: "en" });
+    const card = page.locator(`${type} ha-card`).first();
+    await expect(card).not.toHaveAttribute("role", /./);
+    await expect(card).not.toHaveAttribute("tabindex", /./);
+    const name = page.locator(`${type} ha-card .name`).first();
+    await expect(name).toHaveAttribute("role", "button");
+    await expect(name).toHaveAccessibleName(/Living room/);
+    await name.focus();
+    // Door's default tap toggles the door; from the keyboard, Space opens the details instead.
+    await page.keyboard.press(type === "door-wow-card" ? " " : "Enter");
+    await expect(page.locator(".ov[role=dialog]").first()).toBeVisible();
+  });
+}

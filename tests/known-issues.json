@@ -1,10 +1,1 @@
-{
-  "a11y:dark:climate-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:dark:cover-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:dark:door-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:light:climate-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:light:cover-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:light:door-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:tap:climate-wow-card": "a11y: interactive controls nested inside the card button",
-  "a11y:tap:cover-wow-card": "a11y: interactive controls nested inside the card button"
-}
+{}

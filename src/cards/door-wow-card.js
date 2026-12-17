@@ -474,7 +474,7 @@ function bindHold(btn, o) {
 const CSS = `
 :host{display:block;height:100%}
 ha-card{display:block;position:relative;height:100%;min-height:56px;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);background:#14161c;border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;cursor:pointer;container-type:size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .6s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none;--k:.15;--rgb:148,163,184}
-ha-card:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.name:focus{outline:none}ha-card:has(.name:focus-visible){box-shadow:0 0 0 2px var(--acc)}
 ha-card:active:not(.btnpress):not(.notap){transform:scale(.98)}
 ha-card.notap{cursor:default}
 ha-card.k-open,ha-card.k-alert,ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
@@ -682,11 +682,11 @@ class DoorWowCard extends HTMLElement {
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-<ha-card tabindex="0" role="button">
+<ha-card>
   <div class="bg"></div><div class="glow"></div>
   <div class="fg">
     <div class="art"><span class="dw"></span><span class="ob">${ico("off")}</span></div>
-    <div class="txt"><div class="name"></div><div class="big"></div><div class="sub"><span class="chip"></span><span class="since"></span></div><div class="extra"></div></div>
+    <div class="txt"><div class="name" role="button" tabindex="0"></div><div class="big"></div><div class="sub"><span class="chip"></span><span class="since"></span></div><div class="extra"></div></div>
     <button class="act"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" pathLength="100"/></svg><span class="fill"></span><span class="ai"></span><span class="al"></span></button>
   </div>
 </ha-card>`;
@@ -737,8 +737,9 @@ class DoorWowCard extends HTMLElement {
         else { vibrate(10); this.act(T.next); }
       }, DBL_MS);
     });
-    card.addEventListener("keydown", (e) => {
-      if (e.target !== card || (e.key !== "Enter" && e.key !== " ")) return;
+    /* The card holds its own button, so the keyboard reaches the card action through the name (no nested controls). */
+    this._el.name.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       const S = this.state();
       if (this._tapMode && e.key === "Enter" && S.next) this.act(S.next); // no hold required from the keyboard
@@ -1003,7 +1004,9 @@ class DoorWowCard extends HTMLElement {
     card.classList.toggle("notap", c.tap_action === "none");
     card.classList.toggle("tap", this._tapMode);
     const how = this._tapMode && S.next ? this._t("kb_how", { a: this._t(`act_${S.next}`).toLowerCase() }) : "";
-    WA.describe(card, how);
+    const acts = c.tap_action !== "none";
+    if (acts) { e.name.tabIndex = 0; e.name.setAttribute("role", "button"); } else { e.name.removeAttribute("tabindex"); e.name.removeAttribute("role"); }
+    WA.describe(e.name, how);
     card.title = this._tapMode && S.next ? this._t("title_how", { a: this._t(`${this._needHold(S.next) ? "hold" : "tap"}_${S.next}`) }) : "";
   }
   async _fetch() {

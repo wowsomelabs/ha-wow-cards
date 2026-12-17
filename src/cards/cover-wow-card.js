@@ -455,7 +455,7 @@ function habits(rows, now) {
 const CSS = `
 :host{display:block;height:100%}
 ha-card{display:block;position:relative;height:100%;min-height:56px;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);background:#14161c;border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;cursor:pointer;container-type:size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .6s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none;--k:.15;--rgb:148,163,184;--acc:rgb(var(--rgb))}
-ha-card:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.name:focus{outline:none}ha-card:has(.name:focus-visible){box-shadow:0 0 0 2px var(--acc)}
 ha-card:active:not(.inner):not(.notap){transform:scale(.985)}
 ha-card.notap{cursor:default}
 ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
@@ -695,12 +695,12 @@ class CoverWowCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const btn = (a) => `<button class="b ${a}" data-a="${a}"></button>`;
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-<ha-card tabindex="0" role="button">
+<ha-card>
   <div class="bg"></div><div class="glow"></div>
   <div class="fg">
     <div class="art" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><span class="dw"></span><span class="ob">${ico("off")}</span><span class="bub"></span></div>
     <div class="main">
-      <div class="txt"><div class="name"></div><div class="pct"></div><div class="sub"><span class="stl"></span><span class="eta"></span></div><div class="extra"></div></div>
+      <div class="txt"><div class="name" role="button" tabindex="0"></div><div class="pct"></div><div class="sub"><span class="stl"></span><span class="eta"></span></div><div class="extra"></div></div>
       <div class="ctl">${btn("open")}${btn("stop")}${btn("close")}</div>
     </div>
   </div>
@@ -721,7 +721,8 @@ class CoverWowCard extends HTMLElement {
     this._el.ctl.addEventListener("pointerup", () => setTimeout(() => this._inner(false), 60));
     bindArt(this._el.art, this, () => this._el.svg);
     this._card.addEventListener("click", () => this._onTap());
-    this._card.addEventListener("keydown", (e) => { if (e.target === this._card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); this._onTap(); } });
+    /* The card holds its own controls, so the keyboard reaches the card action through the name (no nested controls). */
+    this._el.name.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._onTap(); } });
     this._svgKey = null; this._kind = null; this._dark = undefined; this._lay = null;
     this._card.classList.toggle("noanim", this._config?.animations === false);
     this._theme();
@@ -1021,7 +1022,9 @@ class CoverWowCard extends HTMLElement {
     art.setAttribute("aria-valuetext", S.label);
     art.setAttribute("aria-label", `${S.name}${this._t("art_aria")}${S.canTilt ? this._t("art_tilt") : ""}`);
     card.classList.toggle("notap", c.tap_action === "none");
-    WA.describe(card, this._t("kb_details"));
+    const acts = c.tap_action !== "none";
+    if (acts) { e.name.tabIndex = 0; e.name.setAttribute("role", "button"); } else { e.name.removeAttribute("tabindex"); e.name.removeAttribute("role"); }
+    WA.describe(e.name, acts ? this._t("kb_details") : "");
     card.title = S.ctlOk ? this._t(T.axis === "x" ? "title_x" : "title_y") : "";
     this._onChange?.();
   }

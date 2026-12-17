@@ -497,6 +497,7 @@ ha-card.on{border-color:rgba(var(--rgb),.3)}
 .on .i-spin{animation:spin 9s linear infinite;transform-origin:12px 12px}
 .on .i-spin2{animation:spin 1.6s linear infinite;transform-origin:12px 12px}
 .on .i-bob{animation:bob 2.2s ease-in-out infinite}
+.name:focus{outline:none}ha-card:has(.name:focus-visible){box-shadow:0 0 0 2px var(--acc)}
 .name{font-size:13px;font-weight:500;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .pw{all:unset;cursor:pointer;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.55);transition:background .4s,color .4s,box-shadow .4s,transform .2s;-webkit-tap-highlight-color:transparent}
 .pw .ico{width:15px;height:15px;stroke-width:2.1}
@@ -724,10 +725,10 @@ class ClimateWowCard extends HTMLElement {
     const t = (k) => this._t(k);
     const parts = Array.from({ length: 10 }, () => `<i style="left:${(6 + Math.random() * 88).toFixed(1)}%;--y:${(10 + Math.random() * 80).toFixed(0)}%;animation-delay:${(-Math.random() * 6).toFixed(2)}s;width:${(2 + Math.random() * 2).toFixed(1)}px;height:${(2 + Math.random() * 2).toFixed(1)}px"></i>`).join("");
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-<ha-card tabindex="0" role="button">
+<ha-card>
   <div class="bg"></div><div class="glow"></div><div class="parts">${parts}</div><svg class="spark"></svg><div class="strip"></div><div class="sheen"></div>
   <div class="fg">
-    <div class="head"><div class="badge"><span class="icw"></span></div><div class="name"></div><button class="pw" aria-label="${t("a_power")}">${ico("off")}</button></div>
+    <div class="head"><div class="badge"><span class="icw"></span></div><div class="name" role="button" tabindex="0"></div><button class="pw" aria-label="${t("a_power")}">${ico("off")}</button></div>
     <div class="cmp">
       <div class="cl"><div class="val"><span class="vi">–</span><span class="vd"></span><span class="vu">°</span></div><div class="sub"></div></div>
       <div class="btns"><button class="bt up" aria-label="${t("a_up")}">${ico("plus")}</button><button class="bt dn" aria-label="${t("a_down")}">${ico("minus")}</button><button class="pw bon" aria-label="${t("a_on")}">${ico("off")}</button></div>
@@ -743,7 +744,9 @@ class ClimateWowCard extends HTMLElement {
       onInput: (v) => this._setPend(v, false), onCommit: (v) => this._setPend(v, true),
     });
     this._card.addEventListener("click", () => this._onTap());
-    this._card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._onTap(); } });
+    /* The card holds its own buttons, so the keyboard reaches the card action through the name (no nested controls). */
+    this._el.name.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._onTap(); } });
+    if (this._config?.tap_action === "none") { this._el.name.removeAttribute("role"); this._el.name.removeAttribute("tabindex"); }
     this.shadowRoot.querySelectorAll(".bt").forEach((b) => {
       b.addEventListener("click", (e) => { e.stopPropagation(); this.nudge(b.classList.contains("up") ? 1 : -1); });
       b.addEventListener("pointerdown", () => this._card.classList.add("btnpress"));
