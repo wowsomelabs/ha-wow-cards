@@ -1860,6 +1860,7 @@ class RadarWowEditor extends HTMLElement {
     this._form.hass = this._hass;
     if (this._schK !== `${p}|${tl}`) { this._schK = `${p}|${tl}`; this._form.schema = edSchema(p, T, tl); }
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, warn_after: P.warn, show_unavailable: P.unav, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
   /* Every discovered entity as a chip; tapping one excludes or re-includes it */
   _renderChips(p) {

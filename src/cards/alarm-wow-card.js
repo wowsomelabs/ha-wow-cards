@@ -1111,6 +1111,7 @@ class AlarmWowEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.schema = eSchema(lg);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

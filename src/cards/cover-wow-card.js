@@ -1536,6 +1536,7 @@ class CoverWowEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.schema = schema;
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 
@@ -1970,6 +1971,7 @@ class CoverWowGroupEditor extends HTMLElement {
       ] },
     ];
     this._form.data = globalThis.__wowSettings.edIn({ layout: "auto", language: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("cover-wow-group-editor")) customElements.define("cover-wow-group-editor", CoverWowGroupEditor);

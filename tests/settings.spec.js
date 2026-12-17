@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { ALL_CARDS, openCard } from "./helpers.js";
 
 /*
@@ -233,4 +234,61 @@ test.describe("settings · wow-settings-card", () => {
     await expect(page.locator(`${card} .dash a`)).toHaveText("Open");
     await expect(page.locator(`${card} .dash button`)).toBeHidden();
   });
+});
+
+test.describe("settings · from anywhere", () => {
+  const EDITORS = ALL_CARDS.filter((c) => !["wow-migrator-card", "wow-settings-card"].includes(c.type));
+  /* Opens the card's editor on the page, as Home Assistant does when editing a card. */
+  const openEditor = (page) => page.evaluate(async () => {
+    const C = customElements.get(window.__card.localName), ed = await C.getConfigElement();
+    ed.hass = window.__hass;
+    ed.setConfig(window.__card._config);
+    document.body.prepend(ed);
+  });
+  const link = (page) => page.locator(".wow-set-link button");
+
+  for (const { type } of EDITORS) {
+    test(`${type} · its editor links to the settings`, async ({ page }) => {
+      await openCard(page, { card: type, lang: "en" });
+      await openEditor(page);
+      await expect(link(page)).toHaveCount(1);
+      await expect(link(page)).toHaveText("WOW Cards settings");
+    });
+  }
+
+  test("the link opens the settings over the page; Esc closes them and focus goes back", async ({ page }) => {
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    await openEditor(page);
+    await link(page).click();
+    const dlg = page.locator("dialog.wow-settings-dlg");
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toHaveAttribute("aria-label", "WOW Cards settings");
+    await expect(dlg.locator("wow-settings-card [role=radiogroup]")).toHaveCount(2);
+    await expect(dlg.locator("wow-settings-card .x")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dlg).toHaveCount(0);
+    await expect(link(page)).toBeFocused();
+  });
+
+  test("the close button and the backdrop close them too", async ({ page }) => {
+    await openCard(page, { card: "light-wow-card", lang: "en" });
+    await page.evaluate(() => globalThis.__wowSettings.open(window.__hass));
+    const dlg = page.locator("dialog.wow-settings-dlg");
+    await dlg.locator("wow-settings-card .x").click();
+    await expect(dlg).toHaveCount(0);
+    await page.evaluate(() => globalThis.__wowSettings.open(window.__hass));
+    await page.mouse.click(5, 5);
+    await expect(dlg).toHaveCount(0);
+  });
+
+  for (const theme of ["dark", "light"]) {
+    test(`the settings dialog has no accessibility issues (${theme})`, async ({ page }) => {
+      await openCard(page, { card: "light-wow-card", lang: "en", theme });
+      await page.evaluate(() => globalThis.__wowSettings.open(window.__hass));
+      await expect(page.locator("dialog.wow-settings-dlg wow-settings-card [role=radiogroup]")).toHaveCount(2);
+      await page.waitForTimeout(400);
+      const r = await new AxeBuilder({ page }).include("dialog.wow-settings-dlg").analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
 });

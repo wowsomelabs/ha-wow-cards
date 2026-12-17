@@ -2348,6 +2348,7 @@ class WeatherWowCardEditor extends HTMLElement {
     const c = this._config, base = c.layout || "auto";
     this._devVals = { layout_phone: c.layout_phone ?? base, layout_tablet: c.layout_tablet ?? base, layout_desktop: c.layout_desktop ?? base };
     this._form.data = globalThis.__wowSettings.edIn({ ...WWC_DEFAULTS, ...this._config, ...this._devVals });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
     this._slg = this._lg;
     this._form.schema = this._schema(this._slg);
   }

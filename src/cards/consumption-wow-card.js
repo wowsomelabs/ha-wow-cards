@@ -1554,6 +1554,7 @@ class ConsumptionWowEditor extends HTMLElement {
     const sch = CW_SCHEMA_F(this._config, (k, v) => this._t(k, v), CW_WI.curSym(this._lang, this._cur), CW_WI.lang(this._hass, this._config)), sk = JSON.stringify(sch) + CW_WI.lang(this._hass, this._config);
     if (sk !== this._sk) { this._sk = sk; this._form.schema = sch; }
     this._form.data = globalThis.__wowSettings.edIn(data);
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 async function cwEditor() {
