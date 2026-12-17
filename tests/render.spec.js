@@ -88,3 +88,99 @@ for (const [card, dialog] of [["door-wow-card", "door-wow-dialog"], ["light-wow-
     await expect.poll(() => page.evaluate(() => window.__closed)).toBe(1);
   });
 }
+
+/*
+ * A door moved by a momentary control (button, relay, script) must stay stoppable while it moves:
+ * the card follows the travel itself, since a contact sensor only knows closed or open. Time is
+ * moved forward through Date.now(), and the sensor and the pulses are driven by hand.
+ */
+const DOOR = async (page, pulse_mode) => {
+  await openCard(page, { card: "door-wow-card", lang: "en" });
+  await page.evaluate((pulse_mode) => {
+    const real = Date.now.bind(Date);
+    window.__dt = 0;
+    Date.now = () => real() + window.__dt;
+    const c = window.__card, base = window.__hass;
+    window.__calls = [];
+    window.__sensor = (state) => {
+      const old = base.states["binary_sensor.d"];
+      base.states = { ...base.states, "binary_sensor.d": { ...old, state, last_changed: new Date(Date.now()).toISOString() } };
+      c.hass = { ...base, callService: async (d, s) => { window.__calls.push(`${d}.${s}`); } };
+    };
+    window.__after = (s) => { window.__dt += s * 1000; };
+    window.__view = () => { const S = c.state(); return { dir: S.dir, next: S.next, label: S.label, stopped: !!S.stopped }; };
+    window.__press = () => { c.act(c.state().next); return window.__view(); };
+    c.setConfig({ type: "custom:door-wow-card", entity: "binary_sensor.d", control_entity: "switch.s", travel_time: 20, confirm: "never", ...(pulse_mode ? { pulse_mode } : {}) });
+    window.__sensor("off");
+  }, pulse_mode);
+};
+const view = (page) => page.evaluate(() => window.__view());
+const press = (page) => page.evaluate(() => window.__press());
+const sensor = (page, s) => page.evaluate((s) => window.__sensor(s), s);
+const after = (page, s) => page.evaluate((s) => window.__after(s), s);
+
+test("door-wow-card · up-and-over door: a press stops it opening, and the next one closes it", async ({ page }) => {
+  await DOOR(page); // default pulse_mode: stop_opening
+  expect(await press(page)).toMatchObject({ dir: "opening", next: "stop" });
+  await after(page, 2);
+  await sensor(page, "on"); // the contact opens as soon as the door moves: it is still opening
+  expect(await view(page)).toMatchObject({ dir: "opening", next: "stop" });
+  await after(page, 4);
+  expect(await press(page)).toMatchObject({ dir: null, stopped: true, label: "Stopped part-way", next: "close" });
+  expect(await press(page)).toMatchObject({ dir: "closing", next: "open" });
+  expect(await press(page)).toMatchObject({ dir: "opening", next: "stop" }); // reversed while closing
+  await after(page, 25);
+  expect(await view(page)).toMatchObject({ dir: null, label: "Open", next: "close" });
+  expect(await page.evaluate(() => window.__calls)).toEqual(Array(4).fill("homeassistant.toggle"));
+});
+
+test("door-wow-card · sliding gate: every press reverses it, with no false 'no reply' warning", async ({ page }) => {
+  await DOOR(page, "reverse");
+  await sensor(page, "on");
+  expect(await press(page)).toMatchObject({ dir: "closing", next: "open" });
+  await after(page, 5);
+  expect(await press(page)).toMatchObject({ dir: "opening", next: "close" });
+  // The sensor never left "open", so nothing confirms the end: the card ends the travel by itself.
+  await after(page, 60);
+  expect(await view(page)).toMatchObject({ dir: null, label: "Open", next: "close" });
+  const since = await page.evaluate(() => window.__card.shadowRoot.querySelector(".since").textContent);
+  expect(since).not.toMatch(/response|respond/i);
+});
+
+test("door-wow-card · the closing door ends when the sensor closes", async ({ page }) => {
+  await DOOR(page, "reverse");
+  await sensor(page, "on");
+  expect(await press(page)).toMatchObject({ dir: "closing" });
+  await after(page, 18);
+  await sensor(page, "off");
+  expect(await view(page)).toMatchObject({ dir: null, label: "Closed", next: "open" });
+});
+
+test("door-wow-card · step-by-step controller: a press always stops it", async ({ page }) => {
+  await DOOR(page, "stop");
+  await sensor(page, "on");
+  expect(await press(page)).toMatchObject({ dir: "closing", next: "stop" });
+  expect(await press(page)).toMatchObject({ dir: null, stopped: true, next: "open" });
+});
+
+test("door-wow-card · a moving door is stopped with one tap, without holding or waiting for a double tap", async ({ page }) => {
+  await DOOR(page);
+  await page.evaluate(() => window.__card.setConfig({ ...window.__card._config, confirm: "always" }));
+  await page.evaluate(() => window.__card.act("open"));
+  const btn = page.locator("door-wow-card .act");
+  await expect(btn).toHaveAttribute("aria-label", /^Stop/);
+  await btn.click({ force: true }); // the button pulses while the door moves
+  expect(await view(page)).toMatchObject({ stopped: true });
+  await page.evaluate(() => window.__card.act("close"));
+  expect(await view(page)).toMatchObject({ dir: "closing", next: "open" });
+  await page.locator("door-wow-card ha-card").click({ position: { x: 20, y: 20 }, force: true }); // tap mode: acts at once
+  expect(await view(page)).toMatchObject({ dir: "opening" });
+});
+
+test("door-wow-card · a door that never moves still warns that it did not respond", async ({ page }) => {
+  await DOOR(page);
+  expect(await press(page)).toMatchObject({ dir: "opening" });
+  await after(page, 50); // the sensor stays closed
+  expect(await view(page)).toMatchObject({ dir: null, label: "Closed" });
+  await expect(page.locator("door-wow-card .since")).toHaveText(/response|respond/i);
+});
