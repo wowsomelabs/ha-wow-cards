@@ -54,6 +54,7 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const withArea = (area, txt) => (area ? `${area} · ${txt}` : txt);
 
 const RW_WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const RW_WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 
 /* =====================================================================
  * Radar WOW strings in 6 languages (same keys in every language)
@@ -1054,8 +1055,8 @@ class RadarWowCard extends HTMLElement {
     const undo = c.preset === "lights" && this._bulk && Date.now() < this._bulk.until;
     const showAll = c.preset === "lights" && (n >= 2 || undo);
     e.hb.hidden = !showAll;
-    if (undo) { e.hb.classList.remove("busy"); e.hb.innerHTML = `${ico("undo")}<span>${esc(T("undo"))}</span>`; e.hb.title = T("undo"); e.hb.setAttribute("aria-label", T("aria_undo_all", { n: this._bulk.ids.length })); }
-    else if (showAll && !e.hb.classList.contains("busy")) { e.hb.innerHTML = `${ico("power")}<span>${esc(T(n === 2 ? "off_two" : "off_all"))}</span>`; e.hb.title = T(n === 2 ? "off_two" : "off_all"); e.hb.setAttribute("aria-label", T("aria_off_all", { n })); }
+    if (undo) { e.hb.classList.remove("busy"); e.hb.innerHTML = `${ico("undo")}<span>${esc(T("undo"))}</span>`; e.hb.title = T("undo"); RW_WA.describe(e.hb, T("aria_undo_all", { n: this._bulk.ids.length })); }
+    else if (showAll && !e.hb.classList.contains("busy")) { e.hb.innerHTML = `${ico("power")}<span>${esc(T(n === 2 ? "off_two" : "off_all"))}</span>`; e.hb.title = T(n === 2 ? "off_two" : "off_all"); RW_WA.describe(e.hb, T("aria_off_all", { n })); }
     if (!showAll) e.hb.classList.remove("busy");
     // list
     const max = Math.max(1, num(c.max_items) ?? 6);

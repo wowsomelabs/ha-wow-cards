@@ -44,7 +44,7 @@ const C_I18N = {
     empty: "Add switches, buttons or timers from the editor.", cancel_timer: "Cancel timer", cancel: "Cancel",
     hold_to: "Hold to {v}", tap_to: "Tap to {v}", tap_details: "Tap to see details",
     det_stats: "double tap or right click: stats", det_info: "double tap or right click: details",
-    aria_enter: ". Enter: {v}", aria_shift: ". Shift + Enter: stats",
+    aria_enter: ". Enter: {v}", aria_del: ". Delete: cancel the timer", aria_shift: ". Shift + Enter: stats",
     send_fail: "Couldn't send it. Try again.", no_change: "It hasn't changed. Check the device.", no_reply: "No response. Try again.",
     missing: "Can't find {id}", one_moment: "One moment…", since_t: "since {t}",
     activate: "Activate", press: "Press", sending: "Sending…", done: "Done", scene_on: "Scene activated", pressed_now: "Pressed just now",
@@ -102,7 +102,7 @@ const C_I18N = {
     empty: "Añade interruptores, botones o temporizadores desde el editor.", cancel_timer: "Cancelar temporizador", cancel: "Cancelar",
     hold_to: "Mantén pulsado para {v}", tap_to: "Toca para {v}", tap_details: "Toca para ver detalles",
     det_stats: "doble toque o clic derecho: estadísticas", det_info: "doble toque o clic derecho: detalles",
-    aria_enter: ". Intro: {v}", aria_shift: ". Mayúsculas + Intro: estadísticas",
+    aria_enter: ". Intro: {v}", aria_del: ". Supr: cancelar el temporizador", aria_shift: ". Mayúsculas + Intro: estadísticas",
     send_fail: "No se ha podido enviar. Inténtalo de nuevo.", no_change: "No ha cambiado. Revisa el dispositivo.", no_reply: "No ha respondido. Inténtalo de nuevo.",
     missing: "No encuentro {id}", one_moment: "Un momento…", since_t: "desde las {t}",
     activate: "Activar", press: "Pulsar", sending: "Enviando…", done: "Hecho", scene_on: "Escena activada", pressed_now: "Pulsado ahora mismo",
@@ -160,7 +160,7 @@ const C_I18N = {
     empty: "Afegeix interruptors, botons o temporitzadors des de l'editor.", cancel_timer: "Cancel·la el temporitzador", cancel: "Cancel·la",
     hold_to: "Mantén premut per {v}", tap_to: "Toca per {v}", tap_details: "Toca per veure'n els detalls",
     det_stats: "doble toc o clic dret: estadístiques", det_info: "doble toc o clic dret: detalls",
-    aria_enter: ". Retorn: {v}", aria_shift: ". Majúscules + Retorn: estadístiques",
+    aria_enter: ". Retorn: {v}", aria_del: ". Supr: cancel·la el temporitzador", aria_shift: ". Majúscules + Retorn: estadístiques",
     send_fail: "No s'ha pogut enviar. Torna-ho a provar.", no_change: "No ha canviat. Revisa el dispositiu.", no_reply: "No ha respost. Torna-ho a provar.",
     missing: "No trobo {id}", one_moment: "Un moment…", since_t: "des de les {t}",
     activate: "Activa", press: "Prem", sending: "Enviant…", done: "Fet", scene_on: "Escena activada", pressed_now: "Premut ara mateix",
@@ -634,7 +634,7 @@ class ControlWowCard extends HTMLElement {
     let ctl = "";
     if (kind === "toggle") ctl = '<span class="sw"><i></i></span>';
     else if (kind === "button" || kind === "script") ctl = '<span class="pill"><span class="pi"></span><span class="pl"></span></span>';
-    else if (kind === "timer") ctl = `<span class="clk"></span><button class="tb x hide" aria-label="${this._t("cancel_timer")}" title="${this._t("cancel")}">${ico("x")}</button><span class="tb main"></span>`;
+    else if (kind === "timer") ctl = `<span class="clk"></span><span class="tb x hide" aria-hidden="true" title="${this._t("cancel")}">${ico("x")}</span><span class="tb main"></span>`;
     else if (kind === "countdown") ctl = '<span class="clk"></span>';
     else ctl = '<span class="val"></span>';
     el.innerHTML = `<span class="fx"><i></i></span><span class="fl"></span><span class="hl"></span><span class="ic"><span class="ob">${ico("off")}</span></span><span class="tx"><span class="nm"></span><span class="sb"></span></span><span class="ctl">${ctl}</span>`;
@@ -712,6 +712,8 @@ class ControlWowCard extends HTMLElement {
     el.addEventListener("keydown", (e) => {
       if (e.target !== el) return;
       if ((e.key === "Enter" && e.shiftKey) || e.key === "i") { e.preventDefault(); this._secondary(el._i, true); return; }
+      // The cancel button lives inside the row, out of the Tab order: Delete does the same from the keyboard
+      if ((e.key === "Delete" || e.key === "Backspace") && this._S[el._i]?.canCancel) { e.preventDefault(); vibrate(8); this._do(el._i, "cancel"); return; }
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       this._primary(el._i, true);
@@ -918,7 +920,7 @@ class ControlWowCard extends HTMLElement {
     const verb = S.act ? this._verb(S.act, S.d) : "";
     const det = this._dblMode === "fullscreen" ? this._t("det_stats") : this._dblMode === "more-info" ? this._t("det_info") : "";
     el.title = S.act ? `${this._t(need ? "hold_to" : "tap_to", { v: verb })}${det ? ` · ${det}` : ""}` : this._t("tap_details");
-    WA.describe(el, `${S.act ? this._t("aria_enter", { v: verb }) : ""}${det ? this._t("aria_shift") : ""}`);
+    WA.describe(el, `${S.act ? this._t("aria_enter", { v: verb }) : ""}${S.canCancel && !S.unavail ? this._t("aria_del") : ""}${det ? this._t("aria_shift") : ""}`);
   }
 
   /* The whole row is the bar: it drains with a linear transition from the remaining time to 0 */

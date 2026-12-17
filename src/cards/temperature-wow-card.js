@@ -597,7 +597,6 @@ class TemperatureWowCard extends HTMLElement {
     this._card.style.setProperty("--spd", `${speed.toFixed(1)}s`);
     if (S.icon !== this._iconK) { this._iconK = S.icon; e.badge.innerHTML = iconSvg(S.icon); }
     e.name.textContent = S.name;
-    this._card.setAttribute("aria-label", `${S.name}: ${S.v === null ? this._t("no_signal_l") : `${fnum(S.v, S.dec, lang)} ${S.unit}`}`);
     e.hum.innerHTML = S.hum !== null ? `${DROP}${fnum(S.hum, 0, lang)}%` : "";
     // value
     const s = S.v === null ? "–" : fnum(S.v, S.dec, lang), i = s.search(/[,.]\d+$/);
