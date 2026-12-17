@@ -2891,7 +2891,7 @@ class EnergyFlowWowCard extends EwcBase {
     <div class="stage"><svg class="river"><defs>${grads}</defs><g class="links">${links}</g><g class="nodes">${nodes}</g></svg>
       <div class="tip2"></div>
       <div class="empty2">${t("calm")}</div></div>
-    <button class="money" aria-label="${t("see_stats")}">
+    <span id="money-desc" hidden>${t("see_stats")}</span><button class="money" aria-describedby="money-desc">
       ${[0, 1, 2].map(() => `<div class="mi"><div class="mic"></div><div class="mt"><span class="mv ld">·</span><span class="ml"></span></div></div>`).join("")}
       <div class="mgo"><span>${t("see_detail")}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
     </button>

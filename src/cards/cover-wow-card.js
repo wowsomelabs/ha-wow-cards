@@ -24,6 +24,7 @@
 (() => {
 const CWC_VERSION = "1.2.1";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1020,7 +1021,7 @@ class CoverWowCard extends HTMLElement {
     art.setAttribute("aria-valuetext", S.label);
     art.setAttribute("aria-label", `${S.name}${this._t("art_aria")}${S.canTilt ? this._t("art_tilt") : ""}`);
     card.classList.toggle("notap", c.tap_action === "none");
-    card.setAttribute("aria-label", `${S.name}: ${S.label}${et.t ? `, ${et.t}` : ""}${this._t("kb_details")}`);
+    WA.describe(card, this._t("kb_details"));
     card.title = S.ctlOk ? this._t(T.axis === "x" ? "title_x" : "title_y") : "";
     this._onChange?.();
   }

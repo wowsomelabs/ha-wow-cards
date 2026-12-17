@@ -17,6 +17,7 @@
 (() => {
 const PWC_VERSION = "1.0.0";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 
 const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -172,7 +173,7 @@ const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hi
 const kindIco = (kind, z) => (kind === "zone" && z?.icon ? `<ha-icon class="ico hi" icon="${esc(z.icon)}"></ha-icon>` : ico(kind === "zone" ? "pin" : kind));
 
 /* Ringed avatar, shared by the card and the full-screen view. */
-const AV_HTML = `<span class="av"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="22.4" pathLength="100"/><circle class="rip" cx="24" cy="24" r="22.4"/><circle class="arc" cx="24" cy="24" r="22.4" pathLength="100"/></svg><span class="ph"><span class="ini"></span><img alt="" decoding="async"></span><span class="bd"></span></span>`;
+const AV_HTML = `<span class="av" aria-hidden="true"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="22.4" pathLength="100"/><circle class="rip" cx="24" cy="24" r="22.4"/><circle class="arc" cx="24" cy="24" r="22.4" pathLength="100"/></svg><span class="ph"><span class="ini"></span><img alt="" decoding="async"></span><span class="bd"></span></span>`;
 function paintAv(av, P, cache, tl) {
   av.style.setProperty("--c", P.rgb);
   const arc = av.querySelector(".arc"), a = arcOf(P.kind, P.km);
@@ -601,7 +602,7 @@ class PersonWowCard extends HTMLElement {
       r.sh.textContent = this._short(p);
       const chH = `${kindIco(p.kind, p.z)}<span>${esc(p.label)}</span>`;
       if (chH !== C.ch) { C.ch = chH; r.ch.innerHTML = chH; }
-      r.b.setAttribute("aria-label", `${p.name}: ${p.label}${p.km !== null ? `, ${T(p.tl, "dist", { d: fKm(p.km, p.lang) })}` : ""}${p.trend ? `, ${T(p.tl, p.trend === "in" ? "nearer" : "farther")}` : ""}. ${p.kind === "off" ? "" : fSince(p.since, p.lang, p.tl, now, p.long)}${p.bat?.low ? `. ${T(p.tl, "phone_at", { n: Math.round(p.bat.lvl) })}` : ""}`);
+      WA.describe(r.b, `${p.name}: ${p.label}${p.km !== null ? `, ${T(p.tl, "dist", { d: fKm(p.km, p.lang) })}` : ""}${p.trend ? `, ${T(p.tl, p.trend === "in" ? "nearer" : "farther")}` : ""}. ${p.kind === "off" ? "" : fSince(p.since, p.lang, p.tl, now, p.long)}${p.bat?.low ? `. ${T(p.tl, "phone_at", { n: Math.round(p.bat.lvl) })}` : ""}`);
       r.b.title = c.tap_action === "none" ? "" : this._t("see_day");
       // arrival: the ring closes with a flash
       const prev = this._prev[p.id];

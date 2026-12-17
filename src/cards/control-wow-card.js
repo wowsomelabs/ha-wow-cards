@@ -23,6 +23,7 @@
 (() => {
 const CWC_VERSION = "1.2.0";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const WA = globalThis.__wowA11y; // from wow-core.js: accessible names and descriptions
 const LAYS = ["button", "row", "wide"];
 
 const MIN = 60e3, HR = 3600e3, DAY = 864e5, HOLD_MS = 700, LONG_MS = 550, PEND_MS = 8000;
@@ -917,7 +918,7 @@ class ControlWowCard extends HTMLElement {
     const verb = S.act ? this._verb(S.act, S.d) : "";
     const det = this._dblMode === "fullscreen" ? this._t("det_stats") : this._dblMode === "more-info" ? this._t("det_info") : "";
     el.title = S.act ? `${this._t(need ? "hold_to" : "tap_to", { v: verb })}${det ? ` · ${det}` : ""}` : this._t("tap_details");
-    el.setAttribute("aria-label", `${S.name}: ${S.sub}${S.right && S.kind !== "toggle" ? `, ${S.right}` : ""}${S.act ? this._t("aria_enter", { v: verb }) : ""}${det ? this._t("aria_shift") : ""}`);
+    WA.describe(el, `${S.act ? this._t("aria_enter", { v: verb }) : ""}${det ? this._t("aria_shift") : ""}`);
   }
 
   /* The whole row is the bar: it drains with a linear transition from the remaining time to 0 */
