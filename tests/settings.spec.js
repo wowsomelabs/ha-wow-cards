@@ -132,11 +132,11 @@ test.describe("settings · editors", () => {
   for (const { type } of ALL_CARDS.filter((c) => c.type !== "wow-migrator-card")) {
     test(`${type} · the editor says where the animations setting comes from`, async ({ page }) => {
       await seed(page, { home: { animations: false } });
-      await openCard(page, { card: type });
+      await openCard(page, { card: type, lang: "en" });
       const r = await EDIT(page, { animations: false });
       test.skip(r === null || r.none, "no editor with an animations field");
       expect(r.value).toBe("off");
-      expect(r.auto).toBe("Automático · desactivadas, ajuste de la casa");
+      expect(r.auto).toBe("Automatic · off, home setting");
       // choosing automatic removes the option from the YAML, so the card follows the levels again
       expect(r.emitted).toBe("unset");
     });
