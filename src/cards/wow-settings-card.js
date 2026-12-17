@@ -16,7 +16,27 @@
 const WI = globalThis.__wowI18n, WS = globalThis.__wowSettings; // from wow-core.js (deps: ["core"])
 const VERSION = "1.0.0";
 const DASH = "wow-cards";
-const SECTIONS = ["home", "device"];
+const SECTIONS = ["home", "price", "device"];
+const PRICE_NUMS = ["buy_price", "price_peak", "price_flat", "price_valley", "sell_price"];
+const okNum = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
+/* "0,15" or "0.15" → 0.15; empty → undefined; anything else → NaN. */
+const parseNum = (v) => { const x = String(v).trim().replace(",", "."); return x === "" ? undefined : /^\d*\.?\d+$|^\d+\.$/.test(x) ? Number(x) : NaN; };
+const fmtNum = (v, lang) => (okNum(v) ? Number(v).toLocaleString(lang, { maximumFractionDigits: 5, useGrouping: false }) : "");
+const curSymOf = (hass) => WI.curSym(WI.fmtLang(hass, {}), WI.currency(hass, {}));
+/* What the home price says, in a few words: "0,152 €/kWh", "Peak 0,18 · Standard 0,12 · Off-peak 0,07 €/kWh". */
+function priceSum(p, lg, hass) {
+  if (!p || typeof p !== "object") return null;
+  const lang = WI.fmtLang(hass, {}), u = `${curSymOf(hass)}/kWh`, f = (v) => fmtNum(v, lang);
+  const tf = p.tariff || (p.buy_price_entity ? "sensor" : okNum(p.price_peak) ? "2.0td" : "fixed");
+  if (tf === "sensor" && p.buy_price_entity) {
+    const st = hass?.states?.[p.buy_price_entity];
+    return `${st?.attributes?.friendly_name || p.buy_price_entity} (${T(lg, "t_sensor").toLowerCase()})`;
+  }
+  if (tf === "2.0td" && ["price_peak", "price_flat", "price_valley"].some((k) => okNum(p[k]))) {
+    return ["peak", "flat", "valley"].filter((k) => okNum(p[`price_${k}`])).map((k) => `${T(lg, k)} ${f(p[`price_${k}`])}`).join(" · ") + ` ${u}`;
+  }
+  return okNum(p.buy_price) ? `${f(p.buy_price)} ${u}` : null;
+}
 
 const I18N = {
   en: {
@@ -35,7 +55,17 @@ const I18N = {
     dash_t: "Keep it at hand", dash_d: "Create the WOW Cards dashboard in the sidebar, with these settings and the migrator.",
     dash_btn: "Create the dashboard", dash_busy: "Creating…", dash_ok: "It is in the sidebar.", dash_open: "Open", dash_err: "The dashboard could not be created. Try again.",
     dash_view: "Settings", close: "Close",
-    link: "Settings for every card at once: animations and more.", link_btn: "WOW Cards settings",
+    link: "Settings for every card at once: electricity price, animations and more.",
+    h_price: "Electricity price", price_d: "For the whole home: the energy cards use it to show what you pay and what you save.",
+    t_fixed: "Fixed", t_td: "3 periods (2.0TD)", t_sensor: "Sensor",
+    buy: "Buying price", peak: "Peak", flat: "Standard", valley: "Off-peak",
+    td_hint: "Spanish 2.0TD: peak 10–14 h and 18–22 h; standard 8–10 h, 14–18 h and 22–24 h; off-peak 0–8 h, weekends and national holidays.",
+    sensor_l: "Price sensor", sensor_hint: "For a price that changes during the day: PVPC, Octopus, Tibber, Nord Pool…",
+    sell_t: "If you sell your surplus (optional)", sell: "Selling price", sell_sensor: "Selling price sensor",
+    pick_ph: "Search a sensor…", pick_change: "Change", pick_clear: "Remove", pick_none: "No sensor matches. Try another name.",
+    err_num: "Write a number, like 0.15.",
+    link_price: "Electricity price for the whole home: {t}.", link_noprice: "No electricity price yet: set it once for every card and device.",
+    link_price_btn: "Change the price", link_set_btn: "Set the price", link_btn: "WOW Cards settings",
   },
   es: {
     title: "Ajustes de WOW Cards", card_desc: "Ajustes para todas las tarjetas WOW: de toda la casa y de este dispositivo.",
@@ -53,7 +83,17 @@ const I18N = {
     dash_t: "Tenlo siempre a mano", dash_d: "Crea el panel WOW Cards en la barra lateral, con estos ajustes y el migrador.",
     dash_btn: "Crear el panel", dash_busy: "Creando…", dash_ok: "Ya está en la barra lateral.", dash_open: "Abrir", dash_err: "No se ha podido crear el panel. Inténtalo de nuevo.",
     dash_view: "Ajustes", close: "Cerrar",
-    link: "Ajustes para todas las tarjetas a la vez: animaciones y más.", link_btn: "Ajustes de WOW Cards",
+    link: "Ajustes para todas las tarjetas a la vez: precio de la luz, animaciones y más.",
+    h_price: "Precio de la luz", price_d: "Para toda la casa: las tarjetas de energía lo usan para mostrar lo que pagas y lo que ahorras.",
+    t_fixed: "Fijo", t_td: "3 tramos (2.0TD)", t_sensor: "Sensor",
+    buy: "Precio de compra", peak: "Punta", flat: "Llano", valley: "Valle",
+    td_hint: "2.0TD: punta de 10 a 14 h y de 18 a 22 h; llano de 8 a 10 h, de 14 a 18 h y de 22 a 24 h; valle de 0 a 8 h, fines de semana y festivos nacionales.",
+    sensor_l: "Sensor del precio", sensor_hint: "Para un precio que cambia durante el día: PVPC, Octopus, Tibber, Nord Pool…",
+    sell_t: "Si vendes lo que te sobra (opcional)", sell: "Precio de venta", sell_sensor: "Sensor del precio de venta",
+    pick_ph: "Busca un sensor…", pick_change: "Cambiar", pick_clear: "Quitar", pick_none: "Ningún sensor coincide. Prueba con otro nombre.",
+    err_num: "Escribe un número, por ejemplo 0,15.",
+    link_price: "Precio de la luz para toda la casa: {t}.", link_noprice: "Aún no hay precio de la luz: ponlo una vez para todas las tarjetas y dispositivos.",
+    link_price_btn: "Cambiar el precio", link_set_btn: "Poner el precio", link_btn: "Ajustes de WOW Cards",
   },
   ca: {
     title: "Ajustos de WOW Cards", card_desc: "Ajustos per a totes les targetes WOW: de tota la casa i d'aquest dispositiu.",
@@ -71,7 +111,17 @@ const I18N = {
     dash_t: "Tingues-ho sempre a mà", dash_d: "Crea el tauler WOW Cards a la barra lateral, amb aquests ajustos i el migrador.",
     dash_btn: "Crear el tauler", dash_busy: "Creant…", dash_ok: "Ja és a la barra lateral.", dash_open: "Obre", dash_err: "No s'ha pogut crear el tauler. Torna-ho a provar.",
     dash_view: "Ajustos", close: "Tanca",
-    link: "Ajustos per a totes les targetes alhora: animacions i més.", link_btn: "Ajustos de WOW Cards",
+    link: "Ajustos per a totes les targetes alhora: preu de la llum, animacions i més.",
+    h_price: "Preu de la llum", price_d: "Per a tota la casa: les targetes d'energia el fan servir per mostrar el que pagues i el que estalvies.",
+    t_fixed: "Fix", t_td: "3 trams (2.0TD)", t_sensor: "Sensor",
+    buy: "Preu de compra", peak: "Punta", flat: "Pla", valley: "Vall",
+    td_hint: "2.0TD: punta de 10 a 14 h i de 18 a 22 h; pla de 8 a 10 h, de 14 a 18 h i de 22 a 24 h; vall de 0 a 8 h, caps de setmana i festius nacionals.",
+    sensor_l: "Sensor del preu", sensor_hint: "Per a un preu que canvia durant el dia: PVPC, Octopus, Tibber, Nord Pool…",
+    sell_t: "Si vens el que et sobra (opcional)", sell: "Preu de venda", sell_sensor: "Sensor del preu de venda",
+    pick_ph: "Cerca un sensor…", pick_change: "Canvia", pick_clear: "Treu", pick_none: "Cap sensor coincideix. Prova amb un altre nom.",
+    err_num: "Escriu un número, per exemple 0,15.",
+    link_price: "Preu de la llum per a tota la casa: {t}.", link_noprice: "Encara no hi ha preu de la llum: posa'l un cop per a totes les targetes i dispositius.",
+    link_price_btn: "Canvia el preu", link_set_btn: "Posa el preu", link_btn: "Ajustos de WOW Cards",
   },
 };
 const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -107,8 +157,9 @@ h3{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercas
 .seg button:focus-visible,.btn:focus-visible,a.btn:focus-visible{outline:2px solid rgb(var(--rgb));outline-offset:2px}
 .seg[aria-disabled="true"] button{cursor:default;pointer-events:none}
 .seg[aria-disabled="true"] button[aria-checked="true"]{background:rgba(var(--ink),.16);color:rgb(var(--ink))}
-.msg{min-height:20px;margin-top:12px;font-size:13px;display:flex;align-items:center;gap:6px;color:rgb(var(--ok));opacity:0;transition:opacity .25s}
-.msg.on{opacity:1}
+.msg{position:sticky;bottom:10px;z-index:3;width:max-content;max-width:100%;box-sizing:border-box;margin:12px 0 0 auto;padding:7px 12px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:6px;color:rgb(var(--ok));background:#1c1f27;border:1px solid var(--ln);box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+.lt .msg{background:#fff}
+.msg.on{opacity:1;transform:none}
 .msg.err{color:rgb(var(--warn))}
 .dash{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding:12px;border-radius:14px;border:1px dashed var(--ln)}
 .dash .lbl b{font-size:14px}
@@ -120,6 +171,35 @@ h3{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercas
 .x:hover{background:rgba(var(--ink),.08);color:rgb(var(--ink))}
 .x:focus-visible{outline:2px solid rgb(var(--rgb));outline-offset:2px}
 @media (max-width:600px){:host([dialog]) ha-card{min-height:100dvh;border-radius:0;border:none}}
+.row.col{flex-direction:column;align-items:stretch;gap:12px}
+.row.col .lbl{flex:none}
+.flds{display:flex;flex-wrap:wrap;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);flex:1 1 120px;min-width:0}
+.inp{display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:10px;background:rgba(var(--ink),.06);border:1px solid var(--ln);transition:border-color .2s}
+.inp:focus-within{border-color:rgb(var(--rgb))}
+.inp:has(input[aria-invalid="true"]){border-color:rgb(var(--warn))}
+.inp input{all:unset;flex:1;min-width:0;padding:9px 0;font-size:14.5px;color:rgb(var(--ink));font-variant-numeric:tabular-nums}
+.inp input::placeholder{color:var(--mut)}
+.inp input:disabled{cursor:default}
+.inp .u{font-style:normal;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.hint{font-size:12px;color:var(--mut);line-height:1.45;flex-basis:100%}
+.sub{padding-top:12px;border-top:1px solid var(--ln)}
+.sub>b{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.pick{position:relative;flex:1 1 100%;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}
+.opts{position:absolute;left:0;right:0;top:100%;z-index:4;margin:4px 0 0;padding:4px;list-style:none;border-radius:12px;background:#1c1f27;border:1px solid var(--ln);box-shadow:0 12px 32px rgba(0,0,0,.35);max-height:264px;overflow:auto}
+.lt .opts{background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.14)}
+.opts li{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:rgb(var(--ink))}
+.opts li small{font-size:12px;color:var(--mut)}
+.opts li[aria-selected="true"],.opts li:hover{background:rgba(var(--rgb),.16)}
+.opts li.none{cursor:default;color:var(--mut);background:none}
+.chosen{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 6px 6px 10px;border-radius:10px;background:rgba(var(--ink),.06);border:1px solid var(--ln);font-size:14px;color:rgb(var(--ink))}
+.chosen .cn{flex:1;min-width:0;overflow-wrap:anywhere}
+.chosen .cn small{color:var(--mut);margin-left:6px;font-size:12.5px}
+.lnkb{all:unset;cursor:pointer;font-size:13px;font-weight:600;color:rgb(var(--rgb));padding:5px 8px;border-radius:8px}
+.lt .lnkb{color:#8a5800}
+.lnkb:hover{background:rgba(var(--rgb),.12)}
+.lnkb:focus-visible{outline:2px solid rgb(var(--rgb))}
+.lnkb:disabled{display:none}
 [hidden]{display:none!important}
 .noanim *{transition:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -208,18 +288,25 @@ class WowSettingsCard extends HTMLElement {
     return d;
   }
   /* A line at the top of a card editor that opens the settings: where people already are. */
-  static edLink(ed) {
+  /* With section "price" (energy cards) it says what the home price is, and opens the settings there. */
+  static edLink(ed, section) {
     const root = ed?.shadowRoot || ed;
     if (!root) return;
     const hass = ed._hass || ed.hass, lg = WI.lang(hass, ed._config);
+    const sum = section === "price" ? priceSum(WS.home?.price, lg, hass) : null;
+    const text = section !== "price" ? T(lg, "link") : sum ? T(lg, "link_price", { t: sum }) : T(lg, "link_noprice");
+    const label = section !== "price" ? T(lg, "link_btn") : T(lg, sum ? "link_price_btn" : "link_set_btn");
     let box = [...root.children].find((c) => c.classList?.contains("wow-set-link"));
-    if (box?.dataset.lg === lg) return;
+    const key = `${text}|${label}`;
+    if (box?.dataset.k === key) return;
     box?.remove();
-    const btn = h("button", { type: "button", style: "background:none;border:none;padding:6px 4px;font:inherit;font-weight:600;color:var(--primary-color);cursor:pointer;white-space:nowrap;border-radius:8px" }, T(lg, "link_btn"));
-    btn.addEventListener("click", () => WowSettingsCard.open(ed._hass || ed.hass));
-    box = h("div.wow-set-link", { "data-lg": lg, style: "display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;margin:0 0 16px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--secondary-text-color);background:rgba(var(--rgb-primary-color,3,169,244),.08)" },
-      h("span", { style: "flex:1 1 200px" }, T(lg, "link")), btn);
+    const btn = h("button", { type: "button", style: "background:none;border:none;padding:6px 4px;font:inherit;font-weight:600;color:var(--primary-color);cursor:pointer;white-space:nowrap;border-radius:8px" }, label);
+    btn.addEventListener("click", () => WowSettingsCard.open(ed._hass || ed.hass, section));
+    box = h("div.wow-set-link", { "data-k": key, style: "display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;margin:0 0 16px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--secondary-text-color);background:rgba(var(--rgb-primary-color,3,169,244),.08)" },
+      h("span", { style: "flex:1 1 200px" }, text), btn);
     root.prepend(box);
+    // the summary follows the home price while the editor is open
+    if (section === "price" && !ed.__wowLinkOff) ed.__wowLinkOff = WS.on(() => { if (ed.isConnected) WowSettingsCard.edLink(ed, section); else { ed.__wowLinkOff?.(); ed.__wowLinkOff = null; } });
   }
   setConfig(c) {
     this._config = { ...(c || {}) };
@@ -297,6 +384,25 @@ class WowSettingsCard extends HTMLElement {
     e.devNow = h("small", { id: `${id}-dn` });
     e.reduce = h("div.note.info", { hidden: !reduceMotion() }, icon("info"), h("span", null, t("reduce")));
     e.msg = h("div.msg", { role: "status", "aria-live": "polite" });
+    this._id = id;
+    e.nums = {}; e.units = []; e.picks = {};
+    const num = (k, label) => {
+      // Named "Peak €/kWh": the label and the unit, so a screen reader says both.
+      const inp = h("input", { id: `${id}-${k}`, type: "text", inputmode: "decimal", autocomplete: "off", spellcheck: "false", "aria-labelledby": `${id}-${k}-l ${id}-${k}-u`, "aria-describedby": `${id}-err` });
+      inp.addEventListener("change", () => this._numChange(k, inp));
+      const u = h("i.u", { id: `${id}-${k}-u` });
+      e.nums[k] = inp; e.units.push(u);
+      return h("label.fld", { for: inp.id }, h("span", { id: `${id}-${k}-l` }, label), h("span.inp", null, inp, u));
+    };
+    e.pSeg = this._seg(`${id}-ph`, [["fixed", t("t_fixed")], ["2.0td", t("t_td")], ["sensor", t("t_sensor")]], (v) => { this._clearErr(); this._savePrice({ tariff: v }); });
+    e.pFixed = h("div.flds", null, num("buy_price", t("buy")));
+    e.pTd = h("div.flds", null, num("price_peak", t("peak")), num("price_flat", t("flat")), num("price_valley", t("valley")), h("small.hint", null, t("td_hint")));
+    e.pSensor = h("div.flds", null, this._picker("buy_price_entity", t("sensor_l")), h("small.hint", null, t("sensor_hint")));
+    e.pErr = h("small.hint", { id: `${id}-err`, role: "alert" });
+    e.price = h("div.row.col", null,
+      h("div.lbl", null, h("small", null, t("price_d"))),
+      e.pSeg, e.pFixed, e.pTd, e.pSensor, e.pErr,
+      h("div.sub", null, h("b", null, t("sell_t")), h("div.flds", null, num("sell_price", t("sell")), this._picker("sell_price_entity", t("sell_sensor")))));
     e.dashBtn = h("button.btn", { type: "button" }, t("dash_btn"));
     e.dashBtn.addEventListener("click", () => this._createDash());
     e.dashOpen = h("a.btn.sec", { href: `/${DASH}/settings`, hidden: true }, t("dash_open"));
@@ -317,6 +423,9 @@ class WowSettingsCard extends HTMLElement {
         h("h3", { id: `${id}-hh` }, t("h_home")),
         h("div.row", null, h("div.lbl", null, h("b", { id: `${id}-ha` }, t("anim")), h("small", null, t("anim_home_d"))), e.home),
         e.admin),
+      h("section", { "aria-labelledby": `${id}-ph`, "data-sec": "price" },
+        h("h3", { id: `${id}-ph` }, t("h_price")),
+        e.price),
       h("section", { "aria-labelledby": `${id}-dh`, "data-sec": "device" },
         h("h3", { id: `${id}-dh` }, t("h_device")),
         h("div.row", null, h("div.lbl", null, h("b", { id: `${id}-da` }, t("anim")), h("small", null, t("anim_dev_d")), e.devNow), e.dev),
@@ -354,13 +463,136 @@ class WowSettingsCard extends HTMLElement {
     this._setSeg(e.dev, dv === true ? "on" : dv === false ? "off" : "auto", false);
     e.devNow.textContent = dv === undefined ? this._t("anim_dev_now", { v: this._t(homeOn ? "on" : "off").toLowerCase() }) : "";
     e.devNow.hidden = dv !== undefined;
+    this._paintPrice(st === "loading" || (!this._admin && st !== "local"));
     this._paintDash();
+  }
+
+  /* ---------- electricity price (home level) ---------- */
+  get _price() { return WS.home?.price && typeof WS.home.price === "object" ? WS.home.price : {}; }
+  _paintPrice(ro) {
+    const e = this._el, p = this._price, lang = WI.fmtLang(this._hass, this._config);
+    const tf = p.tariff || (p.buy_price_entity ? "sensor" : okNum(p.price_peak) ? "2.0td" : "fixed");
+    this._setSeg(e.pSeg, tf, ro);
+    e.pFixed.hidden = tf !== "fixed"; e.pTd.hidden = tf !== "2.0td"; e.pSensor.hidden = tf !== "sensor";
+    const u = `${curSymOf(this._hass)}/kWh`;
+    e.units.forEach((x) => { x.textContent = u; });
+    for (const [k, inp] of Object.entries(e.nums)) {
+      inp.disabled = ro;
+      // never rewrite a field while someone is typing in it
+      if (this.shadowRoot.activeElement !== inp && inp.getAttribute("aria-invalid") !== "true") inp.value = fmtNum(p[k], lang);
+    }
+    for (const [k, pk] of Object.entries(e.picks)) pk.paint(p[k], ro);
+  }
+  _numChange(k, inp) {
+    const v = parseNum(inp.value);
+    if (Number.isNaN(v) || v < 0 || v > 10) {
+      inp.setAttribute("aria-invalid", "true");
+      this._el.pErr.textContent = this._t("err_num");
+      return;
+    }
+    inp.removeAttribute("aria-invalid");
+    this._el.pErr.textContent = "";
+    if (v !== this._price[k]) this._savePrice({ [k]: v });
+  }
+  _clearErr() {
+    Object.values(this._el.nums).forEach((i) => { if (i.getAttribute("aria-invalid") === "true") { i.removeAttribute("aria-invalid"); i.value = ""; } });
+    this._el.pErr.textContent = "";
+    this._paintPrice(false);
+  }
+  _savePrice(patch) {
+    const next = { ...this._price, ...patch };
+    if (!next.tariff) next.tariff = "fixed";
+    Object.keys(next).forEach((k) => next[k] === undefined && delete next[k]);
+    return this._save("home", { price: next });
+  }
+  /* A sensor search of our own: Home Assistant's entity picker only renders inside its card editor. */
+  _picker(key, label) {
+    const id = `${this._id}-${key}`, t = (k, v) => this._t(k, v);
+    const inp = h("input", { id, type: "text", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `${id}-l`, autocomplete: "off", spellcheck: "false", placeholder: t("pick_ph") });
+    const list = h("ul.opts", { id: `${id}-l`, role: "listbox", "aria-label": label, hidden: true });
+    const name = h("span.cn"), change = h("button.lnkb", { type: "button" }, t("pick_change")), clear = h("button.lnkb", { type: "button" }, t("pick_clear"));
+    const chosen = h("div.chosen", { hidden: true }, name, change, clear);
+    const field = h("span.inp", null, inp);
+    const box = h("div.pick", null, h("label", { for: id }, label), chosen, field, list);
+    let opts = [], act = -1, editing = false, cur;
+    const label_ = (st) => st?.attributes?.friendly_name || st?.entity_id;
+    const valueTxt = (st) => {
+      if (!st) return "";
+      const n = Number(st.state), v = st.state !== "" && !isNaN(n) ? fmtNum(n, WI.fmtLang(this._hass, this._config)) : st.state;
+      return `${v} ${st.attributes?.unit_of_measurement || ""}`.trim();
+    };
+    const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const isPrice = (st) => /\/\s*(k|m)?wh$/i.test(st.attributes?.unit_of_measurement || "");
+    const looksPrice = (st) => isPrice(st) || /price|precio|preu|tarif|pvpc|octopus|tibber|nord ?pool|esios/i.test(`${st.entity_id} ${label_(st)}`);
+    // Selling sensors first for the selling price, last for the buying one.
+    const sells = (st) => /export|sell|feed|venta|venda|excedent|inyecc|injecc|compens/i.test(`${st.entity_id} ${label_(st)}`);
+    const fit = (st) => (sells(st) === (key === "sell_price_entity") ? 1 : 0);
+    const find = (q) => {
+      const all = Object.values(this._hass?.states || {}).filter((st) => /^(sensor|input_number)\./.test(st.entity_id));
+      const nq = norm(q), hit = nq ? all.filter((st) => norm(`${label_(st)} ${st.entity_id}`).includes(nq)) : all.filter(looksPrice);
+      return hit.sort((a, b) => looksPrice(b) - looksPrice(a) || fit(b) - fit(a) || isPrice(b) - isPrice(a) || norm(label_(a)).localeCompare(norm(label_(b)))).slice(0, 8);
+    };
+    const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); act = -1; };
+    const mark = () => {
+      [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === act)));
+      if (act >= 0) { inp.setAttribute("aria-activedescendant", `${id}-o${act}`); list.children[act]?.scrollIntoView?.({ block: "nearest" }); }
+      else inp.removeAttribute("aria-activedescendant");
+    };
+    const show = () => {
+      opts = find(inp.value);
+      act = opts.length ? 0 : -1;
+      list.replaceChildren(...(opts.length ? opts.map((st, i) => {
+        const li = h("li", { id: `${id}-o${i}`, role: "option", "aria-selected": "false" }, label_(st), h("small", null, `${valueTxt(st)} · ${st.entity_id}`));
+        li.addEventListener("mousedown", (ev) => ev.preventDefault()); // keep the focus in the field
+        li.addEventListener("click", () => pick(st.entity_id));
+        return li;
+      }) : [h("li.none", { role: "option", "aria-disabled": "true", "aria-selected": "false" }, t("pick_none"))]));
+      list.hidden = false;
+      inp.setAttribute("aria-expanded", "true");
+      mark();
+    };
+    const pick = (eid) => {
+      close();
+      editing = false;
+      inp.value = "";
+      this._savePrice({ [key]: eid });
+      requestAnimationFrame(() => change.focus());
+    };
+    inp.addEventListener("input", show);
+    inp.addEventListener("focus", show);
+    inp.addEventListener("blur", () => setTimeout(() => { close(); if (editing && cur) { editing = false; paint(cur, false); } }, 150));
+    inp.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (list.hidden) { show(); return; }
+        if (opts.length) { act = (act + (ev.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; mark(); }
+      } else if (ev.key === "Enter" && !list.hidden && act >= 0 && opts[act]) {
+        ev.preventDefault();
+        pick(opts[act].entity_id);
+      } else if (ev.key === "Escape" && !list.hidden) {
+        ev.preventDefault(); ev.stopPropagation(); // close the list, not the settings dialog
+        close();
+      }
+    });
+    change.addEventListener("click", () => { editing = true; paint(cur, false); inp.focus(); });
+    clear.addEventListener("click", () => { this._savePrice({ [key]: undefined }); requestAnimationFrame(() => inp.focus()); });
+    const paint = (v, ro) => {
+      cur = v;
+      const st = v ? this._hass?.states?.[v] : null;
+      const has = !!v && !editing;
+      chosen.hidden = !has; field.hidden = has;
+      if (has) name.replaceChildren(label_(st) || v, h("small", null, st ? valueTxt(st) : v));
+      inp.disabled = ro; change.disabled = ro; clear.disabled = ro;
+    };
+    this._el.picks[key] = { paint };
+    return box;
   }
 
   async _save(level, value) {
     try {
-      if (level === "home") await WS.setHome(this._hass, { animations: value });
-      else WS.setDevice({ animations: value });
+      const patch = value && typeof value === "object" ? value : { animations: value };
+      if (level === "home") await WS.setHome(this._hass, patch);
+      else WS.setDevice(patch);
       this._msg(level === "device" ? "saved_dev" : WS.status === "local" ? "saved_local" : "saved_home");
     } catch (err) {
       this._msg("err_save", true);

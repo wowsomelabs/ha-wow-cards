@@ -1,5 +1,5 @@
 {
-  "core": 4.4,
+  "core": 4.7,
   "energy": 76,
   "consumption": 38,
   "climate": 32,
@@ -13,5 +13,5 @@
   "person": 24,
   "radar": 45,
   "migrator": 30,
-  "settings": 7.5
+  "settings": 12.5
 }

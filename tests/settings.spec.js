@@ -9,12 +9,14 @@ import { ALL_CARDS, openCard } from "./helpers.js";
  * another device. window.__noSystemStore = true makes it behave like Home Assistant before 2025.12.
  */
 const KEY = "wow_cards";
-const seed = (page, { home, device, noStore } = {}) =>
-  page.addInitScript(({ home, device, noStore, KEY }) => {
+const seed = (page, { home, device, noStore, legacy, notAdmin } = {}) =>
+  page.addInitScript(({ home, device, noStore, legacy, notAdmin, KEY }) => {
     if (noStore) globalThis.__noSystemStore = true;
+    if (notAdmin) globalThis.__notAdmin = true;
+    if (legacy) localStorage.setItem("wow-energy-price", JSON.stringify(legacy));
     if (home) globalThis.__sysStore = { data: { [KEY]: home }, subs: new Map() };
     if (device) localStorage.setItem("wow-cards-device", JSON.stringify(device));
-  }, { home, device, noStore, KEY });
+  }, { home, device, noStore, legacy, notAdmin, KEY });
 const anim = (page) => page.evaluate(() => window.__card._config.animations);
 const level = (page) => page.evaluate(() => globalThis.__wowSettings.levelOf("animations", window.__card.__wowAnim));
 
@@ -154,7 +156,8 @@ test.describe("settings · editors", () => {
 
 test.describe("settings · wow-settings-card", () => {
   const card = "wow-settings-card";
-  const seg = (page, n) => page.locator(`${card} [role=radiogroup]`).nth(n);
+  /* 0: home animations, 1: this device's animations */
+  const seg = (page, n) => page.locator(`${card} [data-sec=${n ? "device" : "home"}] [role=radiogroup]`);
   const msg = (page) => page.locator(`${card} .msg`);
   /* Records the websocket calls the card makes, answering the dashboard ones. */
   const spy = (page, dashboards = []) => page.evaluate((dashboards) => {
@@ -177,7 +180,7 @@ test.describe("settings · wow-settings-card", () => {
     expect(await page.evaluate((KEY) => window.__sysStore.data[KEY], KEY)).toEqual({ animations: false, version: 1 });
     await expect(seg(page, 0).locator("[aria-checked=true]")).toHaveText("Off");
     // this device follows the home, and says so
-    await expect(page.locator(`${card} .row small`).nth(2)).toHaveText("Now off, as the home.");
+    await expect(page.locator(`${card} [data-sec=device] .row small`).nth(1)).toHaveText("Now off, as the home.");
   });
 
   test("this device can go its own way, with the arrow keys too", async ({ page }) => {
@@ -252,7 +255,8 @@ test.describe("settings · from anywhere", () => {
       await openCard(page, { card: type, lang: "en" });
       await openEditor(page);
       await expect(link(page)).toHaveCount(1);
-      await expect(link(page)).toHaveText("WOW Cards settings");
+      // energy cards say what the home price is, and offer to set it
+      await expect(link(page)).toHaveText(/energy|battery-wow|consumption/.test(type) && type !== "battery-health-wow-card" ? "Set the price" : "WOW Cards settings");
     });
   }
 
@@ -263,7 +267,7 @@ test.describe("settings · from anywhere", () => {
     const dlg = page.locator("dialog.wow-settings-dlg");
     await expect(dlg).toBeVisible();
     await expect(dlg).toHaveAttribute("aria-label", "WOW Cards settings");
-    await expect(dlg.locator("wow-settings-card [role=radiogroup]")).toHaveCount(2);
+    await expect(dlg.locator("wow-settings-card [role=radiogroup]")).toHaveCount(3);
     await expect(dlg.locator("wow-settings-card .x")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dlg).toHaveCount(0);
@@ -285,10 +289,168 @@ test.describe("settings · from anywhere", () => {
     test(`the settings dialog has no accessibility issues (${theme})`, async ({ page }) => {
       await openCard(page, { card: "light-wow-card", lang: "en", theme });
       await page.evaluate(() => globalThis.__wowSettings.open(window.__hass));
-      await expect(page.locator("dialog.wow-settings-dlg wow-settings-card [role=radiogroup]")).toHaveCount(2);
+      await expect(page.locator("dialog.wow-settings-dlg wow-settings-card [role=radiogroup]")).toHaveCount(3);
       await page.waitForTimeout(400);
       const r = await new AxeBuilder({ page }).include("dialog.wow-settings-dlg").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
   }
+});
+
+test.describe("settings · electricity price at home level", () => {
+  const PRICE = { tariff: "fixed", buy_price: 0.2 };
+  const stored = (page) => page.evaluate((KEY) => window.__sysStore.data[KEY]?.price ?? null, KEY);
+  const setOwn = (page, extra) => page.evaluate((extra) => window.__card.setConfig({ ...window.__card.__wowCfg, ...extra }), extra);
+
+  test("Energy Flow uses the home price, and follows a change at once", async ({ page }) => {
+    await seed(page, { home: { price: PRICE } });
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    expect(await page.evaluate(() => [window.__card._hasPrice, window.__card._config.buy_price])).toEqual([true, 0.2]);
+    await page.evaluate((KEY) => window.__sysSet(KEY, { price: { tariff: "fixed", buy_price: 0.3 } }), KEY);
+    expect(await page.evaluate(() => window.__card._config.buy_price)).toBe(0.3);
+  });
+
+  test("Energy Flow: the home price wins over the price it had of its own", async ({ page }) => {
+    await seed(page, { home: { price: PRICE } });
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    await setOwn(page, { tariff: "fixed", buy_price: 0.1 });
+    expect(await page.evaluate(() => window.__card._config.buy_price)).toBe(0.2);
+  });
+
+  test("an Energy Flow price of its own moves to the home when an admin opens it", async ({ page }) => {
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    expect(await stored(page)).toBeNull();
+    await setOwn(page, { tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07 });
+    await expect.poll(() => stored(page)).toMatchObject({ tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07 });
+  });
+
+  test("the price an older version left in this browser moves to the home, once", async ({ page }) => {
+    await seed(page, { legacy: { tariff: "fixed", buy_price: 0.15 } });
+    await openCard(page, { card: "consumption-wow-card", lang: "en" });
+    await expect.poll(() => stored(page)).toEqual({ tariff: "fixed", buy_price: 0.15 });
+  });
+
+  test("a user who is not an admin does not move it, and still sees costs with it", async ({ page }) => {
+    await seed(page, { legacy: { tariff: "fixed", buy_price: 0.15 }, notAdmin: true });
+    await openCard(page, { card: "consumption-wow-card", lang: "en" });
+    await page.waitForTimeout(300);
+    expect(await stored(page)).toBeNull();
+    expect(await page.evaluate(() => window.__card._pc?.buy_price)).toBe(0.15);
+  });
+
+  test("Energy and Consumption use the home price unless they have their own", async ({ page }) => {
+    await seed(page, { home: { price: PRICE } });
+    await openCard(page, { card: "energy-wow-card", lang: "en" });
+    expect(await page.evaluate(() => [window.__card._pc.src, window.__card._pc.buy_price])).toEqual(["home", 0.2]);
+    await setOwn(page, { tariff: "fixed", buy_price: 0.5 });
+    expect(await page.evaluate(() => [window.__card._pc.src, window.__card._pc.buy_price])).toEqual(["own", 0.5]);
+    await openCard(page, { card: "consumption-wow-card", lang: "en" });
+    expect(await page.evaluate(() => window.__card._pc.buy_price)).toBe(0.2);
+  });
+
+  test("the home price beats an older one left in this browser", async ({ page }) => {
+    await seed(page, { home: { price: PRICE }, legacy: { tariff: "fixed", buy_price: 0.9 } });
+    await openCard(page, { card: "consumption-wow-card", lang: "en" });
+    expect(await page.evaluate(() => window.__card._pc.buy_price)).toBe(0.2);
+  });
+
+  test("Energy Flow without a price invites to set it, and opens the settings there", async ({ page }) => {
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    await expect(page.locator("energy-flow-wow-card .money .mgo span")).toHaveText("Set the price");
+    await page.locator("energy-flow-wow-card .money").click();
+    await expect(page.locator("dialog.wow-settings-dlg [data-sec=price]")).toBeVisible();
+  });
+
+  test("the Energy Flow editor has no price of its own, and says what the home price is", async ({ page }) => {
+    await seed(page, { home: { price: PRICE } });
+    await openCard(page, { card: "energy-flow-wow-card", lang: "en" });
+    const r = await page.evaluate(async () => {
+      const C = customElements.get("energy-flow-wow-card"), ed = await C.getConfigElement();
+      ed.hass = window.__hass;
+      ed.setConfig({ ...window.__card.__wowCfg, type: "custom:energy-flow-wow-card", tariff: "fixed", buy_price: 0.1 });
+      document.body.prepend(ed);
+      await new Promise((r) => setTimeout(r, 300));
+      const names = [], walk = (sch) => (sch || []).forEach((x) => { if (x.name) names.push(x.name); walk(x.schema); });
+      const form = ed.querySelector("ha-form") || ed.shadowRoot?.querySelector("ha-form");
+      walk(form.schema);
+      const out = new Promise((res) => ed.addEventListener("config-changed", (e) => res(e.detail.config), { once: true }));
+      form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, name: "Home" } } }));
+      const cfg = await out;
+      return { names, emitted: ["tariff", "buy_price"].filter((k) => k in cfg) };
+    });
+    expect(r.names).not.toContain("tariff");
+    expect(r.names).not.toContain("buy_price");
+    expect(r.emitted).toEqual([]);
+    await expect(page.locator(".wow-set-link span")).toHaveText(/^Electricity price for the whole home: 0\.2 .\/kWh\.$/);
+    await page.locator(".wow-set-link button").click();
+    await expect(page.locator("dialog.wow-settings-dlg [data-sec=price]")).toBeVisible();
+  });
+
+  test.describe("in the settings", () => {
+    const card = "wow-settings-card";
+    const sec = (page) => page.locator(`${card} [data-sec=price]`);
+
+    test("3 periods: prices with a comma or a point are saved for the whole home", async ({ page }) => {
+      await openCard(page, { card, lang: "en" });
+      await sec(page).getByRole("radio", { name: "3 periods (2.0TD)" }).click();
+      await sec(page).getByRole("textbox", { name: /^Peak €\/kWh$/ }).fill("0,182");
+      await sec(page).getByRole("textbox", { name: /^Standard €\/kWh$/ }).fill("0.118");
+      await sec(page).getByRole("textbox", { name: /^Off-peak €\/kWh$/ }).fill("0.07");
+      await sec(page).getByRole("textbox", { name: /^Off-peak €\/kWh$/ }).press("Tab");
+      await expect.poll(() => stored(page)).toEqual({ tariff: "2.0td", price_peak: 0.182, price_flat: 0.118, price_valley: 0.07 });
+    });
+
+    test("a wrong number is not saved and says why", async ({ page }) => {
+      await openCard(page, { card, lang: "en" });
+      await sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ }).fill("cheap");
+      await sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ }).press("Tab");
+      await expect(sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ })).toHaveAttribute("aria-invalid", "true");
+      await expect(sec(page).locator("[role=alert]")).toHaveText("Write a number, like 0.15.");
+      expect(await stored(page)).toBeNull();
+    });
+
+    test("the sensor search suggests price sensors and works with the keyboard", async ({ page }) => {
+      await openCard(page, { card, lang: "en" });
+      await sec(page).getByRole("radio", { name: "Sensor" }).click();
+      const box = sec(page).getByRole("combobox", { name: "Price sensor", exact: true });
+      await box.focus();
+      const opts = sec(page).getByRole("listbox", { name: "Price sensor", exact: true }).getByRole("option");
+      await expect(opts.first()).toContainText("PVPC"); // a selling sensor goes last for the buying price
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("Enter");
+      await expect.poll(() => stored(page)).toEqual({ tariff: "sensor", buy_price_entity: "sensor.pvpc" });
+      await expect(sec(page).locator(".chosen").first()).toContainText("PVPC");
+      await sec(page).getByRole("button", { name: "Remove" }).first().click();
+      await expect.poll(() => stored(page)).toEqual({ tariff: "sensor" });
+    });
+
+    test("typing searches every sensor", async ({ page }) => {
+      await openCard(page, { card, lang: "en" });
+      const box = sec(page).getByRole("combobox", { name: "Selling price sensor" });
+      await box.fill("octo");
+      await expect(sec(page).getByRole("listbox", { name: "Selling price sensor" }).getByRole("option")).toHaveText([/Octopus export/]);
+      await box.fill("zzz");
+      await expect(sec(page).getByRole("listbox", { name: "Selling price sensor" }).getByRole("option")).toHaveText(["No sensor matches. Try another name."]);
+      await page.keyboard.press("Escape");
+      await expect(sec(page).getByRole("listbox", { name: "Selling price sensor" })).toBeHidden();
+    });
+
+    test("a user who is not an admin sees the home price but cannot change it", async ({ page }) => {
+      await seed(page, { home: { price: PRICE }, notAdmin: true });
+      await openCard(page, { card, lang: "en" });
+      await expect(sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ })).toHaveValue("0.2");
+      await expect(sec(page).getByRole("textbox", { name: /^Buying price €\/kWh$/ })).toBeDisabled();
+      await expect(sec(page).locator("[role=radiogroup]")).toHaveAttribute("aria-disabled", "true");
+    });
+
+    test("the price section has no accessibility issues, with the sensor list open", async ({ page }) => {
+      await openCard(page, { card, lang: "en" });
+      await sec(page).getByRole("radio", { name: "Sensor" }).click();
+      await sec(page).getByRole("combobox", { name: "Price sensor", exact: true }).focus();
+      await page.waitForTimeout(400); // let the colour transitions of the tariff choice end
+      const r = await new AxeBuilder({ page }).include(card).analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  });
 });
