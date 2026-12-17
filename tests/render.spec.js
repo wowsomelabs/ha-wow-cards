@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ALL_CARDS, openCard, known } from "./helpers.js";
+import { ALL_CARDS, openCard, tapCard, known } from "./helpers.js";
 
 /* Every card renders in dark and light themes without errors. */
 
@@ -194,4 +194,21 @@ test("door-wow-card · a button that was never pressed ('unknown') still moves t
     return c.state().next;
   });
   expect(next).toBe("open");
+});
+
+/* In the light theme the chart's white lines (grid, previous period) turn dark: none may stay white on white. */
+test("energy-wow-card · light theme: chart lines and the previous period are visible", async ({ page }) => {
+  await openCard(page, { card: "energy-wow-card", theme: "light" });
+  await tapCard(page);
+  const strokes = await page.evaluate(() => {
+    const out = [];
+    const walk = (r) => {
+      r.querySelectorAll(".chart [stroke^='rgba(255,255,255']").forEach((el) => out.push(getComputedStyle(el).stroke));
+      r.querySelectorAll("*").forEach((e) => e.shadowRoot && walk(e.shadowRoot));
+    };
+    walk(document);
+    return out;
+  });
+  expect(strokes.length).toBeGreaterThan(0);
+  expect(strokes.filter((s) => s.startsWith("rgba(255, 255, 255"))).toEqual([]);
 });

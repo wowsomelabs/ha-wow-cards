@@ -3386,9 +3386,11 @@ async function ewcEditor() {
  * Follows the Home Assistant mode (hass.themes.darkMode). Option `theme: auto | light | dark`.
  * ===================================================================== */
 const ACC = "color-mix(in srgb,rgb(var(--rgb)) 64%,#0f172a)";
+/* Prefixes every selector with :host([wow-light]). Splits only at the commas between selectors, not
+   inside [stroke^="rgba(255,255,255"] or :is(a,b), which would break the rule and drop it. */
 const L = (rules) => rules.trim().split("\n").map((r) => r.trim()).filter(Boolean).map((r) => {
   const i = r.indexOf("{");
-  return r.slice(0, i).split(",").map((s) => `:host([wow-light]) ${s.trim()}`).join(",") + r.slice(i);
+  return r.slice(0, i).split(/,(?![^[(]*[\])])/).map((s) => `:host([wow-light]) ${s.trim()}`).join(",") + r.slice(i);
 }).join("\n");
 const WOW_LIGHT_CSS = L(`
 ha-card{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.08);box-shadow:var(--ha-card-box-shadow,0 1px 2px rgba(15,23,42,.05),0 12px 28px -18px rgba(var(--rgb),.55))}
