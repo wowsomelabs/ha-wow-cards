@@ -549,7 +549,8 @@ ha-card{display:block;position:relative;height:100%;min-height:56px;overflow:hid
   transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .5s,--lwc .55s,--lwg .4s,--lwo .35s,--lwb .35s cubic-bezier(.2,.8,.2,1)}
 ha-card.press{transform:scale(.985)}
 ha-card.drag{cursor:ew-resize;transition:transform .2s,border-color .5s,--lwc .55s,--lwg .12s,--lwo .12s,--lwb 0s}
-ha-card:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+/* The card holds its own buttons (scenes, options), so the keyboard enters through the name */
+.name:focus{outline:none}ha-card:has(.name:focus-visible){box-shadow:0 0 0 2px var(--acc)}
 ha-card.on{border-color:color-mix(in srgb,var(--lwc) calc(var(--lwg) * 32%),rgba(255,255,255,.07))}
 .bg{position:absolute;inset:0;background:linear-gradient(155deg,#1e212b 0%,#111318 100%);z-index:-4}
 .glow{position:absolute;inset:-40%;z-index:-3;pointer-events:none;opacity:calc(var(--lwg) * .5);background:radial-gradient(30% 48% at 30% 50%,color-mix(in srgb,var(--lwc) 80%,transparent),transparent 70%)}
@@ -744,12 +745,12 @@ class LightWowCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const tl = this._bl = this._tl;
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-<ha-card tabindex="0" role="button" lang="${tl}">
+<ha-card lang="${tl}">
   <div class="bg"></div><div class="glow"></div><div class="fill"></div><div class="lvl"></div>
   <div class="fg">
     <div class="art"><span class="dw"></span><span class="ob">${ico("off")}</span></div>
     <div class="main">
-      <div class="txt"><div class="name"></div><div class="pct"></div><div class="sub"><span class="stl"></span><span class="eta"></span></div></div>
+      <div class="txt"><div class="name" role="button" tabindex="0"></div><div class="pct"></div><div class="sub"><span class="stl"></span><span class="eta"></span></div></div>
       <div class="scs"></div>
     </div>
     <div class="pr"></div>
@@ -836,8 +837,10 @@ class LightWowCard extends HTMLElement {
       cancel();
       if (this._config.hold_action !== "none" && (!this._heldAt || Date.now() - this._heldAt > 900)) this._doAction(this._config.hold_action);
     });
-    card.addEventListener("keydown", (e) => {
-      if (e.target !== card) return;
+    /* No nested controls: the keyboard reaches the card action and the brightness through the name. */
+    const name = this._el.name;
+    name.addEventListener("keydown", (e) => {
+      if (e.target !== name) return;
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._doAction(this._config.tap_action); return; }
       const S = this.state();
       if (!S.ctlOk || !S.canDim) return;
@@ -1125,7 +1128,9 @@ class LightWowCard extends HTMLElement {
     }
     e.scs.style.display = showSc && this._scList?.length ? "" : "none";
     const ta = ["toggle", "fullscreen", "more-info"].includes(c.tap_action) ? this._t(`ta_${c.tap_action}`) : "";
-    WA.describe(card, `${ta ? this._t("aria_enter", { a: ta }) : ""}${S.canDim ? this._t("aria_arrows") : ""}`);
+    const acts = c.tap_action !== "none" || S.canDim;
+    if (acts) { e.name.tabIndex = 0; e.name.setAttribute("role", "button"); } else { e.name.removeAttribute("tabindex"); e.name.removeAttribute("role"); }
+    WA.describe(e.name, acts ? `${ta ? this._t("aria_enter", { a: ta }) : ""}${S.canDim ? this._t("aria_arrows") : ""}` : "");
     card.classList.toggle("notap", c.tap_action === "none");
     card.title = S.ctlOk ? `${S.canDim ? this._t("title_drag") : ""}${c.tap_action === "toggle" ? this._t("title_tap") : ""}${this._t("title_hold")}` : "";
   }
