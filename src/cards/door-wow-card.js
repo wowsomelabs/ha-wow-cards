@@ -39,6 +39,9 @@ try { CSS.registerProperty({ name: "--dp", syntax: "<number>", inherits: true, i
 const RGB = { closed: "52,211,153", open: "251,146,60", alert: "239,68,68", moving: "56,189,248", off: "148,163,184" };
 const C2 = { closed: "#0EA5E9", open: "#F43F5E", alert: "#F97316", moving: "#6366F1", off: "#475569" };
 const BAD = ["unavailable", "unknown"];
+/* A button or script that was never used reads "unknown": only "unavailable" means it cannot be used */
+const STATELESS = ["button", "input_button", "script", "automation"];
+const ctlUsable = (id, st) => !!st && (STATELESS.includes(id.split(".")[0]) ? st.state !== "unavailable" : !BAD.includes(st.state));
 const OPEN_STATES = ["on", "open", "opening", "true", "1", "abierta", "abierto"]; // lang-allow: values some integrations report
 
 /* ---------- door types ---------- */
@@ -821,7 +824,7 @@ class DoorWowCard extends HTMLElement {
       pos = num(a.current_position);
     } else open = this._cls(st.state) === "open";
     const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null;
-    const ctlOk = !!ctl && !!h.states[ctl] && !BAD.includes(h.states[ctl].state);
+    const ctlOk = !!ctl && ctlUsable(ctl, h.states[ctl]);
     // pending cover command: considered done as soon as the state changes
     const p = this._pend;
     if (p) {
@@ -892,7 +895,7 @@ class DoorWowCard extends HTMLElement {
   /* Latch mode: there is no door sensor, so the card shows the latch rather than the door */
   _latchState(c, h, st, now, type, name, lang, travel) {
     const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null, cst = ctl ? h.states[ctl] : null;
-    const unavail = ctl ? !cst || BAD.includes(cst.state) : BAD.includes(st.state);
+    const unavail = ctl ? !ctlUsable(ctl, cst) : BAD.includes(st.state);
     const lt = clamp(num(c.latch_time) ?? 5, 1, 60) * 1000;
     const lockOpen = cdom === "lock" && !!cst && ["unlocked", "open", "opening", "unlocking"].includes(cst.state);
     const timer = !!this._unlockAt && now - this._unlockAt < lt;

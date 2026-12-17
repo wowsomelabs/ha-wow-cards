@@ -184,3 +184,14 @@ test("door-wow-card · a door that never moves still warns that it did not respo
   expect(await view(page)).toMatchObject({ dir: null, label: "Closed" });
   await expect(page.locator("door-wow-card .since")).toHaveText(/response|respond/i);
 });
+
+test("door-wow-card · a button that was never pressed ('unknown') still moves the door", async ({ page }) => {
+  await DOOR(page);
+  const next = await page.evaluate(() => {
+    const c = window.__card, h = c._hass;
+    c.hass = { ...h, states: { ...h.states, "input_button.gate": { entity_id: "input_button.gate", state: "unknown", attributes: {}, last_changed: new Date().toISOString() } } };
+    c.setConfig({ ...c._config, control_entity: "input_button.gate" });
+    return c.state().next;
+  });
+  expect(next).toBe("open");
+});
