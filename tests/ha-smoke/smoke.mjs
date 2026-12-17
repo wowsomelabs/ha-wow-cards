@@ -109,7 +109,7 @@ const doors = { title: "Doors", path: "doors", type: "sections", sections: [
   { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
 ] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
-// edited by hand. A card missing from GROUPS still goes in, in the last section.
+// edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
 const GROUPS = [
   ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
@@ -123,7 +123,7 @@ const sections = GROUPS.map(([heading, g]) => ({
   type: "grid",
   cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
 }));
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 4, sections }, doors] } });
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors] } });
 conn.close();
 
 const browser = await chromium.launch();
