@@ -125,6 +125,13 @@ export const CARDS = [
     cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "What is happening at home right now: open doors and windows, presence, leaks or lights on, in a live list." }],
   },
   {
+    id: "settings",
+    file: "wow-settings-card.js",
+    tags: ["wow-settings-card"],
+    deps: ["core"],
+    cards: [{ type: "wow-settings-card", name: "WOW Cards settings", description: "Settings for every WOW card: for the whole home and for this device.", preview: false }],
+  },
+  {
     id: "migrator",
     file: "wow-migrator-card.js",
     tags: ["wow-migrator-card", "wow-migrator-editor"],

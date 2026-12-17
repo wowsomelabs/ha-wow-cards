@@ -53,6 +53,7 @@
 | <img src="docs/images/person.gif" width="200"> | [`person-wow-card`](#person-wow-card) | Who is home: a ring that closes on arrival and opens with distance |
 | <img src="docs/images/radar.gif" width="200"> | [`radar-wow-card`](#radar-wow-card) | What is happening now: open doors and windows, presence, leaks or lights on, in a live list |
 | <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
+| | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
 
@@ -120,7 +121,7 @@ Already have a dashboard full of cards? Add `type: custom:wow-migrator-card` to 
 
 ## Card reference
 
-Every option is also in the visual editor. Options shared by most cards: `theme` (`auto`, `light`, `dark`) and `animations` (`false` turns animations off; *reduce motion* is always respected).
+Every option is also in the visual editor. Options shared by most cards: `theme` (`auto`, `light`, `dark`) and `animations` (`true` or `false`; leave it out to follow the [settings](#wow-settings-card) of your home and of this device; *reduce motion* is always respected).
 
 ### energy-wow-card
 
@@ -410,6 +411,24 @@ Scans every dashboard (including cards inside stacks, grids, sections, condition
 | `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumption` (formerly `consumo`, still accepted), `radar`… |
 | `size` | `full` | `full` (12 columns) or `half` (6) |
 | `max_height` | `0` | Max list height in px (0 = no limit) |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
+
+### wow-settings-card
+
+```yaml
+type: custom:wow-settings-card
+```
+
+Settings every card shares, so you change them once instead of card by card:
+
+- **Home:** for every device and every user, saved in Home Assistant and applied at once. Only an administrator can change them; everyone else sees them. Needs Home Assistant 2025.12 or later; on older versions they are kept in that browser.
+- **This device:** only in this browser, for example to turn off animations on an old wall tablet.
+
+An option written in a card always wins, then this device, then the home. Each card's editor tells you where its value comes from. The card can also create the **WOW Cards** dashboard in the sidebar, with the settings and the migrator. Today it covers animations; more settings will follow.
+
+| Option | Default | Description |
+|---|---|---|
+| `theme` | `auto` | `auto`, `light`, `dark` |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 ## Quality you can check

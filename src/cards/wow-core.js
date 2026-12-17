@@ -229,7 +229,7 @@
     return resolve("animations", c?.animations, true);
   };
   const setHome = async (h, patch) => {
-    const next = { ...(S.home || {}), ...patch };
+    const next = { ...(S.home || {}), ...patch, version: 1 }; // version: lets a future release migrate what is stored
     Object.keys(next).forEach((k) => next[k] === undefined && delete next[k]);
     if (S.status === "home") await h.callWS({ type: "frontend/set_system_data", key: KEY, value: next });
     else { writeLS(LS_HOME, next); S.home = next; notify(); }
