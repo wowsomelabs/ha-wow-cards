@@ -829,14 +829,14 @@ class PersonWowDialog extends HTMLElement {
     const c = card._config, r = this.shadowRoot, items = this.items, t = (k) => this._t(k);
     this._r = RANGES[c.default_range] ? c.default_range : "24h";
     r.innerHTML = `<style>${DLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true" lang="${this.tl}">
+<div class="ov" role="dialog" aria-modal="true" aria-labelledby="dlg-name" lang="${this.tl}">
   <div class="aur"><i></i><i></i></div>
   <div class="scroll"><div class="in">
     <div class="top">
       <div class="sw" role="tablist" aria-label="${t("people")}">${items.length > 1 ? items.map((_, j) => `<button class="sp" role="tab" data-j="${j}">${AV_HTML}<span class="spn"></span></button>`).join("") : ""}</div>
       <button class="x" aria-label="${t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="hero">${AV_HTML}<div class="hn"></div><div class="hst"></div><div class="hsince"></div><div class="pills"></div></div>
+    <div class="hero">${AV_HTML}<div class="hn" id="dlg-name"></div><div class="hst"></div><div class="hsince"></div><div class="pills"></div></div>
     <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${t(`r_${k}`)}</button>`).join("")}</nav>
     <div class="panel"></div>
     <div class="foot"><span class="upd"></span><button class="btn mi">${t("more_info")}</button></div>

@@ -731,7 +731,7 @@ const ico = (k, c = "ic") => `<svg class="${c}" viewBox="0 0 24 24">${IC[k]}</sv
 const CSS = `
 :host{display:block}
 ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);background:#14161c;border:1px solid rgba(255,255,255,.07);color:#fff;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:255,194,61;--ink:255,255,255;--bg2:rgba(255,255,255,.045);--ln:rgba(255,255,255,.08);--mut:rgba(255,255,255,.62)}
-ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;--ink:15,23,42;--bg2:rgba(15,23,42,.035);--ln:rgba(15,23,42,.08);--mut:rgba(15,23,42,.58);box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
+ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;--ink:15,23,42;--bg2:rgba(15,23,42,.035);--ln:rgba(15,23,42,.08);--mut:rgba(15,23,42,.62);box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06))}
 .glow{position:absolute;inset:-30% -10% auto auto;width:70%;height:90%;background:radial-gradient(closest-side,rgba(var(--rgb),.35),transparent);opacity:.5;z-index:-1;pointer-events:none}
 .lt .glow{opacity:.35}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}

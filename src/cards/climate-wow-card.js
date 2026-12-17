@@ -1172,10 +1172,10 @@ class ClimateWowDialog extends HTMLElement {
     const r = this.shadowRoot, c = card._config;
     this._r = RANGES[c.default_range] ? c.default_range : "24h";
     r.innerHTML = `<style>${CSS}${DLG_CSS}</style>
-<div class="ov" role="dialog" aria-modal="true">
+<div class="ov" role="dialog" aria-modal="true" aria-labelledby="dlg-name">
   <div class="aur"><i></i><i></i><i></i></div><div class="grid"></div>
   <div class="scroll"><div class="in">
-    <div class="top"><div><div class="nm"></div><div class="dt"></div></div>
+    <div class="top"><div><div class="nm" id="dlg-name"></div><div class="dt"></div></div>
       <button class="x" aria-label="${this._t("close")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hero"><div class="hdial"></div>
       <div class="hbts"><button class="bt dn" aria-label="${this._t("a_down")}">${ico("minus")}</button><button class="pw" aria-label="${this._t("a_power")}">${ico("off")}</button><button class="bt up" aria-label="${this._t("a_up")}">${ico("plus")}</button></div>
