@@ -30,7 +30,7 @@ const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1410,7 +1410,7 @@ class CoverWowDialog extends HTMLElement {
       const d0 = new Date(t0); d0.setMinutes(0, 0, 0);
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % 3) t += HR;
-      for (; t < t1 - 40 * MIN; t += 3 * HR) { const x = X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${f1(x)}" y="${H - 6}" text-anchor="middle">${new Date(t).getHours()}h</text>`; }
+      for (; t < t1 - 40 * MIN; t += 3 * HR) { const x = X(t); if (x < padL + 12 || x > W - 52) continue; s += `<text class="ax" x="${f1(x)}" y="${H - 6}" text-anchor="middle">${WI.hour(t, lang)}</text>`; }
       s += `<text class="ax" x="${W - padR}" y="${H - 6}" text-anchor="end">${this._t("now")}</text>`;
     }
     // stepped position line

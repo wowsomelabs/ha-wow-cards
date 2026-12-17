@@ -16,7 +16,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const f1 = (v) => v.toFixed(1);
 const fnum = (v, d, lang) => (v === null || v === undefined || isNaN(v) ? "–" : Number(v).toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d }));
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const fWd = (t, lang) => { const s = new Date(t).toLocaleDateString(lang, { weekday: "short" }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", "");
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1439,7 +1439,7 @@ class ClimateWowDialog extends HTMLElement {
       const step = span <= 7 * HR ? HR : 3 * HR, d0 = new Date(t0); d0.setMinutes(0, 0, 0);
       let t = d0.getTime() + HR;
       while (new Date(t).getHours() % (step / HR)) t += HR;
-      for (; t < t1 - 15 * MIN; t += step) { const hh = new Date(t).getHours(); s += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${top}" y2="${top + plotH}" stroke="rgba(${INK},${hh === 0 ? 0.18 : 0.05})"/><text class="xl" x="${f1(X(t))}" y="${H - 5}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : `${hh}h`}</text>`; }
+      for (; t < t1 - 15 * MIN; t += step) { const hh = new Date(t).getHours(); s += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${top}" y2="${top + plotH}" stroke="rgba(${INK},${hh === 0 ? 0.18 : 0.05})"/><text class="xl" x="${f1(X(t))}" y="${H - 5}" text-anchor="middle">${hh === 0 ? fWd(t, lang) : WI.hour(t, lang)}</text>`; }
     } else {
       for (let t = startOfDay(t0) + DAY; t < t1; t += DAY) {
         s += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${top}" y2="${top + plotH}" stroke="rgba(${INK},.08)"/>`;
@@ -1505,7 +1505,7 @@ class ClimateWowDialog extends HTMLElement {
       });
     });
     const every = Math.max(1, Math.ceil(n / Math.max(1, plotW / 36)));
-    const lab = (c) => (rg.bar === "day" ? fWd(c.a, lang) : rg.bar >= 3 * HR ? (new Date(c.a).getHours() === 0 ? fWd(c.a, lang) : `${new Date(c.a).getHours()}h`) : new Date(c.a).getMinutes() === 0 ? `${new Date(c.a).getHours()}h` : "");
+    const lab = (c) => (rg.bar === "day" ? fWd(c.a, lang) : rg.bar >= 3 * HR ? (new Date(c.a).getHours() === 0 ? fWd(c.a, lang) : WI.hour(c.a, lang)) : new Date(c.a).getMinutes() === 0 ? WI.hour(c.a, lang) : "");
     spec.cats.forEach((c, i) => { if (i % every) return; const l = lab(c); if (l) s += `<text class="xl" x="${f1(padL + cw * (i + 0.5))}" y="${H - 5}" text-anchor="middle">${l}</text>`; });
     host.innerHTML = `<svg viewBox="0 0 ${f1(W)} ${H}" height="${H}">${s}</svg><div class="tip" style="display:none"></div>`;
     const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), rects = [...host.querySelectorAll(".bar")];

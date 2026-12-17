@@ -45,7 +45,7 @@ const HR = 3600e3, MIN = 60e3, DAY = 864e5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
-const fTime = (t, lang) => new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+const fTime = (t, lang) => WI.time(t, lang);
 const capFirst = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch (e) { /* vibration not supported */ } };
@@ -1556,7 +1556,7 @@ class LightWowDialog extends HTMLElement {
     let t = d0.getTime() + HR;
     while (new Date(t).getHours() % 6) t += HR;
     let ax = "";
-    for (; t < now - 1.5 * HR; t += 6 * HR) ax += `<span style="left:${X(t).toFixed(2)}%">${new Date(t).getHours()}h</span>`;
+    for (; t < now - 1.5 * HR; t += 6 * HR) ax += `<span style="left:${X(t).toFixed(2)}%">${WI.hour(t, lang)}</span>`;
     ax += `<span style="left:100%">${this._t("now")}</span>`;
     body.innerHTML = `<div class="ins">${ins}</div><div class="tl"><div class="tb">${bars}</div><div class="cur"></div><div class="tip"></div><div class="tax">${ax}</div></div>`;
     const tl = body.querySelector(".tl"), tip = body.querySelector(".tip"), cur = body.querySelector(".cur");
