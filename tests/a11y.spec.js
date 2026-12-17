@@ -74,3 +74,22 @@ for (const [type, sel, name, desc] of DESCRIBED) {
     await expect(el).toHaveAccessibleDescription(desc);
   });
 }
+
+/* The weather pages scroll sideways: the keyboard must reach them, change page and open the details. */
+test("weather-wow-card · pages work with the keyboard", async ({ page }) => {
+  await openCard(page, { card: "weather-wow-card", lang: "en" });
+  const pages = page.locator("weather-wow-card .pages");
+  await expect(pages).toHaveAccessibleName("Weather");
+  await expect(pages).toHaveAccessibleDescription(/Arrows/);
+  await pages.focus();
+  const tab = (i) => page.locator(`weather-wow-card .tabs button[data-p="${i}"]`);
+  await expect(tab(0)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(tab(1)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("End");
+  await expect(tab(2)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(tab(0)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("weather-wow-card .ov, .ov[role=dialog]").first()).toBeVisible();
+});
