@@ -156,4 +156,11 @@ export const CARDS = [
     deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
+  {
+    id: "safety",
+    file: "safety-wow-card.js",
+    tags: ["safety-wow-card", "safety-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "safety-wow-card", name: "Safety WOW Card", description: "Smoke, CO and gas detectors: all calm at a glance and, when one goes off, what, where and a call in one tap." }],
+  },
 ];

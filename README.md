@@ -53,6 +53,7 @@
 | <img src="docs/images/person.gif" width="200"> | [`person-wow-card`](#person-wow-card) | Who is home: a ring that closes on arrival and opens with distance |
 | <img src="docs/images/radar.gif" width="200"> | [`radar-wow-card`](#radar-wow-card) | What is happening now: open doors and windows, presence, leaks or lights on, in a live list |
 | <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
+| <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -441,6 +442,30 @@ An option written in a card always wins, then this device, then the home. Each c
 |---|---|---|
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
+
+### safety-wow-card
+
+Every smoke, carbon monoxide, gas and heat detector in the house, with no setup: it finds the binary sensors of those classes by itself.
+
+- **Calm:** a green shield and how many detectors are watching. Each detector shows its room (the Home Assistant area) and kind.
+- **Needs attention:** a detector that stopped answering, or whose battery (from the same device) is low, turns amber and goes first.
+- **Alarm:** the whole card turns red and says what and where in large type («Smoke in Kitchen!»), since when, what to do, and a button that calls the emergency number. Smoke, CO, gas and heat, in that order of severity.
+
+Tapping a detector opens its Home Assistant details.
+
+```yaml
+type: custom:safety-wow-card
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | all detectors | Only these detectors |
+| `name` | Smoke & gas | Title while calm |
+| `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
+| `battery_low` | `20` | Battery percentage under which a detector asks for attention |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The alarm glow breathes; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
 ## Quality you can check
 
