@@ -381,6 +381,8 @@ With no options it shows everyone.
 
 Finds the sensors by their type: no lists to maintain. When nothing is active it folds into one calm line ("All closed since 17:31").
 
+<img src="docs/images/radar-safety.gif" width="300" alt="Radar in safety mode: tampering, then smoke in the kitchen goes first"> <img src="docs/images/radar-care.gif" width="300" alt="Radar in maintenance mode: low batteries and a firmware update">
+
 `preset: safety` watches smoke, CO, gas and heat detectors, glass break and tampering: the most serious kind first, as an alarm that says where ("Smoke! Kitchen"); tampering is a warning. A detector that stops answering is listed too.
 
 `preset: care` is the house's to-do list, most urgent first: problems, devices offline for more than 30 minutes, low batteries (with how many days each one has left, from its last week) and updates, with a button to install them. When nothing needs attention it says how many batteries it watches and the lowest one.
