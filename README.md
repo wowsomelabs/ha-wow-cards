@@ -55,6 +55,7 @@
 | <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
+| <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
 | | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -69,7 +70,7 @@
 
 > **Before 1.0 there are only beta releases.** Open **WOW Cards** in the Marketplace, enable the **Pre-release** entity and turn its switch on *before* installing; otherwise the Marketplace finds no version to install.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 23 cards.
 
 ### Manual
 
@@ -499,6 +500,31 @@ valve: valve.main_water   # optional
 | `animations` | `true` | The rising water and its waves; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
+### meter-wow-card
+
+Your water and gas meters, with no setup: it takes them, and their price, from Home Assistant's Energy dashboard; without it, from the sensors of class water or gas.
+
+- **Today:** the litres (or m³ of gas), what they cost and how they compare with yesterday at this time («20 % less than yesterday at this time»).
+- **Now:** water runs through a pipe across the card at the real flow («Now 6 L/min»), and stops when nothing runs. The flow comes from a flow sensor on the meter's device, or from the meter itself.
+- **Hour by hour:** today in 24 bars.
+- **Night warning (water):** when every hour from 1:00 to 5:00 had water, it says so in amber, since when («Water ran all night since 01:00: a cistern or a tap?»), with no leak sensor at all. A meter that counts in steps of 10 litres can miss a small drip, so it only warns when it is clear. Gas has no night warning: a boiler heating at night is normal.
+- **Water and gas:** with both meters, a switch on the card goes from one to the other.
+
+```yaml
+type: custom:meter-wow-card
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `kind` | `auto` | `auto`, `water` or `gas` |
+| `entity` | the Energy dashboard's | The meter: a sensor of class water or gas |
+| `flow_entity` | on the meter's device | A flow sensor, for the flow right now |
+| `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
+| `name` | Water / Gas | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Water running in the pipe; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -506,7 +532,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 22 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 23 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

@@ -43,6 +43,7 @@ const CARDS = {
   "wow-migrator-card": ["migrator", "Home"],
   "safety-wow-card": ["safety", "Kitchen"],
   "water-wow-card": ["water", "Bathroom"],
+  "meter-wow-card": ["meter", "Water meter"],
 };
 
 /*
@@ -73,6 +74,8 @@ const STORY = {
   "radar-wow-card#safety": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
   "safety-wow-card": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
   // Water rises with the leak; then the main valve closes and opening it again takes a hold.
+  // Water keeps running: the meter moves 0.1 L a second, 6 L/min, and the litres of today go up.
+  "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
   "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
 };
 
@@ -115,6 +118,15 @@ const EXTRA = {
       "binary_sensor.k_smoke": SMOKE("smoke", "Kitchen smoke detector"), "binary_sensor.l_smoke": SMOKE("smoke", "Living room smoke detector"),
       "binary_sensor.b_co": SMOKE("carbon_monoxide", "Boiler room CO detector"), "binary_sensor.k_gas": SMOKE("gas", "Kitchen gas detector"),
     },
+  },
+  // The night warning shows when recorded after 6:00: every hour from 1:00 to 5:00 had water.
+  "meter-wow-card": {
+    config: { entity: "sensor.water_meter", price: 2.1 },
+    states: { "sensor.water_meter": ["312.5", { device_class: "water", state_class: "total_increasing", unit_of_measurement: "m³" }] },
+    stats: { "sensor.water_meter": {
+      hours: { 1: 4, 2: 3, 3: 4, 4: 3, 5: 4, 6: 12, 7: 85, 8: 120, 9: 40, 10: 18, 11: 9, 12: 30, 13: 55, 14: 22, 15: 8, 16: 10, 17: 26, 18: 48, 19: 95, 20: 60, 21: 30, 22: 12 },
+      five: [4, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 30],
+    } },
   },
   "water-wow-card": {
     height: 346,
@@ -197,8 +209,25 @@ try {
         states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...attributes }, last_changed: now, last_updated: now, context: { id: "x" } };
       }
       const hass = { ...base, states };
+      // Recorder statistics for the meter: hours of today (only those already over) and this hour's 5 minutes.
+      if (extra?.stats) {
+        const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+        const h0 = Math.floor(Date.now() / 3600e3) * 3600e3;
+        hass.callWS = async (m) => {
+          if (m.type !== "recorder/statistics_during_period") return base.callWS(m);
+          const o = {};
+          for (const id of m.statistic_ids) {
+            const st = extra.stats[id] || {};
+            o[id] = m.period === "5minute"
+              ? (st.five || []).map((change, i) => ({ start: h0 + i * 300e3, change }))
+              : Object.entries(st.hours || {}).map(([h, change]) => ({ start: day0.getTime() + Number(h) * 3600e3, change })).filter((r) => r.start < h0);
+          }
+          return o;
+        };
+      }
       slot.removeChild(el);
       el.hass = hass;
+      if (extra?.stats) el.setConfig({ type: `custom:${card}`, ...extra.config }); // ask again, now with the statistics
       slot.appendChild(el);
       window.__step = (changes) => {
         const at = new Date().toISOString();
