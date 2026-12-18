@@ -31,6 +31,14 @@ input_boolean:
     name: Hall detector offline (simulated)
   sim_bathroom_leak:
     name: Bathroom leak (simulated)
+  sim_kitchen_leak:
+    name: Kitchen sink leak (simulated)
+  # Water lab: the main valve's real position, and whether it closes by itself on a leak
+  sim_main_valve_open:
+    name: Main valve open (real)
+    initial: true
+  sim_auto_close:
+    name: Close the water on a leak (simulated automation)
 
 input_number:
   # Safety lab: slide it down and the mailbox battery shows up in Radar's maintenance mode
@@ -77,6 +85,21 @@ input_select:
     options: [stopped, opening, closing]
 
 automation:
+  # Water lab: what a real home would have, so the card says «closed by itself on detecting water»
+  - alias: Close the water on a leak
+    id: wow_lab_close_on_leak
+    triggers:
+      - trigger: state
+        entity_id: [binary_sensor.bathroom_leak_sensor, binary_sensor.kitchen_sink_leak_sensor]
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.sim_auto_close
+        state: "on"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.main_water_valve
   - alias: Sliding gate controller
     id: wow_lab_sliding_gate
     mode: queued
@@ -261,11 +284,27 @@ template:
         unique_id: wow_lab_bathroom_leak
         device_class: moisture
         state: "{{ is_state('input_boolean.sim_bathroom_leak', 'on') }}"
+      - name: Kitchen sink leak sensor
+        unique_id: wow_lab_kitchen_leak
+        device_class: moisture
+        state: "{{ is_state('input_boolean.sim_kitchen_leak', 'on') }}"
       - name: Hall smoke detector
         unique_id: wow_lab_hall_smoke
         device_class: smoke
         state: "off"
         availability: "{{ is_state('input_boolean.sim_hall_offline', 'off') }}"
+  - switch:
+      - name: Main water valve
+        unique_id: wow_lab_main_valve
+        state: "{{ is_state('input_boolean.sim_main_valve_open', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.sim_main_valve_open
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.sim_main_valve_open
   - light:
       - name: Living room lamp
         unique_id: wow_lamp
