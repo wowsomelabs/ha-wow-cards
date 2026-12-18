@@ -111,9 +111,18 @@ const doors = { title: "Doors", path: "doors", type: "sections", sections: [
   { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
 ] };
 // Safety lab: simulated smoke, CO and gas detectors next to the switches that set them off.
-const safety = { title: "Safety", path: "safety", type: "sections", sections: [
-  { type: "grid", cards: [{ type: "custom:safety-wow-card" }] },
-  { type: "grid", cards: [{ type: "entities", title: "Simulated detectors", entities: ["input_boolean.sim_kitchen_smoke", "input_boolean.sim_kitchen_gas", "input_boolean.sim_boiler_co", "input_boolean.sim_hall_offline"] }] },
+// Radar's leaks, safety and maintenance modes next to it, with a leak and a battery to play with.
+const safety = { title: "Safety", path: "safety", type: "sections", max_columns: 2, sections: [
+  { type: "grid", cards: [
+    { type: "custom:safety-wow-card" },
+    { type: "custom:radar-wow-card", preset: "leaks" },
+    { type: "custom:radar-wow-card", preset: "safety" },
+    { type: "custom:radar-wow-card", preset: "care" },
+  ] },
+  { type: "grid", cards: [{ type: "entities", title: "Simulated devices", entities: [
+    "input_boolean.sim_kitchen_smoke", "input_boolean.sim_kitchen_gas", "input_boolean.sim_boiler_co", "input_boolean.sim_hall_offline",
+    "input_boolean.sim_bathroom_leak", "input_number.sim_mailbox_battery",
+  ] }] },
 ] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
 // edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
