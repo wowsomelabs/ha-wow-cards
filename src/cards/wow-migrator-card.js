@@ -271,7 +271,20 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /* ---------- entity -> WOW card mapping ---------- */
 // "°C", "ºC" (ordinal sign), "° C", "C", "celsius", etc. all denote temperature
 const isTempUnit = (u) => /^[°º]?[cf]$|^celsius$|^fahrenheit$/.test(u);
-const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.test(nm);
+const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.test(nm) && !/trend|tendencia|count|error|n[uú]mero|contador|delta|diferencia/.test(nm);
+// battery state of health, as integrations key it (translation_key) or users name it
+const SOH_KEY = /(^|_)(soh|state_of_health|battery_health)(_|$)/;
+const SOH_NAME = /\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/;
+// a state-of-charge set-point (cut-off, reserve, target...) is a setting, not the battery's charge
+const SOC_SETTING = /cut.?off|threshold|target|reserve|recovery|limit|sleep|generator_(start|stop)|start_soc|stop_soc|consigna|objetivo|l[ií]mite|reserva|corte/;
+// integrations and brands of home batteries, inverters and BMS
+const HOME_BAT = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd|enphase|solaredge|\bsma\b|goodwe|sofar|indevolt|imeon|hypontech|autarco|bluetti|ecoflow|\bjk|daly|seplos|\bjbd|serialbattery/;
+/* What Home Assistant's registries say about an entity: the integration (platform), its translation_key, which
+ * does not change with the language or the name, and the device's maker and model. */
+function regOf(hass, id) {
+  const r = hass.entities?.[id] || {}, d = (r.device_id && hass.devices?.[r.device_id]) || {};
+  return { platform: r.platform || "", key: r.translation_key || "", dev: `${d.manufacturer || ""} ${d.model || ""}`.toLowerCase() };
+}
 function mapEntity(hass, id) {
   if (typeof id !== "string") return null;
   const dom = id.split(".")[0], st = hass.states[id];
@@ -279,20 +292,24 @@ function mapEntity(hass, id) {
   const a = st.attributes || {}, dc = a.device_class;
   const u = String(a.unit_of_measurement || "").toLowerCase().replace(/\s+/g, "");
   const nm = `${id} ${a.friendly_name || ""}`.toLowerCase();
+  const reg = regOf(hass, id);
+  // when the integration says what the entity is (translation_key), the name is not needed to guess it
+  const said = reg.key ? reg.key : nm;
   if (dom === "climate" || dom === "water_heater") return { type: "climate-wow-card" };
   if (dom === "weather") return { type: "weather-wow-card" };
   if (dom === "sensor") {
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
-    if (dc === "temperature" || isTempUnit(u)) return { type: "temperature-wow-card" };
-    // battery state of health (SOH)
-    if (/\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/.test(nm) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
-    if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(nm))) {
-      const home = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd/.test(nm);
+    // a temperature difference (device class temperature_delta) is not a temperature to show
+    if (dc === "temperature" || (!dc && isTempUnit(u))) return { type: "temperature-wow-card" };
+    // battery state of health (SOH): by the integration's key, or else by the name
+    if ((SOH_KEY.test(reg.key) || (!reg.key && SOH_NAME.test(nm))) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
+    if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(said) && !SOC_SETTING.test(said))) {
+      const home = HOME_BAT.test(`${nm} ${reg.platform} ${reg.dev}`);
       return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: M("why_device_bat") };
     }
     if (dc === "energy" || ["wh", "kwh", "mwh"].includes(u)) return { skip: M("skip_energy"), cat: "energy" };
     // no device class or unit, but the name suggests temperature and the value is a plausible number
-    if (!dc && !u && looksTemp(nm)) {
+    if (!dc && !u && !reg.key && looksTemp(nm)) {
       const v = Number(st.state);
       if (BAD_ST.includes(st.state) || (!isNaN(v) && v > -50 && v < 150)) return { type: "temperature-wow-card", low: true, why: M("why_temp") };
     }
@@ -509,7 +526,8 @@ const ALARM_MODES = { arm_away: "away", arm_home: "home", arm_night: "night", ar
 function bmsField(hass, id) {
   const st = hass.states[id];
   if (!st || !id.startsWith("sensor.")) return null;
-  const nm = `${id} ${st.attributes?.friendly_name || ""}`.toLowerCase(), u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
+  // the integration's key first: it says what the sensor is in any language and under any name
+  const nm = `${regOf(hass, id).key} ${id} ${st.attributes?.friendly_name || ""}`.toLowerCase(), u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
   const cell = /cell|celda/.test(nm), mn = /\bmin|lowest|m[ií]n/.test(nm), mx = /\bmax|highest|m[aá]x/.test(nm);
   if (/\bsoh\b|_soh\b|state_of_health|salud/.test(nm)) return "soh_entity";
   if (/cycle|ciclo/.test(nm)) return "cycles_entity";
