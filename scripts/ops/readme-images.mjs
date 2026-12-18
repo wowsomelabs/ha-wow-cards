@@ -38,6 +38,7 @@ const CARDS = {
   "person-wow-card": ["person", "Alex"],
   "radar-wow-card": ["radar", "Kitchen window"],
   "wow-migrator-card": ["migrator", "Home"],
+  "safety-wow-card": ["safety", "Kitchen"],
 };
 
 /*
@@ -64,6 +65,7 @@ const STORY = {
   "control-wow-button": [[0.8, { "switch.s": { state: "off" } }], [2.4, { "switch.s": { state: "on" } }]],
   "person-wow-card": [[1, { "person.p": { state: "not_home" }, "device_tracker.p": { state: "not_home" } }]],
   "radar-wow-card": [[1, { "binary_sensor.win": { state: "on" } }]],
+  "safety-wow-card": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
 };
 
 /*
@@ -74,7 +76,17 @@ const W = { unit_of_measurement: "W", device_class: "power", state_class: "measu
 const V = { unit_of_measurement: "V", device_class: "voltage", state_class: "measurement" };
 const C = { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" };
 const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.333, 3.337, 3.331, 3.334, 3.342, 3.33, 3.332];
+const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
 const EXTRA = {
+  // Calm, then smoke in the kitchen: the card grows, so the frame is as tall as the alarm.
+  "safety-wow-card": {
+    height: 340,
+    config: { entities: ["binary_sensor.k_smoke", "binary_sensor.l_smoke", "binary_sensor.b_co", "binary_sensor.k_gas"] },
+    states: {
+      "binary_sensor.k_smoke": SMOKE("smoke", "Kitchen smoke detector"), "binary_sensor.l_smoke": SMOKE("smoke", "Living room smoke detector"),
+      "binary_sensor.b_co": SMOKE("carbon_monoxide", "Boiler room CO detector"), "binary_sensor.k_gas": SMOKE("gas", "Kitchen gas detector"),
+    },
+  },
   "battery-health-wow-card": {
     config: {
       soh_entity: "sensor.soh", soc_entity: "sensor.soc", chemistry: "lfp", cycles_entity: "sensor.bh_cycles",
@@ -133,6 +145,7 @@ try {
       const rows = el.getGridOptions?.().rows;
       slot.style.width = `${w}px`;
       if (typeof rows === "number") { slot.style.height = `${rows * 56 + (rows - 1) * 8}px`; el.style.height = "100%"; }
+      if (extra?.height) slot.style.height = `${extra.height}px`;
       const now = new Date().toISOString();
       const states = {};
       const base = window.__hass;
