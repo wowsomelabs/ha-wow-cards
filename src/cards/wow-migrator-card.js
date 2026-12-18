@@ -9,7 +9,7 @@
  * type: custom:wow-migrator-card
  */
 (() => {
-const WM_VERSION = "1.8.0";
+const WM_VERSION = "1.9.0";
 const WM_KEY = "wow_migrator";
 const WM_KEEP = 8;
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
@@ -76,7 +76,7 @@ const M_I18N = {
     skip_filters: "Uses filters I can't translate: replace it by hand with Radar WOW or Consumption WOW", note_auto: "It will find them on its own, just like the filter did",
     note_power: "Only those above 10 W are shown, sorted by usage", note_all: "All of them were shown before; Radar only shows {w}",
     lost: "Separators and section titles are removed", sep_removed: "separators are removed", and_more: "{a} and {n} more",
-    note_bms: "Check each sensor is in its place", note_bms_dev: "Every field of {d}, {n} sensors: more than the card had", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
+    note_bms: "Check each sensor is in its place", unk_sum: { one: "{n} entity I don't recognise", other: "{n} entities I don't recognise" }, unk_p: "They have no WOW card yet, or I can't tell what they are. Tell us and a coming version may convert them. The summary only says what kind each one is (integration, class and unit): never names, rooms or values.", unk_more: { one: "and {n} more kind", other: "and {n} more kinds" }, unk_show: "See the summary", unk_copy: "Copy the summary", unk_issue: "Tell us on GitHub", unk_ok: "Summary copied. Paste it in the issue if it isn't there.", note_bms_dev: "Every field of {d}, {n} sensors: more than the card had", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
     note_flow: "Check the battery and grid direction", skip_native: "Uses data from HA's Energy dashboard (kWh): no direct equivalent",
     skip_inverter: "Has its own inverter setup: replace it by hand with Energy Flow WOW", skip_mix: "Mixes {x} without a WOW card: replace it by hand so they aren't lost",
     note_tpl: "It was a template: check it shows the same", view_n: "View {n}",
@@ -132,7 +132,7 @@ const M_I18N = {
     skip_filters: "Usa filtros que no sé traducir: cámbiala a mano por Radar WOW o Consumption WOW", note_auto: "Las buscará sola, igual que hacía el filtro",
     note_power: "Solo se ven los que pasan de 10 W, ordenados por consumo", note_all: "Antes salían todas; Radar solo enseña {w}",
     lost: "Se quitan los separadores y títulos de sección", sep_removed: "se quitan los separadores", and_more: "{a} y {n} más",
-    note_bms: "Revisa que cada sensor esté en su sitio", note_bms_dev: "Todos los campos de {d}, {n} sensores: más de los que tenía la tarjeta", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
+    note_bms: "Revisa que cada sensor esté en su sitio", unk_sum: { one: "{n} entidad que no reconozco", other: "{n} entidades que no reconozco" }, unk_p: "Aún no tienen tarjeta WOW, o no sé qué son. Si nos lo cuentas, una próxima versión podrá convertirlas. El resumen solo dice de qué tipo es cada una (integración, clase y unidad): nunca nombres, habitaciones ni valores.", unk_more: { one: "y {n} tipo más", other: "y {n} tipos más" }, unk_show: "Ver el resumen", unk_copy: "Copiar el resumen", unk_issue: "Contárnoslo en GitHub", unk_ok: "Resumen copiado. Pégalo en el issue si no aparece.", note_bms_dev: "Todos los campos de {d}, {n} sensores: más de los que tenía la tarjeta", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
     note_flow: "Revisa el sentido de batería y red", skip_native: "Usa los datos del panel de Energía de HA (kWh): no tiene equivalente directo",
     skip_inverter: "Tiene una configuración propia del inversor: cámbiala a mano por Energy Flow WOW", skip_mix: "Mezcla {x} sin tarjeta WOW: cámbiala a mano para no perderlas",
     note_tpl: "Era una plantilla: comprueba que enseña lo mismo", view_n: "Vista {n}",
@@ -188,7 +188,7 @@ const M_I18N = {
     skip_filters: "Fa servir filtres que no sé traduir: canvia-la a mà per Radar WOW o Consumption WOW", note_auto: "Les buscarà sola, igual que feia el filtre",
     note_power: "Només es veuen els que passen de 10 W, ordenats per consum", note_all: "Abans sortien totes; Radar només mostra {w}",
     lost: "Es treuen els separadors i els títols de secció", sep_removed: "es treuen els separadors", and_more: "{a} i {n} més",
-    note_bms: "Revisa que cada sensor sigui al seu lloc", note_bms_dev: "Tots els camps de {d}, {n} sensors: més dels que tenia la targeta", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
+    note_bms: "Revisa que cada sensor sigui al seu lloc", unk_sum: { one: "{n} entitat que no reconec", other: "{n} entitats que no reconec" }, unk_p: "Encara no tenen targeta WOW, o no sé què són. Si ens ho expliques, una propera versió les podrà convertir. El resum només diu de quin tipus és cadascuna (integració, classe i unitat): mai noms, habitacions ni valors.", unk_more: { one: "i {n} tipus més", other: "i {n} tipus més" }, unk_show: "Mostra el resum", unk_copy: "Copia el resum", unk_issue: "Explica-ho a GitHub", unk_ok: "Resum copiat. Enganxa'l a l'issue si no hi apareix.", note_bms_dev: "Tots els camps de {d}, {n} sensors: més dels que tenia la targeta", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
     note_flow: "Revisa el sentit de la bateria i la xarxa", skip_native: "Fa servir les dades del tauler d'Energia d'HA (kWh): no té equivalent directe",
     skip_inverter: "Té una configuració pròpia de l'inversor: canvia-la a mà per Energy Flow WOW", skip_mix: "Barreja {x} sense targeta WOW: canvia-la a mà per no perdre-les",
     note_tpl: "Era una plantilla: comprova que mostra el mateix", view_n: "Vista {n}",
@@ -672,6 +672,39 @@ function analyse(hass, card) {
   return { cards, cat, low, note: tpl ? M("note_tpl") : conv.find((x) => x.m.why)?.m.why, from: srcOf(t, t.replace("custom:", "")), what: conv.length === 1 ? (typeof card.name === "string" && card.name) || nameOf(conv[0].id, conv[0].r) : M("n_rows", { n: conv.length }) };
 }
 
+/* ---------- report: what the migrator does not recognise, anonymised ---------- */
+// domains that are settings or helpers, not devices: never reported
+const NOREPORT = /^(automation|script|scene|input_[a-z]+|counter|timer|zone|sun|group|schedule|conversation|tts|stt|event|image|todo|calendar|notify)$/;
+const rowsOf = (card) => [card.entity, ...(Array.isArray(card.entities) ? card.entities.map(entOf) : [])].filter((x) => typeof x === "string");
+/* The kind of an entity, without anything that identifies the house: domain, class, unit, integration and its key. */
+function kindOf(hass, id) {
+  const st = hass.states[id], r = hass.entities?.[id] || {}, a = st?.attributes || {};
+  const f = [id.split(".")[0], a.device_class, a.unit_of_measurement, r.platform, r.translation_key].map((x) => (typeof x === "string" && x ? x : "–"));
+  while (f.length > 1 && f[f.length - 1] === "–") f.pop();
+  return f.join(" · ");
+}
+const REPORT_MAX = 60;
+/* Plain text for an issue: versions, what was converted and skipped, and the kinds not recognised. */
+function reportText(hass, s) {
+  const conv = {}, skip = {};
+  let low = 0;
+  (s.dash || []).forEach((x) => {
+    x.items.forEach((it) => { const ty = it.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", ""); conv[ty] = (conv[ty] || 0) + 1; if (it.low) low++; });
+    x.skips.forEach((k) => { const w = k.skip?.k || "other"; skip[w] = (skip[w] || 0) + 1; });
+  });
+  const list = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "none";
+  const unk = [...(s.unk || new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return [
+    `WOW Migrator ${WM_VERSION} · Home Assistant ${hass.config?.version || "?"} · ${hass.language || hass.locale?.language || "?"}`,
+    `Converted: ${list(conv)}${low ? ` (${low} asked first)` : ""}`,
+    `Can't change automatically: ${list(skip)}`,
+    `Not recognised (domain · device class · unit · integration · key):`,
+    ...unk.slice(0, REPORT_MAX).map(([k, n]) => `- ${k} ×${n}`),
+    ...(unk.length > REPORT_MAX ? [`- …and ${unk.length - REPORT_MAX} more kinds`] : []),
+  ].join("\n");
+}
+const ISSUE_URL = "https://github.com/wowsomelabs/ha-wow-cards/issues/new?template=device.yml&summary=";
+
 /* Walks a dashboard and returns every card with its path.
  * Descends into any container (stacks, grids, sections, conditionals, expander, swipe, layout-card,
  * stack-in-card, tabbed-card, state-switch, button-card with nested cards, etc.), but not into entity
@@ -885,6 +918,13 @@ ha-card:not(.lt) .ro{color:rgb(250,204,21)}
 .skips[open] summary .ic{transform:rotate(90deg)}
 .sk{font-size:13px;padding:8px 12px;border-radius:10px;background:var(--bg2);margin-top:6px;line-height:1.45}
 .sk small{display:block;color:var(--mut);font-size:12px}
+.unk ul{margin:8px 0 0;padding-left:18px;font-size:12px}
+.unk code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.unk details{margin-top:8px;font-size:12px}
+.unk details summary{cursor:pointer;color:var(--mut)}
+.unk pre{white-space:pre-wrap;word-break:break-word;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(var(--ink),.05);padding:8px 10px;border-radius:8px;margin:6px 0 0;max-height:220px;overflow:auto}
+.unk .ua{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.unk a.btn{color:inherit;text-decoration:none}
 .note{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(250,204,21,.12);margin-top:12px}
 .note .ic{color:rgb(234,160,20);margin-top:1px}
 .note.err{background:rgba(248,113,113,.13)}
@@ -961,7 +1001,7 @@ class WowMigratorCard extends HTMLElement {
     const dashes = [...list.filter((d) => d.url_path && d.url_path !== "lovelace"), main].filter((d) => !only.length || only.includes(d.url_path ?? "lovelace"));
     const seen = new Set();
     const pre = listOf(this._config.categories).map(catOf);
-    const out = [], skipped = [];
+    const out = [], skipped = [], unkIds = new Set();
     for (let i = 0; i < dashes.length; i++) {
       const d = dashes[i];
       this.s.prog = i / dashes.length; this.s.progT = this._t("reading", { d: d.title || d.url_path, i: i + 1, n: dashes.length }); this._renderProg();
@@ -977,7 +1017,8 @@ class WowMigratorCard extends HTMLElement {
       const skips = [];
       cards.forEach(({ card, path }, k) => {
         const r = analyse(h, card);
-        if (!r) return;
+        // entities of cards it leaves as they are, that it cannot turn into anything: for the report
+        if (!r) { rowsOf(card).forEach((id) => { if (h.states[id] && !NOREPORT.test(id.split(".")[0]) && !mapEntity(h, id)?.type) unkIds.add(id); }); return; }
         const loc = where(cfg, path, this._tl);
         if (r.skip) { skips.push({ ...r, loc }); return; }
         const tgt = r.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", "");
@@ -992,7 +1033,9 @@ class WowMigratorCard extends HTMLElement {
     out.forEach((x) => x.items.forEach((it) => { if (it.missing || x.ro) it.sel = false; }));
     const cats = {};
     Object.keys(CATS).forEach((k) => { cats[k] = true; });
-    this.s = { ...this.s, step: "review", dash: out, skipped, cats, open: null };
+    const unk = new Map();
+    unkIds.forEach((id) => { const k = kindOf(h, id); unk.set(k, (unk.get(k) || 0) + 1); });
+    this.s = { ...this.s, step: "review", dash: out, skipped, cats, open: null, unk, unkN: unkIds.size };
     setTimeout(() => this._render(), 180);
   }
 
@@ -1072,6 +1115,21 @@ class WowMigratorCard extends HTMLElement {
     a.download = `${this._t("file")}-${new Date(run.at).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  /* What it does not recognise, by kind, with the anonymised summary to send us. */
+  _unkHtml(t) {
+    const kinds = [...this.s.unk].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), top = kinds.slice(0, 6);
+    const txt = reportText(this._hass, this.s), url = ISSUE_URL + encodeURIComponent(txt.slice(0, 6000));
+    return `<div class="sk unk"><b>${t("unk_sum", { n: this.s.unkN })}</b><small>${t("unk_p")}</small>
+      <ul>${top.map(([k, n]) => `<li><code>${esc(k)}</code> ×${n}</li>`).join("")}${kinds.length > top.length ? `<li>${t("unk_more", { n: kinds.length - top.length })}</li>` : ""}</ul>
+      <details><summary>${t("unk_show")}</summary><pre>${esc(txt)}</pre></details>
+      <div class="ua"><button class="btn sm" data-a="unk-copy">${ico("copy")}${t("unk_copy")}</button><a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-a="unk-issue">${t("unk_issue")}</a></div></div>`;
+  }
+  async copyReport() {
+    this.s.skOpen = true; // the list stays open after the confirmation
+    try { await navigator.clipboard.writeText(reportText(this._hass, this.s)); this.s.toast = { t: M("unk_ok") }; }
+    catch (e) { this.s.toast = { err: true, t: M("copy_fail") }; }
+    this._render();
   }
   async copyYaml(i) {
     const x = this.s.dash[i], items = x.items.filter((it) => this.s.cats[it.cat] && !it.missing && it.sel !== false);
@@ -1171,9 +1229,10 @@ class WowMigratorCard extends HTMLElement {
       ${nothing ? "" : `<div class="bulk"><button class="cb mcb" role="checkbox" data-a="all" style="--c:var(--rgb)" aria-labelledby="ml">${ico("check")}</button><span class="ml" id="ml" data-a="all" role="button" tabindex="-1"></span><span class="sp"></span><button class="btn sm ghost" data-a="foldall"></button></div>`}
       ${missing.length ? `<div class="note">${ico("warn")}<div>${t("missing_note", { f: missing.map((m) => `<b>${m}</b>`).join(", ") })}</div></div>` : ""}
       <div class="groups"${Number(this._config.max_height) > 0 ? ` style="max-height:${Number(this._config.max_height)}px"` : ""}>${dashHtml}</div>
-      ${skipsAll.length || s.skipped?.length ? `<details class="skips"><summary>${ico("chev")}${t("skips_sum", { x: t("n_cards", { n: skipsAll.length }) })}${s.skipped?.length ? ` · ${t("n_skipped", { n: s.skipped.length })}` : ""}</summary>
+      ${skipsAll.length || s.skipped?.length || s.unkN ? `<details class="skips"${s.skOpen ? " open" : ""}><summary>${ico("chev")}${[skipsAll.length ? t("skips_sum", { x: t("n_cards", { n: skipsAll.length }) }) : "", s.skipped?.length ? t("n_skipped", { n: s.skipped.length }) : "", s.unkN ? t("unk_sum", { n: s.unkN }) : ""].filter(Boolean).join(" · ")}</summary>
         ${skipsAll.map((k) => `<div class="sk">${X(k.from)}${k.what ? ` · ${X(k.what)}` : ""} <small>${esc(k.dt)}${k.loc ? ` · ${esc(k.loc)}` : ""} — ${X(k.skip)}</small></div>`).join("")}
-        ${(s.skipped || []).map((k) => `<div class="sk">${t("dash_q", { d: esc(k.d.title || k.d.url_path) })} <small>${X(k.why)}</small></div>`).join("")}</details>` : ""}
+        ${(s.skipped || []).map((k) => `<div class="sk">${t("dash_q", { d: esc(k.d.title || k.d.url_path) })} <small>${X(k.why)}</small></div>`).join("")}
+        ${s.unkN ? this._unkHtml(t) : ""}</details>` : ""}
       <div class="foot"><div class="sum"></div>${nothing ? `<button class="btn" data-a="home">${t("back")}</button>` : `<button class="btn ghost" data-a="home">${t("cancel")}</button><button class="btn pri" data-a="apply"${admin ? "" : " disabled"}>${t("change")}</button>`}</div>`;
     this._sum();
   }
@@ -1331,6 +1390,9 @@ class WowMigratorCard extends HTMLElement {
     else if (a === "cancel-undo") { this.s.conflict = null; this._render(); }
     else if (a === "dl") this.download(b.dataset.id);
     else if (a === "yaml") this.copyYaml(+b.dataset.i);
+    else if (a === "unk-copy") this.copyReport();
+    // opening the issue also copies the summary, in case the browser cuts the link
+    else if (a === "unk-issue") navigator.clipboard?.writeText(reportText(this._hass, this.s)).catch(() => {});
     else if (a === "grpby") { if (this.s.group !== b.dataset.v) { this.s.group = b.dataset.v; this._grpAnim = true; this._render(); } }
     else if (a === "grp") {
       const g = (this._G || []).find((q) => q.key === b.dataset.g);
