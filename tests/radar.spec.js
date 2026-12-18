@@ -8,7 +8,7 @@ const H = 3600e3;
 /* Replaces the page's states with a house: `bats` battery levels, plus what each test adds. */
 const house = (page, opts) => page.evaluate(({ bats, extra, history }) => {
   const base = window.__hass, now = Date.now(), iso = (t) => new Date(t).toISOString(), H = 3600e3;
-  const states = {}, entities = {}, devices = {}, areas = { bath: { area_id: "bath", name: "Bathroom" } };
+  const states = {}, entities = {}, devices = {}, areas = { bath: { area_id: "bath", name: "Bathroom" }, kitchen: { area_id: "kitchen", name: "Kitchen" }, hall: { area_id: "hall", name: "Hall" } };
   const add = (id, state, attributes, reg = {}, ago = H) => {
     states[id] = { entity_id: id, state, attributes, last_changed: iso(now - ago), last_updated: iso(now - ago) };
     entities[id] = { entity_id: id, ...reg };
@@ -82,6 +82,53 @@ test.describe("radar · maintenance", () => {
 
   test("it passes axe", async ({ page }) => {
     await house(page, { bats: [8], extra: [["update.core", "on", { friendly_name: "Core update", title: "Home Assistant Core", installed_version: "2026.12.2", latest_version: "2026.12.3", supported_features: 1 }]] });
+    await expect(rows(page)).toHaveCount(2);
+    const r = await new AxeBuilder({ page }).include("radar-wow-card").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
+  });
+});
+
+/* Radar · safety (preset: safety): smoke, CO, gas, heat, glass break and tampering. */
+test.describe("radar · safety", () => {
+  const det = (id, dc, state, area, ago) => [id, state, { friendly_name: id.split(".")[1].replace(/_/g, " "), device_class: dc }, area ? { area_id: area } : {}, ago];
+  test.beforeEach(async ({ page }) => {
+    await openCard(page, { card: "radar-wow-card", lang: "en" });
+    await page.evaluate(() => window.__card.setConfig({ preset: "safety" }));
+  });
+
+  test("all safe: it says how many detectors are watching", async ({ page }) => {
+    await house(page, { extra: [det("binary_sensor.kitchen_smoke", "smoke", "off"), det("binary_sensor.boiler_co", "carbon_monoxide", "off"), det("binary_sensor.door_contact", "door", "on")] });
+    await expect(card(page).locator(".tt")).toHaveText("Safety");
+    await expect(card(page).locator(".sm")).toHaveText("All safe · 2 detectors watching");
+    await expect(rows(page)).toHaveCount(0);
+  });
+
+  test("the most serious first, as an alarm, and where", async ({ page }) => {
+    await house(page, { extra: [
+      det("binary_sensor.window_tamper", "tamper", "on", "hall", 5 * 3600e3),
+      det("binary_sensor.kitchen_smoke", "smoke", "on", "kitchen", 60e3),
+      det("binary_sensor.boiler_co", "carbon_monoxide", "on", null, 120e3),
+    ] });
+    await expect(card(page).locator(".sm")).toHaveText("Smoke! Kitchen");
+    await expect(rows(page).locator(".rv")).toHaveText(["Smoke", "CO", "Tampered"]);
+    await expect(card(page).locator("ha-card")).toHaveClass(/alarm/);
+    // tampering is a warning, not an alarm
+    await expect(rows(page).nth(2)).not.toHaveClass(/\bal\b/);
+  });
+
+  test("tampering alone is a warning", async ({ page }) => {
+    await house(page, { extra: [det("binary_sensor.window_tamper", "tamper", "on", "hall")] });
+    await expect(card(page).locator(".sm")).toHaveText("Tampered! Hall");
+    await expect(card(page).locator("ha-card")).not.toHaveClass(/alarm/);
+  });
+
+  test("a detector that stops answering is listed", async ({ page }) => {
+    await house(page, { extra: [det("binary_sensor.kitchen_smoke", "smoke", "unavailable")] });
+    await expect(rows(page).locator(".rv")).toHaveText(["Offline"]);
+  });
+
+  test("it passes axe with an alarm", async ({ page }) => {
+    await house(page, { extra: [det("binary_sensor.kitchen_smoke", "smoke", "on"), det("binary_sensor.window_tamper", "tamper", "on")] });
     await expect(rows(page)).toHaveCount(2);
     const r = await new AxeBuilder({ page }).include("radar-wow-card").analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);

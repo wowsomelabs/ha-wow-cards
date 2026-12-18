@@ -2,7 +2,8 @@
  * Radar WOW Card for Home Assistant
  *   custom:radar-wow-card   live list of what is currently active in the home
  *
- * Presets: open doors, open windows, presence, water leaks, lights on, maintenance (care: low batteries,
+ * Presets: open doors, open windows, presence, water leaks, safety (smoke, CO, gas, heat, glass break,
+ * tampering), lights on, maintenance (care: low batteries,
  * devices offline, updates and problems) and custom.
  * Power consumption is covered by consumption-wow-card instead. Sensors are discovered
  * by device_class and can be picked or excluded in the editor. With nothing active, the
@@ -13,7 +14,7 @@
  * language, or `language`).
  *
  * type: custom:radar-wow-card
- * preset: doors        # doors | windows | presence | leaks | lights | care | custom
+ * preset: doors        # doors | windows | presence | leaks | safety | lights | care | custom
  */
 (() => {
 const RWC_VERSION = "1.6.0";
@@ -87,6 +88,9 @@ const RW_I18N = {
     care_off: { one: "{n} aparato sin conexión", other: "{n} aparatos sin conexión" }, care_upd: { one: "{n} actualización", other: "{n} actualizaciones" }, care_prob: { one: "{n} problema", other: "{n} problemas" },
     care_days: { one: "se acaba en ~{n} día", other: "se acaba en ~{n} días" }, care_low: "Baja", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nueva",
     btn_install: "Instalar", aria_install: "Instalar la actualización de {name}", care_installing: "Instalando…", err_install: "No he podido instalarla. Inténtalo de nuevo.", l_battery_low: "Avisar con la pila por debajo de",
+    p_safety: "Seguridad", empty_safety: "Todo en orden", noun_safety: { one: "detector", other: "detectores" }, adj_safety: "avisando", rsub_safety: "{since}", cnt_safety: { one: "{n} aviso", other: "{n} avisos" },
+    on_safety: "¡Alarma!", off_safety: "En calma", count_safety: "Avisos", total_safety: "Avisando", ev_safety: "Avisos recientes", ins_safety: "En {range} ha avisado <b>{times}</b>, en total <b>{dur}</b>.", ins_none_safety: "En {range} no ha avisado. Todo en orden.", ins_now_safety: "Ahora lleva {dur} avisando.",
+    k_smoke: "Humo", k_carbon_monoxide: "CO", k_gas: "Gas", k_heat: "Calor", k_safety: "Peligro", k_tamper: "Manipulado", k_glass_break: "Cristal roto", safe_alert: "¡{k}! {where}", safe_watch: { one: "{empty} · {n} detector vigilando", other: "{empty} · {n} detectores vigilando" },
     offline: "Sin conexión", aria_offline: "{name}: sin conexión",
     g_off: "Apagada", g_restoring: "Encendiendo…", g_sub: "¿Sin querer? Vuelve a encenderla aquí", g_sub_restoring: "Volviendo a como estaba", g_aria: "{name}: apagada. Usa el botón para volver a encenderla",
     undo: "Deshacer", aria_undo_all: { one: "Volver a encender la luz", other: "Volver a encender las {n} luces" },
@@ -162,6 +166,9 @@ const RW_I18N = {
     care_off: { one: "{n} device offline", other: "{n} devices offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} problem", other: "{n} problems" },
     care_days: { one: "runs out in ~{n} day", other: "runs out in ~{n} days" }, care_low: "Low", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "New",
     btn_install: "Install", aria_install: "Install the update for {name}", care_installing: "Installing…", err_install: "I couldn't install it. Please try again.", l_battery_low: "Warn when a battery is below",
+    p_safety: "Safety", empty_safety: "All safe", noun_safety: { one: "detector", other: "detectors" }, adj_safety: "alerting", rsub_safety: "{since}", cnt_safety: { one: "{n} alert", other: "{n} alerts" },
+    on_safety: "Alarm!", off_safety: "Calm", count_safety: "Alerts", total_safety: "Alerting", ev_safety: "Recent alerts", ins_safety: "In {range} it alerted <b>{times}</b>, <b>{dur}</b> in total.", ins_none_safety: "In {range} it hasn't alerted. All safe.", ins_now_safety: "It has been alerting for {dur}.",
+    k_smoke: "Smoke", k_carbon_monoxide: "CO", k_gas: "Gas", k_heat: "Heat", k_safety: "Unsafe", k_tamper: "Tampered", k_glass_break: "Glass break", safe_alert: "{k}! {where}", safe_watch: { one: "{empty} · {n} detector watching", other: "{empty} · {n} detectors watching" },
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Off", g_restoring: "Turning on…", g_sub: "By mistake? Turn it back on here", g_sub_restoring: "Going back to how it was", g_aria: "{name}: off. Use the button to turn it back on",
     undo: "Undo", aria_undo_all: { one: "Turn the light back on", other: "Turn the {n} lights back on" },
@@ -237,6 +244,9 @@ const RW_I18N = {
     care_off: { one: "{n} aparell sense connexió", other: "{n} aparells sense connexió" }, care_upd: { one: "{n} actualització", other: "{n} actualitzacions" }, care_prob: { one: "{n} problema", other: "{n} problemes" },
     care_days: { one: "s'acaba en ~{n} dia", other: "s'acaba en ~{n} dies" }, care_low: "Baixa", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nova",
     btn_install: "Instal·la", aria_install: "Instal·la l'actualització de {name}", care_installing: "Instal·lant…", err_install: "No l'he pogut instal·lar. Torna-ho a provar.", l_battery_low: "Avisa amb la pila per sota de",
+    p_safety: "Seguretat", empty_safety: "Tot en ordre", noun_safety: { one: "detector", other: "detectors" }, adj_safety: "avisant", rsub_safety: "{since}", cnt_safety: { one: "{n} avís", other: "{n} avisos" },
+    on_safety: "Alarma!", off_safety: "En calma", count_safety: "Avisos", total_safety: "Avisant", ev_safety: "Avisos recents", ins_safety: "En {range} ha avisat <b>{times}</b>, en total <b>{dur}</b>.", ins_none_safety: "En {range} no ha avisat. Tot en ordre.", ins_now_safety: "Ara fa {dur} que avisa.",
+    k_smoke: "Fum", k_carbon_monoxide: "CO", k_gas: "Gas", k_heat: "Calor", k_safety: "Perill", k_tamper: "Manipulat", k_glass_break: "Vidre trencat", safe_alert: "{k}! {where}", safe_watch: { one: "{empty} · {n} detector vigilant", other: "{empty} · {n} detectors vigilant" },
     offline: "Sense connexió", aria_offline: "{name}: sense connexió",
     g_off: "Apagat", g_restoring: "Encenent…", g_sub: "Sense voler? Torna'l a encendre aquí", g_sub_restoring: "Tornant a com estava", g_aria: "{name}: apagat. Fes servir el botó per tornar-lo a encendre",
     undo: "Desfés", aria_undo_all: { one: "Torna a encendre el llum", other: "Torna a encendre els {n} llums" },
@@ -312,6 +322,9 @@ const RW_I18N = {
     care_off: { one: "{n} Gerät offline", other: "{n} Geräte offline" }, care_upd: { one: "{n} Aktualisierung", other: "{n} Aktualisierungen" }, care_prob: { one: "{n} Problem", other: "{n} Probleme" },
     care_days: { one: "leer in ~{n} Tag", other: "leer in ~{n} Tagen" }, care_low: "Schwach", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "Neu",
     btn_install: "Installieren", aria_install: "Aktualisierung für {name} installieren", care_installing: "Wird installiert…", err_install: "Installation fehlgeschlagen. Bitte erneut versuchen.", l_battery_low: "Warnen, wenn eine Batterie unter",
+    p_safety: "Sicherheit", empty_safety: "Alles sicher", noun_safety: { one: "Melder", other: "Melder" }, adj_safety: "meldet", rsub_safety: "{since}", cnt_safety: { one: "{n} Meldung", other: "{n} Meldungen" },
+    on_safety: "Alarm!", off_safety: "Ruhig", count_safety: "Meldungen", total_safety: "Meldend", ev_safety: "Letzte Meldungen", ins_safety: "In {range} hat er <b>{times}</b> gemeldet, insgesamt <b>{dur}</b>.", ins_none_safety: "In {range} keine Meldung. Alles sicher.", ins_now_safety: "Meldet seit {dur}.",
+    k_smoke: "Rauch", k_carbon_monoxide: "CO", k_gas: "Gas", k_heat: "Hitze", k_safety: "Gefahr", k_tamper: "Manipuliert", k_glass_break: "Glasbruch", safe_alert: "{k}! {where}", safe_watch: { one: "{empty} · {n} Melder aktiv", other: "{empty} · {n} Melder aktiv" },
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Aus", g_restoring: "Wird eingeschaltet…", g_sub: "Aus Versehen? Hier wieder einschalten", g_sub_restoring: "Wird wie vorher eingestellt", g_aria: "{name}: aus. Mit der Taste wieder einschalten",
     undo: "Rückgängig", aria_undo_all: { one: "Das Licht wieder einschalten", other: "Die {n} Lichter wieder einschalten" },
@@ -387,6 +400,9 @@ const RW_I18N = {
     care_off: { one: "{n} apparaat offline", other: "{n} apparaten offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} probleem", other: "{n} problemen" },
     care_days: { one: "leeg over ~{n} dag", other: "leeg over ~{n} dagen" }, care_low: "Laag", care_problem: "Probleem", care_upd_sub: "{a} → {b}", care_new: "Nieuw",
     btn_install: "Installeren", aria_install: "Update voor {name} installeren", care_installing: "Bezig met installeren…", err_install: "Installeren is mislukt. Probeer het opnieuw.", l_battery_low: "Waarschuwen als een batterij onder",
+    p_safety: "Veiligheid", empty_safety: "Alles veilig", noun_safety: { one: "melder", other: "melders" }, adj_safety: "meldt", rsub_safety: "{since}", cnt_safety: { one: "{n} melding", other: "{n} meldingen" },
+    on_safety: "Alarm!", off_safety: "Rustig", count_safety: "Meldingen", total_safety: "Meldend", ev_safety: "Recente meldingen", ins_safety: "In {range} heeft hij <b>{times}</b> gemeld, in totaal <b>{dur}</b>.", ins_none_safety: "In {range} geen melding. Alles veilig.", ins_now_safety: "Meldt al {dur}.",
+    k_smoke: "Rook", k_carbon_monoxide: "CO", k_gas: "Gas", k_heat: "Hitte", k_safety: "Onveilig", k_tamper: "Gemanipuleerd", k_glass_break: "Glasbreuk", safe_alert: "{k}! {where}", safe_watch: { one: "{empty} · {n} melder actief", other: "{empty} · {n} melders actief" },
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Uit", g_restoring: "Gaat aan…", g_sub: "Per ongeluk? Zet hem hier weer aan", g_sub_restoring: "Terug naar hoe het was", g_aria: "{name}: uit. Gebruik de knop om hem weer aan te zetten",
     undo: "Ongedaan maken", aria_undo_all: { one: "Zet de lamp weer aan", other: "Zet de {n} lampen weer aan" },
@@ -462,6 +478,9 @@ const RW_I18N = {
     care_off: { one: "{n} 台设备离线", other: "{n} 台设备离线" }, care_upd: { one: "{n} 个更新", other: "{n} 个更新" }, care_prob: { one: "{n} 个问题", other: "{n} 个问题" },
     care_days: { one: "约 {n} 天后耗尽", other: "约 {n} 天后耗尽" }, care_low: "电量低", care_problem: "问题", care_upd_sub: "{a} → {b}", care_new: "新版本",
     btn_install: "安装", aria_install: "安装 {name} 的更新", care_installing: "正在安装…", err_install: "安装失败，请重试。", l_battery_low: "电池低于此值时提醒",
+    p_safety: "安全", empty_safety: "一切安全", noun_safety: { one: "探测器", other: "探测器" }, adj_safety: "报警中", rsub_safety: "{since}", cnt_safety: { one: "{n} 条警报", other: "{n} 条警报" },
+    on_safety: "报警！", off_safety: "正常", count_safety: "警报", total_safety: "报警时长", ev_safety: "最近警报", ins_safety: "{range}内报警 <b>{times}</b>，共 <b>{dur}</b>。", ins_none_safety: "{range}内没有报警。一切安全。", ins_now_safety: "已报警 {dur}。",
+    k_smoke: "烟雾", k_carbon_monoxide: "一氧化碳", k_gas: "燃气", k_heat: "高温", k_safety: "危险", k_tamper: "被拆动", k_glass_break: "玻璃破碎", safe_alert: "{k}！{where}", safe_watch: { one: "{empty} · {n} 个探测器监控中", other: "{empty} · {n} 个探测器监控中" },
     offline: "离线", aria_offline: "{name}：离线",
     g_off: "已关闭", g_restoring: "正在打开…", g_sub: "误关了？在这里重新打开", g_sub_restoring: "正在恢复原样", g_aria: "{name}：已关闭。用按钮可以重新打开",
     undo: "撤销", aria_undo_all: { other: "重新打开这 {n} 盏灯" },
@@ -551,6 +570,8 @@ const IC = {
   wrench: '<path d="M15.5 3.8a4.6 4.6 0 0 0-4.9 6.1l-6.4 6.4a2 2 0 0 0 2.8 2.8l6.4-6.4a4.6 4.6 0 0 0 6.1-4.9l-2.9 2.9-2.4-.6-.6-2.4z"/>',
   battery: '<rect x="3" y="7" width="16" height="10" rx="2.2"/><path d="M21.2 10.5v3"/><rect class="f" x="5.2" y="9.2" width="4.2" height="5.6" rx=".9"/>',
   update: '<path d="M12 3.8v11"/><path d="m7.6 10.4 4.4 4.4 4.4-4.4"/><path d="M5 19.6h14"/>',
+  smoke: '<path d="M7 17.5h9.6a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6-1A4.1 4.1 0 0 0 7 17.5z"/><path d="M8.5 20.6h7"/>',
+  flame: '<path d="M12 21a6.2 6.2 0 0 0 6.2-6.2c0-3.6-2.6-5.6-3.6-8.8-1.9 1.4-2.9 3.4-2.8 5.6-1-.5-1.8-1.6-2-3C7.4 10 5.8 12.2 5.8 14.8A6.2 6.2 0 0 0 12 21z"/>',
   warn: '<path d="M12 4 2.8 19.6h18.4z"/><path d="M12 10v4.4"/><circle class="f" cx="12" cy="17.2" r="1"/>',
 };
 const ico = (k, cls = "ico") => (String(k).startsWith("mdi:") || String(k).includes(":") && !IC[k]
@@ -560,6 +581,9 @@ const ico = (k, cls = "ico") => (String(k).startsWith("mdi:") || String(k).inclu
 /* ---------- presets ---------- */
 const dcOf = (st) => st?.attributes?.device_class || "";
 const isBin = (id) => id.startsWith("binary_sensor.");
+// the order is the severity: the first ones are alarms, tamper is a warning
+const SAFE_DC = ["smoke", "carbon_monoxide", "gas", "heat", "safety", "glass_break", "tamper"];
+const SAFE_IC = { smoke: "smoke", carbon_monoxide: "smoke", gas: "smoke", heat: "flame", safety: "warn", glass_break: "window_open", tamper: "warn" };
 const isBatPct = (id, st) => id.startsWith("sensor.") && dcOf(st) === "battery" && st?.attributes?.unit_of_measurement === "%";
 const PRESETS = {
   doors: {
@@ -585,6 +609,13 @@ const PRESETS = {
     warn: 0, unav: true, sort: "oldest", bin: true, alarm: true,
     filter: [{ domain: "binary_sensor", device_class: "moisture" }],
     match: (id, st) => isBin(id) && dcOf(st) === "moisture",
+  },
+  // smoke, CO, gas and heat first, as alarms; tampering after, as a warning
+  safety: {
+    icon: "check", onIcon: "smoke", rgb: RED, emptyIcon: "check", emptyRgb: GREEN,
+    warn: 0, unav: true, sort: "oldest", bin: true, safe: true,
+    filter: [{ domain: "binary_sensor", device_class: SAFE_DC }],
+    match: (id, st) => isBin(id) && SAFE_DC.includes(dcOf(st)),
   },
   lights: {
     icon: "bulb", onIcon: "bulb", rgb: "250,204,21", emptyIcon: "moon", emptyRgb: SLATE,
@@ -647,13 +678,13 @@ function lightRgb(a) {
 
 /* ---------- name cleanup ---------- */
 const TAIL = new RegExp("\\s+(" + [
-  "puerta|ventana|contacto|apertura|ocupaci[oó]n|presencia|movimiento|potencia|consumo|fuga|agua|humedad|sensor|estado|bater[ií]a|nivel de bater[ií]a", // es
-  "door|window|contact|opening|occupancy|presence|motion|power|leak|water|moisture|state|status|battery|battery level", // en
-  "porta|finestra|contacte|obertura|ocupaci[oó]|pres[eè]ncia|moviment|pot[eè]ncia|fuita|aigua|humitat|estat|bateria", // ca
-  "t[üu]r|tuer|fenster|kontakt|[öo]ffnung|belegung|anwesenheit|bewegung|leistung|leck|wasser|feuchtigkeit|zustand|batterie|akku", // de
-  "deur|raam|contact|bezetting|aanwezigheid|beweging|vermogen|lek|vocht|toestand|batterij", // nl
+  "puerta|ventana|contacto|apertura|ocupaci[oó]n|presencia|movimiento|potencia|consumo|fuga|agua|humedad|sensor|estado|bater[ií]a|nivel de bater[ií]a|humo|detector|detector de humo", // es
+  "door|window|contact|opening|occupancy|presence|motion|power|leak|water|moisture|state|status|battery|battery level|smoke|detector|smoke detector|tamper", // en
+  "porta|finestra|contacte|obertura|ocupaci[oó]|pres[eè]ncia|moviment|pot[eè]ncia|fuita|aigua|humitat|estat|bateria|fum|detector", // ca
+  "t[üu]r|tuer|fenster|kontakt|[öo]ffnung|belegung|anwesenheit|bewegung|leistung|leck|wasser|feuchtigkeit|zustand|batterie|akku|rauch|rauchmelder|melder", // de
+  "deur|raam|contact|bezetting|aanwezigheid|beweging|vermogen|lek|vocht|toestand|batterij|rook|rookmelder|melder", // nl
 ].join("|") + ")$", "iu");
-const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率|电池|电量)$/u; // zh: no leading space
+const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率|电池|电量|烟雾|烟感|探测器)$/u; // zh: no leading space
 function cleanName(raw, preset) {
   let s = String(raw || "").replace(/\s+/g, " ").trim();
   for (let i = 0; i < 2; i++) { const t = s.replace(TAIL, "").replace(TAIL_ZH, "").trim(); if (t && t !== s) s = t; }
@@ -1094,6 +1125,12 @@ class RadarWowCard extends HTMLElement {
         it.sub = withArea(area, T(`rsub_${p}`, { since: fSince(x.since, lang, T) }));
         if (warn > 0) { it.bar = clamp(x.dur / (warn * MIN), 0.02, 1); it.alert = x.dur >= warn * MIN; }
         if (P.alarm) it.alert = true;
+        if (P.safe) {
+          const dc = dcOf(x.st);
+          it.icon = SAFE_IC[dc] || "warn"; it.val = T(`k_${dc}`); it.sev = SAFE_DC.indexOf(dc);
+          it.alert = dc !== "tamper";
+          if (!it.alert) it.c = "251,146,60";
+        }
         it.hot = it.alert;
         if (it.alert) it.c = RED;
       }
@@ -1117,6 +1154,7 @@ class RadarWowCard extends HTMLElement {
       }
       if (this._bulk && (now >= this._bulk.until || !ghosts)) this._bulk = null;
     }
+    if (P.safe) items.sort((a, b) => a.sev - b.sev); // stable: the oldest first within each kind
     unav.sort((a, b) => a.since - b.since).forEach((x) => {
       const area = this._areaName(x.id);
       items.push({ key: x.id, id: x.id, name: this._name(x.id, x.st), c: SLATE, icon: "off", bar: null, val: T("offline"), unit: "", dim: true, sub: withArea(area, fSince(x.since, lang, T)), aria: T("aria_offline", { name: this._name(x.id, x.st) }) });
@@ -1143,6 +1181,7 @@ class RadarWowCard extends HTMLElement {
         return { t: T("pres_last", { empty, where, ago: fAgo(Date.now() - M.lastIdle.since, T) }), cls: "" };
       }
       if (p === "leaks") return { t: T("leaks_watch", { empty, n: this._ids.length }), cls: "good" };
+      if (p === "safety") return { t: T("safe_watch", { empty, n: this._ids.length }), cls: "good" };
       return { t: M.lastIdle ? T("calm_since", { empty, since: fSince(M.lastIdle.since, lang, T) }) : empty, cls: P.emptyRgb === GREEN ? "good" : "" };
     }
     const names = M.items.filter((i) => !i.dim).map((i) => i.name);
@@ -1152,6 +1191,12 @@ class RadarWowCard extends HTMLElement {
       return { t: tail(T("pres_in", { where: w })), cls: "" };
     }
     if (p === "leaks") return { t: T("leak_alert", { names: joinY(names.slice(0, 2), T) }), cls: "hot" };
+    if (p === "safety") {
+      // the most serious kind, and where: the rooms, or the detectors' names
+      const top = M.items[0], same = M.act.filter((x) => dcOf(x.st) === dcOf(this._hass.states[top.id]));
+      const where = [...new Set(same.map((x) => this._areaName(x.id) || this._name(x.id, x.st)))];
+      return { t: tail(T("safe_alert", { k: top.val, where: joinY(where.slice(0, 2), T) })), cls: top.alert ? "hot" : "" };
+    }
     if (p === "lights") { const cnt = T("cnt_lights", { n }); return { t: tail(n <= 2 ? T("cnt_names", { cnt, names: joinY(names, T) }) : cnt), cls: "" }; }
     if (M.alerts) return { t: M.alerts === 1 && n === 1 ? T("al_single", { dur: fDur(M.act[0].dur, T) }) : T("al_count", { n: M.alerts, w: M.warn }), cls: "hot" };
     if (n === 1) return { t: tail(T("sum_one", { name: names[0], adj: T(`adj_${p}`), ago: fAgo(M.act[0].dur, T) })), cls: "" };
@@ -1179,7 +1224,7 @@ class RadarWowCard extends HTMLElement {
     }
     this._kind = kind;
     // header
-    const hiK = kind === "calm" ? P.emptyIcon : kind === "missing" ? "search" : kind === "unav" ? "off" : n ? P.onIcon : P.icon;
+    const hiK = kind === "calm" ? P.emptyIcon : kind === "missing" ? "search" : kind === "unav" ? "off" : n ? (P.safe ? M.items[0].icon : P.onIcon) : P.icon;
     if (hiK !== this._hiK) { this._hiK = hiK; e.hi.innerHTML = ico(hiK); }
     const title = c.name || T(`p_${c.preset}`);
     e.tt.textContent = title;
