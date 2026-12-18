@@ -153,7 +153,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "bms", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
