@@ -28,11 +28,11 @@ const UPDATE = process.argv.includes("--update");
 const VERBOSE = process.argv.includes("--verbose");
 
 /* ---------- load the migrator's decision functions without a browser ---------- */
-function loadMigrator() {
+function loadMigrator(withBms = false) {
   const src = readFileSync(join(ROOT, "src/cards/wow-migrator-card.js"), "utf8");
   const end = src.lastIndexOf("})();");
   if (end < 0) throw new Error("wow-migrator-card.js: closing of the IIFE not found");
-  const code = `${src.slice(0, end)}globalThis.__wowMigBench = { mapEntity };\n${src.slice(end)}`;
+  const code = `${src.slice(0, end)}globalThis.__wowMigBench = { mapEntity, analyse };\n${src.slice(end)}`;
   const ctx = {
     console,
     HTMLElement: class {},
@@ -42,8 +42,9 @@ function loadMigrator() {
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  if (withBms) vm.runInContext(readFileSync(join(ROOT, "src/cards/wow-bms.js"), "utf8"), ctx, { filename: "wow-bms.js" });
   vm.runInContext(code, ctx, { filename: "wow-migrator-card.js" });
-  return ctx.__wowMigBench;
+  return { ...ctx.__wowMigBench, bms: ctx.__wowBms };
 }
 
 /* ---------- the answer, as a comparable string ---------- */
@@ -139,12 +140,45 @@ function misses(rows, limit = 40) {
   return [...groups.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, limit).map(([k, g]) => `  ${String(g.n).padStart(4)}  ${k}  (e.g. ${g.ex})`).join("\n");
 }
 
+/* ---------- Battery Health in one click: real batteries must fill exactly their expected fields ---------- */
+function batteries() {
+  const { analyse, bms } = loadMigrator(true);
+  const { batteries: list } = JSON.parse(readFileSync(join(HERE, "batteries.json"), "utf8"));
+  const fails = [], lines = [];
+  for (const b of list) {
+    const hass = { states: {}, entities: {}, devices: { dev: { name: b.name } } };
+    for (const [id, key, dc, unit] of b.entities) {
+      const attributes = {};
+      if (dc) attributes.device_class = dc;
+      if (unit) attributes.unit_of_measurement = unit;
+      hass.states[id] = { entity_id: id, state: "1", attributes };
+      hass.entities[id] = { entity_id: id, platform: b.platform, device_id: "dev", ...(key ? { translation_key: key } : {}) };
+    }
+    const want = b.expected;
+    const differs = (got) => [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(want[k]) !== JSON.stringify(got[k]));
+    const diff = differs(bms.devices(hass)[0]?.cfg || {});
+    // the migrator, given an entities card with three of the battery's sensors, proposes the whole battery
+    const rows = [want.soh_entity, want.cell_voltage_min_entity, want.cell_voltage_max_entity];
+    const m = analyse(hass, { type: "entities", title: "Battery", entities: rows });
+    const mc = m?.cards?.[0] || {};
+    const { type, name, ...mig } = mc;
+    const mdiff = type === "custom:battery-health-wow-card" && name === "Battery" ? differs(mig) : ["type"];
+    lines.push(`  ${b.name.padEnd(28)} editor ${Object.keys(want).length - diff.length}/${Object.keys(want).length} fields, migrator ${Object.keys(want).length - mdiff.length}/${Object.keys(want).length}${m?.low ? " (asks first)" : ""}`);
+    if (diff.length) fails.push(`${b.name}: Battery Health fields differ (${diff.join(", ")})`);
+    if (mdiff.length) fails.push(`${b.name}: the migrator's Battery Health differs (${mdiff.join(", ")})`);
+  }
+  return { fails, text: `Battery Health in one click (tests/migrator-bench/batteries.json):\n${lines.join("\n")}` };
+}
+
 const { fixture, rows } = run();
+const bat = batteries();
 const s = score(rows);
 console.log(report(fixture, s, rows));
+console.log(`\n${bat.text}`);
 if (VERBOSE) console.log(`\nMost frequent misses:\n${misses(rows)}`);
 
 const BASE = join(HERE, "baseline.json");
+if (UPDATE && bat.fails.length) { console.error(`\n${bat.fails.join("\n")}`); process.exit(1); }
 if (UPDATE) {
   writeFileSync(BASE, `${JSON.stringify({ source: fixture.source, score: s, wrong_as_shipped: wrongIds(rows).sort() }, null, 2)}\n`);
   console.log(`\nbaseline.json updated`);
@@ -153,7 +187,7 @@ if (UPDATE) {
 let base;
 try { base = JSON.parse(readFileSync(BASE, "utf8")); }
 catch { console.error("\nbaseline.json missing: run `npm run bench -- --update`"); process.exit(1); }
-const fails = [];
+const fails = [...bat.fails];
 if (base.source.tag !== fixture.source.tag) fails.push(`the fixture changed (${base.source.tag} -> ${fixture.source.tag}): review the scores and refresh the baseline`);
 for (const k of ["right_shipped", "right_renamed"]) if (s[k] < base.score[k]) fails.push(`${k} went down: ${base.score[k]} -> ${s[k]}`);
 for (const k of ["wrong_card", "name_dependent"]) if (s[k] > base.score[k]) fails.push(`${k} went up: ${base.score[k]} -> ${s[k]}`);

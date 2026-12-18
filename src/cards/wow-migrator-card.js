@@ -76,7 +76,7 @@ const M_I18N = {
     skip_filters: "Uses filters I can't translate: replace it by hand with Radar WOW or Consumption WOW", note_auto: "It will find them on its own, just like the filter did",
     note_power: "Only those above 10 W are shown, sorted by usage", note_all: "All of them were shown before; Radar only shows {w}",
     lost: "Separators and section titles are removed", sep_removed: "separators are removed", and_more: "{a} and {n} more",
-    note_bms: "Check each sensor is in its place", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
+    note_bms: "Check each sensor is in its place", note_bms_dev: "Every field of {d}, {n} sensors: more than the card had", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
     note_flow: "Check the battery and grid direction", skip_native: "Uses data from HA's Energy dashboard (kWh): no direct equivalent",
     skip_inverter: "Has its own inverter setup: replace it by hand with Energy Flow WOW", skip_mix: "Mixes {x} without a WOW card: replace it by hand so they aren't lost",
     note_tpl: "It was a template: check it shows the same", view_n: "View {n}",
@@ -132,7 +132,7 @@ const M_I18N = {
     skip_filters: "Usa filtros que no sé traducir: cámbiala a mano por Radar WOW o Consumption WOW", note_auto: "Las buscará sola, igual que hacía el filtro",
     note_power: "Solo se ven los que pasan de 10 W, ordenados por consumo", note_all: "Antes salían todas; Radar solo enseña {w}",
     lost: "Se quitan los separadores y títulos de sección", sep_removed: "se quitan los separadores", and_more: "{a} y {n} más",
-    note_bms: "Revisa que cada sensor esté en su sitio", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
+    note_bms: "Revisa que cada sensor esté en su sitio", note_bms_dev: "Todos los campos de {d}, {n} sensores: más de los que tenía la tarjeta", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
     note_flow: "Revisa el sentido de batería y red", skip_native: "Usa los datos del panel de Energía de HA (kWh): no tiene equivalente directo",
     skip_inverter: "Tiene una configuración propia del inversor: cámbiala a mano por Energy Flow WOW", skip_mix: "Mezcla {x} sin tarjeta WOW: cámbiala a mano para no perderlas",
     note_tpl: "Era una plantilla: comprueba que enseña lo mismo", view_n: "Vista {n}",
@@ -188,7 +188,7 @@ const M_I18N = {
     skip_filters: "Fa servir filtres que no sé traduir: canvia-la a mà per Radar WOW o Consumption WOW", note_auto: "Les buscarà sola, igual que feia el filtre",
     note_power: "Només es veuen els que passen de 10 W, ordenats per consum", note_all: "Abans sortien totes; Radar només mostra {w}",
     lost: "Es treuen els separadors i els títols de secció", sep_removed: "es treuen els separadors", and_more: "{a} i {n} més",
-    note_bms: "Revisa que cada sensor sigui al seu lloc", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
+    note_bms: "Revisa que cada sensor sigui al seu lloc", note_bms_dev: "Tots els camps de {d}, {n} sensors: més dels que tenia la targeta", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
     note_flow: "Revisa el sentit de la bateria i la xarxa", skip_native: "Fa servir les dades del tauler d'Energia d'HA (kWh): no té equivalent directe",
     skip_inverter: "Té una configuració pròpia de l'inversor: canvia-la a mà per Energy Flow WOW", skip_mix: "Barreja {x} sense targeta WOW: canvia-la a mà per no perdre-les",
     note_tpl: "Era una plantilla: comprova que mostra el mateix", view_n: "Vista {n}",
@@ -541,6 +541,16 @@ function bmsField(hass, id) {
 function mapBms(hass, card, t) {
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   if (rows.length < 2) return null;
+  // sensors of one battery (a device with a BMS): the card gets every field the battery has, not only these rows
+  const B = globalThis.__wowBms, ids = rows.map(entOf), dev = B && B.deviceOf(hass, ids[0]);
+  if (dev && ids.every((id) => hass.entities?.[id]?.device_id === dev.id || B.fieldOf(hass, id))) {
+    const c = { type: "custom:battery-health-wow-card", ...dev.cfg };
+    if (card.title) c.name = card.title;
+    if (card.visibility) c.visibility = card.visibility;
+    if (card.view_layout) c.view_layout = card.view_layout;
+    // the integration's keys make it certain; object ids alone are asked about
+    return { cards: [c], cat: "battery", low: !dev.keys, note: M("note_bms_dev", { d: dev.name, n: dev.n }), from: srcOf(t, t), what: card.title || dev.name };
+  }
   const f = rows.map((r) => bmsField(hass, entOf(r)));
   if (f.some((x) => !x) || new Set(f).size !== f.length || !f.some((x) => /soh|cell_voltage|cell_temp_max/.test(x))) return null;
   const c = { type: "custom:battery-health-wow-card" };

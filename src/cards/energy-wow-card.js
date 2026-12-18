@@ -148,7 +148,7 @@ const E_I18N = {
     l_charged_energy_entity: "Total energy charged", l_discharged_energy_entity: "Total energy discharged", l_charge_current_limit_entity: "Charge limit (CCL)",
     l_discharge_current_limit_entity: "Discharge limit (DCL)", l_charge_voltage_limit_entity: "Charge voltage limit (CVL)", l_low_voltage_limit_entity: "Low voltage limit",
     l_modules_online_entity: "Modules online", l_modules_offline_entity: "Modules offline", l_modules_blocking_charge_entity: "Modules blocking charging",
-    l_modules_blocking_discharge_entity: "Modules blocking discharging", l_alarm_entities: "Alarms", l_compact_value: "Big number on the small version",
+    l_modules_blocking_discharge_entity: "Modules blocking discharging", l_alarm_entities: "Alarms", bh_fill: "Fill in every field from your battery:", bh_btn: "{d} · {n} fields", bh_done: "Filled in {n} fields from {d}. Check them below.", l_compact_value: "Big number on the small version",
     l_delta_warn: "Δ attention (mV)", l_delta_alert: "Δ check (mV)", l_temp_warn: "Temp. attention (°C)", l_temp_alert: "Temp. check (°C)", l_cold_warn: "Cold attention (°C)",
     l_cold_alert: "Cold check (°C)", l_soh_warn: "SOH attention (%)", l_soh_alert: "SOH check (%)",
     l_solar_entity: "Solar production", l_grid_entity: "Signed grid (+ import)", l_grid_invert: "Invert the grid sign", l_grid_buy_entity: "Grid import", l_grid_sell_entity: "Grid export",
@@ -292,7 +292,7 @@ const E_I18N = {
     l_charged_energy_entity: "Energía cargada total", l_discharged_energy_entity: "Energía descargada total", l_charge_current_limit_entity: "Límite de carga (CCL)",
     l_discharge_current_limit_entity: "Límite de descarga (DCL)", l_charge_voltage_limit_entity: "Límite de tensión de carga (CVL)", l_low_voltage_limit_entity: "Límite de tensión baja",
     l_modules_online_entity: "Módulos en línea", l_modules_offline_entity: "Módulos fuera de línea", l_modules_blocking_charge_entity: "Módulos bloqueando carga",
-    l_modules_blocking_discharge_entity: "Módulos bloqueando descarga", l_alarm_entities: "Alarmas", l_compact_value: "Número grande de la versión pequeña",
+    l_modules_blocking_discharge_entity: "Módulos bloqueando descarga", l_alarm_entities: "Alarmas", bh_fill: "Rellena todos los campos con tu batería:", bh_btn: "{d} · {n} campos", bh_done: "Rellenados {n} campos desde {d}. Revísalos abajo.", l_compact_value: "Número grande de la versión pequeña",
     l_delta_warn: "Δ atención (mV)", l_delta_alert: "Δ revisar (mV)", l_temp_warn: "Temp. atención (°C)", l_temp_alert: "Temp. revisar (°C)", l_cold_warn: "Frío atención (°C)",
     l_cold_alert: "Frío revisar (°C)", l_soh_warn: "SOH atención (%)", l_soh_alert: "SOH revisar (%)",
     l_solar_entity: "Producción solar", l_grid_entity: "Red con signo (+ compra)", l_grid_invert: "Invertir signo de la red", l_grid_buy_entity: "Compra a la red", l_grid_sell_entity: "Venta a la red",
@@ -437,7 +437,7 @@ const E_I18N = {
     l_charged_energy_entity: "Energia carregada total", l_discharged_energy_entity: "Energia descarregada total", l_charge_current_limit_entity: "Límit de càrrega (CCL)",
     l_discharge_current_limit_entity: "Límit de descàrrega (DCL)", l_charge_voltage_limit_entity: "Límit de tensió de càrrega (CVL)", l_low_voltage_limit_entity: "Límit de tensió baixa",
     l_modules_online_entity: "Mòduls en línia", l_modules_offline_entity: "Mòduls fora de línia", l_modules_blocking_charge_entity: "Mòduls que bloquegen la càrrega",
-    l_modules_blocking_discharge_entity: "Mòduls que bloquegen la descàrrega", l_alarm_entities: "Alarmes", l_compact_value: "Número gran de la versió petita",
+    l_modules_blocking_discharge_entity: "Mòduls que bloquegen la descàrrega", l_alarm_entities: "Alarmes", bh_fill: "Omple tots els camps amb la teva bateria:", bh_btn: "{d} · {n} camps", bh_done: "S'han omplert {n} camps des de {d}. Revisa'ls a sota.", l_compact_value: "Número gran de la versió petita",
     l_delta_warn: "Δ atenció (mV)", l_delta_alert: "Δ revisar (mV)", l_temp_warn: "Temp. atenció (°C)", l_temp_alert: "Temp. revisar (°C)", l_cold_warn: "Fred atenció (°C)",
     l_cold_alert: "Fred revisar (°C)", l_soh_warn: "SOH atenció (%)", l_soh_alert: "SOH revisar (%)",
     l_solar_entity: "Producció solar", l_grid_entity: "Xarxa amb signe (+ compra)", l_grid_invert: "Invertir el signe de la xarxa", l_grid_buy_entity: "Compra a la xarxa", l_grid_sell_entity: "Venda a la xarxa",
@@ -2258,7 +2258,8 @@ const HEALTH_CSS = `
 `;
 
 class BatteryHealthWowCard extends EwcBase {
-  static getStubConfig() { return { soh_entity: "sensor.battery_soh" }; }
+  // a new card starts with the battery Home Assistant already has, when there is one
+  static getStubConfig(hass) { const d = globalThis.__wowBms?.devices(hass)?.[0]; return d ? { ...d.cfg } : { soh_entity: "sensor.battery_soh" }; }
   setConfig(c) {
     if (!c || !(c.soh_entity || c.cell_voltage_min_entity || c.cell_voltage_max_entity || c.cell_temp_max_entity || c.cell_entities)) {
       throw new Error(T(WI.lang(this._hass, c), "err_health"));
@@ -3410,6 +3411,45 @@ class EwcEditor extends HTMLElement {
       : t === "battery-wow-card" ? { show_cost: true, ...this._config } : this._config;
     this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data });
     globalThis.__wowSettings.edLink(this, t === "battery-health-wow-card" ? undefined : "price"); // the home price, at the top of the editor
+    if (t === "battery-health-wow-card") this._bhPick(lg);
+  }
+  /* Battery Health: one button per battery Home Assistant knows, which fills in every field at once. */
+  _bhPick(lg) {
+    const B = globalThis.__wowBms, h = this._hass;
+    if (h.entities !== this._bhEnt) { this._bhEnt = h.entities; this._bhList = B ? B.devices(h).slice(0, 4) : []; }
+    const list = this._bhList, done = this._bhDone;
+    const key = `${lg}|${done ? `${done.name}|${done.n}` : ""}|${list.map((d) => `${d.id}:${d.n}`).join()}`;
+    let box = this.querySelector(":scope > .wow-bh-pick");
+    if (box?.dataset.k === key) return;
+    box?.remove();
+    if (!list.length) return;
+    box = document.createElement("div");
+    box.className = "wow-bh-pick";
+    box.dataset.k = key;
+    box.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:10px 12px;margin:0 0 16px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--secondary-text-color);background:rgba(var(--rgb-primary-color,3,169,244),.08)";
+    const txt = document.createElement("span");
+    txt.style.cssText = "flex:1 1 100%";
+    txt.setAttribute("role", "status");
+    txt.textContent = done ? T(lg, "bh_done", { n: done.n, d: done.name }) : T(lg, "bh_fill");
+    box.appendChild(txt);
+    for (const d of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.cssText = "padding:6px 12px;border-radius:999px;border:1px solid var(--primary-color);background:none;font:inherit;font-weight:600;color:var(--primary-color);cursor:pointer";
+      b.textContent = T(lg, "bh_btn", { d: d.name, n: d.n });
+      if (d.model) b.title = d.model;
+      b.addEventListener("click", () => {
+        // the battery's sensors replace every entity field; name, layout, chemistry and thresholds stay
+        const keep = Object.fromEntries(Object.entries(this._config).filter(([k]) => !/_entit(y|ies)$/.test(k)));
+        const cfg = { ...keep, ...d.cfg };
+        this._bhDone = { name: d.name, n: d.n };
+        this._config = cfg;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(cfg) }, bubbles: true, composed: true }));
+        this._render();
+      });
+      box.appendChild(b);
+    }
+    this.insertBefore(box, this._form);
   }
 }
 if (!customElements.get("energy-wow-editor")) customElements.define("energy-wow-editor", EwcEditor);

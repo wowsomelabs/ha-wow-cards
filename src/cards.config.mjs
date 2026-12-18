@@ -5,7 +5,8 @@
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
  *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
- *          electricity price by the hour, for the energy cards and the settings. Besides
+ *          electricity price by the hour, for the energy cards and the settings; "bms"
+ *          (wow-bms.js) which sensor of a battery goes to which Battery Health field. Besides
  *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
  *          dialogs; the migrator needs all of them. Most of these go away once a
@@ -33,10 +34,17 @@ export const CARDS = [
     cards: [],
   },
   {
+    id: "bms",
+    file: "wow-bms.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
     id: "energy",
     file: "energy-wow-card.js",
     tags: ["energy-wow-card", "battery-wow-card", "energy-flow-wow-card", "battery-health-wow-card", "energy-wow-dialog", "energy-wow-editor"],
-    deps: ["tariff", "core"],
+    deps: ["bms", "tariff", "core"],
     cards: [
       { type: "energy-wow-card", name: "Energy WOW Card", description: "Live power with glow, particles and a 24 h chart. Tap for fullscreen history." },
       { type: "battery-wow-card", name: "Battery WOW Card", description: "Battery with an animated liquid level, status and estimated runtime. Tap for fullscreen history." },
@@ -145,7 +153,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
 ];
