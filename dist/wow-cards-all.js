@@ -1,3 +1,3 @@
-/* WOW Cards 0.9.0 · carga todas las tarjetas de golpe · MIT */
+/* WOW Cards 1.4.0-beta.1 · eager loader for every card · MIT */
 import "./wow-cards.js";
 await globalThis.__wowLoader.loadAll();
