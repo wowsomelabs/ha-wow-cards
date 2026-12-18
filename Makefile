@@ -25,11 +25,14 @@ build: ## Build dist/
 	@npm run --silent build
 
 check: ## Everything CI checks except CPU budgets: build, lint, language, size and browser tests
-	@npm run --silent build && npm run --silent lint && npm run --silent lang && npm run --silent size && npx playwright test --project=loader --project=render --project=security
+	@npm run --silent build && npm run --silent lint && npm run --silent lang && npm run --silent size && npm run --silent bench && npx playwright test --project=loader --project=render --project=security
 	@echo -e "\n\033[32m✓ Ready for a pull request\033[0m  (CPU budgets: make test-perf)"
 
 lint: ## ESLint and the security ratchet
 	@npm run --silent lint
+
+bench: ## Migrator bench: every entity in Home Assistant Core's snapshots, scored against the baseline (V=1 lists the misses)
+	@node tests/migrator-bench/bench.mjs $(if $(V),--verbose)
 
 lang: ## Language check: English outside the UI translation tables
 	@npm run --silent lang
@@ -86,4 +89,4 @@ status: ## Pipelines, releases, pending release PR, security alerts and issues
 watch: ## Follow the latest GitHub Actions run live
 	@gh run watch --exit-status "$$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')"
 
-.PHONY: help doctor install github-setup build check lint lang i18n test test-security test-perf test-ha serve new-card baselines images deploy pr beta release catalog-pr status watch
+.PHONY: help doctor install github-setup build check bench lint lang i18n test test-security test-perf test-ha serve new-card baselines images deploy pr beta release catalog-pr status watch
