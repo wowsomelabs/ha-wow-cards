@@ -245,7 +245,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       this._config.animations = WS.anim(this, c); // card > device > home > default
       this._ids = null; this._key = null;
       this._build();
-      if (this._hass) this._update();
+      if (this._hass) { this._find(); this._update(); } // a new config shows at once, not at the next state change
     }
 
     set hass(h) {

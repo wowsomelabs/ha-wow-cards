@@ -14,7 +14,8 @@
   "control": 36,
   "person": 24,
   "radar": 48,
-  "migrator": 30,
+  "migrator": 31,
   "settings": 16.5,
-  "safety": 10
+  "safety": 10,
+  "water": 12
 }

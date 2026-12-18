@@ -42,6 +42,7 @@ const CARDS = {
   "radar-wow-card#safety": ["radar-safety", "Sensor"],
   "wow-migrator-card": ["migrator", "Home"],
   "safety-wow-card": ["safety", "Kitchen"],
+  "water-wow-card": ["water", "Bathroom"],
 };
 
 /*
@@ -71,6 +72,8 @@ const STORY = {
   "radar-wow-card#care": [[1.2, { "sensor.hall_motion_battery": { state: 12 } }]],
   "radar-wow-card#safety": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
   "safety-wow-card": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
+  // Water rises with the leak; then the main valve closes and opening it again takes a hold.
+  "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
 };
 
 /*
@@ -111,6 +114,16 @@ const EXTRA = {
     states: {
       "binary_sensor.k_smoke": SMOKE("smoke", "Kitchen smoke detector"), "binary_sensor.l_smoke": SMOKE("smoke", "Living room smoke detector"),
       "binary_sensor.b_co": SMOKE("carbon_monoxide", "Boiler room CO detector"), "binary_sensor.k_gas": SMOKE("gas", "Kitchen gas detector"),
+    },
+  },
+  "water-wow-card": {
+    height: 346,
+    config: { entities: ["binary_sensor.bath_leak", "binary_sensor.sink_leak", "binary_sensor.washer_leak"], valve: "valve.main" },
+    states: {
+      "binary_sensor.bath_leak": ["off", { device_class: "moisture", friendly_name: "Bathroom leak sensor" }],
+      "binary_sensor.sink_leak": ["off", { device_class: "moisture", friendly_name: "Kitchen sink leak sensor" }],
+      "binary_sensor.washer_leak": ["off", { device_class: "moisture", friendly_name: "Washing machine leak sensor" }],
+      "valve.main": ["open", { device_class: "water", friendly_name: "Main water valve" }],
     },
   },
   "battery-health-wow-card": {

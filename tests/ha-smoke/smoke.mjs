@@ -90,6 +90,7 @@ const DASH = {
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
   "safety-wow-card": {},
+  "water-wow-card": {},
 };
 
 await waitForHA();
@@ -111,17 +112,18 @@ const doors = { title: "Doors", path: "doors", type: "sections", sections: [
   { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
 ] };
 // Safety lab: simulated smoke, CO and gas detectors next to the switches that set them off.
-// Radar's leaks, safety and maintenance modes next to it, with a leak and a battery to play with.
+// Water WOW and Radar's leaks, safety and maintenance modes next to it, with leaks, a main valve and a battery to play with.
 const safety = { title: "Safety", path: "safety", type: "sections", max_columns: 2, sections: [
   { type: "grid", cards: [
     { type: "custom:safety-wow-card" },
+    { type: "custom:water-wow-card" },
     { type: "custom:radar-wow-card", preset: "leaks" },
     { type: "custom:radar-wow-card", preset: "safety" },
     { type: "custom:radar-wow-card", preset: "care" },
   ] },
   { type: "grid", cards: [{ type: "entities", title: "Simulated devices", entities: [
     "input_boolean.sim_kitchen_smoke", "input_boolean.sim_kitchen_gas", "input_boolean.sim_boiler_co", "input_boolean.sim_hall_offline",
-    "input_boolean.sim_bathroom_leak", "input_number.sim_mailbox_battery",
+    "input_boolean.sim_bathroom_leak", "input_boolean.sim_kitchen_leak", "input_boolean.sim_auto_close", "input_number.sim_mailbox_battery",
   ] }] },
 ] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
@@ -129,7 +131,7 @@ const safety = { title: "Safety", path: "safety", type: "sections", max_columns:
 const GROUPS = [
   ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
-  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
   ["WOW Cards", []],
 ];

@@ -95,3 +95,34 @@ test.describe("migrator · detectors", () => {
     ]);
   });
 });
+
+/* Leak sensors go to Water WOW the same way. */
+test.describe("migrator · leak sensors", () => {
+  test("a leak sensor tile, a list of them and an auto-entities filter become Water cards", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      const add = (id, fn) => { base.states[id] = { entity_id: id, state: "off", attributes: { friendly_name: fn, device_class: "moisture" }, last_changed: now, last_updated: now }; };
+      add("binary_sensor.bathroom_leak", "Bathroom leak");
+      add("binary_sensor.sink_leak", "Sink leak");
+      const view = { title: "Home", cards: [
+        { type: "tile", entity: "binary_sensor.bathroom_leak" },
+        { type: "entities", title: "Leaks", entities: ["binary_sensor.bathroom_leak", "binary_sensor.sink_leak"] },
+        { type: "custom:auto-entities", card: { type: "entities", title: "Water" }, filter: { include: [{ domain: "binary_sensor", attributes: { device_class: "moisture" } }] } },
+      ] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, cards: it.cards }))));
+    await expect.poll(async () => (await items()).length).toBe(3);
+    expect(await items()).toEqual([
+      { cat: "water", cards: [{ type: "custom:water-wow-card", entities: ["binary_sensor.bathroom_leak"] }] },
+      { cat: "water", cards: [{ type: "custom:water-wow-card", name: "Leaks", entities: ["binary_sensor.bathroom_leak", "binary_sensor.sink_leak"] }] },
+      { cat: "water", cards: [{ type: "custom:water-wow-card", name: "Water" }] },
+    ]);
+  });
+});
