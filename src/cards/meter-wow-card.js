@@ -23,7 +23,7 @@
     en: {
       t_water: "Water", t_gas: "Gas", today: "Today", vs_less: "{p} % less than yesterday at this time", vs_more: "{p} % more than yesterday at this time",
       vs_same: "Like yesterday at this time", now: "Now {v}", idle_water: "No water running", idle_gas: "No gas being used",
-      leak_t: "Water ran all night since {time}", leak_s: "Not one hour without water: a cistern or a tap?",
+      leak_t: "Water ran all night since {time}", leak_y: "Water has run since yesterday at {time}", leak_s: "Not one hour without water: a cistern or a tap?",
       strip: "Today by hour: most at {time} ({v})", strip_none: "Today by hour: nothing yet",
       none_t: "No meter yet", none_s: "Add your water or gas meter to Home Assistant's Energy dashboard, or pick it in the editor.",
       l_kind: "Meter", o_auto: "Automatic", l_entity: "Meter (empty: the Energy dashboard's)", l_flow_entity: "Flow sensor (optional)",
@@ -34,7 +34,7 @@
     es: {
       t_water: "Agua", t_gas: "Gas", today: "Hoy", vs_less: "{p} % menos que ayer a esta hora", vs_more: "{p} % más que ayer a esta hora",
       vs_same: "Como ayer a esta hora", now: "Ahora {v}", idle_water: "No corre agua", idle_gas: "Sin consumo de gas",
-      leak_t: "Corre agua sin parar desde las {time}", leak_s: "Ni una hora sin agua esta noche: ¿una cisterna o un grifo?",
+      leak_t: "Corre agua sin parar desde las {time}", leak_y: "Corre agua sin parar desde ayer a las {time}", leak_s: "Ni una hora sin agua de madrugada: ¿una cisterna o un grifo?",
       strip: "Hoy por horas: lo que más, a las {time} ({v})", strip_none: "Hoy por horas: aún nada",
       none_t: "Aún no hay contador", none_s: "Añade tu contador de agua o gas al panel de Energía de Home Assistant, o elígelo en el editor.",
       l_kind: "Contador", o_auto: "Automático", l_entity: "Contador (vacío: el del panel de Energía)", l_flow_entity: "Sensor de caudal (opcional)",
@@ -45,7 +45,7 @@
     ca: {
       t_water: "Aigua", t_gas: "Gas", today: "Avui", vs_less: "{p} % menys que ahir a aquesta hora", vs_more: "{p} % més que ahir a aquesta hora",
       vs_same: "Com ahir a aquesta hora", now: "Ara {v}", idle_water: "No corre aigua", idle_gas: "Sense consum de gas",
-      leak_t: "Corre aigua sense parar des de les {time}", leak_s: "Ni una hora sense aigua aquesta nit: una cisterna o una aixeta?",
+      leak_t: "Corre aigua sense parar des de les {time}", leak_y: "Corre aigua sense parar des d'ahir a les {time}", leak_s: "Ni una hora sense aigua de matinada: una cisterna o una aixeta?",
       strip: "Avui per hores: el que més, a les {time} ({v})", strip_none: "Avui per hores: encara res",
       none_t: "Encara no hi ha comptador", none_s: "Afegeix el comptador d'aigua o de gas al tauler d'Energia de Home Assistant, o tria'l a l'editor.",
       l_kind: "Comptador", o_auto: "Automàtic", l_entity: "Comptador (buit: el del tauler d'Energia)", l_flow_entity: "Sensor de cabal (opcional)",
@@ -56,7 +56,7 @@
     de: {
       t_water: "Wasser", t_gas: "Gas", today: "Heute", vs_less: "{p} % weniger als gestern um diese Zeit", vs_more: "{p} % mehr als gestern um diese Zeit",
       vs_same: "Wie gestern um diese Zeit", now: "Jetzt {v}", idle_water: "Kein Wasser läuft", idle_gas: "Kein Gasverbrauch",
-      leak_t: "Wasser lief die ganze Nacht, seit {time}", leak_s: "Keine Stunde ohne Wasser: ein Spülkasten oder ein Hahn?",
+      leak_t: "Wasser lief die ganze Nacht, seit {time}", leak_y: "Wasser läuft seit gestern, {time}", leak_s: "Keine Stunde ohne Wasser: ein Spülkasten oder ein Hahn?",
       strip: "Heute nach Stunden: am meisten um {time} ({v})", strip_none: "Heute nach Stunden: noch nichts",
       none_t: "Noch kein Zähler", none_s: "Füge deinen Wasser- oder Gaszähler im Energie-Dashboard von Home Assistant hinzu oder wähle ihn im Editor.",
       l_kind: "Zähler", o_auto: "Automatisch", l_entity: "Zähler (leer: der aus dem Energie-Dashboard)", l_flow_entity: "Durchflusssensor (optional)",
@@ -67,7 +67,7 @@
     nl: {
       t_water: "Water", t_gas: "Gas", today: "Vandaag", vs_less: "{p} % minder dan gisteren rond deze tijd", vs_more: "{p} % meer dan gisteren rond deze tijd",
       vs_same: "Zoals gisteren rond deze tijd", now: "Nu {v}", idle_water: "Er loopt geen water", idle_gas: "Geen gasverbruik",
-      leak_t: "Water liep de hele nacht, sinds {time}", leak_s: "Geen uur zonder water: een stortbak of een kraan?",
+      leak_t: "Water liep de hele nacht, sinds {time}", leak_y: "Water loopt al sinds gisteren {time}", leak_s: "Geen uur zonder water: een stortbak of een kraan?",
       strip: "Vandaag per uur: het meest om {time} ({v})", strip_none: "Vandaag per uur: nog niets",
       none_t: "Nog geen meter", none_s: "Voeg je water- of gasmeter toe aan het Energie-dashboard van Home Assistant, of kies hem in de editor.",
       l_kind: "Meter", o_auto: "Automatisch", l_entity: "Meter (leeg: die van het Energie-dashboard)", l_flow_entity: "Debietsensor (optioneel)",
@@ -78,7 +78,7 @@
     "zh-Hans": {
       t_water: "用水", t_gas: "燃气", today: "今天", vs_less: "比昨天同一时间少 {p}%", vs_more: "比昨天同一时间多 {p}%",
       vs_same: "与昨天同一时间持平", now: "当前 {v}", idle_water: "当前没有用水", idle_gas: "当前没有用气",
-      leak_t: "自 {time} 起整夜都在用水", leak_s: "整夜没有一小时停水：是水箱还是水龙头？",
+      leak_t: "自 {time} 起整夜都在用水", leak_y: "自昨天 {time} 起一直在用水", leak_s: "整夜没有一小时停水：是水箱还是水龙头？",
       strip: "今天每小时：{time} 用得最多（{v}）", strip_none: "今天每小时：暂无用量",
       none_t: "还没有计量表", none_s: "在 Home Assistant 的能源面板中添加水表或燃气表，或在编辑器中选择。",
       l_kind: "计量表", o_auto: "自动", l_entity: "计量表（留空：使用能源面板的）", l_flow_entity: "流量传感器（可选）",
@@ -470,7 +470,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       // The night warning.
       const leak = this._nightLeak(d), fl2 = WI.fmtLang(h, c);
       card.classList.toggle("isleak", !!leak);
-      if (leak) { lb.textContent = this._t("leak_t", { time: WI.time(leak, fl2) }); ls.textContent = this._t("leak_s"); }
+      // After midnight and until 6:00 the warning is about the night before: it says "since yesterday".
+      if (leak) { lb.textContent = this._t(leak < d.today ? "leak_y" : "leak_t", { time: WI.time(leak, fl2) }); ls.textContent = this._t("leak_s"); }
       // Today hour by hour; the hour running now with what it has so far.
       const vals = [];
       for (let k = 0; k < 24; k++) { const t = d.today + k * HR; vals.push(t === d.hour ? d.part + moved : t > d.hour ? null : d.hours.get(t) || 0); }
