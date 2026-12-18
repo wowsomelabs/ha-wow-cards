@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  19 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar
+  22 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@
 
 > **Before 1.0 there are only beta releases.** Open **WOW Cards** in the Marketplace, enable the **Pre-release** entity and turn its switch on *before* installing; otherwise the Marketplace finds no version to install.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 23 cards.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards, plus the settings card.
 
 ### Manual
 
@@ -532,7 +532,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 23 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 22 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.
