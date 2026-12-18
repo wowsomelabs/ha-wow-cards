@@ -49,6 +49,8 @@ export function expected(e) {
       return [null];
     case "sensor":
       if (SOH_KEY.test(key) && (unit === "%" || !unit)) return ["battery-health-wow-card"];
+      // water and gas meters
+      if (dc === "water" || dc === "gas") return ["meter-wow-card"];
       if (dc === "power" || POWER_UNITS.includes(unit)) return ["energy-wow-card"];
       // a temperature difference (kelvin, "temperature_delta") is not a room or water temperature
       if (dc === "temperature" || (!dc && TEMP_UNITS.includes(unit))) return ["temperature-wow-card"];

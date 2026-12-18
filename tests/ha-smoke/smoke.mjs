@@ -91,6 +91,7 @@ const DASH = {
   "wow-migrator-card": {},
   "safety-wow-card": {},
   "water-wow-card": {},
+  "meter-wow-card": {},
 };
 
 await waitForHA();
@@ -121,9 +122,10 @@ const safety = { title: "Safety", path: "safety", type: "sections", max_columns:
     { type: "custom:radar-wow-card", preset: "safety" },
     { type: "custom:radar-wow-card", preset: "care" },
   ] },
-  { type: "grid", cards: [{ type: "entities", title: "Simulated devices", entities: [
+  { type: "grid", cards: [{ type: "custom:meter-wow-card" }, { type: "entities", title: "Simulated devices", entities: [
     "input_boolean.sim_kitchen_smoke", "input_boolean.sim_kitchen_gas", "input_boolean.sim_boiler_co", "input_boolean.sim_hall_offline",
     "input_boolean.sim_bathroom_leak", "input_boolean.sim_kitchen_leak", "input_boolean.sim_auto_close", "input_number.sim_mailbox_battery",
+    "input_boolean.sim_tap_open", "input_number.sim_water_meter", "input_number.sim_gas_meter",
   ] }] },
 ] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
@@ -131,7 +133,7 @@ const safety = { title: "Safety", path: "safety", type: "sections", max_columns:
 const GROUPS = [
   ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
-  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
   ["WOW Cards", []],
 ];

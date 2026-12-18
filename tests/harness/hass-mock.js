@@ -139,4 +139,5 @@ export const CONFIGS = {
   "wow-settings-card": {},
   "safety-wow-card": {},
   "water-wow-card": {},
+  "meter-wow-card": {},
 };

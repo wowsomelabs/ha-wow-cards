@@ -39,8 +39,28 @@ input_boolean:
     initial: true
   sim_auto_close:
     name: Close the water on a leak (simulated automation)
+  # Meter lab: an open tap runs 12 L/min through the water meter
+  sim_tap_open:
+    name: Tap running (simulated)
 
 input_number:
+  # Meter lab: the readings of the water and gas meters
+  sim_water_meter:
+    name: Water meter reading (simulated)
+    min: 0
+    max: 100000
+    step: 0.001
+    initial: 312.5
+    unit_of_measurement: "m³"
+    mode: box
+  sim_gas_meter:
+    name: Gas meter reading (simulated)
+    min: 0
+    max: 100000
+    step: 0.01
+    initial: 1500
+    unit_of_measurement: "m³"
+    mode: box
   # Safety lab: slide it down and the mailbox battery shows up in Radar's maintenance mode
   sim_mailbox_battery:
     name: Mailbox battery (simulated)
@@ -85,6 +105,22 @@ input_select:
     options: [stopped, opening, closing]
 
 automation:
+  # Meter lab: 2 litres every 10 seconds while the tap runs
+  - alias: Tap running
+    id: wow_lab_tap
+    triggers:
+      - trigger: time_pattern
+        seconds: "/10"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.sim_tap_open
+        state: "on"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_water_meter
+        data:
+          value: "{{ (states('input_number.sim_water_meter') | float(0) + 0.002) | round(3) }}"
   # Water lab: what a real home would have, so the card says «closed by itself on detecting water»
   - alias: Close the water on a leak
     id: wow_lab_close_on_leak
@@ -240,6 +276,18 @@ template:
         state_class: measurement
         state: >-
           {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{% if 9 <= h < 16 %}{{ (1600 * ((pi * (h - 9) / 7) | sin) * c) | round(0) }}{% elif h >= 18 or h < 7 %}-450{% else %}0{% endif %}
+      - name: Water meter
+        unique_id: wow_lab_water_meter
+        unit_of_measurement: "m³"
+        device_class: water
+        state_class: total_increasing
+        state: "{{ states('input_number.sim_water_meter') | float(0) }}"
+      - name: Gas meter
+        unique_id: wow_lab_gas_meter
+        unit_of_measurement: "m³"
+        device_class: gas
+        state_class: total_increasing
+        state: "{{ states('input_number.sim_gas_meter') | float(0) }}"
       - name: Mailbox battery
         unique_id: wow_lab_mailbox_battery
         unit_of_measurement: "%"

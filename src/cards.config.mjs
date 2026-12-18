@@ -153,7 +153,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "bms", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
@@ -169,5 +169,12 @@ export const CARDS = [
     tags: ["water-wow-card", "water-wow-editor"],
     deps: ["core"],
     cards: [{ type: "water-wow-card", name: "Water WOW Card", description: "Leak sensors and the main valve: all dry at a glance and, on a leak, where and closing the water in one tap." }],
+  },
+  {
+    id: "meter",
+    file: "meter-wow-card.js",
+    tags: ["meter-wow-card", "meter-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "meter-wow-card", name: "Meter WOW Card", description: "Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night." }],
   },
 ];
