@@ -1,0 +1,25 @@
+name: Device not recognised by the migrator
+description: Send the migrator's summary so a coming version can convert your devices.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The summary comes from the WOW Migrator: **Not recognised › Tell us on GitHub**. It only says what kind each entity is (domain, device class, unit, integration and its key), never names, rooms or values. Check it before sending.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Migrator summary
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should they become?
+      description: Which WOW card, or what you would like to see for them. Optional.
+  - type: input
+    id: device
+    attributes:
+      label: Device make and model
+      description: Optional. It helps to write the profile for it.

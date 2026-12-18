@@ -1,0 +1,66 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { openCard } from "./helpers.js";
+
+/* The migrator's report: what it does not recognise, and the anonymised summary for an issue. */
+const scan = (page) => page.evaluate(() => {
+  const base = window.__hass, now = new Date().toISOString();
+  const add = (id, state, attributes, reg) => {
+    base.states[id] = { entity_id: id, state, attributes, last_changed: now, last_updated: now };
+    base.entities = { ...base.entities, [id]: { entity_id: id, device_id: "kitchen-device", area_id: "kitchen", ...reg } };
+  };
+  add("sensor.kitchen_co2", "612", { friendly_name: "Kitchen CO2 Smith family", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
+  add("sensor.bedroom_co2", "540", { friendly_name: "Bedroom CO2", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
+  add("lock.front_door", "locked", { friendly_name: "Front door 221B" }, { platform: "nuki", translation_key: "lock" });
+  const view = { title: "Home", cards: [
+    { type: "light", entity: "light.l" },
+    { type: "entities", title: "Air", entities: ["sensor.kitchen_co2", "sensor.bedroom_co2"] },
+    { type: "tile", entity: "lock.front_door" },
+    { type: "entities", entities: ["automation.wake_up"] },
+  ] };
+  window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+    if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+    if (m.type === "lovelace/config") return { views: [view] };
+    return base.callWS(m);
+  } };
+});
+const unk = (page) => page.locator("wow-migrator-card .unk");
+
+test.describe("migrator · what it does not recognise", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await scan(page);
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    await page.locator("wow-migrator-card details.skips > summary").click();
+  });
+
+  test("it lists the kinds it does not recognise, never helpers", async ({ page }) => {
+    await expect(page.locator("wow-migrator-card details.skips > summary")).toContainText("3 entities I don't recognise");
+    await expect(unk(page).locator("li")).toHaveText(["sensor · carbon_dioxide · ppm · esphome ×2", "lock · – · – · nuki · lock ×1"]);
+  });
+
+  test("the summary says what kind each one is, never names, ids, rooms or values", async ({ page }) => {
+    await unk(page).locator("[data-a='unk-copy']").click();
+    await expect(page.locator("wow-migrator-card .note.ok")).toContainText("Summary copied");
+    await expect(unk(page)).toBeVisible(); // the list stays open
+    const txt = await page.evaluate(() => navigator.clipboard.readText());
+    expect(txt).toContain("WOW Migrator 1.9.0 · Home Assistant 2026.12.2");
+    expect(txt).toContain("Converted: light-wow-card 1");
+    expect(txt).toContain("- sensor · carbon_dioxide · ppm · esphome ×2");
+    for (const secret of ["Kitchen", "kitchen", "Smith", "221B", "Front door", "front_door", "612", "My home", "automation"]) expect(txt, secret).not.toContain(secret);
+    // the issue link carries the same summary, and only that
+    const href = await unk(page).locator("[data-a='unk-issue']").getAttribute("href");
+    const u = new URL(href);
+    expect(u.origin + u.pathname).toBe("https://github.com/wowsomelabs/ha-wow-cards/issues/new");
+    expect(u.searchParams.get("template")).toBe("device.yml");
+    expect(u.searchParams.get("summary")).toBe(txt);
+  });
+
+  test("the report passes axe", async ({ page }) => {
+    await unk(page).locator("details > summary").click();
+    await expect(unk(page).locator("pre")).toBeVisible();
+    const r = await new AxeBuilder({ page }).include("wow-migrator-card").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
+  });
+});
