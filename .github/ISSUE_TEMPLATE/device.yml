@@ -1,6 +1,6 @@
 name: Device not recognised by the migrator
 description: Send the migrator's summary so a coming version can convert your devices.
-labels: [migrator, device]
+labels: [idea]
 body:
   - type: markdown
     attributes:
