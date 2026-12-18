@@ -86,6 +86,14 @@ test.describe("meter card", () => {
     await expect(card(page).locator(".bars i.n")).toHaveCount(5);
   });
 
+  test("after midnight the warning is about the night before, and says so", async ({ page }) => {
+    await page.clock.setFixedTime(at(0, 30));
+    await house(page, { water: 312.5, hours: { water: { "-1:1": 3, "-1:2": 2, "-1:3": 2, "-1:4": 3, "-1:5": 2, "-1:8": 90 } } });
+    await expect(card(page).locator("ha-card")).toHaveClass(/isleak/);
+    await expect(card(page).locator(".leak b")).toHaveText("Water has run since yesterday at 01:00");
+    await expect(card(page).locator(".v")).toHaveText("0L");
+  });
+
   test("one dry hour at night is enough: no warning", async ({ page }) => {
     await house(page, { water: 312.5, hours: { water: { "0:1": 3, "0:2": 2, "0:4": 3, "0:5": 2 } } });
     await expect(card(page).locator(".v")).toHaveText("10L");
