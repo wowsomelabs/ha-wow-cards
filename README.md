@@ -380,14 +380,17 @@ With no options it shows everyone.
 
 Finds the sensors by their type: no lists to maintain. When nothing is active it folds into one calm line ("All closed since 17:31").
 
+`preset: care` is the house's to-do list, most urgent first: problems, devices offline for more than 30 minutes, low batteries (with how many days each one has left, from its last week) and updates, with a button to install them. When nothing needs attention it says how many batteries it watches and the lowest one.
+
 | Option | Default | Description |
 |---|---|---|
-| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo) or `custom` |
+| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo), `care` (maintenance) or `custom` |
 | `name` | by preset | Title |
 | `entities` | automatic | Your own list (string or `{entity, name, icon}`); required for `custom` |
 | `exclude` / `exclude_prefix` | – | Entities (wildcards allowed) / name or id prefixes to hide |
 | `area` | – | Only one area (`area_id`) |
 | `warn_after` | `10` doors, `30` windows | Minutes open before turning red; `0` = no warning |
+| `battery_low` | `20` | `care`: batteries at or below this % are listed |
 | `active_states` | on, open, detected, home… | Active states for `custom` |
 | `undo_seconds` | `5` | Lights: seconds to undo turning one off |
 | `max_items` | `6` | Visible rows |
