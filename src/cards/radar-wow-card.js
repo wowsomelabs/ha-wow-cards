@@ -2,7 +2,8 @@
  * Radar WOW Card for Home Assistant
  *   custom:radar-wow-card   live list of what is currently active in the home
  *
- * Presets: open doors, open windows, presence, water leaks, lights on, and custom.
+ * Presets: open doors, open windows, presence, water leaks, lights on, maintenance (care: low batteries,
+ * devices offline, updates and problems) and custom.
  * Power consumption is covered by consumption-wow-card instead. Sensors are discovered
  * by device_class and can be picked or excluded in the editor. With nothing active, the
  * card collapses to a single summary line (e.g. "All closed since 17:31"). Rows animate
@@ -12,7 +13,7 @@
  * language, or `language`).
  *
  * type: custom:radar-wow-card
- * preset: doors        # doors | windows | presence | leaks | lights | custom
+ * preset: doors        # doors | windows | presence | leaks | lights | care | custom
  */
 (() => {
 const RWC_VERSION = "1.6.0";
@@ -81,6 +82,11 @@ const RW_I18N = {
     leak_alert: "¡Agua detectada! Revisa {names}", cnt_names: "{cnt} · {names}",
     al_single: "Lleva {dur} abierta, más de lo normal", al_count: { one: "Una lleva más de {w} min abierta", other: "{n} llevan más de {w} min abiertas" },
     sum_one: "{name} · {adj} {ago}", sum_many: "{cnt} · la primera {since}", tail_unav: "{n} sin conexión",
+    p_care: "Mantenimiento", empty_care: "Todo en orden",
+    care_watch: { one: "{empty} · {n} pila vigilada, al {p} %", other: "{empty} · {n} pilas vigiladas, la más baja al {p} %" }, care_bat: { one: "{n} pila baja", other: "{n} pilas bajas" },
+    care_off: { one: "{n} aparato sin conexión", other: "{n} aparatos sin conexión" }, care_upd: { one: "{n} actualización", other: "{n} actualizaciones" }, care_prob: { one: "{n} problema", other: "{n} problemas" },
+    care_days: { one: "se acaba en ~{n} día", other: "se acaba en ~{n} días" }, care_low: "Baja", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nueva",
+    btn_install: "Instalar", aria_install: "Instalar la actualización de {name}", care_installing: "Instalando…", err_install: "No he podido instalarla. Inténtalo de nuevo.", l_battery_low: "Avisar con la pila por debajo de",
     offline: "Sin conexión", aria_offline: "{name}: sin conexión",
     g_off: "Apagada", g_restoring: "Encendiendo…", g_sub: "¿Sin querer? Vuelve a encenderla aquí", g_sub_restoring: "Volviendo a como estaba", g_aria: "{name}: apagada. Usa el botón para volver a encenderla",
     undo: "Deshacer", aria_undo_all: { one: "Volver a encender la luz", other: "Volver a encender las {n} luces" },
@@ -151,6 +157,11 @@ const RW_I18N = {
     leak_alert: "Water detected! Check {names}", cnt_names: "{cnt} · {names}",
     al_single: "Open for {dur}, longer than usual", al_count: { one: "One has been open for over {w} min", other: "{n} have been open for over {w} min" },
     sum_one: "{name} · {adj} {ago}", sum_many: "{cnt} · first one {since}", tail_unav: "{n} offline",
+    p_care: "Maintenance", empty_care: "All good",
+    care_watch: { one: "{empty} · {n} battery watched, at {p} %", other: "{empty} · {n} batteries watched, the lowest at {p} %" }, care_bat: { one: "{n} low battery", other: "{n} low batteries" },
+    care_off: { one: "{n} device offline", other: "{n} devices offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} problem", other: "{n} problems" },
+    care_days: { one: "runs out in ~{n} day", other: "runs out in ~{n} days" }, care_low: "Low", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "New",
+    btn_install: "Install", aria_install: "Install the update for {name}", care_installing: "Installing…", err_install: "I couldn't install it. Please try again.", l_battery_low: "Warn when a battery is below",
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Off", g_restoring: "Turning on…", g_sub: "By mistake? Turn it back on here", g_sub_restoring: "Going back to how it was", g_aria: "{name}: off. Use the button to turn it back on",
     undo: "Undo", aria_undo_all: { one: "Turn the light back on", other: "Turn the {n} lights back on" },
@@ -221,6 +232,11 @@ const RW_I18N = {
     leak_alert: "Aigua detectada! Revisa {names}", cnt_names: "{cnt} · {names}",
     al_single: "Fa {dur} que és oberta, més del normal", al_count: { one: "Una fa més de {w} min que és oberta", other: "{n} fan més de {w} min que són obertes" },
     sum_one: "{name} · {adj} {ago}", sum_many: "{cnt} · la primera {since}", tail_unav: "{n} sense connexió",
+    p_care: "Manteniment", empty_care: "Tot en ordre",
+    care_watch: { one: "{empty} · {n} pila vigilada, al {p} %", other: "{empty} · {n} piles vigilades, la més baixa al {p} %" }, care_bat: { one: "{n} pila baixa", other: "{n} piles baixes" },
+    care_off: { one: "{n} aparell sense connexió", other: "{n} aparells sense connexió" }, care_upd: { one: "{n} actualització", other: "{n} actualitzacions" }, care_prob: { one: "{n} problema", other: "{n} problemes" },
+    care_days: { one: "s'acaba en ~{n} dia", other: "s'acaba en ~{n} dies" }, care_low: "Baixa", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nova",
+    btn_install: "Instal·la", aria_install: "Instal·la l'actualització de {name}", care_installing: "Instal·lant…", err_install: "No l'he pogut instal·lar. Torna-ho a provar.", l_battery_low: "Avisa amb la pila per sota de",
     offline: "Sense connexió", aria_offline: "{name}: sense connexió",
     g_off: "Apagat", g_restoring: "Encenent…", g_sub: "Sense voler? Torna'l a encendre aquí", g_sub_restoring: "Tornant a com estava", g_aria: "{name}: apagat. Fes servir el botó per tornar-lo a encendre",
     undo: "Desfés", aria_undo_all: { one: "Torna a encendre el llum", other: "Torna a encendre els {n} llums" },
@@ -291,6 +307,11 @@ const RW_I18N = {
     leak_alert: "Wasser erkannt! Prüfe {names}", cnt_names: "{cnt} · {names}",
     al_single: "Seit {dur} offen, länger als sonst", al_count: { one: "Eine ist seit über {w} Min. offen", other: "{n} sind seit über {w} Min. offen" },
     sum_one: "{name} · {adj}, {ago}", sum_many: "{cnt} · zuerst {since}", tail_unav: "{n} offline",
+    p_care: "Wartung", empty_care: "Alles in Ordnung",
+    care_watch: { one: "{empty} · {n} Batterie überwacht, bei {p} %", other: "{empty} · {n} Batterien überwacht, die schwächste bei {p} %" }, care_bat: { one: "{n} Batterie schwach", other: "{n} Batterien schwach" },
+    care_off: { one: "{n} Gerät offline", other: "{n} Geräte offline" }, care_upd: { one: "{n} Aktualisierung", other: "{n} Aktualisierungen" }, care_prob: { one: "{n} Problem", other: "{n} Probleme" },
+    care_days: { one: "leer in ~{n} Tag", other: "leer in ~{n} Tagen" }, care_low: "Schwach", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "Neu",
+    btn_install: "Installieren", aria_install: "Aktualisierung für {name} installieren", care_installing: "Wird installiert…", err_install: "Installation fehlgeschlagen. Bitte erneut versuchen.", l_battery_low: "Warnen, wenn eine Batterie unter",
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Aus", g_restoring: "Wird eingeschaltet…", g_sub: "Aus Versehen? Hier wieder einschalten", g_sub_restoring: "Wird wie vorher eingestellt", g_aria: "{name}: aus. Mit der Taste wieder einschalten",
     undo: "Rückgängig", aria_undo_all: { one: "Das Licht wieder einschalten", other: "Die {n} Lichter wieder einschalten" },
@@ -361,6 +382,11 @@ const RW_I18N = {
     leak_alert: "Water gedetecteerd! Controleer {names}", cnt_names: "{cnt} · {names}",
     al_single: "Al {dur} open, langer dan normaal", al_count: { one: "Eén staat al meer dan {w} min open", other: "{n} staan al meer dan {w} min open" },
     sum_one: "{name} · {adj}, {ago}", sum_many: "{cnt} · eerste {since}", tail_unav: "{n} offline",
+    p_care: "Onderhoud", empty_care: "Alles in orde",
+    care_watch: { one: "{empty} · {n} batterij bewaakt, op {p} %", other: "{empty} · {n} batterijen bewaakt, de laagste op {p} %" }, care_bat: { one: "{n} batterij bijna leeg", other: "{n} batterijen bijna leeg" },
+    care_off: { one: "{n} apparaat offline", other: "{n} apparaten offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} probleem", other: "{n} problemen" },
+    care_days: { one: "leeg over ~{n} dag", other: "leeg over ~{n} dagen" }, care_low: "Laag", care_problem: "Probleem", care_upd_sub: "{a} → {b}", care_new: "Nieuw",
+    btn_install: "Installeren", aria_install: "Update voor {name} installeren", care_installing: "Bezig met installeren…", err_install: "Installeren is mislukt. Probeer het opnieuw.", l_battery_low: "Waarschuwen als een batterij onder",
     offline: "Offline", aria_offline: "{name}: offline",
     g_off: "Uit", g_restoring: "Gaat aan…", g_sub: "Per ongeluk? Zet hem hier weer aan", g_sub_restoring: "Terug naar hoe het was", g_aria: "{name}: uit. Gebruik de knop om hem weer aan te zetten",
     undo: "Ongedaan maken", aria_undo_all: { one: "Zet de lamp weer aan", other: "Zet de {n} lampen weer aan" },
@@ -431,6 +457,11 @@ const RW_I18N = {
     leak_alert: "检测到漏水！请检查{names}", cnt_names: "{cnt} · {names}",
     al_single: "已打开 {dur}，比平时久", al_count: { other: "{n} 扇已打开超过 {w} 分钟" },
     sum_one: "{name} · {ago}{adj}", sum_many: "{cnt} · 最早{since}", tail_unav: "{n} 个离线",
+    p_care: "维护", empty_care: "一切正常",
+    care_watch: { one: "{empty} · 监控 {n} 块电池，电量 {p}%", other: "{empty} · 监控 {n} 块电池，最低 {p}%" }, care_bat: { one: "{n} 块电池电量低", other: "{n} 块电池电量低" },
+    care_off: { one: "{n} 台设备离线", other: "{n} 台设备离线" }, care_upd: { one: "{n} 个更新", other: "{n} 个更新" }, care_prob: { one: "{n} 个问题", other: "{n} 个问题" },
+    care_days: { one: "约 {n} 天后耗尽", other: "约 {n} 天后耗尽" }, care_low: "电量低", care_problem: "问题", care_upd_sub: "{a} → {b}", care_new: "新版本",
+    btn_install: "安装", aria_install: "安装 {name} 的更新", care_installing: "正在安装…", err_install: "安装失败，请重试。", l_battery_low: "电池低于此值时提醒",
     offline: "离线", aria_offline: "{name}：离线",
     g_off: "已关闭", g_restoring: "正在打开…", g_sub: "误关了？在这里重新打开", g_sub_restoring: "正在恢复原样", g_aria: "{name}：已关闭。用按钮可以重新打开",
     undo: "撤销", aria_undo_all: { other: "重新打开这 {n} 盏灯" },
@@ -517,6 +548,10 @@ const IC = {
   power: '<path d="M12 3.5v7.5"/><path d="M6.6 7a7.5 7.5 0 1 0 10.8 0"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
+  wrench: '<path d="M15.5 3.8a4.6 4.6 0 0 0-4.9 6.1l-6.4 6.4a2 2 0 0 0 2.8 2.8l6.4-6.4a4.6 4.6 0 0 0 6.1-4.9l-2.9 2.9-2.4-.6-.6-2.4z"/>',
+  battery: '<rect x="3" y="7" width="16" height="10" rx="2.2"/><path d="M21.2 10.5v3"/><rect class="f" x="5.2" y="9.2" width="4.2" height="5.6" rx=".9"/>',
+  update: '<path d="M12 3.8v11"/><path d="m7.6 10.4 4.4 4.4 4.4-4.4"/><path d="M5 19.6h14"/>',
+  warn: '<path d="M12 4 2.8 19.6h18.4z"/><path d="M12 10v4.4"/><circle class="f" cx="12" cy="17.2" r="1"/>',
 };
 const ico = (k, cls = "ico") => (String(k).startsWith("mdi:") || String(k).includes(":") && !IC[k]
   ? `<ha-icon class="${cls} hai" icon="${String(k).replace(/"/g, "")}"></ha-icon>` // icon configured in Home Assistant
@@ -525,6 +560,7 @@ const ico = (k, cls = "ico") => (String(k).startsWith("mdi:") || String(k).inclu
 /* ---------- presets ---------- */
 const dcOf = (st) => st?.attributes?.device_class || "";
 const isBin = (id) => id.startsWith("binary_sensor.");
+const isBatPct = (id, st) => id.startsWith("sensor.") && dcOf(st) === "battery" && st?.attributes?.unit_of_measurement === "%";
 const PRESETS = {
   doors: {
     icon: "door", onIcon: "door_open", rgb: "251,146,60", emptyIcon: "check", emptyRgb: GREEN,
@@ -555,6 +591,12 @@ const PRESETS = {
     warn: 0, unav: false, sort: "recent",
     filter: [{ domain: "light" }],
     match: (id, st) => id.startsWith("light.") && !Array.isArray(st?.attributes?.entity_id), // skip light groups to avoid double counting
+  },
+  // what needs attention: low batteries, devices offline, updates and problems. Finds everything by itself.
+  care: {
+    icon: "wrench", onIcon: "wrench", rgb: "251,191,36", emptyIcon: "check", emptyRgb: GREEN,
+    warn: 0, unav: false, sort: "oldest", care: true,
+    filter: null, match: (id, st) => isBatPct(id, st) || (isBin(id) && ["battery", "problem"].includes(dcOf(st))) || id.startsWith("update."),
   },
   custom: {
     icon: "dot", onIcon: "dot", rgb: "251,146,60", emptyIcon: "check", emptyRgb: GREEN,
@@ -605,13 +647,13 @@ function lightRgb(a) {
 
 /* ---------- name cleanup ---------- */
 const TAIL = new RegExp("\\s+(" + [
-  "puerta|ventana|contacto|apertura|ocupaci[oó]n|presencia|movimiento|potencia|consumo|fuga|agua|humedad|sensor|estado", // es
-  "door|window|contact|opening|occupancy|presence|motion|power|leak|water|moisture|state|status", // en
-  "porta|finestra|contacte|obertura|ocupaci[oó]|pres[eè]ncia|moviment|pot[eè]ncia|fuita|aigua|humitat|estat", // ca
-  "t[üu]r|tuer|fenster|kontakt|[öo]ffnung|belegung|anwesenheit|bewegung|leistung|leck|wasser|feuchtigkeit|zustand", // de
-  "deur|raam|contact|bezetting|aanwezigheid|beweging|vermogen|lek|vocht|toestand", // nl
+  "puerta|ventana|contacto|apertura|ocupaci[oó]n|presencia|movimiento|potencia|consumo|fuga|agua|humedad|sensor|estado|bater[ií]a|nivel de bater[ií]a", // es
+  "door|window|contact|opening|occupancy|presence|motion|power|leak|water|moisture|state|status|battery|battery level", // en
+  "porta|finestra|contacte|obertura|ocupaci[oó]|pres[eè]ncia|moviment|pot[eè]ncia|fuita|aigua|humitat|estat|bateria", // ca
+  "t[üu]r|tuer|fenster|kontakt|[öo]ffnung|belegung|anwesenheit|bewegung|leistung|leck|wasser|feuchtigkeit|zustand|batterie|akku", // de
+  "deur|raam|contact|bezetting|aanwezigheid|beweging|vermogen|lek|vocht|toestand|batterij", // nl
 ].join("|") + ")$", "iu");
-const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率)$/u; // zh: no leading space
+const TAIL_ZH = /(门磁|窗磁|门窗传感器|传感器|人体感应|人体存在|存在感应|移动侦测|漏水|水浸|状态|功率|电池|电量)$/u; // zh: no leading space
 function cleanName(raw, preset) {
   let s = String(raw || "").replace(/\s+/g, " ").trim();
   for (let i = 0; i < 2; i++) { const t = s.replace(TAIL, "").replace(TAIL_ZH, "").trim(); if (t && t !== s) s = t; }
@@ -655,11 +697,50 @@ function whyExcluded(h, c, id) {
 function pickIds(h, c) {
   const P = PRESETS[c.preset] || PRESETS.doors, st = h.states;
   const given = (c.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).filter(Boolean);
-  let all = given.length ? given.filter((id) => st[id]) : Object.keys(st).filter((id) => P.match(id, st[id]) && !hiddenEnt(h, id));
+  // batteries and updates are usually diagnostic entities: the care preset keeps them, the others leave them out
+  const hid = P.care ? (i) => { const r = h.entities?.[i]; return !!(r && (r.hidden || r.hidden_by)); } : (i) => hiddenEnt(h, i);
+  let all = given.length ? given.filter((id) => st[id]) : Object.keys(st).filter((id) => P.match(id, st[id]) && !hid(id));
   if (c.area) all = all.filter((id) => areaIdOf(h, id) === c.area);
   const why = {};
   all.forEach((id) => { const w = whyExcluded(h, c, id); if (w) why[id] = w; });
   return { all, kept: all.filter((id) => !why[id]), why };
+}
+
+/* Care: devices whose every entity has been unavailable for a while (a device, not each of its entities). */
+const OFF_AFTER = 30 * MIN;
+function offlineDevices(h, c) {
+  const by = new Map(), now = Date.now();
+  for (const [id, r] of Object.entries(h.entities || {})) {
+    if (!r?.device_id || r.entity_category || r.hidden || r.hidden_by || !h.states[id]) continue;
+    if (!by.has(r.device_id)) by.set(r.device_id, []);
+    by.get(r.device_id).push(id);
+  }
+  const out = [];
+  for (const [dev, ids] of by) {
+    const sts = ids.map((i) => h.states[i]);
+    if (!sts.every((x) => x.state === "unavailable")) continue;
+    const since = Math.max(...sts.map((x) => Date.parse(x.last_changed) || now));
+    if (now - since < OFF_AFTER) continue;
+    const d = h.devices?.[dev] || {};
+    if (c.area && (d.area_id || areaIdOf(h, ids[0])) !== c.area) continue;
+    const name = d.name_by_user || d.name || h.states[ids[0]].attributes?.friendly_name || ids[0];
+    if (whyExcluded(h, c, ids[0])) continue;
+    out.push({ dev, id: ids[0], name, area: d.area_id || null, since });
+  }
+  return out.sort((a, b) => a.since - b.since);
+}
+/* Days until a battery runs out, from its last 7 days: a straight line through the readings since it was last
+   replaced (a jump up of 5 points or more). Null when it barely moves or there are too few readings. */
+function daysLeft(rows, now) {
+  let pts = rows.map((r) => ({ t: r.t, v: num(r.s) })).filter((x) => x.v !== null);
+  for (let i = pts.length - 1; i > 0; i--) if (pts[i].v - pts[i - 1].v >= 5) { pts = pts.slice(i); break; }
+  if (pts.length < 3 || pts[pts.length - 1].t - pts[0].t < DAY) return null;
+  const n = pts.length, mt = pts.reduce((a, x) => a + x.t, 0) / n, mv = pts.reduce((a, x) => a + x.v, 0) / n;
+  const k = pts.reduce((a, x) => a + (x.t - mt) * (x.v - mv), 0) / pts.reduce((a, x) => a + (x.t - mt) ** 2, 0); // % per ms
+  const perDay = -k * DAY, last = pts[n - 1];
+  if (!(perDay > 0.05)) return null;
+  const d = Math.round(last.v / perDay - (now - last.t) / DAY);
+  return d >= 1 && d <= 60 ? d : null;
 }
 
 function isDark(hass, cfg) {
@@ -808,7 +889,7 @@ class RadarWowCard extends HTMLElement {
     if (c.preset && !PRESETS[c.preset]) throw E("err_mode", { p: c.preset });
     if (preset === "custom" && !(c.entities && c.entities.length)) throw E("err_custom");
     const P = PRESETS[preset];
-    this._config = { max_items: 6, undo_seconds: 5, warn_after: P.warn, show_unavailable: P.unav, tap_action: "fullscreen", animations: true, hide_when_empty: false, ...c, preset };
+    this._config = { max_items: 6, undo_seconds: 5, battery_low: 20, warn_after: P.warn, show_unavailable: P.unav, tap_action: "fullscreen", animations: true, hide_when_empty: false, ...c, preset };
     this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._P = P;
     this._ids = null; this._idsAt = 0; this._expanded = false; this._first = true; this._grace = new Map(); this._bulk = null;
@@ -909,6 +990,7 @@ class RadarWowCard extends HTMLElement {
     (c.entities || []).forEach((e) => { if (e && typeof e === "object" && e.name) this._names[e.entity] = e.name; });
     this._ids = pickIds(this._hass, c).kept;
     this._idsAt = Date.now();
+    if (this._P.care) this._off = offlineDevices(this._hass, c);
   }
   _isOn(st) {
     const c = this._config, p = c.preset;
@@ -928,7 +1010,58 @@ class RadarWowCard extends HTMLElement {
   _name(id, st) { return this._names?.[id] || cleanName(st?.attributes?.friendly_name || id.split(".")[1].replace(/_/g, " "), this._config.preset); }
 
   /* ---------- state ---------- */
+  /* ---------- care: what needs attention, most urgent first ---------- */
+  _careModel() {
+    const c = this._config, h = this._hass, T = this._T, lang = this._lang, now = Date.now(), lim = num(c.battery_low) ?? 20;
+    const items = [], bats = [], C = { prob: 0, low: 0, upd: 0, off: (this._off || []).length };
+    const admin = h.user?.is_admin !== false;
+    for (const id of this._ids) {
+      const st = h.states[id];
+      if (!st || BAD.includes(st.state)) continue;
+      const area = this._areaName(id), name = this._name(id, st), a = st.attributes || {};
+      let it = null;
+      if (isBatPct(id, st)) {
+        const v = num(st.state);
+        if (v === null) continue;
+        bats.push(v);
+        if (v > lim) continue;
+        C.low++;
+        const d = this._eta?.get(id)?.d;
+        it = { k: 2, o: v, icon: "battery", c: v <= lim / 2 ? RED : "251,146,60", val: String(Math.round(v)), unit: "%", bar: clamp(v / 100, 0.03, 1), hot: v <= lim / 2, sub: withArea(area, d ? T("care_days", { n: d }) : T("care_low")), bat: true };
+      } else if (isBin(id)) {
+        if (st.state !== "on") continue;
+        const prob = dcOf(st) === "problem";
+        C[prob ? "prob" : "low"]++;
+        it = { k: prob ? 0 : 2, o: 0, icon: prob ? "warn" : "battery", c: RED, val: T(prob ? "care_problem" : "care_low"), alert: prob, hot: true };
+        it.sub = withArea(area, fSince(Date.parse(st.last_changed) || now, lang, T));
+      } else if (id.startsWith("update.")) {
+        if (st.state !== "on") continue;
+        C.upd++;
+        // install (feature 1) needs an administrator; the progress comes from Home Assistant
+        it = { k: 3, o: 0, icon: "update", c: "96,165,250", val: a.latest_version || T("care_new"), sub: a.in_progress ? T("care_installing") : T("care_upd_sub", { a: a.installed_version || "?", b: a.latest_version || "?" }), inst: admin && (a.supported_features & 1) === 1, busy: !!a.in_progress };
+        it.name = a.title || name;
+      }
+      if (!it) continue;
+      items.push({ key: id, id, name, bar: null, ...it });
+    }
+    for (const d of this._off || []) items.push({ k: 1, o: d.since, key: `dev:${d.dev}`, id: d.id, name: d.name, icon: "off", c: SLATE, val: T("offline"), bar: null, dim: true, sub: withArea(d.area ? h.areas?.[d.area]?.name : this._areaName(d.id), fSince(d.since, lang, T)) });
+    items.sort((x, y) => x.k - y.k || x.o - y.o);
+    items.forEach((it) => { it.aria = `${it.name}: ${it.val}${it.unit ? ` ${it.unit}` : ""}, ${it.sub}`; });
+    this._careEta(items.filter((i) => i.bat).map((i) => i.id));
+    return { act: items, unav: [], items, ghosts: 0, lastIdle: null, warn: 0, now, alerts: C.prob, care: { ...C, bats } };
+  }
+  /* Asks for the last week of each low battery, at most every 6 hours, to say when it runs out. */
+  _careEta(ids) {
+    const h = this._hass, now = Date.now(), E = (this._eta ||= new Map());
+    const need = ids.filter((id) => !(E.get(id)?.at > now - 6 * HR));
+    if (!need.length || this._etaBusy || !h.callWS) return;
+    this._etaBusy = true;
+    need.forEach((id) => E.set(id, { at: now, d: E.get(id)?.d ?? null }));
+    Promise.all(need.map((id) => fetchRows(h, id, now - 7 * DAY, now).then((r) => { E.set(id, { at: now, d: daysLeft(r, now) }); }).catch(() => {})))
+      .finally(() => { this._etaBusy = false; if (need.some((id) => E.get(id)?.d)) this._update(); });
+  }
   _model() {
+    if (this._P.care) return this._careModel();
     const c = this._config, P = this._P, h = this._hass, now = Date.now(), lang = this._lang, p = c.preset, T = this._T;
     const warn = num(c.warn_after) ?? 0, act = [], unav = [];
     let lastIdle = null;
@@ -995,6 +1128,11 @@ class RadarWowCard extends HTMLElement {
     const c = this._config, P = this._P, p = c.preset, lang = this._lang, T = this._T, n = M.act.length, u = M.unav.length;
     const tail = (x) => (u ? `${x} · ${T("tail_unav", { n: u })}` : x);
     const empty = T(`empty_${p}`);
+    if (M.care) {
+      const C = M.care;
+      if (!n) return { t: C.bats.length ? T("care_watch", { empty, n: C.bats.length, p: Math.round(Math.min(...C.bats)) }) : empty, cls: "good" };
+      return { t: [C.prob && T("care_prob", { n: C.prob }), C.off && T("care_off", { n: C.off }), C.low && T("care_bat", { n: C.low }), C.upd && T("care_upd", { n: C.upd })].filter(Boolean).join(" · "), cls: C.prob ? "hot" : "" };
+    }
     if (!this._ids.length) return { t: T("miss", { what: T(`noun_${p}`, { n: 2 }) }), cls: "err" };
     if (!n && M.ghosts) return { t: T(M.ghosts === 1 ? "ghost_one" : "ghost_many"), cls: "" };
     if (!n) {
@@ -1025,7 +1163,7 @@ class RadarWowCard extends HTMLElement {
     if (recollect || !this._ids) this._collect();
     const c = this._config, P = this._P, e = this._el, card = this._card, T = this._T;
     const M = this._model(), n = M.act.length, S = this._summary(M);
-    const missing = !this._ids.length;
+    const missing = !this._ids.length && !P.care;
     const kind = missing ? "missing" : M.alerts ? "alert" : n || M.ghosts ? "on" : M.unav.length && P.unav ? "unav" : "calm";
     const rgb = kind === "alert" ? RED : kind === "on" ? P.rgb : kind === "calm" ? P.emptyRgb : SLATE;
     card.style.setProperty("--rgb", rgb);
@@ -1125,6 +1263,17 @@ class RadarWowCard extends HTMLElement {
     el.addEventListener("click", (ev) => { if (ev.target.closest(".ro")) return; open(); });
     el.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === el) { ev.preventDefault(); open(); } });
     el._p = { ri: el.querySelector(".ri"), rn: el.querySelector(".rn"), rs: el.querySelector(".rs"), bar: el.querySelector(".bar"), bi: el.querySelector(".bar i"), rv: el.querySelector(".rv") };
+    if (it.inst) {
+      const b = document.createElement("button");
+      b.className = "ro";
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation(); vibrate(8);
+        if (el._it?.busy) return;
+        el.classList.add("pend");
+        this._call("update", "install", it.id, () => el.classList.remove("pend"), this._t("err_install"));
+      });
+      el.appendChild(b);
+    }
     if (it.off) {
       const b = document.createElement("button");
       b.className = "ro";
@@ -1148,13 +1297,15 @@ class RadarWowCard extends HTMLElement {
     el.classList.toggle("ghost", !!it.ghost);
     const ro = el.querySelector(".ro");
     if (ro) {
-      const k = `${it.ghost ? "undo" : "power"}|${this._tl}|${it.name}`;
+      // the row's button: install an update (care), or turn a light off and back on
+      const inst = it.inst !== undefined, ic = inst ? "update" : it.ghost ? "undo" : "power", k = `${ic}|${this._tl}|${it.name}`;
       if (ro._k !== k) {
-        ro._k = k; ro.innerHTML = ico(it.ghost ? "undo" : "power");
-        ro.title = this._t(it.ghost ? "btn_again" : "btn_off");
-        ro.setAttribute("aria-label", this._t(it.ghost ? "aria_again" : "aria_off", { name: it.name }));
+        ro._k = k; ro.innerHTML = ico(ic);
+        ro.title = this._t(inst ? "btn_install" : it.ghost ? "btn_again" : "btn_off");
+        ro.setAttribute("aria-label", this._t(inst ? "aria_install" : it.ghost ? "aria_again" : "aria_off", { name: it.name }));
       }
-      ro.disabled = !!it.restoring;
+      ro.disabled = inst ? !!it.busy : !!it.restoring;
+      if (inst) ro.hidden = !it.inst;
     }
     if (it.ghost && !it.restoring && el._cd !== it.until) { // the bar acts as a countdown
       el._cd = it.until;
@@ -1211,7 +1362,8 @@ class RadarWowCard extends HTMLElement {
     const c = this._config, ta = c.tap_action;
     if (ta === "none") return;
     const st = this._hass?.states[id];
-    if (ta === "more-info" || !st) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: id } })); return; }
+    // care rows open Home Assistant's own details: the battery's history, the device, the release notes
+    if (ta === "more-info" || !st || c.preset === "care") { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: id } })); return; }
     if (this._dlg || this._proxy) return;
     vibrate(8);
     const name = this._name(id, st);
@@ -1729,6 +1881,7 @@ function edSchema(p, T, lg) {
     p === "custom" ? { name: "active_states", selector: { text: {} } } : null,
     { type: "grid", name: "", flatten: true, schema: [
       p === "lights" ? { name: "undo_seconds", selector: { number: { min: 0, max: 30, step: 1, mode: "box", unit_of_measurement: "s" } } } : null,
+      p === "care" ? { name: "battery_low", selector: { number: { min: 5, max: 80, step: 5, mode: "box", unit_of_measurement: "%" } } } : null,
       ["doors", "windows"].includes(p) ? { name: "warn_after", selector: { number: { min: 0, max: 600, step: 1, mode: "box", unit_of_measurement: "min" } } } : null,
       { name: "max_items", selector: { number: { min: 1, max: 30, step: 1, mode: "box" } } },
     ].filter(Boolean) },
@@ -1746,7 +1899,7 @@ function edSchema(p, T, lg) {
   ].filter(Boolean);
 }
 const ED_HELP_KEYS = ["entities", "exclude_prefix", "active_states", "warn_after", "undo_seconds", "max_items", "hide_when_empty", "invert", "language"];
-const ED_DEF = { max_items: 6, undo_seconds: 5, tap_action: "fullscreen", animations: "auto", hide_when_empty: false, theme: "auto", invert: false, language: "auto" };
+const ED_DEF = { max_items: 6, battery_low: 20, undo_seconds: 5, tap_action: "fullscreen", animations: "auto", hide_when_empty: false, theme: "auto", invert: false, language: "auto" };
 const ED_CSS = `
 :host{display:block;margin-bottom:14px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px}
@@ -1797,7 +1950,7 @@ class RadarWowEditor extends HTMLElement {
   }
   _count(p) {
     const st = this._hass?.states || {}, ents = this._hass?.entities || {};
-    return Object.keys(st).filter((id) => PRESETS[p].match(id, st[id]) && !(ents[id] && (ents[id].hidden || ents[id].hidden_by || ents[id].entity_category))).length;
+    return Object.keys(st).filter((id) => PRESETS[p].match(id, st[id]) && !(ents[id] && (ents[id].hidden || ents[id].hidden_by || (ents[id].entity_category && !PRESETS[p].care)))).length;
   }
   async _render() {
     if (!this._hass || !this._config) return;
