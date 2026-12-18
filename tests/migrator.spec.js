@@ -126,3 +126,30 @@ test.describe("migrator · leak sensors", () => {
     ]);
   });
 });
+
+/* The Energy dashboard's water and gas graphs, and meter tiles, go to Meter WOW. */
+test.describe("migrator · meters", () => {
+  test("the water and gas graphs and a meter tile become Meter cards", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      base.states["sensor.water_meter"] = { entity_id: "sensor.water_meter", state: "312.5", attributes: { friendly_name: "Water meter", device_class: "water", state_class: "total_increasing", unit_of_measurement: "m³" }, last_changed: now, last_updated: now };
+      const view = { title: "Home", cards: [{ type: "energy-water-graph" }, { type: "energy-gas-graph", grid_options: { columns: 6 } }, { type: "tile", entity: "sensor.water_meter" }] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, cards: it.cards }))));
+    await expect.poll(async () => (await items()).length).toBe(3);
+    const got = await items();
+    expect(got.slice(0, 2)).toEqual([
+      { cat: "meter", cards: [{ type: "custom:meter-wow-card", kind: "water" }] },
+      { cat: "meter", cards: [{ type: "custom:meter-wow-card", kind: "gas", grid_options: { columns: 6 } }] },
+    ]);
+    expect(got[2].cat).toBe("meter");
+    expect(got[2].cards[0]).toMatchObject({ type: "custom:meter-wow-card", entity: "sensor.water_meter" });
+  });
+});

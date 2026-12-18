@@ -35,6 +35,7 @@ const TARGETS = {
   "scene-wow-card": { label: "Scene WOW", file: "light-wow-card.js", cat: "scene" },
   "safety-wow-card": { label: "Safety WOW", file: "safety-wow-card.js", cat: "safety" },
   "water-wow-card": { label: "Water WOW", file: "water-wow-card.js", cat: "water" },
+  "meter-wow-card": { label: "Meter WOW", file: "meter-wow-card.js", cat: "meter" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -51,6 +52,7 @@ const CATS = {
   alarm: { rgb: "239,68,68" },
   safety: { rgb: "248,113,113" },
   water: { rgb: "56,189,248" },
+  meter: { rgb: "96,165,250" },
   person: { rgb: "45,212,191" },
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
@@ -62,7 +64,7 @@ const catOf = (k) => CAT_ALIAS[k] || k;
 const M_I18N = {
   en: {
     cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
-    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
     src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}",
@@ -118,7 +120,7 @@ const M_I18N = {
   },
   es: {
     cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
-    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
     src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}",
@@ -174,7 +176,7 @@ const M_I18N = {
   },
   ca: {
     cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
-    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
     src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}",
@@ -263,7 +265,7 @@ const SINGLE = ["entity", "sensor", "gauge", "tile", "thermostat", "button", "cu
   "alarm-panel", "custom:mushroom-alarm-control-panel-card", "custom:alarmo-card", "custom:mushroom-person-card", ...LIGHT_CARDS];
 const MULTI = ["entities", "glance", "custom:timer-bar-card"];
 const FLOW = ["custom:power-flow-card-plus", "custom:power-flow-card"];
-const ENERGY_NATIVE = ["energy-distribution", "energy-usage-graph", "energy-solar-graph", "energy-sources-table", "energy-grid-neutrality-gauge", "energy-solar-consumed-gauge", "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "energy-devices-graph", "energy-devices-detail-graph", "energy-gas-graph", "energy-water-graph"];
+const ENERGY_NATIVE = ["energy-distribution", "energy-usage-graph", "energy-solar-graph", "energy-sources-table", "energy-grid-neutrality-gauge", "energy-solar-consumed-gauge", "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "energy-devices-graph", "energy-devices-detail-graph"];
 const OTHER_FLOW = ["custom:sunsynk-power-flow-card", "custom:tesla-style-solar-power-card", "custom:power-distribution-card"];
 // domains that can map to a WOW card: a missing entity is reported rather than silently skipped
 const WOW_DOMAINS = ["sensor", "climate", "water_heater", "weather", "binary_sensor", "cover"];
@@ -302,6 +304,7 @@ function mapEntity(hass, id) {
   if (dom === "climate" || dom === "water_heater") return { type: "climate-wow-card" };
   if (dom === "weather") return { type: "weather-wow-card" };
   if (dom === "sensor") {
+    if (dc === "water" || dc === "gas") return { type: "meter-wow-card" };
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
     // a temperature difference (device class temperature_delta) is not a temperature to show
     if (dc === "temperature" || (!dc && isTempUnit(u))) return { type: "temperature-wow-card" };
@@ -618,6 +621,13 @@ function analyse(hass, card) {
     const f = mapFlow(card);
     if (!f) return { skip: M("skip_flow"), cat: "energy", from: srcOf(t) };
     return { cards: [f], cat: "energy", from: srcOf(t), what: M("energy_flow"), note: M("note_flow") };
+  }
+  // the Energy dashboard's water and gas graphs: the meter card reads the same sources
+  const meter = /^energy-(water|gas)-graph$/.exec(t);
+  if (meter) {
+    const out = { type: "custom:meter-wow-card", kind: meter[1] };
+    for (const k of ["visibility", "view_layout", "grid_options"]) if (card[k]) out[k] = card[k];
+    return { cards: [out], cat: "meter", from: M("src_energy", { x: t.replace(/^energy-/, "") }), what: M("cat_meter") };
   }
   if (ENERGY_NATIVE.includes(t)) return { skip: M("skip_native"), cat: "energy", from: M("src_energy", { x: t.replace(/^energy-/, "") }) };
   if (OTHER_FLOW.includes(t)) return { skip: M("skip_inverter"), cat: "energy", from: t.replace("custom:", "") };
