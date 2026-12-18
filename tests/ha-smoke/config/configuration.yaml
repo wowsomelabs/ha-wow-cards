@@ -29,8 +29,18 @@ input_boolean:
     name: Boiler room CO (simulated)
   sim_hall_offline:
     name: Hall detector offline (simulated)
+  sim_bathroom_leak:
+    name: Bathroom leak (simulated)
 
 input_number:
+  # Safety lab: slide it down and the mailbox battery shows up in Radar's maintenance mode
+  sim_mailbox_battery:
+    name: Mailbox battery (simulated)
+    min: 0
+    max: 100
+    step: 1
+    initial: 64
+    unit_of_measurement: "%"
   blind_position:
     name: Blind position
     min: 0
@@ -207,6 +217,12 @@ template:
         state_class: measurement
         state: >-
           {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{% if 9 <= h < 16 %}{{ (1600 * ((pi * (h - 9) / 7) | sin) * c) | round(0) }}{% elif h >= 18 or h < 7 %}-450{% else %}0{% endif %}
+      - name: Mailbox battery
+        unique_id: wow_lab_mailbox_battery
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('input_number.sim_mailbox_battery') | int(0) }}"
       - name: Living room temperature
         unique_id: wow_temp
         unit_of_measurement: "°C"
@@ -241,6 +257,10 @@ template:
         unique_id: wow_lab_boiler_co
         device_class: carbon_monoxide
         state: "{{ is_state('input_boolean.sim_boiler_co', 'on') }}"
+      - name: Bathroom leak sensor
+        unique_id: wow_lab_bathroom_leak
+        device_class: moisture
+        state: "{{ is_state('input_boolean.sim_bathroom_leak', 'on') }}"
       - name: Hall smoke detector
         unique_id: wow_lab_hall_smoke
         device_class: smoke
