@@ -8,10 +8,10 @@
   "score": {
     "entities": 16168,
     "scored": 16168,
-    "right_shipped": 16125,
-    "right_renamed": 16149,
-    "name_dependent": 127,
-    "wrong_card": 42,
+    "right_shipped": 16164,
+    "right_renamed": 16168,
+    "name_dependent": 64,
+    "wrong_card": 4,
     "by_card": {
       "alarm-wow-card": {
         "total": 14,
@@ -20,8 +20,8 @@
       },
       "battery-health-wow-card": {
         "total": 8,
-        "shipped": 7,
-        "renamed": 0
+        "shipped": 8,
+        "renamed": 8
       },
       "battery-wow-card": {
         "total": 319,
@@ -87,47 +87,8 @@
   },
   "wrong_as_shipped": [
     "binary_sensor.back_door",
-    "sensor.baby_bedroom_temperature_trend",
-    "sensor.balco_260_built_in_battery_temperature_sensor_count",
-    "sensor.bedroom_temperature_trend",
-    "sensor.bk1600_real_time_target_soc",
-    "sensor.cms_sf2000_real_time_target_soc",
     "sensor.device_name_plaato_plaatodevicetype_airlock_device_name_temperature",
-    "sensor.floor_heating_thermostat_setpoint_change_amount",
-    "sensor.hydxxktl_3p_charge_cut_off_state_of_charge",
-    "sensor.hydxxktl_3p_off_grid_discharge_cut_off_state_of_charge",
-    "sensor.hydxxktl_3p_off_grid_discharge_recovery_state_of_charge",
-    "sensor.hydxxktl_3p_on_grid_discharge_cut_off_state_of_charge",
-    "sensor.kitchen_temperature_trend",
-    "sensor.livingroom_temperature_trend",
-    "sensor.mock_color_temperature_light_reboot_count",
-    "sensor.mock_thermostat_setpoint_change_amount",
-    "sensor.mock_title_battery_health",
-    "sensor.ouman_eh_800_heating_circuit_1_patterilammitys_autumn_drying_effect",
-    "sensor.ouman_eh_800_heating_circuit_1_patterilammitys_autumn_drying_effect",
-    "sensor.ouman_eh_800_heating_circuit_1_patterilammitys_fine_adjustment_effect",
-    "sensor.ouman_eh_800_heating_circuit_1_patterilammitys_fine_adjustment_effect",
-    "sensor.ouman_eh_800_heating_circuit_1_patterilammitys_room_sensor_potentiometer",
-    "sensor.ouman_eh_800_heating_circuit_2_lattialammitys_autumn_drying_effect",
-    "sensor.ouman_eh_800_heating_circuit_2_lattialammitys_autumn_drying_effect",
-    "sensor.ouman_eh_800_heating_circuit_2_lattialammitys_delayed_outdoor_temperature_effect",
-    "sensor.ouman_eh_800_heating_circuit_2_lattialammitys_delayed_outdoor_temperature_effect",
-    "sensor.parents_bedroom_temperature_trend",
-    "sensor.refrigerator_with_filters_extra_cavity_target_temperature",
-    "sensor.reg_captur_fuel_hvac_soc_threshold",
-    "sensor.reg_captur_phev_hvac_soc_threshold",
-    "sensor.reg_meg_0_hvac_soc_threshold",
-    "sensor.reg_twingo_iii_hvac_soc_threshold",
-    "sensor.reg_zoe_40_hvac_soc_threshold",
-    "sensor.reg_zoe_50_hvac_soc_threshold",
     "sensor.sma_device_name_inverter_temp",
-    "sensor.sma_device_name_transformer_temp",
-    "sensor.supex_oven_upper_cavity_current_temperature",
-    "sensor.supex_oven_upper_food_probe_temperature",
-    "sensor.temperature_temperature_device_communication_errors",
-    "sensor.villa_bathroom_temperature_trend",
-    "sensor.villa_bedroom_temperature_trend",
-    "sensor.villa_outdoor_temperature_trend",
-    "sensor.villa_temperature_trend"
+    "sensor.sma_device_name_transformer_temp"
   ]
 }

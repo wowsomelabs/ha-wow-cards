@@ -71,7 +71,13 @@ function run() {
     for (const e of d.e) {
       n++;
       const ren = `${e.domain}.device_${n}`;
-      const hass = { states: { [e.id]: stateOf(e, e.id, e.name || e.id), [ren]: stateOf(e, ren, `Device ${n}`) } };
+      // renaming changes the entity id and the name, never what the registry knows
+      const reg = { platform: d.p, ...(e.key ? { translation_key: e.key } : {}), ...(e.cat ? { entity_category: e.cat } : {}) };
+      const hass = {
+        states: { [e.id]: stateOf(e, e.id, e.name || e.id), [ren]: stateOf(e, ren, `Device ${n}`) },
+        entities: { [e.id]: { entity_id: e.id, ...reg }, [ren]: { entity_id: ren, ...reg } },
+        devices: {},
+      };
       const ok = expected(e);
       const a = answer(mapEntity(hass, e.id)), b = answer(mapEntity(hass, ren));
       rows.push({ p: d.p, e, ok, a, b });
