@@ -27,7 +27,7 @@ export default defineConfig({
   projects: [
     { name: "loader", testMatch: /loader\.spec\.js/ },
     // The language and accessibility checks render every card too, so they run with the render tests.
-    { name: "render", testMatch: /(render|i18n|a11y|settings)\.spec\.js/ },
+    { name: "render", testMatch: /(render|i18n|a11y|settings|bms)\.spec\.js/ },
     { name: "security", testMatch: /security\.spec\.js/ },
     // CPU measurements run serially so that they do not interfere with each other.
     { name: "performance", testMatch: /performance\.spec\.js/, fullyParallel: false, workers: 1 },

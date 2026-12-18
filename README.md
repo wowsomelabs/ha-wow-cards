@@ -172,6 +172,8 @@ The electricity price is the home's, set once in the [WOW Cards settings](#wow-s
 
 ### battery-health-wow-card
 
+You don't have to fill in its fields one by one: when you add the card, it starts with the battery Home Assistant already has, and its editor shows a button for each battery it finds that fills in every field at once. It knows the sensors by what their integration says they are (Victron over MQTT, for example) or, for integrations that don't say, by the ids they give them (Victron GX over Modbus, BMS components).
+
 Needs at least one of `soh_entity`, `cell_voltage_min_entity` / `cell_voltage_max_entity`, `cell_temp_max_entity` or `cell_entities`. Main extras: `chemistry` (`lfp` or `nmc`), `soc_entity`, `cycles_entity`, cell temperature min/max and their IDs, pack `voltage_entity` and `current_entity`, capacity, charged/discharged energy, BMS limits (CCL, DCL, CVL), module counts and `alarm_entities`. Thresholds: `delta_warn` 30 / `delta_alert` 60 mV, `temp_warn` 38 / `temp_alert` 45 °C, `cold_warn` 8 / `cold_alert` 0 °C, `soh_warn` 85 / `soh_alert` 70 %. `compact: true` gives a 6 × 2 version. Layout per device: `layout_phone`, `layout_tablet`, `layout_desktop`. `language`: `auto` (Home Assistant's), `en`, `es`, `ca`.
 
 ### consumption-wow-card
@@ -402,6 +404,8 @@ type: custom:wow-migrator-card
 ```
 
 Scans every dashboard (including cards inside stacks, grids, sections, conditionals and custom containers), shows your current card and its WOW replacement side by side with live data, and only changes what you tick. Before writing anything it saves a full copy of each dashboard in your Home Assistant user data; **Undo** restores it exactly. YAML dashboards get a *Copy YAML* button instead. Needs an administrator to save.
+
+It recognises your devices by what Home Assistant knows about them (the integration, the device class, the unit), so it works in any language and with names you picked yourself; the name is only a last resort, and those guesses are never ticked for you. A list of sensors from one battery becomes a Battery Health card with every field that battery has. The recognition is tested against every entity in Home Assistant Core's own tests (`make bench`).
 
 | Option | Default | Description |
 |---|---|---|

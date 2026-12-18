@@ -1,6 +1,7 @@
 {
   "core": 4.7,
   "tariff": 1.5,
+  "bms": 2,
   "energy": 76,
   "consumption": 38,
   "climate": 32,
