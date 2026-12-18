@@ -44,6 +44,8 @@ jobs:
         run: shellcheck scripts/ops/*.sh
       - name: Size budget
         run: npm run size
+      - name: Migrator bench (Home Assistant Core snapshots; no score may drop)
+        run: npm run bench
       - name: Dependency audit
         run: npm audit --audit-level=high
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
