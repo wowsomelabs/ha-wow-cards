@@ -44,6 +44,8 @@ export function expected(e) {
       if (dc === "opening") return /door|gate|garage/.test(key) ? ["door-wow-card", "door-wow-card~low"] : ["door-wow-card~low", null];
       // smoke, CO, gas and heat detectors have their own card
       if (["smoke", "carbon_monoxide", "gas", "heat"].includes(dc)) return ["safety-wow-card"];
+      // and so do leak sensors
+      if (dc === "moisture") return ["water-wow-card"];
       return [null];
     case "sensor":
       if (SOH_KEY.test(key) && (unit === "%" || !unit)) return ["battery-health-wow-card"];
