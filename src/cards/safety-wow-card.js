@@ -255,6 +255,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       if (!this._card) return;
       // Look for detectors again when the registry changes, an entity appears or once a minute.
       if (!this._ids || h.entities !== old?.entities || Date.now() - this._idsAt > MIN) this._find();
+      // A renamed room or device changes the names on the card without changing any state.
+      if (old && (h.areas !== old.areas || h.devices !== old.devices || h.entities !== old.entities)) this._key = null;
       this._update();
     }
 
@@ -366,7 +368,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const dark = isDark(h, this._config);
       const key = [this._lg, dark, this._config.animations, ...this._ids.map((id) => {
         const s = h.states[id], b = h.states[this._bat[id]];
-        return `${s?.state}${s?.last_changed}${b?.state}`;
+        return `${s?.state}${s?.last_changed}${s?.attributes?.friendly_name}${b?.state}`;
       })].join("|");
       if (key === this._key) return;
       const wasAlarm = this._card.classList.contains("alarm");

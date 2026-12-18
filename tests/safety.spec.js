@@ -84,6 +84,13 @@ test.describe("safety card", () => {
     expect(id).toBe("binary_sensor.kitchen_smoke");
   });
 
+  test("renaming a room updates the card without any state change", async ({ page }) => {
+    await house(page, [["binary_sensor.kitchen_smoke", "off", "smoke", "kitchen"]]);
+    await expect(chips(page).locator("b")).toHaveText(["Kitchen"]);
+    await page.evaluate(() => { const h = window.__card._hass; window.__card.hass = { ...h, areas: { ...h.areas, kitchen: { area_id: "kitchen", name: "Cooking" } } }; });
+    await expect(chips(page).locator("b")).toHaveText(["Cooking"]);
+  });
+
   for (const theme of ["dark", "light"]) {
     test(`it passes axe in an alarm and calm, ${theme}`, async ({ page }) => {
       await openCard(page, { card: "safety-wow-card", lang: "en", theme });
