@@ -380,11 +380,13 @@ With no options it shows everyone.
 
 Finds the sensors by their type: no lists to maintain. When nothing is active it folds into one calm line ("All closed since 17:31").
 
+`preset: safety` watches smoke, CO, gas and heat detectors, glass break and tampering: the most serious kind first, as an alarm that says where ("Smoke! Kitchen"); tampering is a warning. A detector that stops answering is listed too.
+
 `preset: care` is the house's to-do list, most urgent first: problems, devices offline for more than 30 minutes, low batteries (with how many days each one has left, from its last week) and updates, with a button to install them. When nothing needs attention it says how many batteries it watches and the lowest one.
 
 | Option | Default | Description |
 |---|---|---|
-| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo), `care` (maintenance) or `custom` |
+| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo), `safety`, `care` (maintenance) or `custom` |
 | `name` | by preset | Title |
 | `entities` | automatic | Your own list (string or `{entity, name, icon}`); required for `custom` |
 | `exclude` / `exclude_prefix` | – | Entities (wildcards allowed) / name or id prefixes to hide |
