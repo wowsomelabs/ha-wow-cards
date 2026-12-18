@@ -64,3 +64,34 @@ test.describe("migrator · what it does not recognise", () => {
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
   });
 });
+
+/* Smoke, CO, gas and heat detectors go to Safety WOW: one card per list, whatever the list is. */
+test.describe("migrator · detectors", () => {
+  test("a detector tile, a list of detectors and an auto-entities filter become Safety cards", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      const add = (id, dc, fn) => { base.states[id] = { entity_id: id, state: "off", attributes: { friendly_name: fn, device_class: dc }, last_changed: now, last_updated: now }; };
+      add("binary_sensor.kitchen_smoke", "smoke", "Kitchen smoke");
+      add("binary_sensor.boiler_co", "carbon_monoxide", "Boiler CO");
+      const view = { title: "Home", cards: [
+        { type: "tile", entity: "binary_sensor.kitchen_smoke" },
+        { type: "entities", title: "Detectors", entities: ["binary_sensor.kitchen_smoke", "binary_sensor.boiler_co"] },
+        { type: "custom:auto-entities", card: { type: "entities", title: "Smoke" }, filter: { include: [{ domain: "binary_sensor", attributes: { device_class: "smoke" } }] } },
+      ] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, cards: it.cards }))));
+    await expect.poll(async () => (await items()).length).toBe(3);
+    expect(await items()).toEqual([
+      { cat: "safety", cards: [{ type: "custom:safety-wow-card", entities: ["binary_sensor.kitchen_smoke"] }] },
+      { cat: "safety", cards: [{ type: "custom:safety-wow-card", name: "Detectors", entities: ["binary_sensor.kitchen_smoke", "binary_sensor.boiler_co"] }] },
+      { cat: "safety", cards: [{ type: "custom:safety-wow-card", name: "Smoke" }] },
+    ]);
+  });
+});

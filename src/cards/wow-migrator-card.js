@@ -33,6 +33,7 @@ const TARGETS = {
   "light-wow-card": { label: "Light WOW", file: "light-wow-card.js", cat: "light" },
   "control-wow-button": { label: "Control WOW Button", file: "control-wow-card.js", cat: "control" },
   "scene-wow-card": { label: "Scene WOW", file: "light-wow-card.js", cat: "scene" },
+  "safety-wow-card": { label: "Safety WOW", file: "safety-wow-card.js", cat: "safety" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -47,6 +48,7 @@ const CATS = {
   cover: { rgb: "245,158,11" },
   control: { rgb: "96,165,250" },
   alarm: { rgb: "239,68,68" },
+  safety: { rgb: "248,113,113" },
   person: { rgb: "45,212,191" },
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
@@ -58,14 +60,14 @@ const catOf = (k) => CAT_ALIAS[k] || k;
 const M_I18N = {
   en: {
     cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
-    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
     src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}",
     skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
     skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
     why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
-    active_doors: "the open ones", active_windows: "the open ones", active_presence: "the ones detecting someone", active_leaks: "the ones detecting water", active_lights: "the ones that are on",
+    active_doors: "the open ones", active_windows: "the open ones", active_presence: "the ones detecting someone", active_leaks: "the ones detecting water", active_safety: "the ones alerting", active_lights: "the ones that are on",
     n_devices: { one: "{n} device", other: "{n} devices" }, n_entities: { one: "{n} entity", other: "{n} entities" }, n_people: { one: "{n} person", other: "{n} people" },
     n_windows: { one: "{n} window", other: "{n} windows" }, n_scenes: { one: "{n} scene", other: "{n} scenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
     n_rows: { one: "{n} row", other: "{n} rows" }, n_cards: { one: "{n} card", other: "{n} cards" }, n_dash: { one: "{n} dashboard", other: "{n} dashboards" },
@@ -114,14 +116,14 @@ const M_I18N = {
   },
   es: {
     cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
-    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
     src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}",
     skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
     skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
     why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
-    active_doors: "las abiertas", active_windows: "las abiertas", active_presence: "las que detectan a alguien", active_leaks: "las que detectan agua", active_lights: "las encendidas",
+    active_doors: "las abiertas", active_windows: "las abiertas", active_presence: "las que detectan a alguien", active_leaks: "las que detectan agua", active_safety: "los que avisan", active_lights: "las encendidas",
     n_devices: { one: "{n} aparato", other: "{n} aparatos" }, n_entities: { one: "{n} entidad", other: "{n} entidades" }, n_people: { one: "{n} persona", other: "{n} personas" },
     n_windows: { one: "{n} ventana", other: "{n} ventanas" }, n_scenes: { one: "{n} escena", other: "{n} escenas" }, n_controls: { one: "{n} control", other: "{n} controles" },
     n_rows: { one: "{n} fila", other: "{n} filas" }, n_cards: { one: "{n} tarjeta", other: "{n} tarjetas" }, n_dash: { one: "{n} panel", other: "{n} paneles" },
@@ -170,14 +172,14 @@ const M_I18N = {
   },
   ca: {
     cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
-    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
     src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}",
     skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
     skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
     why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
-    active_doors: "les obertes", active_windows: "les obertes", active_presence: "les que detecten algú", active_leaks: "les que detecten aigua", active_lights: "les enceses",
+    active_doors: "les obertes", active_windows: "les obertes", active_presence: "les que detecten algú", active_leaks: "les que detecten aigua", active_safety: "els que avisen", active_lights: "les enceses",
     n_devices: { one: "{n} aparell", other: "{n} aparells" }, n_entities: { one: "{n} entitat", other: "{n} entitats" }, n_people: { one: "{n} persona", other: "{n} persones" },
     n_windows: { one: "{n} finestra", other: "{n} finestres" }, n_scenes: { one: "{n} escena", other: "{n} escenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
     n_rows: { one: "{n} fila", other: "{n} files" }, n_cards: { one: "{n} targeta", other: "{n} targetes" }, n_dash: { one: "{n} tauler", other: "{n} taulers" },
@@ -319,6 +321,7 @@ function mapEntity(hass, id) {
     const looks = /puerta|door|port[oó]n|garaj|corredera|cancela|barrera|verja|parking|parquing/.test(nm);
     return dc === "opening" && !looks ? { type: "door-wow-card", low: true, why: M("why_opening") } : { type: "door-wow-card" };
   }
+  if (dom === "binary_sensor" && SAFE_DC.includes(dc)) return { type: "safety-wow-card" };
   if (dom === "cover") return ["garage", "gate", "door"].includes(dc) ? { type: "door-wow-card" } : { type: "cover-wow-card" };
   if (dom === "alarm_control_panel") return { type: "alarm-wow-card" };
   if (dom === "light") return { type: "light-wow-card" };
@@ -340,6 +343,8 @@ const isPowerEnt = (hass, id) => {
   const u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
   return st.attributes?.device_class === "power" || u === "w" || u === "kw";
 };
+// smoke, CO, gas and heat detectors go to Safety WOW, which finds them by itself
+const SAFE_DC = ["smoke", "carbon_monoxide", "gas", "heat"];
 function radarKind(hass, id) {
   const st = hass.states[id];
   if (!st) return null;
@@ -350,6 +355,7 @@ function radarKind(hass, id) {
   if (dc === "window") return "windows";
   if (["occupancy", "presence", "motion"].includes(dc)) return "presence";
   if (dc === "moisture") return "leaks";
+  if (SAFE_DC.includes(dc)) return "safety";
   return null;
 }
 // "power" if every entity measures power; otherwise the Radar preset shared by all
@@ -376,7 +382,9 @@ function statesOf(card) {
   return out;
 }
 function listCard(kind, card, title, extra) {
-  const out = kind === "power" ? { type: "custom:consumption-wow-card" } : { type: "custom:radar-wow-card", preset: kind };
+  // Safety WOW takes only its detectors: no filters, it already leaves out what is hidden
+  if (kind === "safety") extra = extra.entities ? { entities: extra.entities } : {};
+  const out = kind === "power" ? { type: "custom:consumption-wow-card" } : kind === "safety" ? { type: "custom:safety-wow-card" } : { type: "custom:radar-wow-card", preset: kind };
   if (title && typeof title === "string") out.name = title;
   Object.assign(out, extra);
   if (card.visibility) out.visibility = card.visibility;
@@ -385,7 +393,7 @@ function listCard(kind, card, title, extra) {
   if (card.grid_options?.columns !== undefined) out.grid_options = { columns: card.grid_options.columns };
   return out;
 }
-const catOfKind = (k) => (k === "power" ? "consumption" : "radar");
+const catOfKind = (k) => (k === "power" ? "consumption" : k === "safety" ? "safety" : "radar");
 const areaIdByName = (hass, a) => {
   if (!a || typeof a !== "string") return null;
   if (hass.areas?.[a]) return a;
@@ -403,6 +411,7 @@ function ruleKind(r) {
   if (dc === "window") return "windows";
   if (["occupancy", "presence", "motion"].includes(dc)) return "presence";
   if (dc === "moisture") return "leaks";
+  if (SAFE_DC.includes(dc)) return "safety";
   return null;
 }
 const ruleThr = (r) => { const m = /^\s*>=?\s*(-?\d+(?:[.,]\d+)?)/.exec(String(r?.state ?? "")); return m ? Number(m[1].replace(",", ".")) : null; };
@@ -425,7 +434,7 @@ function mapList(hass, card, t) {
     const sts = statesOf(card).map((x) => x.toLowerCase());
     if (kind) {
       const odd = sts.length && !sts.every((x) => RADAR_ON.includes(x));
-      return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: !!odd, note: odd ? M("note_filter", { s: sts.join(", "), w: activeW(kind) }) : null, from, what: title || M("n_entities", { n: ids.length }) };
+      return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), low: !!odd, note: odd ? M("note_filter", { s: sts.join(", "), w: activeW(kind) }) : null, from, what: title || M("n_entities", { n: ids.length }) };
     }
     if (sts.length) return { cards: [listCard("custom", card, title, { ...extra, active_states: sts.join(", ") })], cat: "radar", low: true, note: M("note_mixed"), from, what: title || M("n_entities", { n: ids.length }) };
     return { skip: M("skip_mixed_types"), cat: "radar", from, what: title };
@@ -455,12 +464,16 @@ function mapList(hass, card, t) {
   // static list (entities or glance) with 3+ rows of the same kind
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   const ids = rows.map(entOf);
+  // a list of detectors, however short, is one Safety card
+  if (ids.length > 1 && ids.every((id) => hass.states[id] && radarKind(hass, id) === "safety")) {
+    return { cards: [listCard("safety", card, title, { entities: rows.map(rowEntry) })], cat: "safety", from, what: title || M("n_entities", { n: ids.length }) };
+  }
   if (ids.length < 3 || !ids.every((id) => hass.states[id])) return null;
   const kind = listKind(hass, ids);
   if (!kind) return null;
   const extra = { entities: rows.map(rowEntry) };
   if (kind === "power") return { cards: [listCard(kind, card, title, extra)], cat: "consumption", from, what: title || M("n_devices", { n: ids.length }), note: M("note_power") };
-  return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: true, note: M("note_all", { w: activeW(kind) }), from, what: title || M("n_entities", { n: ids.length }) };
+  return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), low: true, note: M("note_all", { w: activeW(kind) }), from, what: title || M("n_entities", { n: ids.length }) };
 }
 
 /* Homogeneous lists -> Person WOW, Cover WOW (group) or Control WOW */
@@ -644,6 +657,7 @@ function analyse(hass, card) {
     // people and controls always use the list card, even for a single row
     else if (tt === "person-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id], title: "" };
     else if (tt === "control-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id] };
+    else if (tt === "safety-wow-card") extra = { entities: [x.id] };
     else if (tt === "cover-wow-card" && rows1) extra.layout = "row";
     // HA's light card (large dial) maps to the large lamp view with scenes
     else if (tt === "light-wow-card" && t === "light" && !card.grid_options?.rows) extra.layout = "tile";
