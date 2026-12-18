@@ -20,6 +20,15 @@ input_boolean:
     name: Lamp
   door_relay:
     name: Door relay
+  # Safety lab: each switch sets off (or takes offline) a simulated detector
+  sim_kitchen_smoke:
+    name: Kitchen smoke (simulated)
+  sim_kitchen_gas:
+    name: Kitchen gas (simulated)
+  sim_boiler_co:
+    name: Boiler room CO (simulated)
+  sim_hall_offline:
+    name: Hall detector offline (simulated)
 
 input_number:
   blind_position:
@@ -219,6 +228,24 @@ template:
         unique_id: wow_lab_garage
         device_class: garage_door
         state: "{{ states('input_number.garage_position') | float(0) > 0 }}"
+      # Safety lab detectors
+      - name: Kitchen smoke detector
+        unique_id: wow_lab_kitchen_smoke
+        device_class: smoke
+        state: "{{ is_state('input_boolean.sim_kitchen_smoke', 'on') }}"
+      - name: Kitchen gas detector
+        unique_id: wow_lab_kitchen_gas
+        device_class: gas
+        state: "{{ is_state('input_boolean.sim_kitchen_gas', 'on') }}"
+      - name: Boiler room CO detector
+        unique_id: wow_lab_boiler_co
+        device_class: carbon_monoxide
+        state: "{{ is_state('input_boolean.sim_boiler_co', 'on') }}"
+      - name: Hall smoke detector
+        unique_id: wow_lab_hall_smoke
+        device_class: smoke
+        state: "off"
+        availability: "{{ is_state('input_boolean.sim_hall_offline', 'off') }}"
   - light:
       - name: Living room lamp
         unique_id: wow_lamp

@@ -59,6 +59,8 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     st("cover.w", "closed", { current_position: 0, supported_features: 15, device_class: "shutter" }),
     st("binary_sensor.d", "on", { device_class: "door" }),
     st("binary_sensor.win", "off", { device_class: "window" }),
+    st("binary_sensor.smoke", "off", { device_class: "smoke" }),
+    st("binary_sensor.co", "off", { device_class: "carbon_monoxide" }),
     st("switch.s", "on"),
     st("script.x", "off"),
     st("timer.tm", "idle", { duration: "0:05:00" }),
@@ -135,4 +137,5 @@ export const CONFIGS = {
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
   "wow-settings-card": {},
+  "safety-wow-card": {},
 };
