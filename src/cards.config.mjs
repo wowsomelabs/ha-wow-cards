@@ -5,7 +5,8 @@
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
  *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
- *          electricity price by the hour, for the energy cards and the settings; "bms"
+ *          electricity price by the hour, for the energy cards and the settings; "layout"
+ *          (wow-layout.js) the row, compact, medium, wide and full formats; "bms"
  *          (wow-bms.js) which sensor of a battery goes to which Battery Health field. Besides
  *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
@@ -29,6 +30,13 @@ export const CARDS = [
   {
     id: "tariff",
     file: "wow-tariff.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
+    id: "layout",
+    file: "wow-layout.js",
     tags: [],
     deps: ["core"],
     cards: [],
@@ -188,7 +196,7 @@ export const CARDS = [
     id: "air",
     file: "air-wow-card.js",
     tags: ["air-wow-card", "air-wow-editor"],
-    deps: ["core"],
+    deps: ["layout", "core"],
     cards: [{ type: "air-wow-card", name: "Air WOW Card", description: "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long." }],
   },
 ];

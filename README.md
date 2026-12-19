@@ -581,6 +581,7 @@ window_entity: binary_sensor.bedroom_window
 | `outdoor_entity` | none | The air outside (PM2.5, PM10 or AQI), so the advice takes it into account |
 | `window_entity` | none | The room's window sensor, to follow an airing |
 | `place` | `auto` | `auto` (an outdoor station's integration or name), `indoor`, `outdoor` |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the value and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the value), `full` (everything, as tall as it needs) |
 | `name` | the room's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Specks, haze and breeze; off keeps it still |

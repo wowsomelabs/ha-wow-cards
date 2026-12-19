@@ -144,6 +144,14 @@ const air = { title: "Air", path: "air", type: "sections", max_columns: 2, secti
     { type: "custom:air-wow-card", entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
     { type: "custom:air-wow-card", entity: "sensor.city_air_pm2_5_outdoor" },
   ] },
+  // The formats: a row, a compact card and a wide one, from the size on the grid.
+  { type: "grid", cards: [
+    { type: "custom:air-wow-card", entity: "sensor.bedroom_co2", grid_options: { columns: 6, rows: 1 } },
+    { type: "custom:air-wow-card", entity: "sensor.city_air_pm2_5_outdoor", grid_options: { columns: 6, rows: 1 } },
+    { type: "custom:air-wow-card", entity: "sensor.bedroom_co2", layout: "compact" },
+    { type: "custom:air-wow-card", entity: "sensor.city_air_pm2_5_outdoor", layout: "tile" },
+    { type: "custom:air-wow-card", entity: "sensor.bedroom_co2", grid_options: { columns: 12, rows: 2 } },
+  ] },
   { type: "grid", cards: [{ type: "entities", title: "Simulated air", entities: ["input_number.sim_bedroom_co2", "input_number.sim_bedroom_pm25", "input_boolean.sim_bedroom_window", "input_number.sim_city_pm25"] }] },
 ] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and

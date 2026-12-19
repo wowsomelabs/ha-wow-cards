@@ -129,6 +129,39 @@ test.describe("air card", () => {
     await expect(note(page)).toHaveText("Radon is high (350 Bq/m³)");
   });
 
+  test("formats: a row keeps the value and the advice in one line", async ({ page }) => {
+    await room(page, { co2: 1150, pm25: 8, config: { layout: "row" } });
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-row/);
+    await expect(card(page).locator(".adv")).toHaveText("Air it 10 min");
+    await expect(card(page).locator(".big")).toBeVisible();
+    for (const x of [".note", ".strip", ".ms", ".chip"]) await expect(card(page).locator(x)).toBeHidden();
+    expect(await page.evaluate(() => window.__card.getGridOptions())).toEqual({ columns: 6, rows: 1, min_columns: 3, min_rows: 1 });
+  });
+
+  test("formats: on automatic, the size given on the dashboard picks the format", async ({ page }) => {
+    const fmt = async (grid_options) => {
+      await room(page, { co2: 1150, pm25: 8, config: grid_options ? { grid_options } : {} });
+      return (await card(page).locator("ha-card").getAttribute("class")).match(/f-(\w+)/)[1];
+    };
+    expect(await fmt(null)).toBe("full");
+    expect(await fmt({ columns: 6, rows: 1 })).toBe("row");
+    expect(await fmt({ columns: 6, rows: 2 })).toBe("compact");
+    expect(await fmt({ columns: 12, rows: 2 })).toBe("wide");
+    expect(await fmt({ columns: 6, rows: 3 })).toBe("tile");
+    expect(await fmt({ columns: 12, rows: 5 })).toBe("full");
+    expect(await page.evaluate(() => window.__card.getGridOptions())).toEqual({ columns: 12, rows: "auto", min_columns: 3, min_rows: 1 });
+  });
+
+  test("formats: compact shows the advice line, wide shows the advice box beside the value", async ({ page }) => {
+    await room(page, { co2: 1150, config: { layout: "compact" } });
+    await expect(card(page).locator(".adv")).toHaveText("Air it 10 min");
+    await expect(card(page).locator(".note")).toBeHidden();
+    await room(page, { co2: 1150, config: { layout: "wide" } });
+    await expect(card(page).locator(".note b")).toHaveText("Open the window for 10 min");
+    await expect(card(page).locator(".adv")).toBeHidden();
+    expect(await page.evaluate(() => window.__card.getGridOptions().columns)).toBe(12);
+  });
+
   test("no entity: it says what to pick, and the card passes axe", async ({ page }) => {
     await page.evaluate(() => window.__card.setConfig({}));
     await expect(card(page).locator(".tt")).toHaveText("Choose an air sensor");

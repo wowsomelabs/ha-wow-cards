@@ -14,6 +14,7 @@
   const AIR_VERSION = "1.0.0";
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
+  const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
 
   /*
@@ -55,6 +56,7 @@
       humid_t: "Too humid ({v})", humid_s: "Air the room after showers and cooking, so mould does not grow.",
       dry_t: "Dry air ({v})", dry_s: "Below 30% throat and eyes dry out: a humidifier helps.",
       good_t: "A good time to air the house", good_s: "The air outside is clean.", fair_s: "The air outside is fair: a short airing is fine.",
+      open_r: "Air it {n} min", short_r: "Air just {n} min", airing_r: "Airing…", aired_r: "Close the window", radon_r: "High radon", pm_r: "Particles: air it", voc_r: "Chemicals: air it", closed_r: "Keep windows shut", rise_r: "Stuffy at {time}", humid_r: "Too humid", dry_r: "Dry air", good_r: "Good time to air",
       strip: "{k}, last 24 hours", none_t: "Choose an air sensor", none_s: "Pick a CO₂, particle or air quality sensor in the editor: the card finds the rest on the same device or in the same room.", not_found: "Entity not found: {id}",
       l_entity: "Air sensor (CO₂, particles, air quality…)", l_outdoor_entity: "Outdoor air (optional)", l_window_entity: "Window sensor (optional)", l_place: "Where it is", o_indoor: "Indoors", o_outdoor: "Outdoors",
       card_desc: "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long.",
@@ -74,6 +76,7 @@
       humid_t: "Demasiada humedad ({v})", humid_s: "Ventila después de ducharte y de cocinar, para que no salga moho.",
       dry_t: "Aire seco ({v})", dry_s: "Por debajo del 30 % se secan la garganta y los ojos: un humidificador ayuda.",
       good_t: "Buen momento para ventilar", good_s: "Fuera el aire está limpio.", fair_s: "Fuera el aire es aceptable: ventilar un rato está bien.",
+      open_r: "Ventila {n} min", short_r: "Ventila solo {n} min", airing_r: "Ventilando…", aired_r: "Cierra la ventana", radon_r: "Radón alto", pm_r: "Partículas: ventila", voc_r: "Compuestos: ventila", closed_r: "Ventanas cerradas", rise_r: "Cargado a las {time}", humid_r: "Mucha humedad", dry_r: "Aire seco", good_r: "Buen momento: ventila",
       strip: "{k}, últimas 24 horas", none_t: "Elige un sensor de aire", none_s: "Elige en el editor un sensor de CO₂, de partículas o de calidad del aire: la tarjeta encuentra el resto en el mismo aparato o en la misma habitación.", not_found: "No se encuentra la entidad: {id}",
       l_entity: "Sensor de aire (CO₂, partículas, calidad del aire…)", l_outdoor_entity: "Aire de fuera (opcional)", l_window_entity: "Sensor de ventana (opcional)", l_place: "Dónde está", o_indoor: "Dentro", o_outdoor: "Fuera",
       card_desc: "Calidad del aire: CO₂, partículas y más, una habitación que respira, y cuándo ventilar y cuánto rato.",
@@ -93,6 +96,7 @@
       humid_t: "Massa humitat ({v})", humid_s: "Ventila després de dutxar-te i de cuinar, perquè no surti floridura.",
       dry_t: "Aire sec ({v})", dry_s: "Per sota del 30 % s'assequen la gola i els ulls: un humidificador ajuda.",
       good_t: "Bon moment per ventilar", good_s: "A fora l'aire és net.", fair_s: "A fora l'aire és acceptable: ventilar una estona està bé.",
+      open_r: "Ventila {n} min", short_r: "Ventila només {n} min", airing_r: "Ventilant…", aired_r: "Tanca la finestra", radon_r: "Radó alt", pm_r: "Partícules: ventila", voc_r: "Compostos: ventila", closed_r: "Finestres tancades", rise_r: "Carregat a les {time}", humid_r: "Massa humitat", dry_r: "Aire sec", good_r: "Bon moment: ventila",
       strip: "{k}, últimes 24 hores", none_t: "Tria un sensor d'aire", none_s: "Tria a l'editor un sensor de CO₂, de partícules o de qualitat de l'aire: la targeta troba la resta al mateix aparell o a la mateixa habitació.", not_found: "No es troba l'entitat: {id}",
       l_entity: "Sensor d'aire (CO₂, partícules, qualitat de l'aire…)", l_outdoor_entity: "Aire de fora (opcional)", l_window_entity: "Sensor de finestra (opcional)", l_place: "On és", o_indoor: "Dins", o_outdoor: "Fora",
       card_desc: "Qualitat de l'aire: CO₂, partícules i més, una habitació que respira, i quan ventilar i quanta estona.",
@@ -112,6 +116,7 @@
       humid_t: "Zu feucht ({v})", humid_s: "Nach dem Duschen und Kochen lüften, damit kein Schimmel entsteht.",
       dry_t: "Trockene Luft ({v})", dry_s: "Unter 30 % trocknen Hals und Augen aus: ein Luftbefeuchter hilft.",
       good_t: "Gute Zeit zum Lüften", good_s: "Draußen ist die Luft sauber.", fair_s: "Draußen ist die Luft mäßig: kurz lüften ist in Ordnung.",
+      open_r: "{n} min lüften", short_r: "Nur {n} min lüften", airing_r: "Lüftet…", aired_r: "Fenster schließen", radon_r: "Radon hoch", pm_r: "Feinstaub: lüften", voc_r: "Schadstoffe: lüften", closed_r: "Fenster zu lassen", rise_r: "Stickig um {time}", humid_r: "Zu feucht", dry_r: "Trockene Luft", good_r: "Jetzt gut zum Lüften",
       strip: "{k}, letzte 24 Stunden", none_t: "Wähle einen Luftsensor", none_s: "Wähle im Editor einen CO₂-, Feinstaub- oder Luftqualitätssensor: die Karte findet den Rest am selben Gerät oder im selben Raum.", not_found: "Entität nicht gefunden: {id}",
       l_entity: "Luftsensor (CO₂, Feinstaub, Luftqualität…)", l_outdoor_entity: "Außenluft (optional)", l_window_entity: "Fenstersensor (optional)", l_place: "Wo er ist", o_indoor: "Drinnen", o_outdoor: "Draußen",
       card_desc: "Luftqualität: CO₂, Feinstaub und mehr, ein Raum, der atmet, und wann und wie lange lüften.",
@@ -131,6 +136,7 @@
       humid_t: "Te vochtig ({v})", humid_s: "Lucht na het douchen en koken, zodat er geen schimmel komt.",
       dry_t: "Droge lucht ({v})", dry_s: "Onder 30% drogen keel en ogen uit: een luchtbevochtiger helpt.",
       good_t: "Een goed moment om te luchten", good_s: "Buiten is de lucht schoon.", fair_s: "Buiten is de lucht redelijk: even luchten kan.",
+      open_r: "{n} min luchten", short_r: "Maar {n} min luchten", airing_r: "Aan het luchten…", aired_r: "Sluit het raam", radon_r: "Radon hoog", pm_r: "Fijnstof: luchten", voc_r: "Stoffen: luchten", closed_r: "Ramen dicht houden", rise_r: "Bedompt om {time}", humid_r: "Te vochtig", dry_r: "Droge lucht", good_r: "Goed moment om te luchten",
       strip: "{k}, afgelopen 24 uur", none_t: "Kies een luchtsensor", none_s: "Kies in de editor een CO₂-, fijnstof- of luchtkwaliteitssensor: de kaart vindt de rest op hetzelfde apparaat of in dezelfde kamer.", not_found: "Entiteit niet gevonden: {id}",
       l_entity: "Luchtsensor (CO₂, fijnstof, luchtkwaliteit…)", l_outdoor_entity: "Buitenlucht (optioneel)", l_window_entity: "Raamsensor (optioneel)", l_place: "Waar hij is", o_indoor: "Binnen", o_outdoor: "Buiten",
       card_desc: "Luchtkwaliteit: CO₂, fijnstof en meer, een kamer die ademt, en wanneer en hoe lang je moet luchten.",
@@ -150,6 +156,7 @@
       humid_t: "太潮湿（{v}）", humid_s: "洗澡和做饭后通通风，以免发霉。",
       dry_t: "空气干燥（{v}）", dry_s: "低于 30% 时喉咙和眼睛会发干：加湿器会有帮助。",
       good_t: "现在适合开窗通风", good_s: "室外空气清新。", fair_s: "室外空气尚可：短时间通风没问题。",
+      open_r: "通风 {n} 分钟", short_r: "只通风 {n} 分钟", airing_r: "正在通风…", aired_r: "关窗吧", radon_r: "氡浓度高", pm_r: "颗粒物：通通风", voc_r: "化学物质：通通风", closed_r: "保持关窗", rise_r: "{time} 会变闷", humid_r: "太潮湿", dry_r: "空气干燥", good_r: "适合通风",
       strip: "{k}，过去 24 小时", none_t: "选择空气传感器", none_s: "在编辑器中选择二氧化碳、颗粒物或空气质量传感器：卡片会在同一设备或同一房间中找到其他传感器。", not_found: "找不到实体：{id}",
       l_entity: "空气传感器（二氧化碳、颗粒物、空气质量…）", l_outdoor_entity: "室外空气（可选）", l_window_entity: "窗户传感器（可选）", l_place: "所在位置", o_indoor: "室内", o_outdoor: "室外",
       card_desc: "空气质量：二氧化碳、颗粒物等，会呼吸的房间，以及何时通风、通风多久。",
@@ -240,7 +247,7 @@
   const CSS = `
 :host{display:block}
 [hidden]{display:none!important}
-ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB[0]};--acc:rgb(var(--rgb));--ln:rgba(255,255,255,.18);--hz:0}
+ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;height:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB[0]};--acc:rgb(var(--rgb));--ln:rgba(255,255,255,.18);--hz:0}
 .l1{--rgb:${RGB[1]}}.l2{--rgb:${RGB[2]}}.l3{--rgb:${RGB[3]}}
 .bg{position:absolute;inset:0;background:linear-gradient(155deg,#1e212b 0%,#111318 100%);z-index:-2}
 .glow{position:absolute;inset:-30% -10% auto -20%;height:220px;background:radial-gradient(55% 60% at 18% 40%,rgba(var(--rgb),.6),transparent 70%);opacity:.14;z-index:-1;pointer-events:none;transition:opacity .6s}
@@ -275,7 +282,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 @keyframes breeze{0%{opacity:0;transform:translateX(-20px)}40%{opacity:.8}100%{opacity:0;transform:translateX(40px)}}
 .info{flex:1;min-width:0}
 .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.tt{font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0}
+.tt{font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(var(--rgb),.18);color:var(--acc);white-space:nowrap}
 .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin-top:8px}
 .big small{font-size:14px;font-weight:600;opacity:.7;margin-left:4px;letter-spacing:0}
@@ -301,6 +308,29 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .paused *{animation-play-state:paused!important}
 .still *{animation:none!important;transition:none!important}
 @container (max-width:300px){.in{padding:12px 10px 10px}.art{width:70px;height:81px}.row{gap:10px}.big{font-size:28px}}
+.adv{display:none;font-size:12.5px;font-weight:600;line-height:1.3;margin-top:3px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv.warn{color:rgb(${RGB[2]})}
+.lt .adv{color:color-mix(in srgb,rgb(var(--rgb)) 55%,#000)}.lt .adv.warn{color:#9a3412}
+.f-row .in,.f-compact .in,.f-tile .in,.f-wide .in{height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:10px 12px}
+.f-row .ms,.f-row .strip,.f-row .sl,.f-row .note,.f-row .chip,.f-row .sm,.f-compact .ms,.f-compact .strip,.f-compact .sl,.f-compact .note,.f-compact .chip,.f-tile .ms,.f-tile .strip,.f-tile .sl,.f-tile .chip,.f-wide .strip,.f-wide .sl,.f-wide .ms,.f-wide .chip{display:none!important}
+.f-compact .big small,.f-tile .big small,.f-row .big small,.f-wide .big small{color:var(--acc);opacity:1}
+.lt.f-compact .big small,.lt.f-tile .big small,.lt.f-row .big small,.lt.f-wide .big small{color:color-mix(in srgb,rgb(var(--rgb)) 55%,#000)}
+.f-row .adv,.f-compact .adv{display:block}
+.f-compact .art,.f-tile .art,.f-wide .art{width:64px;height:74px}
+.f-compact .big,.f-tile .big,.f-wide .big{font-size:28px;margin-top:4px}
+.f-row .in{padding:6px 12px}
+.f-row .row{gap:10px}
+.f-row .art{width:36px;height:42px}
+.f-row .info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
+.f-row .hd{grid-column:1;grid-row:1}
+.f-row .tt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-row .adv{grid-column:1;grid-row:2;margin-top:1px;font-size:12px}
+.f-row .big{grid-column:2;grid-row:1/3;margin:0;font-size:22px}
+.f-row .big small{font-size:12px}
+.f-tile .note{margin-top:8px;padding:8px 10px}
+.f-wide .in{flex-direction:row;align-items:center;gap:14px}
+.f-wide .row{flex:1;min-width:0}
+.f-wide .note{flex:1;min-width:0;margin:0;align-self:center}
 `;
 
   class AirWowCard extends HTMLElement {
@@ -331,8 +361,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       this._update();
     }
 
-    getCardSize() { return 3; }
-    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
+    getCardSize() { return LY.ROWS[this._config?.layout] || 4; }
+    getGridOptions() { return LY.grid(this._config); }
 
     connectedCallback() {
       this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._pause(); });
@@ -411,6 +441,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const chip = el("div", "chip", hd);
       const big = el("div", "big", info);
       const sm = el("div", "sm", info);
+      const adv = el("div", "adv", info); // the advice in one line, for the small formats
       const ms = el("div", "ms", info);
       const strip = el("div", "strip", inner);
       strip.setAttribute("role", "img");
@@ -423,7 +454,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const cells = [];
       for (let i = 0; i < 48; i++) cells.push(el("i", null, strip));
       this._card = card;
-      this._e = { pic, tt, chip, big, sm, ms, strip, sl, s0, s1, cells, note, nb, ns, motes: [...pic.querySelectorAll(".mt")] };
+      this._e = { pic, tt, chip, big, sm, adv, ms, strip, sl, s0, s1, cells, note, nb, ns, motes: [...pic.querySelectorAll(".mt")] };
       this._visible = true;
     }
 
@@ -480,7 +511,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         E.tt.textContent = this._t(c.entity && !st ? "not_found" : "none_t", { id: c.entity });
         E.big.textContent = ""; E.sm.textContent = c.entity && !st ? "" : this._t("none_s");
         E.chip.hidden = true; E.ms.replaceChildren(); E.strip.hidden = E.sl.hidden = true; E.note.hidden = true;
-        card.className = `s-none${dark ? "" : " lt"}`;
+        card.className = `s-none f-${LY.of(c) === "row" ? "row" : "full"}${dark ? "" : " lt"}`;
+        E.adv.textContent = "";
         return;
       }
 
@@ -524,25 +556,28 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const co2 = m.co2, pm = PM.map((k) => m[k]).find((x) => x && x.lv >= 2), hum = m.hum, open = w?.state === "on";
       const outBad = o && o.lv >= 2;
       if (out) {
-        if (lv >= 2) note = { warn: true, b: this._t("closed_t"), s: [this._t("closed_s", { k: kn(worst.k), v: fmt(worst) }), this._best(lead, fl)].filter(Boolean).join(" ") };
-        else note = { b: this._t("good_t"), s: this._t(lv ? "fair_s" : "good_s") };
+        if (lv >= 2) note = { warn: true, b: this._t("closed_t"), r: this._t("closed_r"), s: [this._t("closed_s", { k: kn(worst.k), v: fmt(worst) }), this._best(lead, fl)].filter(Boolean).join(" ") };
+        else note = { b: this._t("good_t"), r: this._t("good_r"), s: this._t(lv ? "fair_s" : "good_s") };
       } else if (open) {
         const a = co2 && this._at(w.last_changed, "co2");
-        if (co2 && co2.v < 700) note = { b: this._t("aired_t"), s: this._t("aired_s") };
-        else note = { b: this._t("airing_t"), s: co2 && a && a > co2.v ? this._t("airing_s", { a: nf(a), b: `${nf(co2.v)} ppm` }) : "" };
-      } else if (m.radon && m.radon.lv >= 2) note = { warn: true, b: this._t("radon_t", { v: fmt(m.radon) }), s: this._t("radon_s") };
+        if (co2 && co2.v < 700) note = { b: this._t("aired_t"), r: this._t("aired_r"), s: this._t("aired_s") };
+        else note = { b: this._t("airing_t"), r: this._t("airing_r"), s: co2 && a && a > co2.v ? this._t("airing_s", { a: nf(a), b: `${nf(co2.v)} ppm` }) : "" };
+      } else if (m.radon && m.radon.lv >= 2) note = { warn: true, b: this._t("radon_t", { v: fmt(m.radon) }), r: this._t("radon_r", { v: fmt(m.radon) }), s: this._t("radon_s") };
       else if (co2 && co2.v >= 1000) {
         note = outBad
-          ? { warn: co2.lv >= 2, b: this._t("short_t", { n: 5 }), s: this._t("short_s", { k: kn(o.k), v: fmt(o) }) }
-          : { warn: co2.lv >= 2, b: this._t("open_t", { n: airMin(co2.v) }), s: this._t("open_s", { v: fmt(co2) }) };
-      } else if (pm) note = { warn: true, b: this._t("pm_t", { v: `${kn(pm.k)} ${fmt(pm)}` }), s: this._t(outBad ? "pm_in_s" : "pm_s") };
-      else if (m.voc && m.voc.lv >= 2) note = { warn: true, b: this._t("voc_t", { v: fmt(m.voc) }), s: this._t("voc_s") };
-      else if (outBad) note = { b: this._t("closed_t"), s: this._t("closed_s", { k: kn(o.k), v: fmt(o) }) };
-      else if (co2 && lead.k === "co2" && this._rise(now)) note = { b: this._t("rise_t", { time: WI.time(this._rise(now), fl) }), s: this._t("rise_s", { v: fmt(co2) }) };
-      else if (hum && hum.v > 70) note = { b: this._t("humid_t", { v: fmt(hum) }), s: this._t("humid_s") };
-      else if (hum && hum.v < 30) note = { b: this._t("dry_t", { v: fmt(hum) }), s: this._t("dry_s") };
+          ? { warn: co2.lv >= 2, b: this._t("short_t", { n: 5 }), r: this._t("short_r", { n: 5 }), s: this._t("short_s", { k: kn(o.k), v: fmt(o) }) }
+          : { warn: co2.lv >= 2, b: this._t("open_t", { n: airMin(co2.v) }), r: this._t("open_r", { n: airMin(co2.v) }), s: this._t("open_s", { v: fmt(co2) }) };
+      } else if (pm) note = { warn: true, b: this._t("pm_t", { v: `${kn(pm.k)} ${fmt(pm)}` }), r: this._t("pm_r"), s: this._t(outBad ? "pm_in_s" : "pm_s") };
+      else if (m.voc && m.voc.lv >= 2) note = { warn: true, b: this._t("voc_t", { v: fmt(m.voc) }), r: this._t("voc_r", { v: fmt(m.voc) }), s: this._t("voc_s") };
+      else if (outBad) note = { b: this._t("closed_t"), r: this._t("closed_r"), s: this._t("closed_s", { k: kn(o.k), v: fmt(o) }) };
+      else if (co2 && lead.k === "co2" && this._rise(now)) note = { b: this._t("rise_t", { time: WI.time(this._rise(now), fl) }), r: this._t("rise_r", { time: WI.time(this._rise(now), fl) }), s: this._t("rise_s", { v: fmt(co2) }) };
+      else if (hum && hum.v > 70) note = { b: this._t("humid_t", { v: fmt(hum) }), r: this._t("humid_r", { v: fmt(hum) }), s: this._t("humid_s") };
+      else if (hum && hum.v < 30) note = { b: this._t("dry_t", { v: fmt(hum) }), r: this._t("dry_r", { v: fmt(hum) }), s: this._t("dry_s") };
       E.note.hidden = !note;
       if (note) { E.note.classList.toggle("warn", !!note.warn); E.nb.textContent = note.b; E.ns.textContent = note.s || ""; E.ns.hidden = !note.s; }
+      E.adv.textContent = note ? note.r || note.b : this._t(`lv_${lv}`);
+      E.adv.title = E.adv.textContent; // the whole advice when a row cuts it
+      E.adv.classList.toggle("warn", !!note?.warn);
 
       // The drawing: specks for the particles, haze for the CO₂, beads on the glass when humid.
       const p25 = m.pm25?.v ?? (m.pm10 ? m.pm10.v / 2.2 : m.pm1 ? m.pm1.v * 1.4 : m.aqi ? m.aqi.v / 3 : null);
@@ -550,7 +585,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       E.motes.forEach((x, i) => x.classList.toggle("on", i < n));
       const hz = co2 ? clamp((co2.v - 500) / 1500, 0, 1) * 0.55 : m.aqi ? clamp((m.aqi.v - 40) / 160, 0, 1) * 0.45 : lv * 0.12;
       card.style.setProperty("--hz", hz.toFixed(3));
-      card.className = `l${lv}${out ? " out" : ""}${open ? " open" : ""}${hum && hum.v > 65 ? " wet" : ""}${dark ? "" : " lt"}`;
+      card.className = `l${lv} f-${LY.of(c)}${out ? " out" : ""}${open ? " open" : ""}${hum && hum.v > 65 ? " wet" : ""}${dark ? "" : " lt"}`;
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
     }
@@ -589,7 +624,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
     }
   }
 
-  const ED_DEF = { theme: "auto", language: "auto", place: "auto" };
+  const ED_DEF = { theme: "auto", language: "auto", place: "auto", layout: "auto" };
   const edSchema = (lg) => {
     const sel = (o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
     return [
@@ -600,6 +635,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         { name: "place", selector: sel([["auto", T(lg, "o_auto")], ["indoor", T(lg, "o_indoor")], ["outdoor", T(lg, "o_outdoor")]]) },
         { name: "name", selector: { text: {} } },
       ] },
+      { name: "layout", selector: sel(LY.opts(lg)) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
@@ -624,7 +660,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       }
       if (!this._form) {
         this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => T(WI.lang(this._hass, this._config), `l_${s.name}`);
+        this._form.computeLabel = (s) => (s.name === "layout" ? LY.label(WI.lang(this._hass, this._config)) : T(WI.lang(this._hass, this._config), `l_${s.name}`));
+        this._form.computeHelper = (s) => (s.name === "layout" ? LY.help(WI.lang(this._hass, this._config)) : undefined);
         this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
         this.append(this._form);
       }
