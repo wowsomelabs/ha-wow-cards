@@ -68,8 +68,6 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-> **Before 1.0 there are only beta releases.** Open **WOW Cards** in the Marketplace, enable the **Pre-release** entity and turn its switch on *before* installing; otherwise the Marketplace finds no version to install.
-
 The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards, plus the settings card.
 
 ### Manual
