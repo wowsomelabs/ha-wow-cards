@@ -508,6 +508,7 @@ class WeatherWowCard extends HTMLElement {
     if (!config || !config.entity) throw new Error(T(WI.lang(this._hass, config), "err_entity"));
     const prevEntity = this._config?.entity;
     this._config = { sun_entity: "sun.sun", layout: "auto", solid: true, show_tabs: true, animations: true, default_page: "now", autoplay: 0, ...config };
+    this._config.animations = globalThis.__wowSettings.anim(this, config); // card > device > home > default
     if (prevEntity && prevEntity !== this._config.entity) { this._unsubscribe(); this._fc = { hourly: null, daily: null }; }
     this._sceneKey = null;
     this._mode = this._resolveMode();
@@ -517,6 +518,7 @@ class WeatherWowCard extends HTMLElement {
   }
 
   set hass(hass) {
+    globalThis.__wowSettings.hass(hass);
     const old = this._hass;
     this._hass = hass;
     // The tab labels are part of the markup, so a new language rebuilds the card.
@@ -2281,7 +2283,7 @@ if (!customElements.get("weather-wow-dialog")) customElements.define("weather-wo
  * Visual editor
  * ===================================================================== */
 const LAYOUT_OPTS = (lg) => [{ value: "auto", label: T(lg, "o_auto") }, ...["compact", "full", "large"].map((k) => ({ value: k, label: T(lg, `o_lay_${k}`) }))];
-const WWC_DEFAULTS = { layout_phone: "auto", layout_tablet: "auto", layout_desktop: "auto", theme: "auto", language: "auto", solid: true, sun_entity: "sun.sun", show_tabs: true, animations: true, default_page: "now", autoplay: 0, tap_action: "fullscreen" };
+const WWC_DEFAULTS = { layout_phone: "auto", layout_tablet: "auto", layout_desktop: "auto", theme: "auto", language: "auto", solid: true, sun_entity: "sun.sun", show_tabs: true, animations: "auto", default_page: "now", autoplay: 0, tap_action: "fullscreen" };
 
 class WeatherWowCardEditor extends HTMLElement {
   setConfig(config) { this._config = { ...config }; this._render(); }
@@ -2302,7 +2304,7 @@ class WeatherWowCardEditor extends HTMLElement {
         { name: "tap_action", selector: sel([o("fullscreen", "o_open_full"), o("more-info", "o_ha_more"), o("none", "o_none")]) },
         { name: "default_page", selector: sel([o("now", "p_now"), o("hourly", "p_hourly"), o("daily", "p_daily")]) },
         { name: "autoplay", selector: { number: { min: 0, max: 30, step: 1, mode: "slider", unit_of_measurement: "s" } } },
-        { type: "grid", name: "toggles", flatten: true, schema: [{ name: "show_tabs", selector: { boolean: {} } }, { name: "animations", selector: { boolean: {} } }] },
+        { type: "grid", name: "toggles", flatten: true, schema: [{ name: "show_tabs", selector: { boolean: {} } }, { name: "animations", selector: globalThis.__wowSettings.animSel(lg) }] },
       ] },
       { type: "expandable", name: "sensors", title: T(lg, "sensors"), flatten: true, schema: [
         { name: "sun_entity", selector: { entity: { domain: "sun" } } },
@@ -2337,7 +2339,7 @@ class WeatherWowCardEditor extends HTMLElement {
           }
         }
         this._config = cfg;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(cfg) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
@@ -2345,7 +2347,8 @@ class WeatherWowCardEditor extends HTMLElement {
     // Legacy configs with "layout" apply it to all three devices
     const c = this._config, base = c.layout || "auto";
     this._devVals = { layout_phone: c.layout_phone ?? base, layout_tablet: c.layout_tablet ?? base, layout_desktop: c.layout_desktop ?? base };
-    this._form.data = { ...WWC_DEFAULTS, ...this._config, ...this._devVals };
+    this._form.data = globalThis.__wowSettings.edIn({ ...WWC_DEFAULTS, ...this._config, ...this._devVals });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
     this._slg = this._lg;
     this._form.schema = this._schema(this._slg);
   }

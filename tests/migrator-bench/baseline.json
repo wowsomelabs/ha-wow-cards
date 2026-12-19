@@ -1,0 +1,99 @@
+{
+  "source": {
+    "repo": "home-assistant/core",
+    "tag": "2026.12.2",
+    "license": "Apache-2.0",
+    "path": "tests/components/*/snapshots/*.ambr"
+  },
+  "score": {
+    "entities": 16168,
+    "scored": 16168,
+    "right_shipped": 16164,
+    "right_renamed": 16168,
+    "name_dependent": 64,
+    "wrong_card": 4,
+    "by_card": {
+      "alarm-wow-card": {
+        "total": 14,
+        "shipped": 14,
+        "renamed": 14
+      },
+      "battery-health-wow-card": {
+        "total": 8,
+        "shipped": 8,
+        "renamed": 8
+      },
+      "battery-wow-card": {
+        "total": 319,
+        "shipped": 319,
+        "renamed": 319
+      },
+      "climate-wow-card": {
+        "total": 243,
+        "shipped": 243,
+        "renamed": 243
+      },
+      "control-wow-button": {
+        "total": 2333,
+        "shipped": 2333,
+        "renamed": 2333
+      },
+      "cover-wow-card": {
+        "total": 141,
+        "shipped": 141,
+        "renamed": 141
+      },
+      "door-wow-card": {
+        "total": 166,
+        "shipped": 166,
+        "renamed": 166
+      },
+      "door-wow-card~low": {
+        "total": 12,
+        "shipped": 11,
+        "renamed": 12
+      },
+      "energy-wow-card": {
+        "total": 835,
+        "shipped": 835,
+        "renamed": 835
+      },
+      "light-wow-card": {
+        "total": 232,
+        "shipped": 232,
+        "renamed": 232
+      },
+      "safety-wow-card": {
+        "total": 62,
+        "shipped": 62,
+        "renamed": 62
+      },
+      "scene-wow-card": {
+        "total": 13,
+        "shipped": 13,
+        "renamed": 13
+      },
+      "skip:energy": {
+        "total": 1163,
+        "shipped": 1163,
+        "renamed": 1163
+      },
+      "temperature-wow-card": {
+        "total": 956,
+        "shipped": 956,
+        "renamed": 956
+      },
+      "weather-wow-card": {
+        "total": 10,
+        "shipped": 10,
+        "renamed": 10
+      }
+    }
+  },
+  "wrong_as_shipped": [
+    "binary_sensor.back_door",
+    "sensor.device_name_plaato_plaatodevicetype_airlock_device_name_temperature",
+    "sensor.sma_device_name_inverter_temp",
+    "sensor.sma_device_name_transformer_temp"
+  ]
+}

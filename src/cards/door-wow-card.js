@@ -613,6 +613,7 @@ class DoorWowCard extends HTMLElement {
     if (!/^(binary_sensor|cover|input_boolean|switch|button|input_button|script|lock)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config;
     this._config = { layout: "auto", door_type: "auto", confirm: "open", warn_after: 10, travel_time: 15, pulse_mode: "stop_opening", tap_action: "toggle", double_tap_action: "fullscreen", show_button: true, default_range: "24h", animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (prev && prev.entity !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = this._run = this._halt = null; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -636,6 +637,7 @@ class DoorWowCard extends HTMLElement {
   getLayoutOptions() { return { grid_columns: this._config?.layout === "wide" ? 4 : 2, grid_rows: this._rowsDef }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1607,7 +1609,7 @@ const dSchema = (lg) => {
       { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
       { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
       { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
-      { name: "animations", selector: { boolean: {} } },
+      { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
     ] },
   ];
 };
@@ -1634,14 +1636,14 @@ const schemaFor = (latch, lg) => {
     ? sc.filter((x) => !LATCH_HIDE.includes(x.name)).map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => !LATCH_HIDE.includes(y.name)).map((y) => (y.name === "confirm" ? { ...y, selector: S_SEL([["open", T(lg, "o_yes_open")], ["never", T(lg, "o_no")]]) } : y)) } : x))
     : sc.map((x) => (x.schema ? { ...x, schema: x.schema.filter((y) => y.name !== "latch_time") } : x));
 };
-const ED_DEF = { language: "auto", mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, pulse_mode: "stop_opening", show_button: true, animations: true, default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
+const ED_DEF = { language: "auto", mode: "auto", latch_time: 5, layout: "auto", confirm: "open", warn_after: 10, travel_time: 15, pulse_mode: "stop_opening", show_button: true, animations: "auto", default_range: "24h", tap_action: "toggle", double_tap_action: "fullscreen", theme: "auto", invert: false };
 class DoorWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
   _emit(v) {
     Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || ED_DEF[k] === v[k]) delete v[k]; });
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   async _render() {
@@ -1686,7 +1688,8 @@ class DoorWowEditor extends HTMLElement {
     this._form.hass = this._hass;
     const m = this._config.mode, latch = m === "latch" || (m !== "sensor" && /^(switch|button|input_button|script|lock)\./.test(this._config.entity || ""));
     this._form.schema = schemaFor(latch, lg);
-    this._form.data = { ...ED_DEF, ...this._config };
+    this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

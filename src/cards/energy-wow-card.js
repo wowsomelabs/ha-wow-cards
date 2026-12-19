@@ -106,21 +106,22 @@ const E_I18N = {
     say_period: "electricity at {px} ({p})", say_price: "electricity at {px}", say_self: "self-sufficiency {n}",
     tip_solar: "{n} % of what the sun gives", tip_bat: "{n} % of what the battery delivers", tip_grid: "{n} % of what comes from the grid",
     bal_today: "Balance today", bought_today: "Bought today", sold_today: "Sold today", money_title: "Bought {c} · sold {i}",
-    tap_money: "Tap to see what you pay and what you save", add_price: "Add the electricity price in the editor to see it in money",
+    tap_money: "Tap to see what you pay and what you save", add_price: "Set the electricity price to see it in money", set_price: "Set the price",
     o_history: "Open history", o_kind_solar: "Solar", o_kind_consumption: "Consumption", o_kind_charge: "Battery charge", o_kind_discharge: "Battery discharge",
     o_kind_grid_buy: "Grid import", o_kind_grid_sell: "Grid export", o_kind_generic: "Generic", o_soc: "Charge",
     sec_pack: "Pack and capacity", sec_thresholds: "Thresholds", sec_names: "Names and advanced",
-    o_fixed: "Fixed price", o_td: "3 periods: peak, standard and off-peak", o_sensor: "Price that changes during the day (sensor)", o_inherit: "The Energy Flow card's",
-    tt_td: "3 periods (peak {p} · standard {f} · off-peak {v} {c}/kWh)", tt_sensor: "hourly price ({id})", tt_fixed: "fixed price of {px}",
+    o_fixed: "Fixed price", o_td: "3 periods: peak, standard and off-peak", o_sensor: "Price that changes during the day (sensor)", o_inherit: "The home's (WOW Cards settings)",
+    tt_td: "3 periods (peak {p} · standard {f} · off-peak {v} {c}/kWh)", tt_sensor: "hourly price ({id})", tt_fixed: "fixed price of {px}", tt_tou: "by the hour ({p} {c}/kWh)", o_tou: "By the hour (its own schedule)",
+    h_tariff_tou: "Its hours are in the YAML (tou). For the whole home, set them in the WOW Cards settings.",
     h_cap_manual_auto: "Manual. Leave it empty and I will use {k} kWh ({ah} Ah × {v} V from your battery).", h_cap_manual: "Manual: installed Ah × nominal voltage ÷ 1000.",
     h_cap_auto: "Automatic: {k} kWh ({ah} Ah × {v} V, read from your battery). Enter a value only if you want a different one.",
     h_cap_none: "Leave it empty to work it out automatically if your battery reports its installed Ah. Otherwise enter it: Ah × nominal voltage ÷ 1000 (e.g. {ex}).",
     h_cost_always: " It always shows when you open the card (fullscreen view).", h_cost_hidden: "Hidden on the card.",
-    h_cost_flow: "Shows today's money on the card and the current price period.",
+    h_cost_flow: "Shows today's money on the card and the current price period. The price is the home's, in WOW Cards settings.",
     h_cost_bat: "Shows what the battery has saved you today, with the same calculation as your Energy Flow card.",
-    h_cost_bat_none: "Set the electricity price in your Energy Flow card to see what the battery saves you.",
-    h_cost_own: "Uses its own tariff: {t}.", h_cost_shared: "Uses your Energy Flow card's tariff: {t}.",
-    h_cost_none: "No tariff yet: set it in your Energy Flow card (it applies to all of them) or choose one here.",
+    h_cost_bat_none: "Set the electricity price in WOW Cards settings to see what the battery saves you.",
+    h_cost_own: "Uses its own tariff: {t}.", h_cost_shared: "Uses the home price: {t}.",
+    h_cost_none: "No electricity price yet: set it for the whole home in WOW Cards settings, or choose one here.",
     h_reserve: "The minimum % the inverter always keeps in the battery and never uses (on Victron: ESS → “Minimum SOC”). It is marked on the chart and used to work out how much time you have left. If you don't know it, leave it empty.",
     h_tariff_td: "Spanish 2.0TD schedule: peak 10–14 h and 18–22 h, standard 8–10 h, 14–18 h and 22–24 h, off-peak 0–8 h. Weekends and national holidays are off-peak all day.",
     h_currency: "Default: {c} (Home Assistant's currency).",
@@ -147,7 +148,7 @@ const E_I18N = {
     l_charged_energy_entity: "Total energy charged", l_discharged_energy_entity: "Total energy discharged", l_charge_current_limit_entity: "Charge limit (CCL)",
     l_discharge_current_limit_entity: "Discharge limit (DCL)", l_charge_voltage_limit_entity: "Charge voltage limit (CVL)", l_low_voltage_limit_entity: "Low voltage limit",
     l_modules_online_entity: "Modules online", l_modules_offline_entity: "Modules offline", l_modules_blocking_charge_entity: "Modules blocking charging",
-    l_modules_blocking_discharge_entity: "Modules blocking discharging", l_alarm_entities: "Alarms", l_compact_value: "Big number on the small version",
+    l_modules_blocking_discharge_entity: "Modules blocking discharging", l_alarm_entities: "Alarms", bh_fill: "Fill in every field from your battery:", bh_btn: "{d} · {n} fields", bh_done: "Filled in {n} fields from {d}. Check them below.", l_compact_value: "Big number on the small version",
     l_delta_warn: "Δ attention (mV)", l_delta_alert: "Δ check (mV)", l_temp_warn: "Temp. attention (°C)", l_temp_alert: "Temp. check (°C)", l_cold_warn: "Cold attention (°C)",
     l_cold_alert: "Cold check (°C)", l_soh_warn: "SOH attention (%)", l_soh_alert: "SOH check (%)",
     l_solar_entity: "Solar production", l_grid_entity: "Signed grid (+ import)", l_grid_invert: "Invert the grid sign", l_grid_buy_entity: "Grid import", l_grid_sell_entity: "Grid export",
@@ -249,21 +250,22 @@ const E_I18N = {
     say_period: "luz en {p} {px}", say_price: "luz a {px}", say_self: "autosuficiencia {n}",
     tip_solar: "{n} % de lo que da el sol", tip_bat: "{n} % de lo que entrega la batería", tip_grid: "{n} % de lo que llega de la red",
     bal_today: "Balance hoy", bought_today: "Comprado hoy", sold_today: "Vendido hoy", money_title: "Comprado {c} · vendido {i}",
-    tap_money: "Toca para ver lo que pagas y lo que ahorras", add_price: "Añade el precio de la luz en el editor para verlo en euros",
+    tap_money: "Toca para ver lo que pagas y lo que ahorras", add_price: "Pon el precio de la luz para verlo en dinero", set_price: "Poner el precio",
     o_history: "Abrir historial", o_kind_solar: "Solar", o_kind_consumption: "Consumo", o_kind_charge: "Carga de batería", o_kind_discharge: "Descarga de batería",
     o_kind_grid_buy: "Compra a la red", o_kind_grid_sell: "Venta a la red", o_kind_generic: "Genérico", o_soc: "Carga",
     sec_pack: "Pack y capacidad", sec_thresholds: "Umbrales", sec_names: "Nombres y avanzado",
-    o_fixed: "Precio fijo", o_td: "3 tramos: punta, llano y valle", o_sensor: "Precio que cambia durante el día (sensor: PVPC, Octopus…)", o_inherit: "La del Río de energía",
-    tt_td: "3 tramos (punta {p} · llano {f} · valle {v} {c}/kWh)", tt_sensor: "precio por horas ({id})", tt_fixed: "precio fijo de {px}",
+    o_fixed: "Precio fijo", o_td: "3 tramos: punta, llano y valle", o_sensor: "Precio que cambia durante el día (sensor: PVPC, Octopus…)", o_inherit: "La de la casa (ajustes de WOW Cards)",
+    tt_td: "3 tramos (punta {p} · llano {f} · valle {v} {c}/kWh)", tt_sensor: "precio por horas ({id})", tt_fixed: "precio fijo de {px}", tt_tou: "por horas ({p} {c}/kWh)", o_tou: "Por horas (su propio horario)",
+    h_tariff_tou: "Sus horas están en el YAML (tou). Para toda la casa, ponlas en los ajustes de WOW Cards.",
     h_cap_manual_auto: "Manual. Si lo dejas vacío usaré {k} kWh ({ah} Ah × {v} V de tu batería).", h_cap_manual: "Manual: Ah instalados × tensión nominal ÷ 1000.",
     h_cap_auto: "Automático: {k} kWh ({ah} Ah × {v} V, leído de tu batería). Escribe un valor solo si quieres otro.",
     h_cap_none: "Déjalo vacío para calcularla sola si tu batería publica los Ah instalados. Si no, escríbela: Ah × tensión nominal ÷ 1000 (p. ej. {ex}).",
     h_cost_always: " Al abrir la tarjeta (vista completa) se ve siempre.", h_cost_hidden: "Oculto en la tarjeta.",
-    h_cost_flow: "Muestra el dinero de hoy en la tarjeta y el tramo de ahora.",
+    h_cost_flow: "Muestra el dinero de hoy en la tarjeta y el tramo de ahora. El precio es el de la casa, en los ajustes de WOW Cards.",
     h_cost_bat: "Muestra lo que te ha ahorrado hoy la batería, con el mismo cálculo que tu Río de energía.",
-    h_cost_bat_none: "Configura el precio de la luz en tu tarjeta Río de energía para ver lo que te ahorra la batería.",
-    h_cost_own: "Usa su propia tarifa: {t}.", h_cost_shared: "Usa la tarifa de tu Río de energía: {t}.",
-    h_cost_none: "Aún no hay tarifa: configúrala en tu tarjeta Río de energía (sirve para todas) o elige una aquí.",
+    h_cost_bat_none: "Pon el precio de la luz en los ajustes de WOW Cards para ver lo que te ahorra la batería.",
+    h_cost_own: "Usa su propia tarifa: {t}.", h_cost_shared: "Usa el precio de la casa: {t}.",
+    h_cost_none: "Aún no hay precio de la luz: ponlo para toda la casa en los ajustes de WOW Cards, o elige uno aquí.",
     h_reserve: "El % mínimo que el inversor deja siempre en la batería y no gasta (en Victron: ESS → «SOC mínimo»). Se marca en la gráfica y sirve para calcular cuánto tiempo te queda. Si no lo sabes, déjalo vacío.",
     h_tariff_td: "Horario de la 2.0TD: punta 10–14 h y 18–22 h, llano 8–10 h, 14–18 h y 22–24 h, valle 0–8 h. Fines de semana y festivos nacionales, todo valle.",
     h_currency: "Por defecto {c}.",
@@ -290,7 +292,7 @@ const E_I18N = {
     l_charged_energy_entity: "Energía cargada total", l_discharged_energy_entity: "Energía descargada total", l_charge_current_limit_entity: "Límite de carga (CCL)",
     l_discharge_current_limit_entity: "Límite de descarga (DCL)", l_charge_voltage_limit_entity: "Límite de tensión de carga (CVL)", l_low_voltage_limit_entity: "Límite de tensión baja",
     l_modules_online_entity: "Módulos en línea", l_modules_offline_entity: "Módulos fuera de línea", l_modules_blocking_charge_entity: "Módulos bloqueando carga",
-    l_modules_blocking_discharge_entity: "Módulos bloqueando descarga", l_alarm_entities: "Alarmas", l_compact_value: "Número grande de la versión pequeña",
+    l_modules_blocking_discharge_entity: "Módulos bloqueando descarga", l_alarm_entities: "Alarmas", bh_fill: "Rellena todos los campos con tu batería:", bh_btn: "{d} · {n} campos", bh_done: "Rellenados {n} campos desde {d}. Revísalos abajo.", l_compact_value: "Número grande de la versión pequeña",
     l_delta_warn: "Δ atención (mV)", l_delta_alert: "Δ revisar (mV)", l_temp_warn: "Temp. atención (°C)", l_temp_alert: "Temp. revisar (°C)", l_cold_warn: "Frío atención (°C)",
     l_cold_alert: "Frío revisar (°C)", l_soh_warn: "SOH atención (%)", l_soh_alert: "SOH revisar (%)",
     l_solar_entity: "Producción solar", l_grid_entity: "Red con signo (+ compra)", l_grid_invert: "Invertir signo de la red", l_grid_buy_entity: "Compra a la red", l_grid_sell_entity: "Venta a la red",
@@ -393,21 +395,22 @@ const E_I18N = {
     say_period: "llum en {p} {px}", say_price: "llum a {px}", say_self: "autosuficiència {n}",
     tip_solar: "{n} % del que dona el sol", tip_bat: "{n} % del que lliura la bateria", tip_grid: "{n} % del que arriba de la xarxa",
     bal_today: "Balanç avui", bought_today: "Comprat avui", sold_today: "Venut avui", money_title: "Comprat {c} · venut {i}",
-    tap_money: "Toca per veure el que pagues i el que estalvies", add_price: "Afegeix el preu de la llum a l'editor per veure-ho en euros",
+    tap_money: "Toca per veure el que pagues i el que estalvies", add_price: "Posa el preu de la llum per veure-ho en diners", set_price: "Posar el preu",
     o_history: "Obrir l'historial", o_kind_solar: "Solar", o_kind_consumption: "Consum", o_kind_charge: "Càrrega de bateria", o_kind_discharge: "Descàrrega de bateria",
     o_kind_grid_buy: "Compra a la xarxa", o_kind_grid_sell: "Venda a la xarxa", o_kind_generic: "Genèric", o_soc: "Càrrega",
     sec_pack: "Pack i capacitat", sec_thresholds: "Llindars", sec_names: "Noms i avançat",
-    o_fixed: "Preu fix", o_td: "3 trams: punta, pla i vall", o_sensor: "Preu que canvia durant el dia (sensor: PVPC, Octopus…)", o_inherit: "La del Riu d'energia",
-    tt_td: "3 trams (punta {p} · pla {f} · vall {v} {c}/kWh)", tt_sensor: "preu per hores ({id})", tt_fixed: "preu fix de {px}",
+    o_fixed: "Preu fix", o_td: "3 trams: punta, pla i vall", o_sensor: "Preu que canvia durant el dia (sensor: PVPC, Octopus…)", o_inherit: "La de la casa (ajustos de WOW Cards)",
+    tt_td: "3 trams (punta {p} · pla {f} · vall {v} {c}/kWh)", tt_sensor: "preu per hores ({id})", tt_fixed: "preu fix de {px}", tt_tou: "per hores ({p} {c}/kWh)", o_tou: "Per hores (el seu propi horari)",
+    h_tariff_tou: "Les seves hores són al YAML (tou). Per a tota la casa, posa-les als ajustos de WOW Cards.",
     h_cap_manual_auto: "Manual. Si ho deixes buit faré servir {k} kWh ({ah} Ah × {v} V de la teva bateria).", h_cap_manual: "Manual: Ah instal·lats × tensió nominal ÷ 1000.",
     h_cap_auto: "Automàtic: {k} kWh ({ah} Ah × {v} V, llegit de la teva bateria). Escriu un valor només si en vols un altre.",
     h_cap_none: "Deixa-ho buit perquè es calculi sola si la teva bateria publica els Ah instal·lats. Si no, escriu-la: Ah × tensió nominal ÷ 1000 (p. ex. {ex}).",
     h_cost_always: " En obrir la targeta (vista completa) es veu sempre.", h_cost_hidden: "Amagat a la targeta.",
-    h_cost_flow: "Mostra els diners d'avui a la targeta i el tram d'ara.",
+    h_cost_flow: "Mostra els diners d'avui a la targeta i el tram d'ara. El preu és el de la casa, als ajustos de WOW Cards.",
     h_cost_bat: "Mostra el que t'ha estalviat avui la bateria, amb el mateix càlcul que el teu Riu d'energia.",
-    h_cost_bat_none: "Configura el preu de la llum a la teva targeta Riu d'energia per veure el que t'estalvia la bateria.",
-    h_cost_own: "Fa servir la seva pròpia tarifa: {t}.", h_cost_shared: "Fa servir la tarifa del teu Riu d'energia: {t}.",
-    h_cost_none: "Encara no hi ha tarifa: configura-la a la teva targeta Riu d'energia (serveix per a totes) o tria'n una aquí.",
+    h_cost_bat_none: "Posa el preu de la llum als ajustos de WOW Cards per veure el que t'estalvia la bateria.",
+    h_cost_own: "Fa servir la seva pròpia tarifa: {t}.", h_cost_shared: "Fa servir el preu de la casa: {t}.",
+    h_cost_none: "Encara no hi ha preu de la llum: posa'l per a tota la casa als ajustos de WOW Cards, o tria'n un aquí.",
     h_reserve: "El % mínim que l'inversor deixa sempre a la bateria i no gasta (a Victron: ESS → «SOC mínim»). Es marca a la gràfica i serveix per calcular quant de temps et queda. Si no ho saps, deixa-ho buit.",
     h_tariff_td: "Horari de la 2.0TD: punta 10–14 h i 18–22 h, pla 8–10 h, 14–18 h i 22–24 h, vall 0–8 h. Caps de setmana i festius nacionals, tot vall.",
     h_currency: "Per defecte {c}.",
@@ -434,7 +437,7 @@ const E_I18N = {
     l_charged_energy_entity: "Energia carregada total", l_discharged_energy_entity: "Energia descarregada total", l_charge_current_limit_entity: "Límit de càrrega (CCL)",
     l_discharge_current_limit_entity: "Límit de descàrrega (DCL)", l_charge_voltage_limit_entity: "Límit de tensió de càrrega (CVL)", l_low_voltage_limit_entity: "Límit de tensió baixa",
     l_modules_online_entity: "Mòduls en línia", l_modules_offline_entity: "Mòduls fora de línia", l_modules_blocking_charge_entity: "Mòduls que bloquegen la càrrega",
-    l_modules_blocking_discharge_entity: "Mòduls que bloquegen la descàrrega", l_alarm_entities: "Alarmes", l_compact_value: "Número gran de la versió petita",
+    l_modules_blocking_discharge_entity: "Mòduls que bloquegen la descàrrega", l_alarm_entities: "Alarmes", bh_fill: "Omple tots els camps amb la teva bateria:", bh_btn: "{d} · {n} camps", bh_done: "S'han omplert {n} camps des de {d}. Revisa'ls a sota.", l_compact_value: "Número gran de la versió petita",
     l_delta_warn: "Δ atenció (mV)", l_delta_alert: "Δ revisar (mV)", l_temp_warn: "Temp. atenció (°C)", l_temp_alert: "Temp. revisar (°C)", l_cold_warn: "Fred atenció (°C)",
     l_cold_alert: "Fred revisar (°C)", l_soh_warn: "SOH atenció (%)", l_soh_alert: "SOH revisar (%)",
     l_solar_entity: "Producció solar", l_grid_entity: "Xarxa amb signe (+ compra)", l_grid_invert: "Invertir el signe de la xarxa", l_grid_buy_entity: "Compra a la xarxa", l_grid_sell_entity: "Venda a la xarxa",
@@ -486,15 +489,17 @@ function wowCap(hass, c) {
   return { kwh: (ah * v) / 1000, ah, v, src: "auto", id: ahId };
 }
 
-/* Spanish 2.0TD tariff (mainland, Balearic and Canary Islands): peak, flat and valley periods. */
-const TD_HOLI = ["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"];
-function td20(t) {
-  const d = new Date(t), wd = d.getDay(), h = d.getHours();
-  if (wd === 0 || wd === 6 || TD_HOLI.includes(`${d.getMonth() + 1}-${d.getDate()}`) || h < 8) return "valley";
-  return (h >= 10 && h < 14) || (h >= 18 && h < 22) ? "peak" : "flat";
-}
+/* Time-of-use tariffs (`tou`, and the Spanish 2.0TD): one schedule in wow-core, cached per price object. */
+const TOU = globalThis.__wowTariff, TOU_C = new WeakMap();
+const touOf = (p) => { if (!p || typeof p !== "object") return null; let u = TOU_C.get(p); if (u === undefined) TOU_C.set(p, (u = TOU.of(p))); return u; };
+const touKey = (u, t) => TOU.key(u, TOU.at(u, t));
+const touKeys = (u) => (u.n === 2 ? ["peak", "valley"] : ["peak", "flat", "valley"]);
+/* Period name: Italy's are F1, F2 and F3; the others peak, standard, off-peak in the card's language. */
+const touName = (u, k, tr) => (u.tpl === "it" ? `F${["peak", "flat", "valley"].indexOf(k) + 1}` : tr(`td_${k}`));
+/* Energy bought in the dearer periods (all but the cheapest), to tell "all off-peak" days apart. */
+const dearWh = (per) => Object.keys(per).filter((k) => k !== "valley" && per[k] && typeof per[k] === "object").reduce((s, k) => s + (per[k].wh || 0), 0);
 /* ---------- Shared tariff: published by the energy flow card, consumed by the other cards ---------- */
-const PRICE_KEYS = ["tariff", "buy_price", "buy_price_entity", "price_peak", "price_flat", "price_valley", "sell_price", "sell_price_entity", "currency"];
+const PRICE_KEYS = ["tariff", "buy_price", "buy_price_entity", "price_peak", "price_flat", "price_valley", "tou", "sell_price", "sell_price_entity", "currency"];
 const okN = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
 function wowOwnPrice(c) {
   if (!c || c.tariff === "inherit") return null;
@@ -502,7 +507,7 @@ function wowOwnPrice(c) {
   PRICE_KEYS.forEach((k) => { if (c[k] !== undefined && c[k] !== "") p[k] = c[k]; });
   const tf = p.tariff || (p.buy_price_entity ? "sensor" : okN(p.price_peak) || okN(p.price_flat) || okN(p.price_valley) ? "2.0td" : "fixed");
   p.tariff = tf;
-  const has = tf === "sensor" ? !!p.buy_price_entity || okN(p.buy_price) : tf === "2.0td" ? okN(p.price_peak) || okN(p.price_flat) || okN(p.price_valley) : okN(p.buy_price);
+  const has = tf === "sensor" ? !!p.buy_price_entity || okN(p.buy_price) : tf === "2.0td" || tf === "tou" ? TOU.ok(TOU.of(p)) : okN(p.buy_price);
   return has ? p : null;
 }
 const WOW_LS = { price: "wow-energy-price", day: "wow-energy-day" };
@@ -510,23 +515,35 @@ const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage not available */ } };
 function wowSharePrice(c) {
   const p = wowOwnPrice(c);
-  if (!p) return;
+  if (!p || homePrice()) return;
   const prev = JSON.stringify(window.__wowPrice || null), now = JSON.stringify(p);
   window.__wowPrice = p;
   if (prev !== now) { lsSet(WOW_LS.price, p); window.dispatchEvent(new CustomEvent("wow-price")); }
+  globalThis.__wowSettings.migrate();
 }
-/* Tariff used by a card: its own, or the one shared by the energy flow card. */
+/* The home's electricity price (WOW Cards settings, the same on every device), if set. */
+const homePrice = () => { const p = globalThis.__wowSettings.home?.price; return p && typeof p === "object" ? wowOwnPrice(p) : null; };
+/* What older versions shared from the Energy Flow card, in this browser only. */
+const legacyPrice = () => window.__wowPrice || lsGet(WOW_LS.price);
+const stripPrice = (c) => { const o = { ...c }; PRICE_KEYS.forEach((k) => delete o[k]); return o; };
+/* Tariff used by a card: its own, else the home's, else the one an older version left in this browser. */
 function wowPriceCfg(c) {
   const own = wowOwnPrice(c);
   if (own) return { ...own, src: "own" };
-  const sh = window.__wowPrice || lsGet(WOW_LS.price);
+  const home = homePrice();
+  if (home) return { ...home, src: "home" };
+  const sh = legacyPrice();
   return sh ? { ...sh, src: "shared" } : null;
 }
+/* The Energy Flow card's own price was always the home's: the home settings win, and its own is only kept
+   (and shared in this browser, to be moved to the home by an admin) while the home has none. */
+const flowPrice = (c) => homePrice() || wowOwnPrice(c);
 /* Price per kWh at time t. get(id) returns the price sensor value (already per kWh). */
 function wowPx(p, t, kind = "buy", get) {
   if (!p) return null;
   if (kind === "sell") { const v = p.sell_price_entity && get ? get(p.sell_price_entity, t) : null; return v !== null && v !== undefined && !isNaN(v) ? v : okN(p.sell_price) ? Number(p.sell_price) : null; }
-  if (p.tariff === "2.0td") { const pv = p[`price_${td20(t)}`]; if (okN(pv)) return Number(pv); const any = [p.price_flat, p.price_peak, p.price_valley].find(okN); return any !== undefined ? Number(any) : null; }
+  const u = touOf(p);
+  if (u) return TOU.px(u, t);
   if (p.tariff === "sensor" && p.buy_price_entity && get) { const v = get(p.buy_price_entity, t); if (v !== null && v !== undefined && !isNaN(v)) return v; }
   return okN(p.buy_price) ? Number(p.buy_price) : null;
 }
@@ -937,6 +954,12 @@ let EWC_UID = 0;
 
 /* Common base: lifecycle, history and dialog opening. */
 class EwcBase extends HTMLElement {
+  /* The price this card uses; the Energy Flow card overrides it. */
+  _priceOf(c) { return wowPriceCfg(c); }
+  /* Home or device settings changed (wow-core): rebuild only if the price this card uses changed. */
+  __wowOnSettings() {
+    if (this.__wowCfg && JSON.stringify(this._priceOf(this.__wowCfg)) !== this.__pk) this.setConfig(this.__wowCfg);
+  }
   constructor() { super(); this._uid = ++EWC_UID; this._pts = {}; this._visible = true; }
   /* _lang: number and date locale · _tl: UI string language · _t(): translate */
   get _lang() { return WI.fmtLang(this._hass, this._config); }
@@ -1089,6 +1112,8 @@ class EnergyWowCard extends EwcBase {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_power"));
     const prev = this._config?.entity;
     this._config = { hours_to_show: 24, idle_threshold: 10, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
+    this.__wowCfg = c; this.__pk = JSON.stringify(this._priceOf(c));
     if (prev && prev !== c.entity) { this._pts = {}; this._fetchedAt = 0; this._shown = null; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -1126,7 +1151,8 @@ class EnergyWowCard extends EwcBase {
     if (!pc || !role || !["grid_buy", "consumption", "generic"].includes(this._kindKey) || pc.tariff === "fixed") return null;
     const now = Date.now(), px = this._pxAt(now);
     if (px === null) return null;
-    if (pc.tariff === "2.0td") { const per = td20(now); return { label: this._t(`td_${per}`), col: TD_COL[per], px }; }
+    const u = touOf(pc);
+    if (u) { const k = touKey(u, now); return { label: touName(u, k, (x) => this._t(x)), col: TD_COL[k], px }; }
     // PVPC: cheap / normal / expensive relative to the rest of the day
     const pts = (this._pts[pc.buy_price_entity] || []).filter(([t, v]) => t >= startOfDay(now) && v !== null).map(([, v]) => v);
     if (pts.length < 3) return { label: fMoney(px, this._lang, curOf(this._hass, pc), 3), col: "148,163,184", px, plain: true };
@@ -1135,6 +1161,7 @@ class EnergyWowCard extends EwcBase {
   }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1277,6 +1304,8 @@ class BatteryWowCard extends EwcBase {
   setConfig(c) {
     if (!c || !c.entity) throw new Error(T(WI.lang(this._hass, c), "err_soc"));
     this._config = { hours_to_show: 24, idle_threshold: 20, reserve: 0, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
+    this.__wowCfg = c; this.__pk = JSON.stringify(this._priceOf(c));
     this._pts = {}; this._fetchedAt = 0; this._shown = null;
     this._build();
     if (this._hass) { this._update(); this._fetch(); }
@@ -1285,6 +1314,7 @@ class BatteryWowCard extends EwcBase {
   _powerIds() { const c = this._config; return [c.power_entity, c.charge_entity, c.discharge_entity].filter(Boolean); }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1769,13 +1799,14 @@ class EnergyWowDialog extends HTMLElement {
       ]) + (c.buy_price_entity && avgB !== null && avgP !== null && Math.abs(avgB - avgP) > 0.002 ? `<div class="empty" style="margin-top:8px">${t(avgB < avgP ? "fl_avg_below" : "fl_avg_above", { a: P(avgB), p: P(avgP) })}</div>` : ""));
     }
     // grid purchases per tariff period (2.0TD)
-    if (d.hasBuy && T.per && T.gb > 1 && T.per.peak.wh + T.per.flat.wh < 1) {
-      html += this._box(t("by_period_buy"), `<div class="tdbar"><i style="flex:1;background:rgb(${TD_COL.valley})"></i></div><div class="empty" style="margin-top:8px">${t("fl_all_valley", { R, v: `<b style="color:rgb(${TD_COL.valley})">${t("td_valley")}</b>`, e: fE(T.gb, lang), m: M(T.cost) })}</div>`);
+    const PU = card._tou, PK = PU ? touKeys(PU) : [];
+    if (d.hasBuy && T.per && T.gb > 1 && dearWh(T.per) < 1) {
+      html += this._box(t("by_period_buy"), `<div class="tdbar"><i style="flex:1;background:rgb(${TD_COL.valley})"></i></div><div class="empty" style="margin-top:8px">${t("fl_all_valley", { R, v: `<b style="color:rgb(${TD_COL.valley})">${touName(PU, "valley", t)}</b>`, e: fE(T.gb, lang), m: M(T.cost) })}</div>`);
     } else if (d.hasBuy && T.per && T.gb > 1) {
       const PR = T.per, tot = T.gb, best = PR.valley.wh / tot;
-      html += this._box(t("by_period_buy"), this._stats(["peak", "flat", "valley"].map((k) => ({
-        l: capFirst(t(`td_${k}`)), v: fE(PR[k].wh, lang), s: `${Math.round((PR[k].wh / tot) * 100)} % · ${M(PR[k].cost)}`, c: TD_COL[k],
-      }))) + `<div class="tdbar">${["peak", "flat", "valley"].map((k) => `<i style="flex:${Math.max(0.001, PR[k].wh)};background:rgb(${TD_COL[k]})"></i>`).join("")}</div>`
+      html += this._box(t("by_period_buy"), this._stats(PK.map((k) => ({
+        l: capFirst(touName(PU, k, t)), v: fE(PR[k].wh, lang), s: `${Math.round((PR[k].wh / tot) * 100)} % · ${M(PR[k].cost)}`, c: TD_COL[k],
+      }))) + `<div class="tdbar">${PK.map((k) => `<i style="flex:${Math.max(0.001, PR[k].wh)};background:rgb(${TD_COL[k]})"></i>`).join("")}</div>`
         + `<div class="empty" style="margin-top:6px">${best >= 0.6 ? t("fl_good", { n: Math.round(best * 100) }) : PR.peak.wh / tot > 0.3 ? t("fl_peak", { n: Math.round((PR.peak.wh / tot) * 100) }) : t("fl_valley", { n: Math.round(best * 100) })}</div>`);
     }
     // sources of home energy
@@ -1864,9 +1895,11 @@ class EnergyWowDialog extends HTMLElement {
       main.forEach((b) => { const c2 = cost(b); if (c2 !== null) { eur += c2; any = true; } });
       if (!any) eur = null;
       eurBars = x.bars.map((bar) => main.filter((b) => b.t >= bar.a && b.t < bar.b).reduce((s, b) => s + (cost(b) || 0), 0));
-      if (pc.tariff === "2.0td" && kind === "buy") {
-        perT = { peak: { wh: 0, eur: 0 }, flat: { wh: 0, eur: 0 }, valley: { wh: 0, eur: 0 } };
-        main.forEach((b) => { const step = 15 * MIN, w = Math.abs(b.wh || 0) / Math.max(1, Math.round((b.b - b.a) / step)); for (let t = b.a + step / 2; t < b.b; t += step) { const k = td20(t), o = perT[k]; o.wh += w; o.eur += (w / 1000) * (wowPx(pc, t, "buy") || 0); } });
+      const pu = touOf(pc);
+      if (pu && kind === "buy") {
+        perT = { u: pu, ks: touKeys(pu) };
+        perT.ks.forEach((k) => { perT[k] = { wh: 0, eur: 0 }; });
+        main.forEach((b) => { const step = 15 * MIN, w = Math.abs(b.wh || 0) / Math.max(1, Math.round((b.b - b.a) / step)); for (let t = b.a + step / 2; t < b.b; t += step) { const o = perT[touKey(pu, t)]; o.wh += w; o.eur += (w / 1000) * (wowPx(pc, t, "buy") || 0); } });
       }
       if (eur !== null) ins += role === "cost" ? t("cost_was", { m: M(eur), avg: tot > 1 ? ` (${t("avg_s", { a: P(eur / (Math.abs(tot) / 1000)) })})` : "" })
         : role === "income" ? t("earned", { m: M(eur) })
@@ -1902,8 +1935,8 @@ class EnergyWowDialog extends HTMLElement {
       html: this._box("", `<div class="ins">${ins}</div>`)
         + this._box(t("power"), `<div class="chart c1"></div>`, this._leg([[kc, t("now_c")], ["#fff", t("prev_period"), true]]))
         + this._box(barT, `<div class="chart c2"></div>${bIns}`)
-        + (perT && perT.peak.wh + perT.flat.wh < 1 && perT.valley.wh > 1 ? this._box(t("by_period"), `<div class="tdbar"><i style="flex:1;background:rgb(${TD_COL.valley})"></i></div><div class="empty" style="margin-top:8px">${t("p_all_valley", { v: `<b style="color:rgb(${TD_COL.valley})">${t("td_valley")}</b>`, e: fE(perT.valley.wh, lang), m: M(perT.valley.eur) })}</div>`) : "")
-        + (perT && perT.peak.wh + perT.flat.wh >= 1 ? this._box(t("by_period"), this._stats(["peak", "flat", "valley"].map((k) => ({ l: capFirst(t(`td_${k}`)), v: fE(perT[k].wh, lang), s: `${Math.round((perT[k].wh / (perT.peak.wh + perT.flat.wh + perT.valley.wh)) * 100)} % · ${M(perT[k].eur)}`, c: TD_COL[k] }))) + `<div class="tdbar">${["peak", "flat", "valley"].map((k) => `<i style="flex:${Math.max(0.001, perT[k].wh)};background:rgb(${TD_COL[k]})"></i>`).join("")}</div>`) : "")
+        + (perT && dearWh(perT) < 1 && perT.valley.wh > 1 ? this._box(t("by_period"), `<div class="tdbar"><i style="flex:1;background:rgb(${TD_COL.valley})"></i></div><div class="empty" style="margin-top:8px">${t("p_all_valley", { v: `<b style="color:rgb(${TD_COL.valley})">${touName(perT.u, "valley", t)}</b>`, e: fE(perT.valley.wh, lang), m: M(perT.valley.eur) })}</div>`) : "")
+        + (perT && dearWh(perT) >= 1 ? (() => { const all = perT.ks.reduce((a, k) => a + perT[k].wh, 0); return this._box(t("by_period"), this._stats(perT.ks.map((k) => ({ l: capFirst(touName(perT.u, k, t)), v: fE(perT[k].wh, lang), s: `${Math.round((perT[k].wh / all) * 100)} % · ${M(perT[k].eur)}`, c: TD_COL[k] }))) + `<div class="tdbar">${perT.ks.map((k) => `<i style="flex:${Math.max(0.001, perT[k].wh)};background:rgb(${TD_COL[k]})"></i>`).join("")}</div>`); })() : "")
         + this._box(t("summary"), stats)
         + (role && !pc ? this._box("", `<div class="empty fhint">${t("hint_price3")}</div>`) : ""),
       charts,
@@ -2225,12 +2258,15 @@ const HEALTH_CSS = `
 `;
 
 class BatteryHealthWowCard extends EwcBase {
-  static getStubConfig() { return { soh_entity: "sensor.battery_soh" }; }
+  // a new card starts with the battery Home Assistant already has, when there is one
+  static getStubConfig(hass) { const d = globalThis.__wowBms?.devices(hass)?.[0]; return d ? { ...d.cfg } : { soh_entity: "sensor.battery_soh" }; }
   setConfig(c) {
     if (!c || !(c.soh_entity || c.cell_voltage_min_entity || c.cell_voltage_max_entity || c.cell_temp_max_entity || c.cell_entities)) {
       throw new Error(T(WI.lang(this._hass, c), "err_health"));
     }
     this._config = { chemistry: "lfp", delta_warn: 30, delta_alert: 60, temp_warn: 38, temp_alert: 45, cold_warn: 8, cold_alert: 0, soh_warn: 85, soh_alert: 70, animations: true, tap_action: "history", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
+    this.__wowCfg = c; this.__pk = JSON.stringify(this._priceOf(c));
     this._config.entity = c.soh_entity || c.cell_voltage_max_entity || c.cell_voltage_min_entity || c.cell_temp_max_entity || (c.cell_entities || [])[0];
     this._build();
     if (this._hass) this._update();
@@ -2262,6 +2298,7 @@ class BatteryHealthWowCard extends EwcBase {
       ...(c.alarm_entities || []), ...this._cells(), ...this._temps().map((t) => t.entity)].filter(Boolean);
   }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     const rb = !this._card || this._bl !== this._tl;
@@ -2739,13 +2776,17 @@ const RIVER_CSS = `
 `;
 
 class EnergyFlowWowCard extends EwcBase {
+  _priceOf(c) { return flowPrice(c); }
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {}), f = (re) => ids.find((i) => i.startsWith("sensor.") && re.test(i));
     return { solar_entity: f(/sun|solar|pv/) || "sensor.solar_power", grid_buy_entity: f(/grid_buy|import/), grid_sell_entity: f(/grid_sell|export/), battery_charge_entity: f(/battery_charge$/), battery_discharge_entity: f(/battery_discharge$/), battery_soc_entity: f(/soc|state_of_charge/) };
   }
   setConfig(c) {
     if (!c || !(c.solar_entity || c.grid_entity || c.grid_buy_entity || c.battery_power_entity || c.battery_charge_entity)) throw new Error(T(WI.lang(this._hass, c), "err_flow"));
-    this._config = { idle_threshold: 10, animations: true, tap_action: "history", default_view: "now", ...c };
+    const home = homePrice();
+    this._config = { idle_threshold: 10, animations: true, tap_action: "history", default_view: "now", ...(home ? { ...stripPrice(c), ...home } : c) };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
+    this.__wowCfg = c; this.__pk = JSON.stringify(this._priceOf(c));
     this._config.entity = c.home_entity || c.solar_entity || c.grid_buy_entity || c.grid_entity;
     this._view = this._config.default_view === "today" ? "today" : "now";
     this._day = null; this._shownV = null;
@@ -2761,22 +2802,19 @@ class EnergyFlowWowCard extends EwcBase {
   _isPrice(id) { return id === this._config.buy_price_entity || id === this._config.sell_price_entity; }
   _isEnergy(id) { return !this._isPrice(id) && isEnergyState(this._hass?.states[id]); }
   get _tariff() { const c = this._config; return c.tariff || (c.buy_price_entity ? "sensor" : c.price_peak !== undefined ? "2.0td" : "fixed"); }
+  /* The time-of-use schedule of the price in use, rebuilt only when the config changes. */
+  get _tou() { const c = this._config; if (this.__touC !== c) { this.__touC = c; this.__tou = TOU.of({ ...c, tariff: this._tariff }); } return this.__tou; }
   _fac(id) { const st = this._hass?.states[id]; return this._isPrice(id) ? priceF(st) : unitFactor(st?.attributes?.unit_of_measurement); }
   /* ISO currency code: the card's `currency` (code or symbol), else Home Assistant's */
   get _cur() { return curOf(this._hass, this._config); }
   get _hasPrice() {
     const c = this._config, ok = (v) => v !== undefined && v !== null && v !== "" && !isNaN(Number(v)), tf = this._tariff;
-    return tf === "sensor" ? !!c.buy_price_entity || ok(c.buy_price) : tf === "2.0td" ? ok(c.price_peak) || ok(c.price_flat) || ok(c.price_valley) : ok(c.buy_price);
+    return tf === "sensor" ? !!c.buy_price_entity || ok(c.buy_price) : tf === "2.0td" || tf === "tou" ? TOU.ok(this._tou) : ok(c.buy_price);
   }
   /* Price per kWh for a bucket (sensor if configured, otherwise the fixed price). */
   _px(kind, get, t = Date.now()) {
     const c = this._config, e = c[`${kind}_price_entity`], f = c[`${kind}_price`], ok = (x) => x !== undefined && x !== null && x !== "" && !isNaN(Number(x));
-    if (kind === "buy" && this._tariff === "2.0td") {
-      const per = td20(t), pv = c[`price_${per}`];
-      if (ok(pv)) return Number(pv);
-      const any = ["price_flat", "price_peak", "price_valley"].map((k) => c[k]).find(ok);
-      return any !== undefined ? Number(any) : null;
-    }
+    if (kind === "buy" && this._tou) return TOU.px(this._tou, t);
     const v = e && (kind === "sell" || this._tariff === "sensor") ? get(e) : null;
     if (v !== null && v !== undefined && !isNaN(v)) return v;
     return f !== undefined && f !== null && f !== "" && !isNaN(Number(f)) ? Number(f) : null;
@@ -2802,7 +2840,8 @@ class EnergyFlowWowCard extends EwcBase {
       let cost = 0, inc = 0, base = 0, bat = 0;
       if (pb !== null) {
         cost = I.gb * k * pb; base = A.home * k * pb; bat += (A.L["bat>home"] - A.L["grid>bat"]) * k * pb;
-        if (this._tariff === "2.0td") { const per = td20(tm), o = (T.per = T.per || { peak: { wh: 0, cost: 0, home: 0 }, flat: { wh: 0, cost: 0, home: 0 }, valley: { wh: 0, cost: 0, home: 0 } })[per]; o.wh += E(I.gb); o.cost += cost; o.home += E(A.home); }
+        const pu = this._tou;
+        if (pu) { if (!T.per) { T.per = {}; touKeys(pu).forEach((k) => { T.per[k] = { wh: 0, cost: 0, home: 0 }; }); } const o = T.per[touKey(pu, tm)]; o.wh += E(I.gb); o.cost += cost; o.home += E(A.home); }
         T.pbE += I.gb * k * pb; T.pbSum += pb; T.pbN++; T.pbMin = T.pbMin === null ? pb : Math.min(T.pbMin, pb); T.pbMax = T.pbMax === null ? pb : Math.max(T.pbMax, pb);
       }
       if (ps !== null) { inc = I.gs * k * ps; bat += (A.L["bat>grid"] - A.L["solar>bat"]) * k * ps; }
@@ -2822,6 +2861,7 @@ class EnergyFlowWowCard extends EwcBase {
   }
   _all() { return this._ids(); }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     const rb = !this._card || this._bl !== this._tl;
@@ -2918,6 +2958,7 @@ class EnergyFlowWowCard extends EwcBase {
     this._el.money = $(".money"); this._el.mi = [...this.shadowRoot.querySelectorAll(".money .mi")];
     this._card.addEventListener("click", (e) => {
       if (e.target.closest(".lnk")) return;
+      if (e.target.closest(".money") && showCost(this._config) && !this._hasPrice) { globalThis.__wowSettings.open(this._hass, "price"); return; }
       const was = this._el.tip.classList.contains("on");
       this._tipOff();
       if (!was && !e.target.closest(".seg2,.nh")) this._openPanel();
@@ -2987,7 +3028,7 @@ class EnergyFlowWowCard extends EwcBase {
     const tf = this._tariff, pn = T.unit === "p" && showCost(this._config) && this._hasPrice && tf !== "fixed" ? this._pxNow("buy") : null;
     if (pn !== null) {
       const px = `<b>${fPx(pn, lang, this._cur)}</b>`;
-      if (tf === "2.0td") { const per = td20(Date.now()); s += ` <i>·</i> ${t("say_period", { p: `<span class="pc" style="color:rgb(${TD_COL[per]})">${t(`td_${per}`)}</span>`, px })}`; }
+      if (this._tou) { const per = touKey(this._tou, Date.now()); s += ` <i>·</i> ${t("say_period", { p: `<span class="pc" style="color:rgb(${TD_COL[per]})">${touName(this._tou, per, t)}</span>`, px })}`; }
       else s += ` <i>·</i> ${t("say_price", { px })}`;
     }
     if (T.unit === "e" && home > 1) {
@@ -3142,6 +3183,10 @@ class EnergyFlowWowCard extends EwcBase {
       set(2, self === null ? "–" : `${fnum(self, 0, lang)} %`);
       this._el.money.title = this._t(this._hasPrice ? "tap_money" : "add_price");
     }
+    // Without a price the strip invites to set it, and opens the settings there.
+    const ask = showCost(this._config) && !this._hasPrice, go = this._el.money.querySelector(".mgo span");
+    go.textContent = this._t(ask ? "set_price" : "see_detail");
+    this.shadowRoot.getElementById("money-desc").textContent = this._t(ask ? "add_price" : "see_stats");
   }
 
   /* Tapping a label opens that entity's history in the same dialog. */
@@ -3194,7 +3239,7 @@ const ADV = (lg, extra = []) => ({ type: "expandable", name: "", flatten: true, 
   { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) },
   { name: "theme", selector: S_SEL(THEME_OPTS(lg)) },
   LANG_SEL(lg),
-  { name: "animations", selector: S_BOOL },
+  { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
 ] });
 const EXP = (title, schema) => ({ type: "expandable", name: "", flatten: true, title, schema });
 const KIND_KEYS = ["solar", "consumption", "charge", "discharge", "grid_buy", "grid_sell", "generic"];
@@ -3274,31 +3319,23 @@ const SCHEMAS = (lg) => ({
     EXP(T(lg, "sec_names"), [
       { type: "grid", name: "", flatten: true, schema: [{ name: "solar_name", selector: S_TXT }, { name: "grid_name", selector: S_TXT }, { name: "home_name", selector: S_TXT }, { name: "battery_name", selector: S_TXT }] },
       { name: "default_view", selector: S_SEL([["now", T(lg, "now_c")], ["today", T(lg, "today")]]) }, { name: "idle_threshold", selector: S_NUM(0, 1000) },
-      { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) }, { name: "theme", selector: S_SEL(THEME_OPTS(lg)) }, LANG_SEL(lg), { name: "animations", selector: S_BOOL },
+      { name: "tap_action", selector: S_SEL(TAP_OPTS(lg)) }, { name: "theme", selector: S_SEL(THEME_OPTS(lg)) }, LANG_SEL(lg), { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
     ]),
   ],
 });
 
 /* Electricity price: fields depend on the selected tariff. */
 const tariffOf = (c) => c.tariff || (c.buy_price_entity ? "sensor" : c.price_peak !== undefined || c.price_flat !== undefined || c.price_valley !== undefined ? "2.0td" : "fixed");
-const TARIFF_OPTS = (lg) => [["fixed", T(lg, "o_fixed")], ["2.0td", T(lg, "o_td")], ["sensor", T(lg, "o_sensor")]];
-const PRICE_EXP = (c, lg, sym) => {
-  const tf = tariffOf(c), P = (n) => ({ name: n, selector: S_NUM(0, 2, 0.001, `${sym}/kWh`) });
-  return EXP(T(lg, "price"), [
-    { name: "show_cost", selector: S_BOOL },
-    { name: "tariff", selector: S_SEL(TARIFF_OPTS(lg)) },
-    ...(tf === "2.0td" ? [{ type: "grid", name: "", flatten: true, schema: [P("price_peak"), P("price_flat"), P("price_valley")] }]
-      : tf === "sensor" ? [{ name: "buy_price_entity", selector: S_ENT() }, P("buy_price")] : [P("buy_price")]),
-    { type: "grid", name: "", flatten: true, schema: [P("sell_price"), { name: "currency", selector: S_TXT }] },
-    { name: "sell_price_entity", selector: S_ENT() },
-  ]);
-};
+/* `tou` (by the hour) is set in the WOW Cards settings or in YAML; the editor only shows it when a card has it. */
+const TARIFF_OPTS = (lg, c) => [["fixed", T(lg, "o_fixed")], ["2.0td", T(lg, "o_td")], ...(c?.tariff === "tou" ? [["tou", T(lg, "o_tou")]] : []), ["sensor", T(lg, "o_sensor")]];
+/* Energy Flow: the price is the home's, set in WOW Cards settings (the line at the top of the editor). */
+const PRICE_EXP = (c, lg) => EXP(T(lg, "price"), [{ name: "show_cost", selector: S_BOOL }]);
 /* Smaller cards: inherit the energy flow tariff or use their own. */
 const PRICE_TILE = (c, lg, sym) => {
   const tf = c.tariff || (wowOwnPrice(c) ? wowOwnPrice(c).tariff : "inherit"), P = (n) => ({ name: n, selector: S_NUM(0, 2, 0.001, `${sym}/kWh`) });
   return EXP(T(lg, "price"), [
     { name: "show_cost", selector: S_BOOL },
-    { name: "tariff", selector: S_SEL([["inherit", T(lg, "o_inherit")], ...TARIFF_OPTS(lg)]) },
+    { name: "tariff", selector: S_SEL([["inherit", T(lg, "o_inherit")], ...TARIFF_OPTS(lg, c)]) },
     ...(tf === "2.0td" ? [{ type: "grid", name: "", flatten: true, schema: [P("price_peak"), P("price_flat"), P("price_valley")] }]
       : tf === "sensor" ? [{ name: "buy_price_entity", selector: S_ENT() }] : tf === "fixed" ? [P("buy_price")] : []),
     ...(tf !== "inherit" ? [P("sell_price")] : []),
@@ -3308,6 +3345,8 @@ const schemaFor = (t, c, lg, sym) => (SCHEMAS(lg)[t] || []).map((x) => (x === "_
 const tariffTxt = (p, lang, lg, hass) => {
   if (!p) return "";
   const f = (v) => fnum(Number(v), 3, lang), cur = curOf(hass, p);
+  const u = p.tariff === "tou" ? TOU.of(p) : null;
+  if (u) return T(lg, "tt_tou", { p: touKeys(u).map((k, i) => `${touName(u, k, (x) => T(lg, x))} ${okN(u.prices[i]) ? f(u.prices[i]) : "–"}`).join(" · "), c: WI.curSym(lang, cur) });
   return p.tariff === "2.0td" ? T(lg, "tt_td", { p: f(p.price_peak), f: f(p.price_flat), v: f(p.price_valley), c: WI.curSym(lang, cur) })
     : p.tariff === "sensor" ? T(lg, "tt_sensor", { id: p.buy_price_entity }) : T(lg, "tt_fixed", { px: fPx(Number(p.buy_price), lang, cur) });
 };
@@ -3321,7 +3360,7 @@ function dynHelp(name, hass, c, lg) {
     return v ? t("h_cap_auto", v) : t("h_cap_none", { ex: `660 Ah × ${fx(51.2, 1)} V = ${fx(33.8, 1)} kWh` });
   }
   if (name === "show_cost") {
-    const own = wowOwnPrice(c), sh = window.__wowPrice || lsGet(WOW_LS.price), ty = c.type || "";
+    const own = wowOwnPrice(c), sh = homePrice() || legacyPrice(), ty = c.type || "";
     const always = t("h_cost_always");
     if (c.show_cost === false) return t("h_cost_hidden") + always;
     if (/energy-flow/.test(ty)) return t("h_cost_flow") + always;
@@ -3330,7 +3369,7 @@ function dynHelp(name, hass, c, lg) {
     return sh ? t("h_cost_shared", { t: tariffTxt(sh, lang, lg, hass) }) + always : t("h_cost_none");
   }
   if (name === "reserve") return t("h_reserve");
-  if (name === "tariff") return tariffOf(c) === "2.0td" ? t("h_tariff_td") : undefined;
+  if (name === "tariff") return tariffOf(c) === "2.0td" ? t("h_tariff_td") : tariffOf(c) === "tou" ? t("h_tariff_tou") : undefined;
   if (name === "currency") return t("h_currency", { c: WI.curSym(lang, WI.currency(hass, {})) });
   const id = c[name];
   if (typeof id === "string" && /_entity$/.test(name) && !/price|soc/.test(name) && isEnergyState(hass?.states[id])) return t("h_counter");
@@ -3354,9 +3393,11 @@ class EwcEditor extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const v = { ...ev.detail.value };
+        // Energy Flow follows the home price: an old price of its own goes once the home has one.
+        if (/energy-flow/.test(String(v.type || this._config.type)) && homePrice()) PRICE_KEYS.forEach((k) => delete v[k]);
         Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || (Array.isArray(v[k]) && !v[k].length) || (k.startsWith("layout_") && v[k] === "default") || (k === "tariff" && v[k] === "inherit") || (k === "show_cost" && v[k] === true) || (k === "language" && v[k] === "auto")) delete v[k]; });
         this._config = v;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
@@ -3365,10 +3406,50 @@ class EwcEditor extends HTMLElement {
     this._form.hass = this._hass;
     const sch = schemaFor(t, this._config, lg, sym), key = JSON.stringify(sch);
     if (key !== this._schKey) { this._schKey = key; this._form.schema = sch; }
-    const data = t === "energy-flow-wow-card" ? { ...this._config, tariff: tariffOf(this._config) }
+    const data = t === "energy-flow-wow-card" ? this._config
       : t === "energy-wow-card" ? { show_cost: true, ...this._config, tariff: this._config.tariff || (wowOwnPrice(this._config) ? wowOwnPrice(this._config).tariff : "inherit") }
       : t === "battery-wow-card" ? { show_cost: true, ...this._config } : this._config;
-    this._form.data = { language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data };
+    this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...(t === "energy-flow-wow-card" && data.show_cost === undefined ? { show_cost: true } : {}), ...data });
+    globalThis.__wowSettings.edLink(this, t === "battery-health-wow-card" ? undefined : "price"); // the home price, at the top of the editor
+    if (t === "battery-health-wow-card") this._bhPick(lg);
+  }
+  /* Battery Health: one button per battery Home Assistant knows, which fills in every field at once. */
+  _bhPick(lg) {
+    const B = globalThis.__wowBms, h = this._hass;
+    if (h.entities !== this._bhEnt) { this._bhEnt = h.entities; this._bhList = B ? B.devices(h).slice(0, 4) : []; }
+    const list = this._bhList, done = this._bhDone;
+    const key = `${lg}|${done ? `${done.name}|${done.n}` : ""}|${list.map((d) => `${d.id}:${d.n}`).join()}`;
+    let box = this.querySelector(":scope > .wow-bh-pick");
+    if (box?.dataset.k === key) return;
+    box?.remove();
+    if (!list.length) return;
+    box = document.createElement("div");
+    box.className = "wow-bh-pick";
+    box.dataset.k = key;
+    box.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:10px 12px;margin:0 0 16px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--secondary-text-color);background:rgba(var(--rgb-primary-color,3,169,244),.08)";
+    const txt = document.createElement("span");
+    txt.style.cssText = "flex:1 1 100%";
+    txt.setAttribute("role", "status");
+    txt.textContent = done ? T(lg, "bh_done", { n: done.n, d: done.name }) : T(lg, "bh_fill");
+    box.appendChild(txt);
+    for (const d of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.cssText = "padding:6px 12px;border-radius:999px;border:1px solid var(--primary-color);background:none;font:inherit;font-weight:600;color:var(--primary-color);cursor:pointer";
+      b.textContent = T(lg, "bh_btn", { d: d.name, n: d.n });
+      if (d.model) b.title = d.model;
+      b.addEventListener("click", () => {
+        // the battery's sensors replace every entity field; name, layout, chemistry and thresholds stay
+        const keep = Object.fromEntries(Object.entries(this._config).filter(([k]) => !/_entit(y|ies)$/.test(k)));
+        const cfg = { ...keep, ...d.cfg };
+        this._bhDone = { name: d.name, n: d.n };
+        this._config = cfg;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(cfg) }, bubbles: true, composed: true }));
+        this._render();
+      });
+      box.appendChild(b);
+    }
+    this.insertBefore(box, this._form);
   }
 }
 if (!customElements.get("energy-wow-editor")) customElements.define("energy-wow-editor", EwcEditor);

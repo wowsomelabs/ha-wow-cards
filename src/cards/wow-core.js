@@ -15,6 +15,11 @@
  *   hour(x, lang)            chart axis hour, from a time or an hour of the day (0–24): "14h" or "2 PM".
  *   currency, money, minUnit, curSym   currency helpers (see below).
  *
+ * globalThis.__wowSettings
+ *   anim(card, cfg)          animations for a card: card > this device > home > default (see below).
+ *   hass(h), setHome, setDevice, on(fn), animSel(), edIn(data)   levels, writing and editors.
+ *   open(hass, section), edLink(editor)   the settings screen over any page, and the editors' link to it.
+ *
  * globalThis.__wowA11y
  *   describe(el, text)       accessible name from the element's visible text (WCAG 2.5.3) and
  *                            `text` (keyboard hints, details that are not shown) as its description.
@@ -29,6 +34,7 @@
   /* Strings shared by every card: durations, relative times and common editor options. */
   const COMMON = {
     en: {
+      set_auto: "Automatic · {v}, {src}", set_on: "On", set_off: "Off", set_src_home: "home setting", set_src_device: "this device", set_src_default: "default",
       dur_lt1: "less than 1 min", dur_m: "{n} min", dur_h: "{h} h", dur_hm: "{h} h {m} min", dur_d: { one: "{n} day", other: "{n} days" },
       ago_now: "just now", ago_m: "{n} min ago", ago_h: "{h} h ago", ago_hm: "{h} h {m} min ago", ago_yday: "since yesterday", ago_d: "{n} days ago",
       now: "now", unavailable: "Offline", more_info: "More info",
@@ -41,6 +47,7 @@
       timeline: "Timeline", each_day: "Each day", not_yet: "not here yet",
     },
     es: {
+      set_auto: "Automático · {v}, {src}", set_on: "Activadas", set_off: "Desactivadas", set_src_home: "ajuste de la casa", set_src_device: "este dispositivo", set_src_default: "por defecto",
       dur_lt1: "menos de 1 min", dur_m: "{n} min", dur_h: "{h} h", dur_hm: "{h} h {m} min", dur_d: { one: "{n} día", other: "{n} días" },
       ago_now: "ahora mismo", ago_m: "hace {n} min", ago_h: "hace {h} h", ago_hm: "hace {h} h {m} min", ago_yday: "desde ayer", ago_d: "hace {n} días",
       now: "ahora", unavailable: "Sin conexión", more_info: "Más información",
@@ -53,6 +60,7 @@
       timeline: "Línea de tiempo", each_day: "Cada día", not_yet: "todavía no ha llegado",
     },
     ca: {
+      set_auto: "Automàtic · {v}, {src}", set_on: "Activades", set_off: "Desactivades", set_src_home: "ajust de la casa", set_src_device: "aquest dispositiu", set_src_default: "per defecte",
       dur_lt1: "menys d'1 min", dur_m: "{n} min", dur_h: "{h} h", dur_hm: "{h} h {m} min", dur_d: { one: "{n} dia", other: "{n} dies" },
       ago_now: "ara mateix", ago_m: "fa {n} min", ago_h: "fa {h} h", ago_hm: "fa {h} h {m} min", ago_yday: "des d'ahir", ago_d: "fa {n} dies",
       now: "ara", unavailable: "Sense connexió", more_info: "Més informació",
@@ -171,4 +179,110 @@
     el.setAttribute("aria-describedby", d.id);
   };
   globalThis.__wowA11y = { v: 1, describe };
+
+  /*
+   * Settings in three levels: card > this device > home > default.
+   * - home: Home Assistant's system store (frontend/*_system_data, key "wow_cards"), shared by every
+   *   user and device and updated live; only admins write it. Without that store (Home Assistant
+   *   before 2025.12) it falls back to this browser's localStorage, and `status` says so.
+   * - device: this browser's localStorage, for things like "no animations on the old kitchen tablet".
+   * A card applies the result to its own config (see anim()), so every place that reads
+   * `_config.animations` follows the levels, and is updated when a level changes.
+   */
+  const KEY = "wow_cards", LS_HOME = "wow-cards-home", LS_DEV = "wow-cards-device";
+  const readLS = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  const writeLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } };
+  const S = { home: null, device: readLS(LS_DEV), status: "loading", conn: null, cards: new Set(), subs: new Set() };
+  /* Cards are held weakly: Home Assistant drops and rebuilds them, and may reconnect one later. */
+  const notify = () => {
+    for (const ref of S.cards) {
+      const card = ref.deref();
+      if (!card) { S.cards.delete(ref); continue; }
+      if (!card.isConnected || !card._config) continue;
+      card._config.animations = resolve("animations", card.__wowAnim, true);
+      card._card?.classList.toggle("noanim", card._config.animations === false);
+      try { card.__wowOnSettings?.(); } catch (e) { console.warn("wow settings", e); } // other settings, such as the price
+    }
+    migrate();
+    S.subs.forEach((f) => { try { f(); } catch (e) { console.warn("wow settings", e); } });
+  };
+  /* Card values: true/false as before, or "on" / "off"; anything else ("auto", unset) inherits. */
+  const cardVal = (v) => (v === true || v === "on" ? true : v === false || v === "off" ? false : undefined);
+  const levelOf = (key, raw) => {
+    if (cardVal(raw) !== undefined) return "card";
+    if (S.device[key] !== undefined) return "device";
+    if (S.home?.[key] !== undefined) return "home";
+    return "default";
+  };
+  const resolve = (key, raw, def) => {
+    const lv = levelOf(key, raw);
+    return lv === "card" ? cardVal(raw) : lv === "device" ? S.device[key] : lv === "home" ? S.home[key] : def;
+  };
+  /* Starts (once per connection) listening to the home settings. Cards call it from `set hass`. */
+  const hass = (h) => {
+    if (h) S.h = h;
+    const conn = h?.connection;
+    if (!conn || conn === S.conn) return;
+    S.conn = conn;
+    try {
+      conn.subscribeMessage((ev) => { S.home = ev?.value && typeof ev.value === "object" ? ev.value : {}; S.status = "home"; notify(); }, { type: "frontend/subscribe_system_data", key: KEY })
+        .catch(() => { S.home = readLS(LS_HOME); S.status = "local"; notify(); });
+    } catch (e) { S.home = readLS(LS_HOME); S.status = "local"; notify(); }
+  };
+  /* Called from a card's setConfig: remembers the card's own value and returns the one to use. */
+  const anim = (card, c) => {
+    card.__wowAnim = c?.animations;
+    if (!card.__wowRef) S.cards.add((card.__wowRef = new WeakRef(card)));
+    return resolve("animations", c?.animations, true);
+  };
+  const setHome = async (h, patch) => {
+    const next = { ...(S.home || {}), ...patch, version: 1 }; // version: lets a future release migrate what is stored
+    Object.keys(next).forEach((k) => next[k] === undefined && delete next[k]);
+    if (S.status === "home") await h.callWS({ type: "frontend/set_system_data", key: KEY, value: next });
+    else { writeLS(LS_HOME, next); S.home = next; notify(); }
+  };
+  /*
+   * Once: the electricity price older versions kept in each browser ("wow-energy-price", written by
+   * the Energy Flow card) moves to the home, the first time an admin opens a page with WOW cards.
+   */
+  const migrate = () => {
+    const h = S.h;
+    if (S.status !== "home" || S.home?.price || S.mig || !h?.user?.is_admin) return;
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem("wow-energy-price") || "null"); } catch (e) { /* unreadable */ }
+    if (!p || typeof p !== "object" || !p.tariff) return;
+    S.mig = 1;
+    setHome(h, { price: p }).catch(() => { S.mig = 0; });
+  };
+  const setDevice = (patch) => {
+    S.device = { ...S.device, ...patch };
+    Object.keys(S.device).forEach((k) => S.device[k] === undefined && delete S.device[k]);
+    writeLS(LS_DEV, S.device);
+    notify();
+  };
+  if (typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === LS_DEV) { S.device = readLS(LS_DEV); notify(); } else if (e.key === LS_HOME && S.status === "local") { S.home = readLS(LS_HOME); notify(); } });
+  /* Editors: a select (automatic, on, off) whose automatic option says what it inherits, and from where. */
+  const animSel = (lg = haLang()) => {
+    const lv = levelOf("animations"), v = resolve("animations", undefined, true);
+    const src = t(null, lg, `set_src_${lv}`), on = t(null, lg, v ? "set_on" : "set_off").toLowerCase();
+    return { select: { mode: "dropdown", options: [
+      { value: "auto", label: t(null, lg, "set_auto", { v: on, src }) },
+      { value: "on", label: t(null, lg, "set_on") },
+      { value: "off", label: t(null, lg, "set_off") },
+    ] } };
+  };
+  /* Editors: the card's value as the select shows it */
+  const edIn = (data) => { const v = cardVal(data?.animations); return { ...data, animations: v === true ? "on" : v === false ? "off" : "auto" }; };
+  /* Editors: back to the YAML older versions read (true / false), or nothing when automatic */
+  const edOut = (cfg) => { const v = cardVal(cfg?.animations), o = { ...cfg }; if (v === undefined) delete o.animations; else o.animations = v; return o; };
+  /* The settings screen and the editors' link to it live in the settings bundle, loaded on first use. */
+  const later = (fn) => (...a) => {
+    globalThis.__wowLoader?.load?.("settings")?.catch?.(() => {}); // the loader ignores whenDefined from our own bundles
+    return customElements.whenDefined("wow-settings-card").then((C) => C[fn]?.(...a));
+  };
+  globalThis.__wowSettings = {
+    v: 1, KEY, hass, anim, resolve, levelOf, setHome, setDevice, animSel, edIn, edOut, migrate, open: later("open"), edLink: later("edLink"),
+    get home() { return S.home; }, get device() { return S.device; }, get status() { return S.status; }, get h() { return S.h; },
+    on: (f) => { S.subs.add(f); return () => S.subs.delete(f); },
+  };
 })();

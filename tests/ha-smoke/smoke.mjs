@@ -71,7 +71,8 @@ function ws(token) {
 const DASH = {
   "energy-wow-card": { entity: "sensor.solar_power" },
   "battery-wow-card": { entity: "sensor.battery_soc", power_entity: "sensor.battery_power" },
-  "energy-flow-wow-card": { solar_entity: "sensor.solar_power", home_entity: "sensor.house_consumption", battery_power_entity: "sensor.battery_power", battery_soc_entity: "sensor.battery_soc" },
+  // with a price of its own, as before 1.1: it must move to the home settings when an admin opens the dashboard
+  "energy-flow-wow-card": { solar_entity: "sensor.solar_power", home_entity: "sensor.house_consumption", battery_power_entity: "sensor.battery_power", battery_soc_entity: "sensor.battery_soc", tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07 },
   "battery-health-wow-card": { soc_entity: "sensor.battery_soc", soh_entity: "sensor.battery_soc" },
   "consumption-wow-card": { total_entity: "sensor.house_consumption" },
   "climate-wow-card": { entity: "climate.living_room" },
@@ -88,6 +89,9 @@ const DASH = {
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "safety-wow-card": {},
+  "water-wow-card": {},
+  "meter-wow-card": {},
 };
 
 await waitForHA();
@@ -108,7 +112,38 @@ const doors = { title: "Doors", path: "doors", type: "sections", sections: [
   { type: "grid", cards: lab("Sliding gate", "sliding_gate", { door_type: "sliding", travel_time: 20, pulse_mode: "reverse", confirm: "never" }) },
   { type: "grid", cards: lab("Garage door", "garage", { door_type: "tilt", travel_time: 15, pulse_mode: "stop_opening", confirm: "never" }) },
 ] };
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", cards: types.map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) })) }, doors] } });
+// Safety lab: simulated smoke, CO and gas detectors next to the switches that set them off.
+// Water WOW and Radar's leaks, safety and maintenance modes next to it, with leaks, a main valve and a battery to play with.
+const safety = { title: "Safety", path: "safety", type: "sections", max_columns: 2, sections: [
+  { type: "grid", cards: [
+    { type: "custom:safety-wow-card" },
+    { type: "custom:water-wow-card" },
+    { type: "custom:radar-wow-card", preset: "leaks" },
+    { type: "custom:radar-wow-card", preset: "safety" },
+    { type: "custom:radar-wow-card", preset: "care" },
+  ] },
+  { type: "grid", cards: [{ type: "custom:meter-wow-card" }, { type: "entities", title: "Simulated devices", entities: [
+    "input_boolean.sim_kitchen_smoke", "input_boolean.sim_kitchen_gas", "input_boolean.sim_boiler_co", "input_boolean.sim_hall_offline",
+    "input_boolean.sim_bathroom_leak", "input_boolean.sim_kitchen_leak", "input_boolean.sim_auto_close", "input_number.sim_mailbox_battery",
+    "input_boolean.sim_tap_open", "input_number.sim_water_meter", "input_number.sim_gas_meter",
+  ] }] },
+] };
+// A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
+// edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
+const GROUPS = [
+  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
+  ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["People", ["person-wow-card", "radar-wow-card"]],
+  ["WOW Cards", []],
+];
+const placed = new Set(GROUPS.flatMap(([, g]) => g));
+GROUPS.at(-1)[1].push(...types.filter((t) => !placed.has(t)));
+const sections = GROUPS.map(([heading, g]) => ({
+  type: "grid",
+  cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
+}));
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety] } });
 conn.close();
 
 const browser = await chromium.launch();
@@ -132,6 +167,31 @@ for (const t of types) {
   report.push(`${n ? "✓" : "✗"} ${t}`);
   if (!n) fail = true;
 }
+// Settings: the home level lives in Home Assistant's system store (frontend/*_system_data), an internal
+// part of its frontend. A write must reach the cards at once; if a Home Assistant release drops or
+// changes it, this fails here and in the nightly run against the Home Assistant beta.
+const settings = await page.evaluate(async () => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const S = globalThis.__wowSettings, hass = document.querySelector("home-assistant")?.hass;
+  const card = deep(document, "light-wow-card")[0];
+  if (!S || !hass || !card) return { error: "settings, hass or a light card not found" };
+  const status = S.status, before = card._config.animations;
+  await S.setHome(hass, { animations: false });
+  await new Promise((r) => setTimeout(r, 1500));
+  const after = card._config.animations;
+  const stored = await hass.callWS({ type: "frontend/get_system_data", key: "wow_cards" });
+  await S.setHome(hass, { animations: undefined });
+  await new Promise((r) => setTimeout(r, 1500));
+  return { status, before, after, stored: stored?.value, restored: card._config.animations };
+});
+const settingsOk = settings.status === "home" && settings.before === true && settings.after === false && settings.stored?.animations === false && settings.restored === true
+  && settings.stored?.price?.tariff === "2.0td" && settings.stored?.price?.price_peak === 0.18; // the Energy Flow price moved to the home
+report.push(`${settingsOk ? "✓" : "✗"} settings in the system store ${JSON.stringify(settings)}`);
+if (!settingsOk) fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));

@@ -15,14 +15,15 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
-    "lint": "eslint . --quiet && node scripts/security-ratchet.mjs",
+    "lint": "eslint . --quiet && node scripts/security-ratchet.mjs && node scripts/check-readme.mjs",
     "lint:fix": "eslint . --fix",
     "lang": "node scripts/check-language.mjs",
     "size": "node scripts/check-size.mjs",
+    "bench": "node tests/migrator-bench/bench.mjs",
     "test": "playwright test",
     "test:security": "playwright test --project=security",
     "test:perf": "playwright test --project=performance",
-    "check": "npm run build && npm run lint && npm run lang && npm run size && npm test",
+    "check": "npm run build && npm run lint && npm run lang && npm run size && npm run bench && npm test",
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {

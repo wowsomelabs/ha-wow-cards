@@ -1,5 +1,7 @@
 {
-  "core": 3.4,
+  "core": 4.7,
+  "tariff": 1.5,
+  "bms": 2,
   "energy": 76,
   "consumption": 38,
   "climate": 32,
@@ -11,6 +13,10 @@
   "alarm": 22,
   "control": 36,
   "person": 24,
-  "radar": 45,
-  "migrator": 30
+  "radar": 48,
+  "migrator": 31,
+  "settings": 16.5,
+  "safety": 10,
+  "water": 12,
+  "meter": 11
 }

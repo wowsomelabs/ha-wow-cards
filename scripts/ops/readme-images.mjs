@@ -17,7 +17,8 @@ const WIDTH = 400; // shown at 200 px in the README table, so it stays sharp on 
 const FPS = 10;
 const SECONDS = 4;
 
-/* README file name, and the entity name shown on the card. */
+/* README file name, and the entity name shown on the card. A "#variant" after the card records the
+ * same card again with its own EXTRA and STORY (Radar's presets, for instance). */
 const CARDS = {
   "energy-wow-card": ["energy", "Solar"],
   "battery-wow-card": ["battery", "Home battery"],
@@ -37,7 +38,12 @@ const CARDS = {
   "control-wow-button": ["control-button", "Coffee machine"],
   "person-wow-card": ["person", "Alex"],
   "radar-wow-card": ["radar", "Kitchen window"],
+  "radar-wow-card#care": ["radar-care", "Sensor"],
+  "radar-wow-card#safety": ["radar-safety", "Sensor"],
   "wow-migrator-card": ["migrator", "Home"],
+  "safety-wow-card": ["safety", "Kitchen"],
+  "water-wow-card": ["water", "Bathroom"],
+  "meter-wow-card": ["meter", "Water meter"],
 };
 
 /*
@@ -64,6 +70,13 @@ const STORY = {
   "control-wow-button": [[0.8, { "switch.s": { state: "off" } }], [2.4, { "switch.s": { state: "on" } }]],
   "person-wow-card": [[1, { "person.p": { state: "not_home" }, "device_tracker.p": { state: "not_home" } }]],
   "radar-wow-card": [[1, { "binary_sensor.win": { state: "on" } }]],
+  "radar-wow-card#care": [[1.2, { "sensor.hall_motion_battery": { state: 12 } }]],
+  "radar-wow-card#safety": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
+  "safety-wow-card": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
+  // Water rises with the leak; then the main valve closes and opening it again takes a hold.
+  // Water keeps running: the meter moves 0.1 L a second, 6 L/min, and the litres of today go up.
+  "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
+  "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
 };
 
 /*
@@ -74,7 +87,57 @@ const W = { unit_of_measurement: "W", device_class: "power", state_class: "measu
 const V = { unit_of_measurement: "V", device_class: "voltage", state_class: "measurement" };
 const C = { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" };
 const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.333, 3.337, 3.331, 3.334, 3.342, 3.33, 3.332];
+const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
+const BAT = (v, friendly_name) => [String(v), { device_class: "battery", unit_of_measurement: "%", friendly_name }];
 const EXTRA = {
+  // Maintenance: a battery runs low during the recording, next to an update waiting to be installed.
+  "radar-wow-card#care": {
+    height: 250,
+    config: { preset: "care" },
+    states: {
+      "sensor.soc": BAT(64, "Home battery"),
+      "sensor.hall_motion_battery": BAT(23, "Hall thermometer battery"), "sensor.front_door_battery": BAT(8, "Mailbox battery"),
+      "sensor.kitchen_window_battery": BAT(71, "Kitchen window battery"),
+      "update.kitchen_plug_firmware": ["on", { friendly_name: "Kitchen plug firmware", installed_version: "1.2.0", latest_version: "1.3.0", supported_features: 1 }],
+    },
+  },
+  // Safety: a window is tampered with, then smoke in the kitchen goes first.
+  "radar-wow-card#safety": {
+    height: 190,
+    config: { preset: "safety" },
+    states: {
+      "binary_sensor.k_smoke": SMOKE("smoke", "Kitchen smoke"), "binary_sensor.b_co": SMOKE("carbon_monoxide", "Boiler room CO"),
+      "binary_sensor.w_tamper": ["on", { device_class: "tamper", friendly_name: "Office window tamper" }],
+    },
+  },
+  // Calm, then smoke in the kitchen: the card grows, so the frame is as tall as the alarm.
+  "safety-wow-card": {
+    height: 340,
+    config: { entities: ["binary_sensor.k_smoke", "binary_sensor.l_smoke", "binary_sensor.b_co", "binary_sensor.k_gas"] },
+    states: {
+      "binary_sensor.k_smoke": SMOKE("smoke", "Kitchen smoke detector"), "binary_sensor.l_smoke": SMOKE("smoke", "Living room smoke detector"),
+      "binary_sensor.b_co": SMOKE("carbon_monoxide", "Boiler room CO detector"), "binary_sensor.k_gas": SMOKE("gas", "Kitchen gas detector"),
+    },
+  },
+  // The night warning shows when recorded after 6:00: every hour from 1:00 to 5:00 had water.
+  "meter-wow-card": {
+    config: { entity: "sensor.water_meter", price: 2.1 },
+    states: { "sensor.water_meter": ["312.5", { device_class: "water", state_class: "total_increasing", unit_of_measurement: "m³" }] },
+    stats: { "sensor.water_meter": {
+      hours: { 1: 4, 2: 3, 3: 4, 4: 3, 5: 4, 6: 12, 7: 85, 8: 120, 9: 40, 10: 18, 11: 9, 12: 30, 13: 55, 14: 22, 15: 8, 16: 10, 17: 26, 18: 48, 19: 95, 20: 60, 21: 30, 22: 12 },
+      five: [4, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 30],
+    } },
+  },
+  "water-wow-card": {
+    height: 346,
+    config: { entities: ["binary_sensor.bath_leak", "binary_sensor.sink_leak", "binary_sensor.washer_leak"], valve: "valve.main" },
+    states: {
+      "binary_sensor.bath_leak": ["off", { device_class: "moisture", friendly_name: "Bathroom leak sensor" }],
+      "binary_sensor.sink_leak": ["off", { device_class: "moisture", friendly_name: "Kitchen sink leak sensor" }],
+      "binary_sensor.washer_leak": ["off", { device_class: "moisture", friendly_name: "Washing machine leak sensor" }],
+      "valve.main": ["open", { device_class: "water", friendly_name: "Main water valve" }],
+    },
+  },
   "battery-health-wow-card": {
     config: {
       soh_entity: "sensor.soh", soc_entity: "sensor.soc", chemistry: "lfp", cycles_entity: "sensor.bh_cycles",
@@ -120,8 +183,9 @@ try {
   const heroCards = new Set(HERO.cards.map(([c]) => c));
   const clips = {};
 
-  for (const [card, [file, name]] of Object.entries(CARDS)) {
-    if (only.length && !only.includes(file) && !(only.includes("hero") && heroCards.has(card))) continue;
+  for (const [key, [file, name]] of Object.entries(CARDS)) {
+    const card = key.split("#")[0];
+    if (only.length && !only.includes(file) && !(only.includes("hero") && heroCards.has(key))) continue;
     const dir = join(tmp, file);
     mkdirSync(dir);
     await page.goto(`http://localhost:${PORT}/tests/harness/index.html?c=${card}&m=plain&theme=dark&lang=en`);
@@ -133,6 +197,7 @@ try {
       const rows = el.getGridOptions?.().rows;
       slot.style.width = `${w}px`;
       if (typeof rows === "number") { slot.style.height = `${rows * 56 + (rows - 1) * 8}px`; el.style.height = "100%"; }
+      if (extra?.height) slot.style.height = `${extra.height}px`;
       const now = new Date().toISOString();
       const states = {};
       const base = window.__hass;
@@ -144,8 +209,25 @@ try {
         states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...attributes }, last_changed: now, last_updated: now, context: { id: "x" } };
       }
       const hass = { ...base, states };
+      // Recorder statistics for the meter: hours of today (only those already over) and this hour's 5 minutes.
+      if (extra?.stats) {
+        const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+        const h0 = Math.floor(Date.now() / 3600e3) * 3600e3;
+        hass.callWS = async (m) => {
+          if (m.type !== "recorder/statistics_during_period") return base.callWS(m);
+          const o = {};
+          for (const id of m.statistic_ids) {
+            const st = extra.stats[id] || {};
+            o[id] = m.period === "5minute"
+              ? (st.five || []).map((change, i) => ({ start: h0 + i * 300e3, change }))
+              : Object.entries(st.hours || {}).map(([h, change]) => ({ start: day0.getTime() + Number(h) * 3600e3, change })).filter((r) => r.start < h0);
+          }
+          return o;
+        };
+      }
       slot.removeChild(el);
       el.hass = hass;
+      if (extra?.stats) el.setConfig({ type: `custom:${card}`, ...extra.config }); // ask again, now with the statistics
       slot.appendChild(el);
       window.__step = (changes) => {
         const at = new Date().toISOString();
@@ -158,8 +240,8 @@ try {
         el.hass = next;
       };
       window.__cur = hass;
-    }, [WIDTH, name, card, EXTRA[card]]);
-    const steps = [...(STORY[card] || [])];
+    }, [WIDTH, name, card, EXTRA[key]]);
+    const steps = [...(STORY[key] || [])];
     // Every frame must have the same size for ffmpeg: cards without grid rows keep their first height.
     await page.waitForTimeout(400);
     await page.evaluate(() => { const slot = document.getElementById("slot"); if (!slot.style.height) slot.style.height = `${slot.offsetHeight}px`; });
@@ -171,7 +253,7 @@ try {
       const wait = start + ((i + 1) * 1000) / FPS - Date.now();
       if (wait > 0) await page.waitForTimeout(wait);
     }
-    clips[card] = dir;
+    clips[key] = dir;
     if (!only.length || only.includes(file)) {
       gif(join(dir, "%03d.png"), join(OUT, `${file}.gif`));
       console.log(`  ${file}.gif  ${(statSync(join(OUT, `${file}.gif`)).size / 1024).toFixed(0)} KB`);

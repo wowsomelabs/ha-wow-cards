@@ -630,6 +630,7 @@ class CoverWowCard extends HTMLElement {
     if (!/^cover\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config;
     this._config = { layout: "auto", cover_type: "auto", opening: "center", travel_time: 20, tap_action: "fullscreen", show_buttons: true, default_range: "24h", animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (!prev || prev.entity !== c.entity) {
       this._rows = null; this._fetchedAt = 0; this._target = null; this._mv = null;
       this._speed = store.get(`cwc-speed:${c.entity}`);
@@ -649,6 +650,7 @@ class CoverWowCard extends HTMLElement {
   getLayoutOptions() { return { grid_columns: this._config?.layout === "wide" ? 4 : 2, grid_rows: this._rowsDef }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1444,7 +1446,7 @@ class CoverWowDialog extends HTMLElement {
  * Visual editor
  * ===================================================================== */
 const S_SEL = (opts) => ({ select: { mode: "dropdown", options: opts.map(([value, label]) => ({ value, label })) } });
-const ED_DEF = { language: "auto", layout: "auto", tap_action: "fullscreen", opening: "center", travel_time: 20, show_buttons: true, animations: true, default_range: "24h", theme: "auto", invert_position: false };
+const ED_DEF = { language: "auto", layout: "auto", tap_action: "fullscreen", opening: "center", travel_time: 20, show_buttons: true, animations: "auto", default_range: "24h", theme: "auto", invert_position: false };
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -1467,7 +1469,7 @@ class CoverWowEditor extends HTMLElement {
   _emit(v) {
     Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || ED_DEF[k] === v[k]) delete v[k]; });
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   async _render() {
@@ -1521,7 +1523,7 @@ class CoverWowEditor extends HTMLElement {
         { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, O(`r_${k}`)])) },
         { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
         { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
-        { name: "animations", selector: { boolean: {} } },
+        { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
       ] },
     ];
     if (!this._form) {
@@ -1533,7 +1535,8 @@ class CoverWowEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.schema = schema;
-    this._form.data = { ...ED_DEF, ...this._config };
+    this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 
@@ -1633,6 +1636,7 @@ class CoverWowGroupCard extends HTMLElement {
     const list = c.entities.map((e) => (typeof e === "string" ? { entity: e } : e));
     if (list.some((e) => !/^cover\./.test(e?.entity || ""))) throw new Error(T(WI.lang(this._hass, c), "err_all_cover"));
     this._config = { layout: "auto", show_buttons: true, linked: true, animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._list = list;
     const key = `cwc-link:${list.map((e) => e.entity).join(",")}`;
     this._linkKey = key;
@@ -1643,7 +1647,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._E = list.map((x) => {
       const e = document.createElement("cover-wow-card");
       e._headless = true;
-      e.setConfig({ theme: this._config.theme, animations: this._config.animations, travel_time: this._config.travel_time, language: this._config.language, ...x });
+      e.setConfig({ theme: this._config.theme, animations: this.__wowAnim, travel_time: this._config.travel_time, language: this._config.language, ...x });
       e._onChange = () => this._schedule();
       if (this._hass) e.hass = this._hass;
       return e;
@@ -1657,6 +1661,7 @@ class CoverWowGroupCard extends HTMLElement {
   getGridOptions() { return { columns: this._list?.length > 2 ? 12 : 6, rows: 3, min_columns: 6, min_rows: 2 }; }
   getLayoutOptions() { return { grid_columns: this._list?.length > 2 ? 4 : 2, grid_rows: 3 }; }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -1945,7 +1950,7 @@ class CoverWowGroupEditor extends HTMLElement {
         if (v.layout === "auto") delete v.layout;
         if (v.language === "auto") delete v.language;
         this._config = v;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
@@ -1962,10 +1967,11 @@ class CoverWowGroupEditor extends HTMLElement {
         { name: "travel_time", selector: { number: { min: 2, max: 180, step: 1, mode: "box", unit_of_measurement: "s" } } },
         { name: "theme", selector: S_SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
         { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
-        { name: "animations", selector: { boolean: {} } },
+        { name: "animations", selector: globalThis.__wowSettings.animSel(WI.lang(this._hass, this._config)) },
       ] },
     ];
-    this._form.data = { layout: "auto", language: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) };
+    this._form.data = globalThis.__wowSettings.edIn({ layout: "auto", language: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("cover-wow-group-editor")) customElements.define("cover-wow-group-editor", CoverWowGroupEditor);

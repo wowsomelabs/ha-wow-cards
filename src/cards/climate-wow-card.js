@@ -659,6 +659,7 @@ class ClimateWowCard extends HTMLElement {
     if (!/^(climate|water_heater)\./.test(c.entity)) throw new Error(T(WI.lang(this._hass, c), "err_domain"));
     const prev = this._config?.entity;
     this._config = { layout: "auto", animations: true, tap_action: "fullscreen", show_power: true, default_range: "24h", ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (prev && prev !== c.entity) { this._rows = null; this._fetchedAt = 0; this._pend = null; }
     this._build();
     if (this._hass) { this._update(); if (!this._fetchedAt) this._fetch(); }
@@ -676,6 +677,7 @@ class ClimateWowCard extends HTMLElement {
   getLayoutOptions() { return { grid_columns: 2, grid_rows: this._rowsDef }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     // The button labels are part of the markup, so a new language rebuilds the card.
@@ -1558,7 +1560,7 @@ const C_SCHEMA = (lg) => {
     { name: "show_power", selector: { boolean: {} } },
     { name: "default_range", selector: S_SEL(Object.keys(RANGES).map((k) => [k, rgLabel(lg, k)])) },
     { name: "tap_action", selector: S_SEL([["fullscreen", T(lg, "o_fullscreen")], ["more-info", T(lg, "o_more_info")], ["none", T(lg, "o_none")]]) },
-    { name: "animations", selector: { boolean: {} } },
+    { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
   ] },
   ];
 };
@@ -1586,14 +1588,15 @@ class ClimateWowEditor extends HTMLElement {
         const v = { ...ev.detail.value };
         Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || v[k] === "default" || (k === "language" && v[k] === "auto")) delete v[k]; });
         this._config = v;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
     const lg = this._lg;
     if (lg !== this._slg) { this._slg = lg; this._form.schema = C_SCHEMA(lg); }
-    this._form.data = { language: "auto", ...this._config };
+    this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...this._config });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 

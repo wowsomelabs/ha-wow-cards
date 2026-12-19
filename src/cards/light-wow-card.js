@@ -680,6 +680,7 @@ class LightWowCard extends HTMLElement {
     c = normConfig(c);
     const prev = this._config;
     this._config = { layout: "auto", light_type: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     if (!prev || prev.entity !== c.entity) {
       this._pend = null; this._ov = {}; this._rows = null; this._fetchedAt = 0;
       this._last = store.get(`lwc-last:${c.entity}`) || {};
@@ -698,6 +699,7 @@ class LightWowCard extends HTMLElement {
   getLayoutOptions() { const [c, r] = LAYOUTS[this._layoutCfg]; return { grid_columns: Math.max(1, Math.round(c / 3)), grid_rows: r }; }
 
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card || this._bl !== this._tl) this._build();
@@ -1589,7 +1591,7 @@ const formHelper = (lg, pre, vars) => (s) => { const k = `${pre}_${s.name}`, v =
 const langSel = (lg) => ({ name: "language", selector: S_SEL([["auto", T(lg, "o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) });
 const themeSel = (lg) => ({ name: "theme", selector: S_SEL([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) });
 const devSel = (lg) => (d) => ({ name: `layout_${d}`, selector: S_SEL([["inherit", T(lg, "o_inherit")], ...layOpts(lg)]) });
-const ED_DEF = { layout: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: true, theme: "auto", color: "auto", language: "auto" };
+const ED_DEF = { layout: "auto", tap_action: "toggle", hold_action: "fullscreen", show_scenes: true, default_scenes: true, live_drag: true, animations: "auto", theme: "auto", color: "auto", language: "auto" };
 const ED_CSS = `
 :host{display:block;margin-bottom:16px}
 .tl{font-size:14px;font-weight:500;color:var(--primary-text-color);margin:2px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -1641,7 +1643,7 @@ class LightWowEditor extends HTMLElement {
     if (v.light_type) { const t = normType(v.light_type); if (t) v.light_type = t; else delete v.light_type; }
     if (v.color) v.color = normColor(v.color);
     this._config = v;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
     this._render();
   }
   async _render() {
@@ -1692,7 +1694,7 @@ class LightWowEditor extends HTMLElement {
         { name: "color", selector: S_SEL([["auto", O("o_color_auto")], ...Object.keys(NAMED).map((k) => [k, O(`c_${k}`)])]) },
         { name: "icon", selector: { icon: {} } },
         { type: "grid", name: "", flatten: true, schema: [themeSel(lg), langSel(lg)] },
-        { name: "animations", selector: { boolean: {} } },
+        { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
       ] },
     ];
     const schemaB = [
@@ -1730,7 +1732,8 @@ class LightWowEditor extends HTMLElement {
     const data = { ...ED_DEF, ...c, per_device: this._pd };
     DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
     data.color = normColor(data.color) || "auto";
-    [fA, fB, fC].forEach((f) => { f.hass = this._hass; f.data = data; });
+    [fA, fB, fC].forEach((f) => { f.hass = this._hass; f.data = globalThis.__wowSettings.edIn(data); });
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
     fA.schema = schemaA; fB.schema = schemaB; fC.schema = schemaC;
     this._renderScenes();
   }
@@ -2014,6 +2017,7 @@ class SceneWowCard extends HTMLElement {
     const list = (arr?.length ? arr : [c.entity]).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => x?.entity);
     if (list.some((x) => !/^scene\./.test(x.entity))) throw new Error(T(WI.lang(this._hass, c), "err_scene_domain"));
     this._config = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, ...c };
+    this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._list = list;
     this._multi = list.length > 1;
     this._build();
@@ -2032,6 +2036,7 @@ class SceneWowCard extends HTMLElement {
   getGridOptions() { const [columns, rows] = this._gridSize(); return { columns, rows, min_columns: 2, min_rows: 1 }; }
   getLayoutOptions() { const [c, r] = this._gridSize(); return { grid_columns: Math.max(1, Math.round(c / 3)), grid_rows: r }; }
   set hass(h) {
+    globalThis.__wowSettings.hass(h);
     const old = this._hass;
     this._hass = h;
     if (!this._card) this._build();
@@ -2241,7 +2246,7 @@ function tapHold(el, onTap, onHold) {
 }
 
 /* Scene editor */
-const SE_DEF = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: true, theme: "auto", transition: 1, language: "auto" };
+const SE_DEF = { layout: "auto", tap_action: "activate", hold_action: "more-info", animations: "auto", theme: "auto", transition: 1, language: "auto" };
 class SceneWowEditor extends HTMLElement {
   setConfig(c) { this._config = normConfig(c || {}); this._render(); }
   set hass(h) { this._hass = h; this._render(); }
@@ -2275,7 +2280,7 @@ class SceneWowEditor extends HTMLElement {
         Object.keys(v).forEach((k) => { if (v[k] === "" || v[k] === undefined || v[k] === null || SE_DEF[k] === v[k] || (Array.isArray(v[k]) && !v[k].length)) delete v[k]; });
         if (list.length > 1) ["layout", "layout_mobile", "layout_tablet", "layout_desktop"].forEach((k) => delete v[k]);
         this._config = v;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: globalThis.__wowSettings.edOut(v) }, bubbles: true, composed: true }));
         this._render();
       });
       this.appendChild(this._form);
@@ -2297,12 +2302,13 @@ class SceneWowEditor extends HTMLElement {
         { name: "hold_action", selector: S_SEL([["more-info", O("o_more_info")], ["activate", O("o_activate")], ["none", O("o_none")]]) },
         { name: "transition", selector: { number: { min: 0, max: 10, step: 0.1, mode: "box", unit_of_measurement: "s" } } },
         { type: "grid", name: "", flatten: true, schema: [themeSel(lg), langSel(lg)] },
-        { name: "animations", selector: { boolean: {} } },
+        { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
       ] },
     ];
     const data = { ...SE_DEF, ...c, entities: ents, per_device: this._pd };
     DEVS.forEach((d) => { if (!data[`layout_${d}`]) data[`layout_${d}`] = "inherit"; });
-    this._form.data = data;
+    this._form.data = globalThis.__wowSettings.edIn(data);
+    globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("scene-wow-editor")) customElements.define("scene-wow-editor", SceneWowEditor);

@@ -4,8 +4,10 @@
  * - file:  source file in src/cards/
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
- *          shared translation helpers and defines no card. Besides that, energy provides
- *          the light theme, per-device layout and editor to climate/weather, and
+ *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
+ *          electricity price by the hour, for the energy cards and the settings; "bms"
+ *          (wow-bms.js) which sensor of a battery goes to which Battery Health field. Besides
+ *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
  *          dialogs; the migrator needs all of them. Most of these go away once a
  *          shared wow-core module exists.
@@ -25,10 +27,24 @@ export const CARDS = [
     cards: [],
   },
   {
+    id: "tariff",
+    file: "wow-tariff.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
+    id: "bms",
+    file: "wow-bms.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
     id: "energy",
     file: "energy-wow-card.js",
     tags: ["energy-wow-card", "battery-wow-card", "energy-flow-wow-card", "battery-health-wow-card", "energy-wow-dialog", "energy-wow-editor"],
-    deps: ["core"],
+    deps: ["bms", "tariff", "core"],
     cards: [
       { type: "energy-wow-card", name: "Energy WOW Card", description: "Live power with glow, particles and a 24 h chart. Tap for fullscreen history." },
       { type: "battery-wow-card", name: "Battery WOW Card", description: "Battery with an animated liquid level, status and estimated runtime. Tap for fullscreen history." },
@@ -40,7 +56,7 @@ export const CARDS = [
     id: "consumption",
     file: "consumption-wow-card.js",
     tags: ["consumption-wow-card", "consumption-wow-editor"],
-    deps: ["energy", "core"],
+    deps: ["energy", "tariff", "core"],
     cards: [{ type: "consumption-wow-card", name: "Consumption WOW Card", description: "What is using power right now: devices ranked live, share of the total, runtime, today's usage and cost." }],
   },
   {
@@ -125,12 +141,40 @@ export const CARDS = [
     cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "What is happening at home right now: open doors and windows, presence, leaks or lights on, in a live list." }],
   },
   {
+    id: "settings",
+    file: "wow-settings-card.js",
+    tags: ["wow-settings-card"],
+    deps: ["tariff", "core"],
+    cards: [{ type: "wow-settings-card", name: "WOW Cards settings", description: "Settings for every WOW card: for the whole home and for this device.", preview: false }],
+  },
+  {
     id: "migrator",
     file: "wow-migrator-card.js",
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
+  },
+  {
+    id: "safety",
+    file: "safety-wow-card.js",
+    tags: ["safety-wow-card", "safety-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "safety-wow-card", name: "Safety WOW Card", description: "Smoke, CO and gas detectors: all calm at a glance and, when one goes off, what, where and a call in one tap." }],
+  },
+  {
+    id: "water",
+    file: "water-wow-card.js",
+    tags: ["water-wow-card", "water-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "water-wow-card", name: "Water WOW Card", description: "Leak sensors and the main valve: all dry at a glance and, on a leak, where and closing the water in one tap." }],
+  },
+  {
+    id: "meter",
+    file: "meter-wow-card.js",
+    tags: ["meter-wow-card", "meter-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "meter-wow-card", name: "Meter WOW Card", description: "Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night." }],
   },
 ];

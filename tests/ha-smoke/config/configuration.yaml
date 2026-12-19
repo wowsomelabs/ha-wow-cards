@@ -20,8 +20,55 @@ input_boolean:
     name: Lamp
   door_relay:
     name: Door relay
+  # Safety lab: each switch sets off (or takes offline) a simulated detector
+  sim_kitchen_smoke:
+    name: Kitchen smoke (simulated)
+  sim_kitchen_gas:
+    name: Kitchen gas (simulated)
+  sim_boiler_co:
+    name: Boiler room CO (simulated)
+  sim_hall_offline:
+    name: Hall detector offline (simulated)
+  sim_bathroom_leak:
+    name: Bathroom leak (simulated)
+  sim_kitchen_leak:
+    name: Kitchen sink leak (simulated)
+  # Water lab: the main valve's real position, and whether it closes by itself on a leak
+  sim_main_valve_open:
+    name: Main valve open (real)
+    initial: true
+  sim_auto_close:
+    name: Close the water on a leak (simulated automation)
+  # Meter lab: an open tap runs 12 L/min through the water meter
+  sim_tap_open:
+    name: Tap running (simulated)
 
 input_number:
+  # Meter lab: the readings of the water and gas meters
+  sim_water_meter:
+    name: Water meter reading (simulated)
+    min: 0
+    max: 100000
+    step: 0.001
+    initial: 312.5
+    unit_of_measurement: "m³"
+    mode: box
+  sim_gas_meter:
+    name: Gas meter reading (simulated)
+    min: 0
+    max: 100000
+    step: 0.01
+    initial: 1500
+    unit_of_measurement: "m³"
+    mode: box
+  # Safety lab: slide it down and the mailbox battery shows up in Radar's maintenance mode
+  sim_mailbox_battery:
+    name: Mailbox battery (simulated)
+    min: 0
+    max: 100
+    step: 1
+    initial: 64
+    unit_of_measurement: "%"
   blind_position:
     name: Blind position
     min: 0
@@ -58,6 +105,37 @@ input_select:
     options: [stopped, opening, closing]
 
 automation:
+  # Meter lab: 2 litres every 10 seconds while the tap runs
+  - alias: Tap running
+    id: wow_lab_tap
+    triggers:
+      - trigger: time_pattern
+        seconds: "/10"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.sim_tap_open
+        state: "on"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_water_meter
+        data:
+          value: "{{ (states('input_number.sim_water_meter') | float(0) + 0.002) | round(3) }}"
+  # Water lab: what a real home would have, so the card says «closed by itself on detecting water»
+  - alias: Close the water on a leak
+    id: wow_lab_close_on_leak
+    triggers:
+      - trigger: state
+        entity_id: [binary_sensor.bathroom_leak_sensor, binary_sensor.kitchen_sink_leak_sensor]
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.sim_auto_close
+        state: "on"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.main_water_valve
   - alias: Sliding gate controller
     id: wow_lab_sliding_gate
     mode: queued
@@ -164,6 +242,10 @@ timer:
     name: Oven
     duration: "00:05:00"
 
+# The energy and temperature sensors follow a normal day (sun, meals, evening, battery), with the
+# same curves wow_lab uses for the past days, so history and the present join up.
+wow_lab:
+
 template:
   - sensor:
       - name: Solar power
@@ -171,31 +253,54 @@ template:
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 2300 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{{ (3200 * ((pi * (h - 7) / 12) | sin) * c) | round(0) if 7 < h < 19 else 0 }}
       - name: House consumption
         unique_id: wow_consumption
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 900 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{{ (300 + 500 * e ** (0 - ((h - 8) / 1) ** 2) + 600 * e ** (0 - ((h - 14) / 1.5) ** 2) + 900 * e ** (0 - ((h - 21) / 1.5) ** 2)) | round(0) }}
       - name: Battery SOC
         unique_id: wow_soc
         unit_of_measurement: "%"
         device_class: battery
         state_class: measurement
-        state: "{{ 64 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% if h < 7 %}{{ (40 - 15 * (h + 6) / 13) | round(0) }}{% elif h < 9 %}25{% elif h < 16 %}{{ (25 + 65 * (h - 9) / 7) | round(0) }}{% elif h < 18 %}90{% else %}{{ (90 - 50 * (h - 18) / 6) | round(0) }}{% endif %}
       - name: Battery power
         unique_id: wow_batt_p
         unit_of_measurement: W
         device_class: power
         state_class: measurement
-        state: "{{ 400 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{% set c = 0.775 + 0.225 * ((t.strftime('%j') | int) * 1.7) | sin %}{% if 9 <= h < 16 %}{{ (1600 * ((pi * (h - 9) / 7) | sin) * c) | round(0) }}{% elif h >= 18 or h < 7 %}-450{% else %}0{% endif %}
+      - name: Water meter
+        unique_id: wow_lab_water_meter
+        unit_of_measurement: "m³"
+        device_class: water
+        state_class: total_increasing
+        state: "{{ states('input_number.sim_water_meter') | float(0) }}"
+      - name: Gas meter
+        unique_id: wow_lab_gas_meter
+        unit_of_measurement: "m³"
+        device_class: gas
+        state_class: total_increasing
+        state: "{{ states('input_number.sim_gas_meter') | float(0) }}"
+      - name: Mailbox battery
+        unique_id: wow_lab_mailbox_battery
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('input_number.sim_mailbox_battery') | int(0) }}"
       - name: Living room temperature
         unique_id: wow_temp
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
-        state: "{{ 21.4 }}"
+        state: >-
+          {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{{ (20.5 + 1.5 * ((pi * (h - 9) / 12) | sin)) | round(1) }}
   - binary_sensor:
       - name: Garage door
         unique_id: wow_garage_door
@@ -210,6 +315,44 @@ template:
         unique_id: wow_lab_garage
         device_class: garage_door
         state: "{{ states('input_number.garage_position') | float(0) > 0 }}"
+      # Safety lab detectors
+      - name: Kitchen smoke detector
+        unique_id: wow_lab_kitchen_smoke
+        device_class: smoke
+        state: "{{ is_state('input_boolean.sim_kitchen_smoke', 'on') }}"
+      - name: Kitchen gas detector
+        unique_id: wow_lab_kitchen_gas
+        device_class: gas
+        state: "{{ is_state('input_boolean.sim_kitchen_gas', 'on') }}"
+      - name: Boiler room CO detector
+        unique_id: wow_lab_boiler_co
+        device_class: carbon_monoxide
+        state: "{{ is_state('input_boolean.sim_boiler_co', 'on') }}"
+      - name: Bathroom leak sensor
+        unique_id: wow_lab_bathroom_leak
+        device_class: moisture
+        state: "{{ is_state('input_boolean.sim_bathroom_leak', 'on') }}"
+      - name: Kitchen sink leak sensor
+        unique_id: wow_lab_kitchen_leak
+        device_class: moisture
+        state: "{{ is_state('input_boolean.sim_kitchen_leak', 'on') }}"
+      - name: Hall smoke detector
+        unique_id: wow_lab_hall_smoke
+        device_class: smoke
+        state: "off"
+        availability: "{{ is_state('input_boolean.sim_hall_offline', 'off') }}"
+  - switch:
+      - name: Main water valve
+        unique_id: wow_lab_main_valve
+        state: "{{ is_state('input_boolean.sim_main_valve_open', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.sim_main_valve_open
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.sim_main_valve_open
   - light:
       - name: Living room lamp
         unique_id: wow_lamp

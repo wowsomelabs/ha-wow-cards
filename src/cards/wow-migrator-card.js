@@ -9,7 +9,7 @@
  * type: custom:wow-migrator-card
  */
 (() => {
-const WM_VERSION = "1.8.0";
+const WM_VERSION = "1.9.0";
 const WM_KEY = "wow_migrator";
 const WM_KEEP = 8;
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
@@ -33,6 +33,9 @@ const TARGETS = {
   "light-wow-card": { label: "Light WOW", file: "light-wow-card.js", cat: "light" },
   "control-wow-button": { label: "Control WOW Button", file: "control-wow-card.js", cat: "control" },
   "scene-wow-card": { label: "Scene WOW", file: "light-wow-card.js", cat: "scene" },
+  "safety-wow-card": { label: "Safety WOW", file: "safety-wow-card.js", cat: "safety" },
+  "water-wow-card": { label: "Water WOW", file: "water-wow-card.js", cat: "water" },
+  "meter-wow-card": { label: "Meter WOW", file: "meter-wow-card.js", cat: "meter" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -47,6 +50,9 @@ const CATS = {
   cover: { rgb: "245,158,11" },
   control: { rgb: "96,165,250" },
   alarm: { rgb: "239,68,68" },
+  safety: { rgb: "248,113,113" },
+  water: { rgb: "56,189,248" },
+  meter: { rgb: "96,165,250" },
   person: { rgb: "45,212,191" },
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
@@ -58,14 +64,14 @@ const catOf = (k) => CAT_ALIAS[k] || k;
 const M_I18N = {
   en: {
     cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
-    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
     src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}",
     skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
     skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
     why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
-    active_doors: "the open ones", active_windows: "the open ones", active_presence: "the ones detecting someone", active_leaks: "the ones detecting water", active_lights: "the ones that are on",
+    active_doors: "the open ones", active_windows: "the open ones", active_presence: "the ones detecting someone", active_water: "the ones detecting water", active_safety: "the ones alerting", active_lights: "the ones that are on",
     n_devices: { one: "{n} device", other: "{n} devices" }, n_entities: { one: "{n} entity", other: "{n} entities" }, n_people: { one: "{n} person", other: "{n} people" },
     n_windows: { one: "{n} window", other: "{n} windows" }, n_scenes: { one: "{n} scene", other: "{n} scenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
     n_rows: { one: "{n} row", other: "{n} rows" }, n_cards: { one: "{n} card", other: "{n} cards" }, n_dash: { one: "{n} dashboard", other: "{n} dashboards" },
@@ -76,7 +82,7 @@ const M_I18N = {
     skip_filters: "Uses filters I can't translate: replace it by hand with Radar WOW or Consumption WOW", note_auto: "It will find them on its own, just like the filter did",
     note_power: "Only those above 10 W are shown, sorted by usage", note_all: "All of them were shown before; Radar only shows {w}",
     lost: "Separators and section titles are removed", sep_removed: "separators are removed", and_more: "{a} and {n} more",
-    note_bms: "Check each sensor is in its place", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
+    note_bms: "Check each sensor is in its place", unk_sum: { one: "{n} entity I don't recognise", other: "{n} entities I don't recognise" }, unk_p: "They have no WOW card yet, or I can't tell what they are. Tell us and a coming version may convert them. The summary only says what kind each one is (integration, class and unit): never names, rooms or values.", unk_more: { one: "and {n} more kind", other: "and {n} more kinds" }, unk_show: "See the summary", unk_copy: "Copy the summary", unk_issue: "Tell us on GitHub", unk_ok: "Summary copied. Paste it in the issue if it isn't there.", note_bms_dev: "Every field of {d}, {n} sensors: more than the card had", bms_sensors: "BMS sensors", skip_flow: "Can't find its power sensors", energy_flow: "Energy flow",
     note_flow: "Check the battery and grid direction", skip_native: "Uses data from HA's Energy dashboard (kWh): no direct equivalent",
     skip_inverter: "Has its own inverter setup: replace it by hand with Energy Flow WOW", skip_mix: "Mixes {x} without a WOW card: replace it by hand so they aren't lost",
     note_tpl: "It was a template: check it shows the same", view_n: "View {n}",
@@ -114,14 +120,14 @@ const M_I18N = {
   },
   es: {
     cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
-    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
     src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}",
     skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
     skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
     why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
-    active_doors: "las abiertas", active_windows: "las abiertas", active_presence: "las que detectan a alguien", active_leaks: "las que detectan agua", active_lights: "las encendidas",
+    active_doors: "las abiertas", active_windows: "las abiertas", active_presence: "las que detectan a alguien", active_water: "las que detectan agua", active_safety: "los que avisan", active_lights: "las encendidas",
     n_devices: { one: "{n} aparato", other: "{n} aparatos" }, n_entities: { one: "{n} entidad", other: "{n} entidades" }, n_people: { one: "{n} persona", other: "{n} personas" },
     n_windows: { one: "{n} ventana", other: "{n} ventanas" }, n_scenes: { one: "{n} escena", other: "{n} escenas" }, n_controls: { one: "{n} control", other: "{n} controles" },
     n_rows: { one: "{n} fila", other: "{n} filas" }, n_cards: { one: "{n} tarjeta", other: "{n} tarjetas" }, n_dash: { one: "{n} panel", other: "{n} paneles" },
@@ -132,7 +138,7 @@ const M_I18N = {
     skip_filters: "Usa filtros que no sé traducir: cámbiala a mano por Radar WOW o Consumption WOW", note_auto: "Las buscará sola, igual que hacía el filtro",
     note_power: "Solo se ven los que pasan de 10 W, ordenados por consumo", note_all: "Antes salían todas; Radar solo enseña {w}",
     lost: "Se quitan los separadores y títulos de sección", sep_removed: "se quitan los separadores", and_more: "{a} y {n} más",
-    note_bms: "Revisa que cada sensor esté en su sitio", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
+    note_bms: "Revisa que cada sensor esté en su sitio", unk_sum: { one: "{n} entidad que no reconozco", other: "{n} entidades que no reconozco" }, unk_p: "Aún no tienen tarjeta WOW, o no sé qué son. Si nos lo cuentas, una próxima versión podrá convertirlas. El resumen solo dice de qué tipo es cada una (integración, clase y unidad): nunca nombres, habitaciones ni valores.", unk_more: { one: "y {n} tipo más", other: "y {n} tipos más" }, unk_show: "Ver el resumen", unk_copy: "Copiar el resumen", unk_issue: "Contárnoslo en GitHub", unk_ok: "Resumen copiado. Pégalo en el issue si no aparece.", note_bms_dev: "Todos los campos de {d}, {n} sensores: más de los que tenía la tarjeta", bms_sensors: "Sensores del BMS", skip_flow: "No encuentro sus sensores de potencia", energy_flow: "Flujo de energía",
     note_flow: "Revisa el sentido de batería y red", skip_native: "Usa los datos del panel de Energía de HA (kWh): no tiene equivalente directo",
     skip_inverter: "Tiene una configuración propia del inversor: cámbiala a mano por Energy Flow WOW", skip_mix: "Mezcla {x} sin tarjeta WOW: cámbiala a mano para no perderlas",
     note_tpl: "Era una plantilla: comprueba que enseña lo mismo", view_n: "Vista {n}",
@@ -170,14 +176,14 @@ const M_I18N = {
   },
   ca: {
     cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
-    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
     src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}",
     skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
     skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
     why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
-    active_doors: "les obertes", active_windows: "les obertes", active_presence: "les que detecten algú", active_leaks: "les que detecten aigua", active_lights: "les enceses",
+    active_doors: "les obertes", active_windows: "les obertes", active_presence: "les que detecten algú", active_water: "les que detecten aigua", active_safety: "els que avisen", active_lights: "les enceses",
     n_devices: { one: "{n} aparell", other: "{n} aparells" }, n_entities: { one: "{n} entitat", other: "{n} entitats" }, n_people: { one: "{n} persona", other: "{n} persones" },
     n_windows: { one: "{n} finestra", other: "{n} finestres" }, n_scenes: { one: "{n} escena", other: "{n} escenes" }, n_controls: { one: "{n} control", other: "{n} controls" },
     n_rows: { one: "{n} fila", other: "{n} files" }, n_cards: { one: "{n} targeta", other: "{n} targetes" }, n_dash: { one: "{n} tauler", other: "{n} taulers" },
@@ -188,7 +194,7 @@ const M_I18N = {
     skip_filters: "Fa servir filtres que no sé traduir: canvia-la a mà per Radar WOW o Consumption WOW", note_auto: "Les buscarà sola, igual que feia el filtre",
     note_power: "Només es veuen els que passen de 10 W, ordenats per consum", note_all: "Abans sortien totes; Radar només mostra {w}",
     lost: "Es treuen els separadors i els títols de secció", sep_removed: "es treuen els separadors", and_more: "{a} i {n} més",
-    note_bms: "Revisa que cada sensor sigui al seu lloc", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
+    note_bms: "Revisa que cada sensor sigui al seu lloc", unk_sum: { one: "{n} entitat que no reconec", other: "{n} entitats que no reconec" }, unk_p: "Encara no tenen targeta WOW, o no sé què són. Si ens ho expliques, una propera versió les podrà convertir. El resum només diu de quin tipus és cadascuna (integració, classe i unitat): mai noms, habitacions ni valors.", unk_more: { one: "i {n} tipus més", other: "i {n} tipus més" }, unk_show: "Mostra el resum", unk_copy: "Copia el resum", unk_issue: "Explica-ho a GitHub", unk_ok: "Resum copiat. Enganxa'l a l'issue si no hi apareix.", note_bms_dev: "Tots els camps de {d}, {n} sensors: més dels que tenia la targeta", bms_sensors: "Sensors del BMS", skip_flow: "No trobo els seus sensors de potència", energy_flow: "Flux d'energia",
     note_flow: "Revisa el sentit de la bateria i la xarxa", skip_native: "Fa servir les dades del tauler d'Energia d'HA (kWh): no té equivalent directe",
     skip_inverter: "Té una configuració pròpia de l'inversor: canvia-la a mà per Energy Flow WOW", skip_mix: "Barreja {x} sense targeta WOW: canvia-la a mà per no perdre-les",
     note_tpl: "Era una plantilla: comprova que mostra el mateix", view_n: "Vista {n}",
@@ -259,7 +265,7 @@ const SINGLE = ["entity", "sensor", "gauge", "tile", "thermostat", "button", "cu
   "alarm-panel", "custom:mushroom-alarm-control-panel-card", "custom:alarmo-card", "custom:mushroom-person-card", ...LIGHT_CARDS];
 const MULTI = ["entities", "glance", "custom:timer-bar-card"];
 const FLOW = ["custom:power-flow-card-plus", "custom:power-flow-card"];
-const ENERGY_NATIVE = ["energy-distribution", "energy-usage-graph", "energy-solar-graph", "energy-sources-table", "energy-grid-neutrality-gauge", "energy-solar-consumed-gauge", "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "energy-devices-graph", "energy-devices-detail-graph", "energy-gas-graph", "energy-water-graph"];
+const ENERGY_NATIVE = ["energy-distribution", "energy-usage-graph", "energy-solar-graph", "energy-sources-table", "energy-grid-neutrality-gauge", "energy-solar-consumed-gauge", "energy-self-sufficiency-gauge", "energy-carbon-consumed-gauge", "energy-devices-graph", "energy-devices-detail-graph"];
 const OTHER_FLOW = ["custom:sunsynk-power-flow-card", "custom:tesla-style-solar-power-card", "custom:power-distribution-card"];
 // domains that can map to a WOW card: a missing entity is reported rather than silently skipped
 const WOW_DOMAINS = ["sensor", "climate", "water_heater", "weather", "binary_sensor", "cover"];
@@ -271,7 +277,20 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /* ---------- entity -> WOW card mapping ---------- */
 // "°C", "ºC" (ordinal sign), "° C", "C", "celsius", etc. all denote temperature
 const isTempUnit = (u) => /^[°º]?[cf]$|^celsius$|^fahrenheit$/.test(u);
-const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.test(nm);
+const looksTemp = (nm) => /temperat|temp(_|\b)|flow_temp|impulsi[oó]n|retorno/.test(nm) && !/trend|tendencia|count|error|n[uú]mero|contador|delta|diferencia/.test(nm);
+// battery state of health, as integrations key it (translation_key) or users name it
+const SOH_KEY = /(^|_)(soh|state_of_health|battery_health)(_|$)/;
+const SOH_NAME = /\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/;
+// a state-of-charge set-point (cut-off, reserve, target...) is a setting, not the battery's charge
+const SOC_SETTING = /cut.?off|threshold|target|reserve|recovery|limit|sleep|generator_(start|stop)|start_soc|stop_soc|consigna|objetivo|l[ií]mite|reserva|corte/;
+// integrations and brands of home batteries, inverters and BMS
+const HOME_BAT = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd|enphase|solaredge|\bsma\b|goodwe|sofar|indevolt|imeon|hypontech|autarco|bluetti|ecoflow|\bjk|daly|seplos|\bjbd|serialbattery/;
+/* What Home Assistant's registries say about an entity: the integration (platform), its translation_key, which
+ * does not change with the language or the name, and the device's maker and model. */
+function regOf(hass, id) {
+  const r = hass.entities?.[id] || {}, d = (r.device_id && hass.devices?.[r.device_id]) || {};
+  return { platform: r.platform || "", key: r.translation_key || "", dev: `${d.manufacturer || ""} ${d.model || ""}`.toLowerCase() };
+}
 function mapEntity(hass, id) {
   if (typeof id !== "string") return null;
   const dom = id.split(".")[0], st = hass.states[id];
@@ -279,20 +298,25 @@ function mapEntity(hass, id) {
   const a = st.attributes || {}, dc = a.device_class;
   const u = String(a.unit_of_measurement || "").toLowerCase().replace(/\s+/g, "");
   const nm = `${id} ${a.friendly_name || ""}`.toLowerCase();
+  const reg = regOf(hass, id);
+  // when the integration says what the entity is (translation_key), the name is not needed to guess it
+  const said = reg.key ? reg.key : nm;
   if (dom === "climate" || dom === "water_heater") return { type: "climate-wow-card" };
   if (dom === "weather") return { type: "weather-wow-card" };
   if (dom === "sensor") {
+    if (dc === "water" || dc === "gas") return { type: "meter-wow-card" };
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
-    if (dc === "temperature" || isTempUnit(u)) return { type: "temperature-wow-card" };
-    // battery state of health (SOH)
-    if (/\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/.test(nm) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
-    if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(nm))) {
-      const home = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd/.test(nm);
+    // a temperature difference (device class temperature_delta) is not a temperature to show
+    if (dc === "temperature" || (!dc && isTempUnit(u))) return { type: "temperature-wow-card" };
+    // battery state of health (SOH): by the integration's key, or else by the name
+    if ((SOH_KEY.test(reg.key) || (!reg.key && SOH_NAME.test(nm))) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
+    if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(said) && !SOC_SETTING.test(said))) {
+      const home = HOME_BAT.test(`${nm} ${reg.platform} ${reg.dev}`);
       return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: M("why_device_bat") };
     }
     if (dc === "energy" || ["wh", "kwh", "mwh"].includes(u)) return { skip: M("skip_energy"), cat: "energy" };
     // no device class or unit, but the name suggests temperature and the value is a plausible number
-    if (!dc && !u && looksTemp(nm)) {
+    if (!dc && !u && !reg.key && looksTemp(nm)) {
       const v = Number(st.state);
       if (BAD_ST.includes(st.state) || (!isNaN(v) && v > -50 && v < 150)) return { type: "temperature-wow-card", low: true, why: M("why_temp") };
     }
@@ -302,6 +326,8 @@ function mapEntity(hass, id) {
     const looks = /puerta|door|port[oó]n|garaj|corredera|cancela|barrera|verja|parking|parquing/.test(nm);
     return dc === "opening" && !looks ? { type: "door-wow-card", low: true, why: M("why_opening") } : { type: "door-wow-card" };
   }
+  if (dom === "binary_sensor" && SAFE_DC.includes(dc)) return { type: "safety-wow-card" };
+  if (dom === "binary_sensor" && dc === "moisture") return { type: "water-wow-card" };
   if (dom === "cover") return ["garage", "gate", "door"].includes(dc) ? { type: "door-wow-card" } : { type: "cover-wow-card" };
   if (dom === "alarm_control_panel") return { type: "alarm-wow-card" };
   if (dom === "light") return { type: "light-wow-card" };
@@ -323,17 +349,23 @@ const isPowerEnt = (hass, id) => {
   const u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
   return st.attributes?.device_class === "power" || u === "w" || u === "kw";
 };
+// smoke, CO, gas and heat detectors go to Safety WOW and leak sensors to Water WOW: both find them by themselves
+const SAFE_DC = ["smoke", "carbon_monoxide", "gas", "heat"];
+const OWN = { safety: "safety-wow-card", water: "water-wow-card" };
 function radarKind(hass, id) {
   const st = hass.states[id];
   if (!st) return null;
   const dom = id.split(".")[0], dc = st.attributes?.device_class;
   if (dom === "light" && !Array.isArray(st.attributes?.entity_id)) return "lights";
-  if (dom !== "binary_sensor") return null;
+  return dom === "binary_sensor" ? dcKind(dc) : null;
+}
+// the binary sensor's class -> Radar preset, or the card that has them all
+function dcKind(dc) {
   if (["door", "garage_door", "opening"].includes(dc)) return "doors";
   if (dc === "window") return "windows";
   if (["occupancy", "presence", "motion"].includes(dc)) return "presence";
-  if (dc === "moisture") return "leaks";
-  return null;
+  if (dc === "moisture") return "water";
+  return SAFE_DC.includes(dc) ? "safety" : null;
 }
 // "power" if every entity measures power; otherwise the Radar preset shared by all
 function listKind(hass, ids) {
@@ -359,7 +391,9 @@ function statesOf(card) {
   return out;
 }
 function listCard(kind, card, title, extra) {
-  const out = kind === "power" ? { type: "custom:consumption-wow-card" } : { type: "custom:radar-wow-card", preset: kind };
+  // Safety and Water WOW take only their sensors: no filters, they already leave out what is hidden
+  if (OWN[kind]) extra = extra.entities ? { entities: extra.entities } : {};
+  const out = kind === "power" ? { type: "custom:consumption-wow-card" } : OWN[kind] ? { type: `custom:${OWN[kind]}` } : { type: "custom:radar-wow-card", preset: kind };
   if (title && typeof title === "string") out.name = title;
   Object.assign(out, extra);
   if (card.visibility) out.visibility = card.visibility;
@@ -368,7 +402,7 @@ function listCard(kind, card, title, extra) {
   if (card.grid_options?.columns !== undefined) out.grid_options = { columns: card.grid_options.columns };
   return out;
 }
-const catOfKind = (k) => (k === "power" ? "consumption" : "radar");
+const catOfKind = (k) => (k === "power" ? "consumption" : OWN[k] ? k : "radar");
 const areaIdByName = (hass, a) => {
   if (!a || typeof a !== "string") return null;
   if (hass.areas?.[a]) return a;
@@ -382,11 +416,7 @@ function ruleKind(r) {
   const eid = String(r.entity_id || "").toLowerCase();
   if (dom === "light" || (!dom && /^light\./.test(eid))) return "lights";
   if (dc === "power" || u === "w" || u === "kw" || (/^sensor\./.test(eid) && /power|potencia/.test(eid))) return "power";
-  if (["door", "garage_door", "opening"].includes(dc)) return "doors";
-  if (dc === "window") return "windows";
-  if (["occupancy", "presence", "motion"].includes(dc)) return "presence";
-  if (dc === "moisture") return "leaks";
-  return null;
+  return dcKind(dc);
 }
 const ruleThr = (r) => { const m = /^\s*>=?\s*(-?\d+(?:[.,]\d+)?)/.exec(String(r?.state ?? "")); return m ? Number(m[1].replace(",", ".")) : null; };
 
@@ -408,7 +438,7 @@ function mapList(hass, card, t) {
     const sts = statesOf(card).map((x) => x.toLowerCase());
     if (kind) {
       const odd = sts.length && !sts.every((x) => RADAR_ON.includes(x));
-      return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: !!odd, note: odd ? M("note_filter", { s: sts.join(", "), w: activeW(kind) }) : null, from, what: title || M("n_entities", { n: ids.length }) };
+      return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), low: !!odd, note: odd ? M("note_filter", { s: sts.join(", "), w: activeW(kind) }) : null, from, what: title || M("n_entities", { n: ids.length }) };
     }
     if (sts.length) return { cards: [listCard("custom", card, title, { ...extra, active_states: sts.join(", ") })], cat: "radar", low: true, note: M("note_mixed"), from, what: title || M("n_entities", { n: ids.length }) };
     return { skip: M("skip_mixed_types"), cat: "radar", from, what: title };
@@ -438,12 +468,17 @@ function mapList(hass, card, t) {
   // static list (entities or glance) with 3+ rows of the same kind
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   const ids = rows.map(entOf);
+  // a list of detectors or leak sensors, however short, is one Safety or Water card
+  const own = ids.length > 1 && hass.states[ids[0]] && radarKind(hass, ids[0]);
+  if (OWN[own] && ids.every((id) => hass.states[id] && radarKind(hass, id) === own)) {
+    return { cards: [listCard(own, card, title, { entities: rows.map(rowEntry) })], cat: own, from, what: title || M("n_entities", { n: ids.length }) };
+  }
   if (ids.length < 3 || !ids.every((id) => hass.states[id])) return null;
   const kind = listKind(hass, ids);
   if (!kind) return null;
   const extra = { entities: rows.map(rowEntry) };
   if (kind === "power") return { cards: [listCard(kind, card, title, extra)], cat: "consumption", from, what: title || M("n_devices", { n: ids.length }), note: M("note_power") };
-  return { cards: [listCard(kind, card, title, extra)], cat: "radar", low: true, note: M("note_all", { w: activeW(kind) }), from, what: title || M("n_entities", { n: ids.length }) };
+  return { cards: [listCard(kind, card, title, extra)], cat: catOfKind(kind), low: true, note: M("note_all", { w: activeW(kind) }), from, what: title || M("n_entities", { n: ids.length }) };
 }
 
 /* Homogeneous lists -> Person WOW, Cover WOW (group) or Control WOW */
@@ -509,7 +544,8 @@ const ALARM_MODES = { arm_away: "away", arm_home: "home", arm_night: "night", ar
 function bmsField(hass, id) {
   const st = hass.states[id];
   if (!st || !id.startsWith("sensor.")) return null;
-  const nm = `${id} ${st.attributes?.friendly_name || ""}`.toLowerCase(), u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
+  // the integration's key first: it says what the sensor is in any language and under any name
+  const nm = `${regOf(hass, id).key} ${id} ${st.attributes?.friendly_name || ""}`.toLowerCase(), u = String(st.attributes?.unit_of_measurement || "").toLowerCase();
   const cell = /cell|celda/.test(nm), mn = /\bmin|lowest|m[ií]n/.test(nm), mx = /\bmax|highest|m[aá]x/.test(nm);
   if (/\bsoh\b|_soh\b|state_of_health|salud/.test(nm)) return "soh_entity";
   if (/cycle|ciclo/.test(nm)) return "cycles_entity";
@@ -523,6 +559,16 @@ function bmsField(hass, id) {
 function mapBms(hass, card, t) {
   const rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   if (rows.length < 2) return null;
+  // sensors of one battery (a device with a BMS): the card gets every field the battery has, not only these rows
+  const B = globalThis.__wowBms, ids = rows.map(entOf), dev = B && B.deviceOf(hass, ids[0]);
+  if (dev && ids.every((id) => hass.entities?.[id]?.device_id === dev.id || B.fieldOf(hass, id))) {
+    const c = { type: "custom:battery-health-wow-card", ...dev.cfg };
+    if (card.title) c.name = card.title;
+    if (card.visibility) c.visibility = card.visibility;
+    if (card.view_layout) c.view_layout = card.view_layout;
+    // the integration's keys make it certain; object ids alone are asked about
+    return { cards: [c], cat: "battery", low: !dev.keys, note: M("note_bms_dev", { d: dev.name, n: dev.n }), from: srcOf(t, t), what: card.title || dev.name };
+  }
   const f = rows.map((r) => bmsField(hass, entOf(r)));
   if (f.some((x) => !x) || new Set(f).size !== f.length || !f.some((x) => /soh|cell_voltage|cell_temp_max/.test(x))) return null;
   const c = { type: "custom:battery-health-wow-card" };
@@ -576,6 +622,13 @@ function analyse(hass, card) {
     if (!f) return { skip: M("skip_flow"), cat: "energy", from: srcOf(t) };
     return { cards: [f], cat: "energy", from: srcOf(t), what: M("energy_flow"), note: M("note_flow") };
   }
+  // the Energy dashboard's water and gas graphs: the meter card reads the same sources
+  const meter = /^energy-(water|gas)-graph$/.exec(t);
+  if (meter) {
+    const out = { type: "custom:meter-wow-card", kind: meter[1] };
+    for (const k of ["visibility", "view_layout", "grid_options"]) if (card[k]) out[k] = card[k];
+    return { cards: [out], cat: "meter", from: M("src_energy", { x: t.replace(/^energy-/, "") }), what: M("cat_meter") };
+  }
   if (ENERGY_NATIVE.includes(t)) return { skip: M("skip_native"), cat: "energy", from: M("src_energy", { x: t.replace(/^energy-/, "") }) };
   if (OTHER_FLOW.includes(t)) return { skip: M("skip_inverter"), cat: "energy", from: t.replace("custom:", "") };
   if (t === "entity-filter" || t === "custom:auto-entities") return mapList(hass, card, t);
@@ -616,6 +669,7 @@ function analyse(hass, card) {
     // people and controls always use the list card, even for a single row
     else if (tt === "person-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id], title: "" };
     else if (tt === "control-wow-card") extra = { entities: [rowName ? { entity: x.id, name: rowName } : x.id] };
+    else if (tt === "safety-wow-card" || tt === "water-wow-card") extra = { entities: [x.id] };
     else if (tt === "cover-wow-card" && rows1) extra.layout = "row";
     // HA's light card (large dial) maps to the large lamp view with scenes
     else if (tt === "light-wow-card" && t === "light" && !card.grid_options?.rows) extra.layout = "tile";
@@ -643,6 +697,39 @@ function analyse(hass, card) {
   const low = tpl || conv.some((x) => x.m.low);
   return { cards, cat, low, note: tpl ? M("note_tpl") : conv.find((x) => x.m.why)?.m.why, from: srcOf(t, t.replace("custom:", "")), what: conv.length === 1 ? (typeof card.name === "string" && card.name) || nameOf(conv[0].id, conv[0].r) : M("n_rows", { n: conv.length }) };
 }
+
+/* ---------- report: what the migrator does not recognise, anonymised ---------- */
+// domains that are settings or helpers, not devices: never reported
+const NOREPORT = /^(automation|script|scene|input_[a-z]+|counter|timer|zone|sun|group|schedule|conversation|tts|stt|event|image|todo|calendar|notify)$/;
+const rowsOf = (card) => [card.entity, ...(Array.isArray(card.entities) ? card.entities.map(entOf) : [])].filter((x) => typeof x === "string");
+/* The kind of an entity, without anything that identifies the house: domain, class, unit, integration and its key. */
+function kindOf(hass, id) {
+  const st = hass.states[id], r = hass.entities?.[id] || {}, a = st?.attributes || {};
+  const f = [id.split(".")[0], a.device_class, a.unit_of_measurement, r.platform, r.translation_key].map((x) => (typeof x === "string" && x ? x : "–"));
+  while (f.length > 1 && f[f.length - 1] === "–") f.pop();
+  return f.join(" · ");
+}
+const REPORT_MAX = 60;
+/* Plain text for an issue: versions, what was converted and skipped, and the kinds not recognised. */
+function reportText(hass, s) {
+  const conv = {}, skip = {};
+  let low = 0;
+  (s.dash || []).forEach((x) => {
+    x.items.forEach((it) => { const ty = it.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", ""); conv[ty] = (conv[ty] || 0) + 1; if (it.low) low++; });
+    x.skips.forEach((k) => { const w = k.skip?.k || "other"; skip[w] = (skip[w] || 0) + 1; });
+  });
+  const list = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "none";
+  const unk = [...(s.unk || new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return [
+    `WOW Migrator ${WM_VERSION} · Home Assistant ${hass.config?.version || "?"} · ${hass.language || hass.locale?.language || "?"}`,
+    `Converted: ${list(conv)}${low ? ` (${low} asked first)` : ""}`,
+    `Can't change automatically: ${list(skip)}`,
+    `Not recognised (domain · device class · unit · integration · key):`,
+    ...unk.slice(0, REPORT_MAX).map(([k, n]) => `- ${k} ×${n}`),
+    ...(unk.length > REPORT_MAX ? [`- …and ${unk.length - REPORT_MAX} more kinds`] : []),
+  ].join("\n");
+}
+const ISSUE_URL = "https://github.com/wowsomelabs/ha-wow-cards/issues/new?template=device.yml&summary=";
 
 /* Walks a dashboard and returns every card with its path.
  * Descends into any container (stacks, grids, sections, conditionals, expander, swipe, layout-card,
@@ -857,6 +944,13 @@ ha-card:not(.lt) .ro{color:rgb(250,204,21)}
 .skips[open] summary .ic{transform:rotate(90deg)}
 .sk{font-size:13px;padding:8px 12px;border-radius:10px;background:var(--bg2);margin-top:6px;line-height:1.45}
 .sk small{display:block;color:var(--mut);font-size:12px}
+.unk ul{margin:8px 0 0;padding-left:18px;font-size:12px}
+.unk code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.unk details{margin-top:8px;font-size:12px}
+.unk details summary{cursor:pointer;color:var(--mut)}
+.unk pre{white-space:pre-wrap;word-break:break-word;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(var(--ink),.05);padding:8px 10px;border-radius:8px;margin:6px 0 0;max-height:220px;overflow:auto}
+.unk .ua{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.unk a.btn{color:inherit;text-decoration:none}
 .note{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(250,204,21,.12);margin-top:12px}
 .note .ic{color:rgb(234,160,20);margin-top:1px}
 .note.err{background:rgba(248,113,113,.13)}
@@ -933,7 +1027,7 @@ class WowMigratorCard extends HTMLElement {
     const dashes = [...list.filter((d) => d.url_path && d.url_path !== "lovelace"), main].filter((d) => !only.length || only.includes(d.url_path ?? "lovelace"));
     const seen = new Set();
     const pre = listOf(this._config.categories).map(catOf);
-    const out = [], skipped = [];
+    const out = [], skipped = [], unkIds = new Set();
     for (let i = 0; i < dashes.length; i++) {
       const d = dashes[i];
       this.s.prog = i / dashes.length; this.s.progT = this._t("reading", { d: d.title || d.url_path, i: i + 1, n: dashes.length }); this._renderProg();
@@ -949,7 +1043,8 @@ class WowMigratorCard extends HTMLElement {
       const skips = [];
       cards.forEach(({ card, path }, k) => {
         const r = analyse(h, card);
-        if (!r) return;
+        // entities of cards it leaves as they are, that it cannot turn into anything: for the report
+        if (!r) { rowsOf(card).forEach((id) => { if (h.states[id] && !NOREPORT.test(id.split(".")[0]) && !mapEntity(h, id)?.type) unkIds.add(id); }); return; }
         const loc = where(cfg, path, this._tl);
         if (r.skip) { skips.push({ ...r, loc }); return; }
         const tgt = r.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", "");
@@ -964,7 +1059,9 @@ class WowMigratorCard extends HTMLElement {
     out.forEach((x) => x.items.forEach((it) => { if (it.missing || x.ro) it.sel = false; }));
     const cats = {};
     Object.keys(CATS).forEach((k) => { cats[k] = true; });
-    this.s = { ...this.s, step: "review", dash: out, skipped, cats, open: null };
+    const unk = new Map();
+    unkIds.forEach((id) => { const k = kindOf(h, id); unk.set(k, (unk.get(k) || 0) + 1); });
+    this.s = { ...this.s, step: "review", dash: out, skipped, cats, open: null, unk, unkN: unkIds.size };
     setTimeout(() => this._render(), 180);
   }
 
@@ -1044,6 +1141,21 @@ class WowMigratorCard extends HTMLElement {
     a.download = `${this._t("file")}-${new Date(run.at).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  /* What it does not recognise, by kind, with the anonymised summary to send us. */
+  _unkHtml(t) {
+    const kinds = [...this.s.unk].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), top = kinds.slice(0, 6);
+    const txt = reportText(this._hass, this.s), url = ISSUE_URL + encodeURIComponent(txt.slice(0, 6000));
+    return `<div class="sk unk"><b>${t("unk_sum", { n: this.s.unkN })}</b><small>${t("unk_p")}</small>
+      <ul>${top.map(([k, n]) => `<li><code>${esc(k)}</code> ×${n}</li>`).join("")}${kinds.length > top.length ? `<li>${t("unk_more", { n: kinds.length - top.length })}</li>` : ""}</ul>
+      <details><summary>${t("unk_show")}</summary><pre>${esc(txt)}</pre></details>
+      <div class="ua"><button class="btn sm" data-a="unk-copy">${ico("copy")}${t("unk_copy")}</button><a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-a="unk-issue">${t("unk_issue")}</a></div></div>`;
+  }
+  async copyReport() {
+    this.s.skOpen = true; // the list stays open after the confirmation
+    try { await navigator.clipboard.writeText(reportText(this._hass, this.s)); this.s.toast = { t: M("unk_ok") }; }
+    catch (e) { this.s.toast = { err: true, t: M("copy_fail") }; }
+    this._render();
   }
   async copyYaml(i) {
     const x = this.s.dash[i], items = x.items.filter((it) => this.s.cats[it.cat] && !it.missing && it.sel !== false);
@@ -1143,9 +1255,10 @@ class WowMigratorCard extends HTMLElement {
       ${nothing ? "" : `<div class="bulk"><button class="cb mcb" role="checkbox" data-a="all" style="--c:var(--rgb)" aria-labelledby="ml">${ico("check")}</button><span class="ml" id="ml" data-a="all" role="button" tabindex="-1"></span><span class="sp"></span><button class="btn sm ghost" data-a="foldall"></button></div>`}
       ${missing.length ? `<div class="note">${ico("warn")}<div>${t("missing_note", { f: missing.map((m) => `<b>${m}</b>`).join(", ") })}</div></div>` : ""}
       <div class="groups"${Number(this._config.max_height) > 0 ? ` style="max-height:${Number(this._config.max_height)}px"` : ""}>${dashHtml}</div>
-      ${skipsAll.length || s.skipped?.length ? `<details class="skips"><summary>${ico("chev")}${t("skips_sum", { x: t("n_cards", { n: skipsAll.length }) })}${s.skipped?.length ? ` · ${t("n_skipped", { n: s.skipped.length })}` : ""}</summary>
+      ${skipsAll.length || s.skipped?.length || s.unkN ? `<details class="skips"${s.skOpen ? " open" : ""}><summary>${ico("chev")}${[skipsAll.length ? t("skips_sum", { x: t("n_cards", { n: skipsAll.length }) }) : "", s.skipped?.length ? t("n_skipped", { n: s.skipped.length }) : "", s.unkN ? t("unk_sum", { n: s.unkN }) : ""].filter(Boolean).join(" · ")}</summary>
         ${skipsAll.map((k) => `<div class="sk">${X(k.from)}${k.what ? ` · ${X(k.what)}` : ""} <small>${esc(k.dt)}${k.loc ? ` · ${esc(k.loc)}` : ""} — ${X(k.skip)}</small></div>`).join("")}
-        ${(s.skipped || []).map((k) => `<div class="sk">${t("dash_q", { d: esc(k.d.title || k.d.url_path) })} <small>${X(k.why)}</small></div>`).join("")}</details>` : ""}
+        ${(s.skipped || []).map((k) => `<div class="sk">${t("dash_q", { d: esc(k.d.title || k.d.url_path) })} <small>${X(k.why)}</small></div>`).join("")}
+        ${s.unkN ? this._unkHtml(t) : ""}</details>` : ""}
       <div class="foot"><div class="sum"></div>${nothing ? `<button class="btn" data-a="home">${t("back")}</button>` : `<button class="btn ghost" data-a="home">${t("cancel")}</button><button class="btn pri" data-a="apply"${admin ? "" : " disabled"}>${t("change")}</button>`}</div>`;
     this._sum();
   }
@@ -1303,6 +1416,9 @@ class WowMigratorCard extends HTMLElement {
     else if (a === "cancel-undo") { this.s.conflict = null; this._render(); }
     else if (a === "dl") this.download(b.dataset.id);
     else if (a === "yaml") this.copyYaml(+b.dataset.i);
+    else if (a === "unk-copy") this.copyReport();
+    // opening the issue also copies the summary, in case the browser cuts the link
+    else if (a === "unk-issue") navigator.clipboard?.writeText(reportText(this._hass, this.s)).catch(() => {});
     else if (a === "grpby") { if (this.s.group !== b.dataset.v) { this.s.group = b.dataset.v; this._grpAnim = true; this._render(); } }
     else if (a === "grp") {
       const g = (this._G || []).find((q) => q.key === b.dataset.g);

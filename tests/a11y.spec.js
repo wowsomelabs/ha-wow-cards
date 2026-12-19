@@ -62,7 +62,8 @@ const DESCRIBED = [
   ["light-wow-card", ".name", /Living room/, /Enter/],
   ["cover-wow-card", ".name", /Living room/, /Enter/],
   ["control-wow-card", ".k-script", /Living room/, /Enter/],
-  ["energy-flow-wow-card", ".money", /Bought today/, /statistics/],
+  // without a price (as in the harness) the money strip invites to set it
+  ["energy-flow-wow-card", ".money", /Bought today/, /Set the electricity price/],
   ["alarm-wow-card", ".hd", /Living room/, /Open/],
 ];
 for (const [type, sel, name, desc] of DESCRIBED) {

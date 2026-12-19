@@ -51,7 +51,11 @@ const EXTRA_VIEWS = {
   // The statistics fullscreen view opens from its own button.
   "energy-flow-wow-card": {
     shown: "energy-wow-dialog",
-    open: (page) => page.locator("energy-flow-wow-card button.money").click(),
+    // with a home price; without one the strip opens the settings to set it
+    open: async (page) => {
+      await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "fixed", buy_price: 0.2 } }));
+      await page.locator("energy-flow-wow-card button.money").click();
+    },
   },
   // The alarm panel opens from the card header.
   "alarm-wow-card": {

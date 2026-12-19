@@ -1,0 +1,11 @@
+{
+  "domain": "wow_lab",
+  "name": "WOW lab history",
+  "after_dependencies": ["recorder"],
+  "codeowners": [],
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/wowsomelabs/ha-wow-cards",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "1.0.0"
+}

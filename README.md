@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  19 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar
+  22 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters
 </p>
 
 <p align="center">
@@ -53,6 +53,10 @@
 | <img src="docs/images/person.gif" width="200"> | [`person-wow-card`](#person-wow-card) | Who is home: a ring that closes on arrival and opens with distance |
 | <img src="docs/images/radar.gif" width="200"> | [`radar-wow-card`](#radar-wow-card) | What is happening now: open doors and windows, presence, leaks or lights on, in a live list |
 | <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
+| <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
+| <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
+| <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
+| | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
 
@@ -66,7 +70,7 @@
 
 > **Before 1.0 there are only beta releases.** Open **WOW Cards** in the Marketplace, enable the **Pre-release** entity and turn its switch on *before* installing; otherwise the Marketplace finds no version to install.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 19 cards.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards, plus the settings card.
 
 ### Manual
 
@@ -120,7 +124,7 @@ Already have a dashboard full of cards? Add `type: custom:wow-migrator-card` to 
 
 ## Card reference
 
-Every option is also in the visual editor. Options shared by most cards: `theme` (`auto`, `light`, `dark`) and `animations` (`false` turns animations off; *reduce motion* is always respected).
+Every option is also in the visual editor. Options shared by most cards: `theme` (`auto`, `light`, `dark`) and `animations` (`true` or `false`; leave it out to follow the [settings](#wow-settings-card) of your home and of this device; *reduce motion* is always respected).
 
 ### energy-wow-card
 
@@ -167,9 +171,11 @@ Every option is also in the visual editor. Options shared by most cards: `theme`
 | `solar_name`, `grid_name`, `home_name`, `battery_name` | Custom labels |
 | `language` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
-The tariff you set here (fixed price, the Spanish 2.0TD periods or a price sensor) is shared with the other energy cards. A price sensor works with any price that changes during the day, in any country: PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e. Tap any node to open its history.
+The electricity price is the home's, set once in the [WOW Cards settings](#wow-settings-card) for every energy card and device: a fixed price, a price by the hour (Spain 2.0TD, Italy F1·F2·F3, France HP/HC, UK Economy 7 or your own schedule) or a price sensor, which works with any price that changes during the day, in any country (PVPC, Octopus, Tibber, Nord Pool, EPEX Spot or ENTSO-e). Without a price, the money strip offers to set it. A price written in this card by an earlier version moves to the home settings the first time an administrator opens the dashboard. Tap any node to open its history.
 
 ### battery-health-wow-card
+
+You don't have to fill in its fields one by one: when you add the card, it starts with the battery Home Assistant already has, and its editor shows a button for each battery it finds that fills in every field at once. It knows the sensors by what their integration says they are (Victron over MQTT, for example) or, for integrations that don't say, by the ids they give them (Victron GX over Modbus, BMS components).
 
 Needs at least one of `soh_entity`, `cell_voltage_min_entity` / `cell_voltage_max_entity`, `cell_temp_max_entity` or `cell_entities`. Main extras: `chemistry` (`lfp` or `nmc`), `soc_entity`, `cycles_entity`, cell temperature min/max and their IDs, pack `voltage_entity` and `current_entity`, capacity, charged/discharged energy, BMS limits (CCL, DCL, CVL), module counts and `alarm_entities`. Thresholds: `delta_warn` 30 / `delta_alert` 60 mV, `temp_warn` 38 / `temp_alert` 45 °C, `cold_warn` 8 / `cold_alert` 0 °C, `soh_warn` 85 / `soh_alert` 70 %. `compact: true` gives a 6 × 2 version. Layout per device: `layout_phone`, `layout_tablet`, `layout_desktop`. `language`: `auto` (Home Assistant's), `en`, `es`, `ca`.
 
@@ -188,7 +194,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `name` | localised | Title |
 | `clean_names` | `true` | Cleans names ("plug", "Power", repeated words) |
 | `show_details` / `show_bar` / `show_cost` | `true` | On-time and today's kWh / share bar / money on the card |
-| `tariff` | from the energy flow card | `inherit`, `fixed`, `2.0td` (Spanish periods) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley` or `buy_price_entity` |
+| `tariff` | the home's | `inherit` (the home price, from the [settings](#wow-settings-card)), or a price of this card's own: `fixed`, `2.0td` (Spanish periods), `tou` (by the hour, see below) or `sensor` (any price sensor), with `buy_price`, `price_peak`/`price_flat`/`price_valley`, `tou` or `buy_price_entity` |
 | `language` | `auto` | `auto`, `es`, `en`, `ca`, `de`, `nl`, `zh-Hans` |
 | `currency` | Home Assistant's | ISO code or symbol |
 | `tap_action` | `history` | `history`, `more-info`, `none` |
@@ -377,14 +383,21 @@ With no options it shows everyone.
 
 Finds the sensors by their type: no lists to maintain. When nothing is active it folds into one calm line ("All closed since 17:31").
 
+<img src="docs/images/radar-safety.gif" width="300" alt="Radar in safety mode: tampering, then smoke in the kitchen goes first"> <img src="docs/images/radar-care.gif" width="300" alt="Radar in maintenance mode: low batteries and a firmware update">
+
+`preset: safety` watches smoke, CO, gas and heat detectors, glass break and tampering: the most serious kind first, as an alarm that says where ("Smoke! Kitchen"); tampering is a warning. A detector that stops answering is listed too.
+
+`preset: care` is the house's to-do list, most urgent first: problems, devices offline for more than 30 minutes, low batteries (with how many days each one has left, from its last week) and updates, with a button to install them. When nothing needs attention it says how many batteries it watches and the lowest one.
+
 | Option | Default | Description |
 |---|---|---|
-| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo) or `custom` |
+| `preset` | `doors` | `doors`, `windows`, `presence`, `leaks`, `lights` (with *Turn all off* and undo), `safety`, `care` (maintenance) or `custom` |
 | `name` | by preset | Title |
 | `entities` | automatic | Your own list (string or `{entity, name, icon}`); required for `custom` |
 | `exclude` / `exclude_prefix` | – | Entities (wildcards allowed) / name or id prefixes to hide |
 | `area` | – | Only one area (`area_id`) |
 | `warn_after` | `10` doors, `30` windows | Minutes open before turning red; `0` = no warning |
+| `battery_low` | `20` | `care`: batteries at or below this % are listed |
 | `active_states` | on, open, detected, home… | Active states for `custom` |
 | `undo_seconds` | `5` | Lights: seconds to undo turning one off |
 | `max_items` | `6` | Visible rows |
@@ -402,6 +415,8 @@ type: custom:wow-migrator-card
 
 Scans every dashboard (including cards inside stacks, grids, sections, conditionals and custom containers), shows your current card and its WOW replacement side by side with live data, and only changes what you tick. Before writing anything it saves a full copy of each dashboard in your Home Assistant user data; **Undo** restores it exactly. YAML dashboards get a *Copy YAML* button instead. Needs an administrator to save.
 
+It recognises your devices by what Home Assistant knows about them (the integration, the device class, the unit), so it works in any language and with names you picked yourself; the name is only a last resort, and those guesses are never ticked for you. A list of sensors from one battery becomes a Battery Health card with every field that battery has. The recognition is tested against every entity in Home Assistant Core's own tests (`make bench`). What it can't recognise is listed by kind after the review, with a summary you can send us (**Tell us on GitHub**): it only says the domain, device class, unit and integration of each entity, never names, rooms or values, and nothing is sent unless you open the issue yourself.
+
 | Option | Default | Description |
 |---|---|---|
 | `title` | WOW Migrator | Title |
@@ -412,6 +427,104 @@ Scans every dashboard (including cards inside stacks, grids, sections, condition
 | `max_height` | `0` | Max list height in px (0 = no limit) |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
+### wow-settings-card
+
+```yaml
+type: custom:wow-settings-card
+```
+
+Settings every card shares, so you change them once instead of card by card:
+
+- **Home:** for every device and every user, saved in Home Assistant and applied at once. Only an administrator can change them; everyone else sees them. Needs Home Assistant 2025.12 or later; on older versions they are kept in that browser.
+  - **Electricity price:** a fixed price, a price by the hour or a price sensor (found with a search that suggests your price sensors first), and an optional selling price or sensor. Energy Flow, Energy, Battery and Consumption use it; Energy and Consumption can still have a price of their own.
+  - **By the hour:** pick your tariff (Spain 2.0TD, Italy F1·F2·F3, France HP/HC, UK Economy 7) and write the price of each period. The 24-hour strips show the schedule for weekdays, Saturdays and Sundays and holidays; tap or drag over them to paint hours with another period, and the schedule becomes your own (2 or 3 periods, by the half hour). A line below says which period it is now and when it changes. Holidays come from Home Assistant's Workday integration when you have it, and the Spanish template also knows the national ones. In YAML, a card of its own takes `tariff: tou` with `tou: { tpl: it, prices: [0.31, 0.27, 0.22] }`, or `tpl: mine` with `n`, `prices` and `wk`, `sat`, `sun`: 48 digits each, one per half hour from 0:00, 0 being the dearest period.
+- **This device:** only in this browser, for example to turn off animations on an old wall tablet.
+
+An option written in a card always wins, then this device, then the home. Each card's editor tells you where its value comes from. You don't need to add this card anywhere: every card editor has a **WOW Cards settings** line at the top that opens them over the page (energy cards show the home price there), and Energy Flow without a price offers to set it. The settings can also create the **WOW Cards** dashboard in the sidebar, with the settings and the migrator.
+
+| Option | Default | Description |
+|---|---|---|
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
+
+### safety-wow-card
+
+Every smoke, carbon monoxide, gas and heat detector in the house, with no setup: it finds the binary sensors of those classes by itself.
+
+- **Calm:** a green shield and how many detectors are watching. Each detector shows its room (the Home Assistant area) and kind.
+- **Needs attention:** a detector that stopped answering, or whose battery (from the same device) is low, turns amber and goes first.
+- **Alarm:** the whole card turns red and says what and where in large type («Smoke in Kitchen!»), since when, what to do, and a button that calls the emergency number. Smoke, CO, gas and heat, in that order of severity.
+
+Tapping a detector opens its Home Assistant details.
+
+```yaml
+type: custom:safety-wow-card
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | all detectors | Only these detectors |
+| `name` | Smoke & gas | Title while calm |
+| `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
+| `battery_low` | `20` | Battery percentage under which a detector asks for attention |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The alarm glow breathes; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### water-wow-card
+
+Every leak sensor in the house and the main water valve, with no setup: it finds the binary sensors of class moisture by itself.
+
+- **Calm:** a drop and how many sensors keep the house dry, each one with its room. Underneath, the main valve and the last leak in the history («Last leak: Laundry · 3 days ago»).
+- **Needs attention:** a sensor that stopped answering, or whose battery (from the same device) is low, turns amber and goes first.
+- **Leak:** water rises from the bottom of the card, it says where in large type («Water in Bathroom!»), since when and what to do, and one big button closes the water. When an automation closed it, it says so («Closed by itself at 10:42, on detecting water»).
+- **Opening the water again** takes a press and hold (Enter from the keyboard), so it never happens by accident while the leak is still there.
+
+The valve is found by itself only when it is clearly the main one: a `valve` of class water, or a valve or switch named like one («Main valve», «Shut-off», «Llave de paso»). Irrigation valves («Front garden», «Zone 2») and gas valves are never taken for it. If yours is not found, set `valve:`.
+
+Tapping a sensor or the valve opens its Home Assistant details.
+
+```yaml
+type: custom:water-wow-card
+valve: valve.main_water   # optional
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entities` | all leak sensors | Only these sensors |
+| `valve` | found by itself | The main valve: a `valve` or a `switch`; `none` hides it |
+| `invert_valve` | `false` | For a switch that closes the water when it is on |
+| `name` | Water leaks | Title while dry |
+| `battery_low` | `20` | Battery percentage under which a sensor asks for attention |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The rising water and its waves; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### meter-wow-card
+
+Your water and gas meters, with no setup: it takes them, and their price, from Home Assistant's Energy dashboard; without it, from the sensors of class water or gas.
+
+- **Today:** the litres (or m³ of gas), what they cost and how they compare with yesterday at this time («20 % less than yesterday at this time»).
+- **Now:** water runs through a pipe across the card at the real flow («Now 6 L/min»), and stops when nothing runs. The flow comes from a flow sensor on the meter's device, or from the meter itself.
+- **Hour by hour:** today in 24 bars.
+- **Night warning (water):** when every hour from 1:00 to 5:00 had water, it says so in amber, since when («Water ran all night since 01:00: a cistern or a tap?»), with no leak sensor at all. A meter that counts in steps of 10 litres can miss a small drip, so it only warns when it is clear. Gas has no night warning: a boiler heating at night is normal.
+- **Water and gas:** with both meters, a switch on the card goes from one to the other.
+
+```yaml
+type: custom:meter-wow-card
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `kind` | `auto` | `auto`, `water` or `gas` |
+| `entity` | the Energy dashboard's | The meter: a sensor of class water or gas |
+| `flow_entity` | on the meter's device | A flow sensor, for the flow right now |
+| `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
+| `name` | Water / Gas | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Water running in the pipe; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -419,7 +532,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 19 cards are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 22 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.
