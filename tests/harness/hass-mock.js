@@ -140,4 +140,5 @@ export const CONFIGS = {
   "safety-wow-card": {},
   "water-wow-card": {},
   "meter-wow-card": {},
+  "appliance-wow-card": { entity: "sensor.p" },
 };

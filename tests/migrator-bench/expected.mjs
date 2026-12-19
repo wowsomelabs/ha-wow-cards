@@ -51,7 +51,8 @@ export function expected(e) {
       if (SOH_KEY.test(key) && (unit === "%" || !unit)) return ["battery-health-wow-card"];
       // water and gas meters
       if (dc === "water" || dc === "gas") return ["meter-wow-card"];
-      if (dc === "power" || POWER_UNITS.includes(unit)) return ["energy-wow-card"];
+      // a power sensor may be the plug of a washing machine or an oven, which only its name tells: either card is right
+      if (dc === "power" || POWER_UNITS.includes(unit)) return /produc|return|export|generat/.test(key) ? ["energy-wow-card"] : ["energy-wow-card", "appliance-wow-card"];
       // a temperature difference (kelvin, "temperature_delta") is not a room or water temperature
       if (dc === "temperature" || (!dc && TEMP_UNITS.includes(unit))) return ["temperature-wow-card"];
       if (dc === "battery") return ["battery-wow-card", "battery-wow-card~low"];

@@ -1,0 +1,128 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { openCard } from "./helpers.js";
+
+/* Appliance WOW Card: cycles learnt from a smart plug's power, how long is left, done, and the laundry waiting. */
+// A real washing machine cycle (85 minutes, 0.65 kWh), as [seconds from the start, watts].
+const CYCLE = JSON.parse(readFileSync(new URL("./fixtures/washer-cycle.json", import.meta.url), "utf8"));
+const NOW = new Date(2026, 11, 16, 12, 0, 0).getTime(); // a Wednesday at noon, a peak hour in Spain
+const MIN = 60e3, DAY = 864e5;
+
+/*
+ * A home with a washing machine plug. past: start times of finished cycles; run: minutes into a
+ * cycle running now; after: watts once the last cycle ended (8 = on standby with the laundry inside).
+ */
+const house = (page, { past = [], run = null, after = 0, plug = "on", price, status } = {}) => page.evaluate(({ past, run, after, plug, price, status, CYCLE, NOW }) => {
+  const base = window.__hass, iso = (t) => new Date(t).toISOString();
+  const pts = [{ lu: (NOW - 30 * 864e5) / 1000, s: "0" }];
+  for (const s of past) { for (const [o, v] of CYCLE) pts.push({ lu: (s + o * 1000) / 1000, s: String(v) }); pts.push({ lu: (s + 5200e3) / 1000, s: String(after) }); }
+  if (run != null) for (const [o, v] of CYCLE) if (o <= run * 60) pts.push({ lu: (NOW - run * 60e3 + o * 1000) / 1000, s: String(v) });
+  pts.sort((a, b) => a.lu - b.lu);
+  const last = pts.at(-1);
+  const states = {}, entities = {};
+  const add = (id, state, attributes, t = NOW) => { states[id] = { entity_id: id, state: String(state), attributes, last_changed: iso(t), last_updated: iso(t) }; entities[id] = { entity_id: id, device_id: "plug" }; };
+  add("sensor.washer_plug_power", last.s, { device_class: "power", unit_of_measurement: "W", friendly_name: "Washer plug power" }, last.lu * 1000);
+  add("switch.washer_plug", plug, { friendly_name: "Washer plug" });
+  if (status) {
+    add("sensor.washer_status", status, { friendly_name: "Washer status" });
+    add("sensor.washer_end", iso(NOW + 25 * 60e3), { device_class: "timestamp" });
+    entities["sensor.washer_status"].device_id = entities["sensor.washer_end"].device_id = "lg";
+  }
+  window.__services = [];
+  window.__card.hass = { ...base, states, entities, devices: { plug: { id: "plug", name: "Washer plug" } },
+    callService: async (d, s, data) => window.__services.push([d, s, data]),
+    callWS: async (m) => (m.type === "history/history_during_period" ? { "sensor.washer_plug_power": pts } : base.callWS(m)),
+  };
+  window.__card.setConfig({ entity: "sensor.washer_plug_power", ...(price ? { price } : {}) });
+}, { past, run, after, plug, price, status, CYCLE, NOW });
+const card = (page) => page.locator("appliance-wow-card");
+const two = [NOW - 2 * DAY, NOW - DAY]; // two cycles learnt, yesterday and the day before
+
+test.describe("appliance card", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+  });
+
+  test("40 minutes into a wash: what it is doing, how long is left and when it finishes", async ({ page }) => {
+    await house(page, { past: two, run: 40, price: 0.2 });
+    await expect(card(page).locator(".tt")).toHaveText("Washing machine");
+    await expect(card(page).locator(".chip")).toHaveText("Washing");
+    await expect(card(page).locator(".big")).toHaveText("45 min");
+    await expect(card(page).locator(".sm")).toHaveText("Done at about 12:45");
+    await expect(card(page).locator(".bar")).toBeVisible();
+    await expect(card(page).locator(".ft")).toContainText("so far");
+    await expect(card(page).locator(".ft")).toContainText("€");
+    await expect(card(page).locator("ha-card")).toHaveClass(/s-run/);
+  });
+
+  test("the heating at the start shows as heating the water", async ({ page }) => {
+    await house(page, { past: two, run: 10 });
+    await expect(card(page).locator(".chip")).toHaveText("Heating the water");
+    await expect(card(page).locator("ha-card")).toHaveClass(/ph-heat/);
+  });
+
+  test("the last heavy block tells how long is left, whatever the clock says", async ({ page }) => {
+    await house(page, { past: two, run: 60 });
+    await expect(card(page).locator(".chip")).toHaveText("Spinning");
+    await expect(card(page).locator(".big")).toHaveText(/^2\d min$/);
+  });
+
+  test("without past cycles it says how long it has been on, and that it is learning", async ({ page }) => {
+    await house(page, { run: 30 });
+    await expect(card(page).locator(".big")).toHaveText("28 min");
+    await expect(card(page).locator(".sm")).toHaveText("It learns how long it takes after its first full cycle");
+    await expect(card(page).locator(".bar")).toBeHidden();
+  });
+
+  test("done: the tick, when it finished and how long it took", async ({ page }) => {
+    await house(page, { past: [NOW - 95 * MIN], after: 8 });
+    await expect(card(page).locator(".big")).toHaveText("Done!");
+    await expect(card(page).locator(".sm")).toHaveText(/^Finished at 1[01]:\d\d · took 1 h 2\d min$/);
+    await expect(card(page).locator("ha-card")).toHaveClass(/s-done/);
+  });
+
+  test("on standby long after the end, the laundry is still inside: a nudge", async ({ page }) => {
+    await house(page, { past: [NOW - 150 * MIN], after: 8 });
+    await expect(card(page).locator(".note")).toBeVisible();
+    await expect(card(page).locator(".note b")).toHaveText(/^The laundry has been waiting for 1 h \d\d min$/);
+    await expect(card(page).locator("ha-card")).toHaveClass(/s-wait/);
+  });
+
+  test("switched off after the end: no nudge, the last time and this month", async ({ page }) => {
+    await house(page, { past: [NOW - 150 * MIN], after: 0, price: 0.2 });
+    await expect(card(page).locator(".big")).toHaveText("Off");
+    await expect(card(page).locator(".sm")).toHaveText(/^Last time: today 1[01]:\d\d · 1 h 2\d min$/);
+    await expect(card(page).locator(".ft")).toContainText("This month: 1 time");
+    await expect(card(page).locator(".note")).toBeHidden();
+  });
+
+  test("the plug switched off: it says so, and turns it on in one tap", async ({ page }) => {
+    await house(page, { past: two, plug: "off" });
+    await expect(card(page).locator(".big")).toHaveText("The plug is off");
+    await card(page).locator(".btn").click();
+    expect(await page.evaluate(() => window.__services)).toEqual([["switch", "turn_on", { entity_id: "switch.washer_plug" }]]);
+  });
+
+  test("with a time-of-use tariff it says when its usual wash is cheaper", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+    await house(page, { past: two });
+    await expect(card(page).locator(".note b")).toHaveText(/^Cheaper from 00:00: €0\.\d\d instead of €0\.\d\d$/);
+  });
+
+  test("an appliance with its own integration: its state and its end time", async ({ page }) => {
+    await house(page, { status: "run" });
+    await page.evaluate(() => window.__card.setConfig({ entity: "sensor.washer_status" }));
+    await expect(card(page).locator(".big")).toHaveText("25 min");
+    await expect(card(page).locator(".sm")).toHaveText("Done at about 12:25");
+  });
+
+  test("no entity: it says what to pick, and the card passes axe", async ({ page }) => {
+    await page.evaluate(() => window.__card.setConfig({}));
+    await expect(card(page).locator(".tt")).toHaveText("Choose the appliance");
+    await house(page, { past: two, run: 40 });
+    const r = await new AxeBuilder({ page }).include("appliance-wow-card").analyze();
+    expect(r.violations).toEqual([]);
+  });
+});
