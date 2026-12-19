@@ -101,7 +101,9 @@ const tokens = await onboard();
 const conn = ws(tokens.access_token);
 await conn.ready;
 const version = (await conn.call({ type: "get_config" })).version;
-await conn.call({ type: "lovelace/resources/create", res_type: "module", url: "/local/wow-cards.js" });
+// A new address on every run: Home Assistant serves /local with a month of cache, and a browser that
+// opened the lab before would keep the old loader, which does not know the newest cards.
+await conn.call({ type: "lovelace/resources/create", res_type: "module", url: `/local/wow-cards.js?v=${Date.now().toString(36)}` });
 const types = CARDS.flatMap((f) => f.cards.map((c) => c.type));
 // Dedicated dashboard: since 2026.x the default dashboard is the auto-generated Overview.
 await conn.call({ type: "lovelace/dashboards/create", url_path: "wow-test", title: "WOW", mode: "storage", show_in_sidebar: true, require_admin: false });
