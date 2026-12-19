@@ -37,6 +37,7 @@ const TARGETS = {
   "water-wow-card": { label: "Water WOW", file: "water-wow-card.js", cat: "water" },
   "meter-wow-card": { label: "Meter WOW", file: "meter-wow-card.js", cat: "meter" },
   "appliance-wow-card": { label: "Appliance WOW", file: "appliance-wow-card.js", cat: "energy" },
+  "air-wow-card": { label: "Air WOW", file: "air-wow-card.js", cat: "climate" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -308,6 +309,8 @@ function mapEntity(hass, id) {
   if (dom === "weather") return { type: "weather-wow-card" };
   if (dom === "sensor") {
     if (dc === "water" || dc === "gas") return { type: "meter-wow-card" };
+    // CO₂, particles, air quality index, VOC, NO₂ and ozone: the air card
+    if (AIR_DC.includes(dc)) return { type: "air-wow-card" };
     // the power of a washing machine, dryer, dishwasher or oven plug: its cycles on the appliance card
     if ((dc === "power" || ["w", "kw"].includes(u)) && APPLIANCE.test(nm) && !/produc|return|export|generat/.test(said)) return { type: "appliance-wow-card" };
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
@@ -356,6 +359,7 @@ const isPowerEnt = (hass, id) => {
 };
 // smoke, CO, gas and heat detectors go to Safety WOW and leak sensors to Water WOW: both find them by themselves
 const SAFE_DC = ["smoke", "carbon_monoxide", "gas", "heat"];
+const AIR_DC = ["carbon_dioxide", "pm25", "pm10", "pm1", "aqi", "volatile_organic_compounds", "volatile_organic_compounds_parts", "nitrogen_dioxide", "ozone"];
 const OWN = { safety: "safety-wow-card", water: "water-wow-card" };
 function radarKind(hass, id) {
   const st = hass.states[id];

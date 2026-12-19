@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  23 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances
+  24 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality
 </p>
 
 <p align="center">
@@ -57,6 +57,7 @@
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
 | <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
+| <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -69,7 +70,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 23 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 24 cards, plus the settings card.
 
 ### Manual
 
@@ -553,6 +554,38 @@ entity: sensor.washing_machine_plug_power
 | `animations` | `true` | The drawing at work; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
+### air-wow-card
+
+The air of a room, or of your town. Pick one sensor and the card finds the rest on the same device or in the same room: CO₂, PM2.5, PM10, PM1, VOC, AQI, NO₂, O₃, radon and humidity. The worst of them leads the card, and instead of a list of numbers it tells you what to do.
+
+- **A room that breathes:** behind its window float as many specks as there are particles, the air clouds over as CO₂ builds up, beads run down the glass when it is too humid, and the panes swing open with a breeze when the window sensor opens.
+- **How long to air it:** «Open the window for 10 min», from the CO₂ (it halves about every 6 minutes with the window open). With poor air outside, only a short airing.
+- **Before it gets stuffy:** «Stuffy at about 23:10», from how fast CO₂ has risen in the last 45 minutes.
+- **While airing:** the CO₂ since the window opened («CO₂ 1,400 → 900 ppm»), and «You can close the window» once the air is fresh.
+- **Particles, chemicals, radon, humidity:** each with its own advice (the extractor hood, a purifier, mould, dry air).
+- **The last 24 hours** as a strip in the colours of each half hour.
+- **Without indoor sensors:** pick the sensor of an outdoor station, from integrations such as **WAQI**, **Google Air Quality** or **Sensor.Community**. The card then tells whether this is a good time to air the house or to keep the windows closed, and when the air is usually cleaner («It is usually cleaner at about 15:00», from the last week).
+
+Thresholds: the WHO 2021 guidelines for particles, NO₂ and O₃, 800 / 1,200 / 2,000 ppm for CO₂, the US AQI, and the WHO and EU reference levels for radon.
+
+```yaml
+type: custom:air-wow-card
+entity: sensor.bedroom_co2
+outdoor_entity: sensor.city_pm25
+window_entity: binary_sensor.bedroom_window
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Any air sensor: CO₂, particles, AQI, VOC… The others on its device or room are found by themselves |
+| `outdoor_entity` | none | The air outside (PM2.5, PM10 or AQI), so the advice takes it into account |
+| `window_entity` | none | The room's window sensor, to follow an airing |
+| `place` | `auto` | `auto` (an outdoor station's integration or name), `indoor`, `outdoor` |
+| `name` | the room's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Specks, haze and breeze; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -560,7 +593,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 23 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 24 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

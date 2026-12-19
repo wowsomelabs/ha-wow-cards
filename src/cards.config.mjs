@@ -153,7 +153,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "bms", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
@@ -183,5 +183,12 @@ export const CARDS = [
     tags: ["appliance-wow-card", "appliance-wow-editor"],
     deps: ["tariff", "core"],
     cards: [{ type: "appliance-wow-card", name: "Appliance WOW Card", description: "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With just a smart plug." }],
+  },
+  {
+    id: "air",
+    file: "air-wow-card.js",
+    tags: ["air-wow-card", "air-wow-editor"],
+    deps: ["core"],
+    cards: [{ type: "air-wow-card", name: "Air WOW Card", description: "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long." }],
   },
 ];

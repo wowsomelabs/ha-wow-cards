@@ -89,6 +89,7 @@ const DASH = {
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "air-wow-card": { entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
   "appliance-wow-card": { entity: "sensor.washing_machine_plug_power" },
   "safety-wow-card": {},
   "water-wow-card": {},
@@ -135,12 +136,20 @@ const appliances = { title: "Appliances", path: "appliances", type: "sections", 
     "script.sim_washer_cycle", "input_number.sim_washer_power",
   ] }] },
 ] };
+// The air lab: a bedroom (CO₂ and particles in one room, its window) and the city's air outside.
+const air = { title: "Air", path: "air", type: "sections", max_columns: 2, sections: [
+  { type: "grid", cards: [
+    { type: "custom:air-wow-card", entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
+    { type: "custom:air-wow-card", entity: "sensor.city_air_pm2_5_outdoor" },
+  ] },
+  { type: "grid", cards: [{ type: "entities", title: "Simulated air", entities: ["input_number.sim_bedroom_co2", "input_number.sim_bedroom_pm25", "input_boolean.sim_bedroom_window", "input_number.sim_city_pm25"] }] },
+] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
 // edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
 const GROUPS = [
   ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
-  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "air-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
   ["WOW Cards", []],
 ];
@@ -150,7 +159,11 @@ const sections = GROUPS.map(([heading, g]) => ({
   type: "grid",
   cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
 }));
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances] } });
+// The bedroom's sensors and window in one area, so the air card finds the particles next to the CO₂.
+const areaList = await conn.call({ type: "config/area_registry/list" });
+const bedroom = areaList.find((a) => a.name === "Bedroom") || (await conn.call({ type: "config/area_registry/create", name: "Bedroom" }));
+for (const id of ["sensor.bedroom_co2", "sensor.bedroom_pm2_5", "binary_sensor.bedroom_window"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: bedroom.area_id });
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air] } });
 conn.close();
 
 const browser = await chromium.launch();

@@ -19,5 +19,6 @@
   "safety": 10,
   "water": 12,
   "meter": 11,
-  "appliance": 15
+  "appliance": 15,
+  "air": 15
 }
