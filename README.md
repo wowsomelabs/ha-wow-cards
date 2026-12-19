@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  22 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters
+  23 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances
 </p>
 
 <p align="center">
@@ -56,6 +56,7 @@
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
+| <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -68,7 +69,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 23 cards, plus the settings card.
 
 ### Manual
 
@@ -523,6 +524,35 @@ type: custom:meter-wow-card
 | `animations` | `true` | Water running in the pipe; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
+### appliance-wow-card
+
+Your washing machine, dryer, dishwasher or oven, with nothing more than the smart plug it is on. The card reads the plug's power and learns the appliance's cycles from the last 30 days of its history, so it knows them from the first day.
+
+- **While it runs:** the drawing works as the appliance does (the drum turns and the water sloshes, it glows while heating, spins fast at the end), with what it is doing («Heating the water», «Washing», «Spinning»), how long is left and when it will finish («45 min · Done at about 12:45»), and the power, energy and cost so far.
+- **How long is left:** the usual length of its last cycles; once the last heavy block of a cycle starts (the final spin, the drying), what usually follows it, so the estimate tightens at the end. With no past cycle yet, it says how long it has been on.
+- **Done:** a tick and «Done!», with when it finished and how long it took.
+- **Washer-dryers:** it tells the drying from the plug's power alone (a long, steady heating block after the spin), shows «Drying» with warm air in the drum, then «Cooling down» while the drum turns slowly to keep the laundry from creasing. A name like «Washer dryer» or «Lavadora-secadora» is detected as a washing machine.
+- **The laundry still inside:** if a washing machine or dryer stays on standby 30 minutes after the end, it says so in amber («The laundry has been waiting for 1 h 05 min»); after a washer-dryer has dried, the nudge is about creases, not damp. Switching it off, or a door sensor opening, clears it.
+- **At rest:** the last cycle, and this month's cycles, energy and cost. With a time-of-use tariff in the WOW Cards settings, when its usual cycle is cheaper («Cheaper from 00:00: €0.07 instead of €0.20»).
+- **The plug switched off:** it says so, with a button to turn it on.
+- **Appliances with their own integration** (Home Connect, LG ThinQ, SmartThings, Miele…): pick its status sensor instead; the card shows its state and the time left from the end time or remaining time sensor on the same device.
+
+```yaml
+type: custom:appliance-wow-card
+entity: sensor.washing_machine_plug_power
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | The plug's power sensor (W), or the appliance's status sensor |
+| `kind` | `auto` | `auto` (from its name), `washer`, `dryer`, `dishwasher`, `oven` |
+| `door_entity` | none | A door sensor: opening it after the end clears the nudge |
+| `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
+| `name` | Washing machine, Dryer… | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The drawing at work; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -530,7 +560,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 22 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 23 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

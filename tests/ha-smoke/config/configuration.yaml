@@ -44,6 +44,14 @@ input_boolean:
     name: Tap running (simulated)
 
 input_number:
+  # Appliance lab: the washing machine plug's power; «Run a wash» plays a real cycle 10 times faster
+  sim_washer_power:
+    name: Washing machine power (simulated)
+    min: 0
+    max: 2500
+    step: 1
+    initial: 0
+    unit_of_measurement: W
   # Meter lab: the readings of the water and gas meters
   sim_water_meter:
     name: Water meter reading (simulated)
@@ -232,6 +240,50 @@ scene:
       light.living_room_lamp: "on"
 
 script:
+  sim_washer_cycle:
+    alias: Run a wash (10 times faster)
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 60
+      - delay: 30
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 1950
+      - delay: 30
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 110
+      - delay: 240
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 260
+      - delay: 30
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 1220
+      - delay: 120
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 35
+      - delay: 60
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sim_washer_power
+        data:
+          value: 8
   press:
     alias: Press
     sequence:
@@ -282,6 +334,12 @@ template:
         device_class: water
         state_class: total_increasing
         state: "{{ states('input_number.sim_water_meter') | float(0) }}"
+      - name: Washing machine plug power
+        unique_id: wow_lab_washer_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('input_number.sim_washer_power') | int(0) }}"
       - name: Gas meter
         unique_id: wow_lab_gas_meter
         unit_of_measurement: "m³"
