@@ -14,6 +14,9 @@ homeassistant:
 demo:
 
 input_boolean:
+  # Air lab: the bedroom window
+  sim_bedroom_window:
+    name: Bedroom window open (simulated)
   heater:
     name: Heater
   lamp:
@@ -44,6 +47,28 @@ input_boolean:
     name: Tap running (simulated)
 
 input_number:
+  # Air lab: the bedroom's CO₂ and particles, and the city's particles outside
+  sim_bedroom_co2:
+    name: Bedroom CO2 (simulated)
+    min: 400
+    max: 2500
+    step: 10
+    initial: 1150
+    unit_of_measurement: ppm
+  sim_bedroom_pm25:
+    name: Bedroom PM2.5 (simulated)
+    min: 0
+    max: 150
+    step: 1
+    initial: 8
+    unit_of_measurement: "µg/m³"
+  sim_city_pm25:
+    name: City PM2.5 outdoor (simulated)
+    min: 0
+    max: 150
+    step: 1
+    initial: 22
+    unit_of_measurement: "µg/m³"
   # Appliance lab: the washing machine plug's power; «Run a wash» plays a real cycle 10 times faster
   sim_washer_power:
     name: Washing machine power (simulated)
@@ -300,6 +325,25 @@ wow_lab:
 
 template:
   - sensor:
+      # Air lab
+      - name: Bedroom CO2
+        unique_id: wow_lab_bedroom_co2
+        unit_of_measurement: ppm
+        device_class: carbon_dioxide
+        state_class: measurement
+        state: "{{ states('input_number.sim_bedroom_co2') | int(0) }}"
+      - name: Bedroom PM2.5
+        unique_id: wow_lab_bedroom_pm25
+        unit_of_measurement: "µg/m³"
+        device_class: pm25
+        state_class: measurement
+        state: "{{ states('input_number.sim_bedroom_pm25') | int(0) }}"
+      - name: City air PM2.5 outdoor
+        unique_id: wow_lab_city_pm25
+        unit_of_measurement: "µg/m³"
+        device_class: pm25
+        state_class: measurement
+        state: "{{ states('input_number.sim_city_pm25') | int(0) }}"
       - name: Solar power
         unique_id: wow_solar
         unit_of_measurement: W
@@ -360,6 +404,10 @@ template:
         state: >-
           {% set t = now() %}{% set h = t.hour + t.minute / 60 %}{{ (20.5 + 1.5 * ((pi * (h - 9) / 12) | sin)) | round(1) }}
   - binary_sensor:
+      - name: Bedroom window
+        unique_id: wow_lab_bedroom_window
+        device_class: window
+        state: "{{ is_state('input_boolean.sim_bedroom_window', 'on') }}"
       - name: Garage door
         unique_id: wow_garage_door
         device_class: garage_door

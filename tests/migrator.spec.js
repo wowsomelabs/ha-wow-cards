@@ -9,12 +9,12 @@ const scan = (page) => page.evaluate(() => {
     base.states[id] = { entity_id: id, state, attributes, last_changed: now, last_updated: now };
     base.entities = { ...base.entities, [id]: { entity_id: id, device_id: "kitchen-device", area_id: "kitchen", ...reg } };
   };
-  add("sensor.kitchen_co2", "612", { friendly_name: "Kitchen CO2 Smith family", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
-  add("sensor.bedroom_co2", "540", { friendly_name: "Bedroom CO2", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
+  add("sensor.kitchen_lux", "612", { friendly_name: "Kitchen light level Smith family", device_class: "illuminance", unit_of_measurement: "lx" }, { platform: "esphome" });
+  add("sensor.bedroom_lux", "540", { friendly_name: "Bedroom light level", device_class: "illuminance", unit_of_measurement: "lx" }, { platform: "esphome" });
   add("lock.front_door", "locked", { friendly_name: "Front door 221B" }, { platform: "nuki", translation_key: "lock" });
   const view = { title: "Home", cards: [
     { type: "light", entity: "light.l" },
-    { type: "entities", title: "Air", entities: ["sensor.kitchen_co2", "sensor.bedroom_co2"] },
+    { type: "entities", title: "Light levels", entities: ["sensor.kitchen_lux", "sensor.bedroom_lux"] },
     { type: "tile", entity: "lock.front_door" },
     { type: "entities", entities: ["automation.wake_up"] },
   ] };
@@ -37,7 +37,7 @@ test.describe("migrator · what it does not recognise", () => {
 
   test("it lists the kinds it does not recognise, never helpers", async ({ page }) => {
     await expect(page.locator("wow-migrator-card details.skips > summary")).toContainText("3 entities I don't recognise");
-    await expect(unk(page).locator("li")).toHaveText(["sensor · carbon_dioxide · ppm · esphome ×2", "lock · – · – · nuki · lock ×1"]);
+    await expect(unk(page).locator("li")).toHaveText(["sensor · illuminance · lx · esphome ×2", "lock · – · – · nuki · lock ×1"]);
   });
 
   test("the summary says what kind each one is, never names, ids, rooms or values", async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe("migrator · what it does not recognise", () => {
     const txt = await page.evaluate(() => navigator.clipboard.readText());
     expect(txt).toContain("WOW Migrator 1.9.0 · Home Assistant 2026.12.2");
     expect(txt).toContain("Converted: light-wow-card 1");
-    expect(txt).toContain("- sensor · carbon_dioxide · ppm · esphome ×2");
+    expect(txt).toContain("- sensor · illuminance · lx · esphome ×2");
     for (const secret of ["Kitchen", "kitchen", "Smith", "221B", "Front door", "front_door", "612", "My home", "automation"]) expect(txt, secret).not.toContain(secret);
     // the issue link carries the same summary, and only that
     const href = await unk(page).locator("[data-a='unk-issue']").getAttribute("href");

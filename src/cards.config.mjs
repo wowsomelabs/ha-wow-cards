@@ -5,7 +5,8 @@
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
  *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
- *          electricity price by the hour, for the energy cards and the settings; "bms"
+ *          electricity price by the hour, for the energy cards and the settings; "layout"
+ *          (wow-layout.js) the row, compact, medium, wide and full formats; "bms"
  *          (wow-bms.js) which sensor of a battery goes to which Battery Health field. Besides
  *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
  *          the fullscreen view to consumption; radar reuses the door and light
@@ -29,6 +30,13 @@ export const CARDS = [
   {
     id: "tariff",
     file: "wow-tariff.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
+    id: "layout",
+    file: "wow-layout.js",
     tags: [],
     deps: ["core"],
     cards: [],
@@ -153,7 +161,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "bms", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
@@ -183,5 +191,12 @@ export const CARDS = [
     tags: ["appliance-wow-card", "appliance-wow-editor"],
     deps: ["tariff", "core"],
     cards: [{ type: "appliance-wow-card", name: "Appliance WOW Card", description: "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With just a smart plug." }],
+  },
+  {
+    id: "air",
+    file: "air-wow-card.js",
+    tags: ["air-wow-card", "air-wow-editor"],
+    deps: ["layout", "core"],
+    cards: [{ type: "air-wow-card", name: "Air WOW Card", description: "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long." }],
   },
 ];

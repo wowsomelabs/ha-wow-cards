@@ -83,6 +83,26 @@ def washer(t: datetime) -> float:
     return 0
 
 
+def bedroom_co2(t: datetime) -> float:
+    """Someone sleeps with the door closed from 23:00, the window opens at 7:30, the room is empty by day."""
+    h = hours(t)
+    if h >= 23:
+        return round(650 + 110 * (h - 23))
+    if h < 7.5:
+        return round(760 + 100 * h)
+    if h < 8:
+        return round(1510 - 2000 * (h - 7.5))
+    if h < 19:
+        return 480
+    return round(480 + 50 * (h - 19))
+
+
+def city_pm25(t: datetime) -> float:
+    """Traffic: dirtier air in the morning and evening rush, cleanest in the afternoon."""
+    h = hours(t)
+    return round(14 + 30 * math.exp(-((h - 9) ** 2) / 3) + 34 * math.exp(-((h - 20.5) ** 2) / 4) - 6 * math.exp(-((h - 15) ** 2) / 2))
+
+
 NUMERIC = {
     "sensor.solar_power": solar,
     "sensor.house_consumption": house,
@@ -90,6 +110,8 @@ NUMERIC = {
     "sensor.battery_soc": battery_soc,
     "sensor.living_room_temperature": temperature,
     "sensor.washing_machine_plug_power": washer,
+    "sensor.bedroom_co2": bedroom_co2,
+    "sensor.city_air_pm2_5_outdoor": city_pm25,
 }
 
 
