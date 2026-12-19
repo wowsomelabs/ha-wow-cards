@@ -13,6 +13,7 @@
   const MT_VERSION = "1.0.0";
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
+  const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const RGB = { water: "56,189,248", gas: "96,165,250", leak: "245,158,11" };
   // Litres in each volume unit Home Assistant uses; energy units stay as they are.
@@ -24,6 +25,7 @@
       t_water: "Water", t_gas: "Gas", today: "Today", vs_less: "{p} % less than yesterday at this time", vs_more: "{p} % more than yesterday at this time",
       vs_same: "Like yesterday at this time", now: "Now {v}", idle_water: "No water running", idle_gas: "No gas being used",
       leak_t: "Water ran all night since {time}", leak_y: "Water has run since yesterday at {time}", leak_s: "Not one hour without water: a cistern or a tap?",
+      leak_r: "Leak? Since {time}",
       strip: "Today by hour: most at {time} ({v})", strip_none: "Today by hour: nothing yet",
       none_t: "No meter yet", none_s: "Add your water or gas meter to Home Assistant's Energy dashboard, or pick it in the editor.",
       l_kind: "Meter", o_auto: "Automatic", l_entity: "Meter (empty: the Energy dashboard's)", l_flow_entity: "Flow sensor (optional)",
@@ -35,6 +37,7 @@
       t_water: "Agua", t_gas: "Gas", today: "Hoy", vs_less: "{p} % menos que ayer a esta hora", vs_more: "{p} % más que ayer a esta hora",
       vs_same: "Como ayer a esta hora", now: "Ahora {v}", idle_water: "No corre agua", idle_gas: "Sin consumo de gas",
       leak_t: "Corre agua sin parar desde las {time}", leak_y: "Corre agua sin parar desde ayer a las {time}", leak_s: "Ni una hora sin agua de madrugada: ¿una cisterna o un grifo?",
+      leak_r: "¿Fuga? Desde las {time}",
       strip: "Hoy por horas: lo que más, a las {time} ({v})", strip_none: "Hoy por horas: aún nada",
       none_t: "Aún no hay contador", none_s: "Añade tu contador de agua o gas al panel de Energía de Home Assistant, o elígelo en el editor.",
       l_kind: "Contador", o_auto: "Automático", l_entity: "Contador (vacío: el del panel de Energía)", l_flow_entity: "Sensor de caudal (opcional)",
@@ -46,6 +49,7 @@
       t_water: "Aigua", t_gas: "Gas", today: "Avui", vs_less: "{p} % menys que ahir a aquesta hora", vs_more: "{p} % més que ahir a aquesta hora",
       vs_same: "Com ahir a aquesta hora", now: "Ara {v}", idle_water: "No corre aigua", idle_gas: "Sense consum de gas",
       leak_t: "Corre aigua sense parar des de les {time}", leak_y: "Corre aigua sense parar des d'ahir a les {time}", leak_s: "Ni una hora sense aigua de matinada: una cisterna o una aixeta?",
+      leak_r: "Fuita? Des de les {time}",
       strip: "Avui per hores: el que més, a les {time} ({v})", strip_none: "Avui per hores: encara res",
       none_t: "Encara no hi ha comptador", none_s: "Afegeix el comptador d'aigua o de gas al tauler d'Energia de Home Assistant, o tria'l a l'editor.",
       l_kind: "Comptador", o_auto: "Automàtic", l_entity: "Comptador (buit: el del tauler d'Energia)", l_flow_entity: "Sensor de cabal (opcional)",
@@ -57,6 +61,7 @@
       t_water: "Wasser", t_gas: "Gas", today: "Heute", vs_less: "{p} % weniger als gestern um diese Zeit", vs_more: "{p} % mehr als gestern um diese Zeit",
       vs_same: "Wie gestern um diese Zeit", now: "Jetzt {v}", idle_water: "Kein Wasser läuft", idle_gas: "Kein Gasverbrauch",
       leak_t: "Wasser lief die ganze Nacht, seit {time}", leak_y: "Wasser läuft seit gestern, {time}", leak_s: "Keine Stunde ohne Wasser: ein Spülkasten oder ein Hahn?",
+      leak_r: "Leck? Seit {time}",
       strip: "Heute nach Stunden: am meisten um {time} ({v})", strip_none: "Heute nach Stunden: noch nichts",
       none_t: "Noch kein Zähler", none_s: "Füge deinen Wasser- oder Gaszähler im Energie-Dashboard von Home Assistant hinzu oder wähle ihn im Editor.",
       l_kind: "Zähler", o_auto: "Automatisch", l_entity: "Zähler (leer: der aus dem Energie-Dashboard)", l_flow_entity: "Durchflusssensor (optional)",
@@ -68,6 +73,7 @@
       t_water: "Water", t_gas: "Gas", today: "Vandaag", vs_less: "{p} % minder dan gisteren rond deze tijd", vs_more: "{p} % meer dan gisteren rond deze tijd",
       vs_same: "Zoals gisteren rond deze tijd", now: "Nu {v}", idle_water: "Er loopt geen water", idle_gas: "Geen gasverbruik",
       leak_t: "Water liep de hele nacht, sinds {time}", leak_y: "Water loopt al sinds gisteren {time}", leak_s: "Geen uur zonder water: een stortbak of een kraan?",
+      leak_r: "Lek? Sinds {time}",
       strip: "Vandaag per uur: het meest om {time} ({v})", strip_none: "Vandaag per uur: nog niets",
       none_t: "Nog geen meter", none_s: "Voeg je water- of gasmeter toe aan het Energie-dashboard van Home Assistant, of kies hem in de editor.",
       l_kind: "Meter", o_auto: "Automatisch", l_entity: "Meter (leeg: die van het Energie-dashboard)", l_flow_entity: "Debietsensor (optioneel)",
@@ -79,6 +85,7 @@
       t_water: "用水", t_gas: "燃气", today: "今天", vs_less: "比昨天同一时间少 {p}%", vs_more: "比昨天同一时间多 {p}%",
       vs_same: "与昨天同一时间持平", now: "当前 {v}", idle_water: "当前没有用水", idle_gas: "当前没有用气",
       leak_t: "自 {time} 起整夜都在用水", leak_y: "自昨天 {time} 起一直在用水", leak_s: "整夜没有一小时停水：是水箱还是水龙头？",
+      leak_r: "漏水？自 {time} 起",
       strip: "今天每小时：{time} 用得最多（{v}）", strip_none: "今天每小时：暂无用量",
       none_t: "还没有计量表", none_s: "在 Home Assistant 的能源面板中添加水表或燃气表，或在编辑器中选择。",
       l_kind: "计量表", o_auto: "自动", l_entity: "计量表（留空：使用能源面板的）", l_flow_entity: "流量传感器（可选）",
@@ -126,7 +133,7 @@
   const CSS = `
 :host{display:block}
 [hidden]{display:none!important}
-ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB.water};--acc:rgb(var(--rgb))}
+ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;height:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB.water};--acc:rgb(var(--rgb))}
 .gas{--rgb:${RGB.gas}}
 .bg{position:absolute;inset:0;background:linear-gradient(155deg,#1e212b 0%,#111318 100%);z-index:-2}
 .glow{position:absolute;inset:-30% -10% auto -20%;height:200px;background:radial-gradient(55% 60% at 18% 40%,rgba(var(--rgb),.6),transparent 70%);opacity:.14;z-index:-1;pointer-events:none}
@@ -136,7 +143,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .hi .ico{width:22px;height:22px}
 .ico{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ht{flex:1;min-width:0}
-.tt{font-size:15px;font-weight:600;line-height:1.25}
+.tt{font-size:15px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm{font-size:12.5px;line-height:1.35;margin-top:2px;opacity:.72}
 .tabs{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.06)}
 .tab{all:unset;box-sizing:border-box;min-height:30px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;opacity:.7;display:flex;align-items:center}
@@ -174,6 +181,27 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .paused *{animation-play-state:paused!important}
 .still *{animation:none!important;transition:none!important}
 @container (max-width:300px){.in{padding:12px 10px 10px}.v{font-size:28px}}
+.adv{display:none;font-size:12.5px;font-weight:600;line-height:1.3;margin-top:2px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv.warn{color:rgb(${RGB.leak})}.lt .adv{color:color-mix(in srgb,rgb(var(--rgb)) 55%,#000)}.lt .adv.warn{color:#b45309}
+${LY.CSS}
+.f-row .tabs,.f-row .cost,.f-row .pipe,.f-row .rate,.f-row .bars,.f-row .ax,.f-row .sm,.f-row.isleak .leak,.f-compact .tabs,.f-compact .pipe,.f-compact .rate,.f-compact .bars,.f-compact .ax,.f-compact .sm,.f-compact.isleak .leak,.f-tile .bars,.f-tile .ax,.f-tile.isleak .pipe,.f-wide .pipe{display:none!important}
+.f-row .adv,.f-compact .adv{display:block}
+.f-compact .big,.f-tile .big,.f-wide .big{margin-top:8px}
+.f-compact .v,.f-tile .v,.f-wide .v{font-size:28px}
+.f-row .tt{font-size:14px}
+.f-row .big{margin:0;flex:none}
+.f-row .v{font-size:22px}
+.f-row .v small{font-size:12px}
+.f-tile .pipe{margin:8px 0 4px}
+.f-tile .leak{margin-top:8px;padding:8px 10px}
+.f-wide .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:18px;align-content:center}
+.f-wide .hd{grid-column:1;grid-row:1}
+.f-wide .big{grid-column:1;grid-row:2}
+.f-wide .rate{grid-column:1;grid-row:3;margin-top:4px}
+.f-wide .bars{grid-column:2;grid-row:1/3;align-self:end;margin:0;height:56px}
+.f-wide .ax{grid-column:2;grid-row:3}
+.f-wide .leak{grid-column:2;grid-row:1/4;margin:0;align-self:center}
+.f-wide.isleak .bars,.f-wide.isleak .ax,.f-tile.isleak .rate,.f-tile.isleak .sm,.f-tile .leak span{display:none!important}
 `;
 
   class MeterWowCard extends HTMLElement {
@@ -199,8 +227,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       else { this._live(); this._update(); }
     }
 
-    getCardSize() { return 4; }
-    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
+    getCardSize() { return LY.ROWS[this._config?.layout] || 4; }
+    getGridOptions() { return LY.grid(this._config); }
 
     connectedCallback() {
       this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._pause(); });
@@ -234,6 +262,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const ht = el("div", "ht", hd);
       const tt = el("div", "tt", ht);
       const sm = el("div", "sm", ht);
+      const adv = el("div", "adv", ht); // one line for the small formats: the flow now, or the night warning
       const tabs = el("div", "tabs", hd);
       tabs.hidden = true;
       tabs.addEventListener("click", (e) => {
@@ -257,7 +286,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const ax = el("div", "ax", inner);
       ax.setAttribute("aria-hidden", "true");
       this._card = card;
-      this._e = { hi, tt, sm, tabs, big, v, cost, pipe, rate, leak, lb, ls, bars, ax };
+      this._e = { hi, tt, sm, adv, tabs, big, v, cost, pipe, rate, leak, lb, ls, bars, ax };
       this._visible = true;
     }
 
@@ -412,9 +441,10 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
     }
 
     _render(dark) {
-      const { hi, tt, sm, tabs, big, v, cost, pipe, rate, lb, ls, bars, ax } = this._e, c = this._config, card = this._card, h = this._hass;
+      const { hi, tt, sm, adv, tabs, big, v, cost, pipe, rate, lb, ls, bars, ax } = this._e, c = this._config, card = this._card, h = this._hass;
       const kind = this._kind, d = this._data[kind];
-      card.className = kind || "";
+      card.className = `${kind || ""} f-${LY.of(c)}`;
+      adv.textContent = "";
       card.classList.toggle("lt", !dark);
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
@@ -472,6 +502,9 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       card.classList.toggle("isleak", !!leak);
       // After midnight and until 6:00 the warning is about the night before: it says "since yesterday".
       if (leak) { lb.textContent = this._t(leak < d.today ? "leak_y" : "leak_t", { time: WI.time(leak, fl2) }); ls.textContent = this._t("leak_s"); }
+      adv.textContent = leak ? this._t("leak_r", { time: WI.time(leak, fl2) }) : rate.textContent;
+      adv.title = adv.textContent;
+      adv.classList.toggle("warn", !!leak);
       // Today hour by hour; the hour running now with what it has so far.
       const vals = [];
       for (let k = 0; k < 24; k++) { const t = d.today + k * HR; vals.push(t === d.hour ? d.part + moved : t > d.hour ? null : d.hours.get(t) || 0); }
@@ -489,7 +522,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
     }
   }
 
-  const ED_DEF = { theme: "auto", language: "auto", kind: "auto" };
+  const ED_DEF = { theme: "auto", language: "auto", kind: "auto" , layout: "auto" };
   const edSchema = (lg) => {
     const sel = (o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
     return [
@@ -500,6 +533,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         { name: "price", selector: { number: { min: 0, step: 0.0001, mode: "box" } } },
         { name: "name", selector: { text: {} } },
       ] },
+      { name: "layout", selector: sel(LY.opts(lg)) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
@@ -524,7 +558,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       }
       if (!this._form) {
         this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => T(WI.lang(this._hass, this._config), `l_${s.name}`);
+        this._form.computeLabel = (s) => (s.name === "layout" ? LY.label(WI.lang(this._hass, this._config)) : T(WI.lang(this._hass, this._config), `l_${s.name}`));
+        this._form.computeHelper = (s) => (s.name === "layout" ? LY.help(WI.lang(this._hass, this._config)) : undefined);
         this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
         this.append(this._form);
       }

@@ -14,6 +14,7 @@
   const AP_VERSION = "1.0.0";
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
+  const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"])
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const ON = 25; // watts: above this the appliance is working, below it is on standby or off
@@ -44,6 +45,7 @@
       wait_washer_t: "The laundry has been waiting for {t}", wait_washer_s: "Hang it out soon, before it starts to smell damp.",
       wait_dryer_t: "The laundry has been in the dryer for {t}", wait_dryer_s: "Take it out now and it will crease less.",
       wait_dried_t: "The dry laundry has been waiting for {t}", wait_dried_s: "Take it out now and it will crease less.",
+      wait_r: "Laundry waiting {t}",
       long_oven_t: "It has been on for {t}", long_oven_s: "Is it meant to be on?",
       off: "Off", on: "On, ready", last: "Last time: {when} · {d}", month: { one: "This month: {n} time", other: "This month: {n} times" },
       w_today: "today {time}", w_yday: "yesterday {time}", w_now: "{w} now", so_far: "{v} so far",
@@ -62,6 +64,7 @@
       wait_washer_t: "La ropa lleva {t} esperando", wait_washer_s: "Tiéndela pronto, antes de que huela a humedad.",
       wait_dryer_t: "La ropa lleva {t} en la secadora", wait_dryer_s: "Sácala ahora y se arrugará menos.",
       wait_dried_t: "La ropa seca lleva {t} esperando", wait_dried_s: "Sácala ahora y se arrugará menos.",
+      wait_r: "Ropa esperando {t}",
       long_oven_t: "Lleva {t} encendido", long_oven_s: "¿Seguro que tiene que estar encendido?",
       off: "Apagado", off_washer: "Apagada", off_dryer: "Apagada", on: "Encendido, en espera", on_washer: "Encendida, en espera", on_dryer: "Encendida, en espera",
       last: "La última vez: {when} · {d}", month: { one: "Este mes: {n} vez", other: "Este mes: {n} veces" },
@@ -81,6 +84,7 @@
       wait_washer_t: "La roba fa {t} que espera", wait_washer_s: "Estén-la aviat, abans que faci olor d'humitat.",
       wait_dryer_t: "La roba fa {t} que és a l'assecadora", wait_dryer_s: "Treu-la ara i s'arrugarà menys.",
       wait_dried_t: "La roba seca fa {t} que espera", wait_dried_s: "Treu-la ara i s'arrugarà menys.",
+      wait_r: "Roba esperant {t}",
       long_oven_t: "Fa {t} que és encès", long_oven_s: "Segur que ha d'estar encès?",
       off: "Apagat", off_washer: "Apagada", off_dryer: "Apagada", on: "Encès, en espera", on_washer: "Encesa, en espera", on_dryer: "Encesa, en espera",
       last: "L'última vegada: {when} · {d}", month: { one: "Aquest mes: {n} vegada", other: "Aquest mes: {n} vegades" },
@@ -100,6 +104,7 @@
       wait_washer_t: "Die Wäsche wartet seit {t}", wait_washer_s: "Bald aufhängen, bevor sie muffig riecht.",
       wait_dryer_t: "Die Wäsche liegt seit {t} im Trockner", wait_dryer_s: "Jetzt herausnehmen, dann knittert sie weniger.",
       wait_dried_t: "Die trockene Wäsche wartet seit {t}", wait_dried_s: "Jetzt herausnehmen, dann knittert sie weniger.",
+      wait_r: "Wäsche wartet {t}",
       long_oven_t: "Seit {t} an", long_oven_s: "Soll er wirklich an sein?",
       off: "Aus", on: "An, bereit", last: "Zuletzt: {when} · {d}", month: { one: "Diesen Monat: {n}-mal", other: "Diesen Monat: {n}-mal" },
       w_today: "heute {time}", w_yday: "gestern {time}", w_now: "{w} jetzt", so_far: "{v} bisher",
@@ -118,6 +123,7 @@
       wait_washer_t: "De was wacht al {t}", wait_washer_s: "Hang hem snel op, voordat hij muf gaat ruiken.",
       wait_dryer_t: "De was zit al {t} in de droger", wait_dryer_s: "Haal hem er nu uit, dan kreukt hij minder.",
       wait_dried_t: "De droge was wacht al {t}", wait_dried_s: "Haal hem er nu uit, dan kreukt hij minder.",
+      wait_r: "Was wacht {t}",
       long_oven_t: "Staat al {t} aan", long_oven_s: "Moet hij echt aan staan?",
       off: "Uit", on: "Aan, klaar", last: "Laatst: {when} · {d}", month: { one: "Deze maand: {n} keer", other: "Deze maand: {n} keer" },
       w_today: "vandaag {time}", w_yday: "gisteren {time}", w_now: "{w} nu", so_far: "{v} tot nu toe",
@@ -136,6 +142,7 @@
       wait_washer_t: "衣服已经等了 {t}", wait_washer_s: "尽快晾起来，免得有潮味。",
       wait_dryer_t: "衣服已在烘干机里放了 {t}", wait_dryer_s: "现在取出，衣服会少些褶皱。",
       wait_dried_t: "烘干的衣服已经等了 {t}", wait_dried_s: "现在取出，衣服会少些褶皱。",
+      wait_r: "衣服已等 {t}",
       long_oven_t: "已经开了 {t}", long_oven_s: "确定需要一直开着吗？",
       off: "已关闭", on: "已开启，待机中", last: "上次：{when} · {d}", month: "本月：{n} 次",
       w_today: "今天 {time}", w_yday: "昨天 {time}", w_now: "当前 {w}", so_far: "目前 {v}",
@@ -322,7 +329,7 @@
   const CSS = `
 :host{display:block}
 [hidden]{display:none!important}
-ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB.washer};--acc:rgb(var(--rgb));--bd:#2a2f3b;--ln:rgba(255,255,255,.16)}
+ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;height:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${RGB.washer};--acc:rgb(var(--rgb));--bd:#2a2f3b;--ln:rgba(255,255,255,.16)}
 .k-dryer{--rgb:${RGB.dryer}}.k-dishwasher{--rgb:${RGB.dishwasher}}.k-oven{--rgb:${RGB.oven}}
 .bg{position:absolute;inset:0;background:linear-gradient(155deg,#1e212b 0%,#111318 100%);z-index:-2}
 .glow{position:absolute;inset:-30% -10% auto -20%;height:220px;background:radial-gradient(55% 60% at 18% 40%,rgba(var(--rgb),.6),transparent 70%);opacity:.08;z-index:-1;pointer-events:none;transition:opacity .6s}
@@ -380,7 +387,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 @keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
 .info{flex:1;min-width:0}
 .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.tt{font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0}
+.tt{font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(var(--rgb),.18);color:var(--acc);white-space:nowrap}
 .ph-heat .chip,.ph-oheat .chip,.ph-dry .chip{background:rgba(${RGB.heat},.18);color:rgb(${RGB.heat})}
 .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin-top:8px}
@@ -406,6 +413,28 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .paused *{animation-play-state:paused!important}
 .still *{animation:none!important;transition:none!important}
 @container (max-width:300px){.in{padding:12px 10px 10px}.art{width:70px;height:81px}.row{gap:10px}.big{font-size:28px}}
+.adv{display:none;font-size:12.5px;font-weight:600;line-height:1.3;margin-top:3px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv.warn{color:rgb(${RGB.warn})}.lt .adv{color:color-mix(in srgb,rgb(var(--rgb)) 55%,#000)}.lt .adv.warn{color:#92400e}
+${LY.CSS}
+.f-row .ft,.f-row .note,.f-row .chip,.f-row .sm,.f-row .bar,.f-row .btn,.f-compact .ft,.f-compact .note,.f-tile .ft,.f-wide .ft{display:none!important}
+.f-row .adv,.f-compact .adv.warn{display:block}
+.f-compact .art,.f-tile .art,.f-wide .art{width:64px;height:74px}
+.f-compact .big,.f-tile .big,.f-wide .big{font-size:28px;margin-top:4px}
+.f-compact.s-idle .big,.f-compact.s-wait .big,.f-tile.s-idle .big,.f-tile.s-wait .big,.f-wide.s-idle .big,.f-wide.s-wait .big{font-size:19px}
+.f-compact .bar,.f-compact .btn{margin-top:6px}
+.f-row .row{gap:10px;flex:1;min-width:0}
+.f-row .art{width:36px;height:42px}
+.f-row .info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
+.f-row .hd{grid-column:1;grid-row:1}
+.f-row .tt{font-size:14px}
+.f-row .adv{grid-column:1;grid-row:2;margin-top:1px;font-size:12px}
+.f-row .big{grid-column:2;grid-row:1/3;margin:0;font-size:22px;max-width:55cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-row.s-idle .big{font-size:14px;font-weight:600;opacity:.85}
+.f-row.s-wait .big,.f-compact.s-wait .sm{display:none}
+.f-tile .note{margin-top:8px;padding:8px 10px}
+.f-wide .in{flex-direction:row;align-items:center;gap:14px}
+.f-wide .row{flex:1;min-width:0}
+.f-wide .note{flex:1;min-width:0;margin:0;align-self:center}
 `;
 
   class ApplianceWowCard extends HTMLElement {
@@ -435,8 +464,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       this._update();
     }
 
-    getCardSize() { return 3; }
-    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
+    getCardSize() { return LY.ROWS[this._config?.layout] || 3; }
+    getGridOptions() { return LY.grid(this._config); }
 
     connectedCallback() {
       this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._pause(); });
@@ -478,6 +507,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const chip = el("div", "chip", hd);
       const big = el("div", "big", info);
       const sm = el("div", "sm", info);
+      const adv = el("div", "adv", info); // one line for the small formats: the nudge, or what the line below the value says
       const bar = el("div", "bar", info);
       bar.setAttribute("aria-hidden", "true");
       const fill = el("i", null, bar);
@@ -491,7 +521,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const nd = el("div", null, note);
       nd.append(nb, ns);
       this._card = card;
-      this._e = { pic, tt, chip, big, sm, bar, fill, btn, ft, note, nb, ns };
+      this._e = { pic, tt, chip, big, sm, adv, bar, fill, btn, ft, note, nb, ns };
       this._visible = true;
     }
 
@@ -556,7 +586,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const kind = this._kind, now = Date.now(), st = h.states[c.entity], door = h.states[c.door_entity], cur$ = WI.currency(h, c);
       if (this._artKind !== kind) { E.pic.replaceChildren(art(kind)); this._artKind = kind; }
       const dark = isDark(h, c);
-      let state = "idle", phase = "", note = null;
+      let state = "idle", phase = "", note = null, short = "";
       E.bar.hidden = true; E.chip.hidden = true; E.btn.hidden = true; E.sm.textContent = "";
       E.tt.textContent = c.name || this._t(`k_${kind}`);
       const ft = [];
@@ -570,7 +600,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         E.sm.textContent = this._t("none_s");
         E.ft.replaceChildren();
         E.note.hidden = true;
-        card.className = `k-${kind} s-idle${dark ? "" : " lt"}`;
+        card.className = `k-${kind} s-idle f-${LY.of(c)}${dark ? "" : " lt"}`;
+        E.adv.textContent = E.sm.textContent;
         return;
       }
 
@@ -597,6 +628,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
           if (est) {
             E.big.textContent = est.left >= MIN ? WI.dur(est.left, lg) : this._t("almost");
             E.sm.textContent = est.left >= MIN ? this._t("left_s", { time: WI.time(now + est.left, fl) }) : "";
+            if (est.left >= MIN) short = `${this._t(`ph_${phase}`)} · ${WI.time(now + est.left, fl)}`;
             E.bar.hidden = false;
             E.fill.style.width = `${Math.min(100, ((now - cur.s) / est.total) * 100).toFixed(1)}%`;
           } else {
@@ -617,7 +649,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
           }
           if (state === "wait") {
             const k = kind === "washer" && last.dried ? "dried" : kind;
-            note = { warn: true, b: this._t(`wait_${k}_t`, { t: WI.dur(now - last.e, lg) }), s: this._t(`wait_${k}_s`) };
+            note = { warn: true, b: this._t(`wait_${k}_t`, { t: WI.dur(now - last.e, lg) }), r: this._t("wait_r", { t: WI.dur(now - last.e, lg) }), s: this._t(`wait_${k}_s`) };
           }
           if (state !== "idle") ft.push([kwh(last.wh), price && last.cost >= 0.01 ? money(last.cost) : ""].filter(Boolean).join(" · "));
         }
@@ -643,7 +675,10 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       E.note.hidden = !note;
       if (note) { E.note.classList.toggle("warn", !!note.warn); E.nb.textContent = note.b; E.ns.textContent = note.s || ""; E.ns.hidden = !note.s; }
       const pop = card.classList.contains("pop") && state === "done";
-      card.className = `k-${kind} s-${state}${phase ? ` ph-${phase}` : ""}${dark ? "" : " lt"}${pop ? " pop" : ""}`;
+      E.adv.textContent = note?.warn ? note.r || note.b : short || E.sm.textContent || (state === "run" ? E.chip.textContent : "");
+      E.adv.classList.toggle("warn", !!note?.warn);
+      E.adv.title = E.adv.textContent;
+      card.className = `k-${kind} s-${state} f-${LY.of(c)}${phase ? ` ph-${phase}` : ""}${dark ? "" : " lt"}${pop ? " pop" : ""}`;
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
     }
@@ -695,7 +730,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
     }
   }
 
-  const ED_DEF = { theme: "auto", language: "auto", kind: "auto" };
+  const ED_DEF = { theme: "auto", language: "auto", kind: "auto" , layout: "auto" };
   const edSchema = (lg) => {
     const sel = (o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
     return [
@@ -706,6 +741,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         { name: "price", selector: { number: { min: 0, step: 0.0001, mode: "box" } } },
         { name: "name", selector: { text: {} } },
       ] },
+      { name: "layout", selector: sel(LY.opts(lg)) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
@@ -730,7 +766,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       }
       if (!this._form) {
         this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => T(WI.lang(this._hass, this._config), `l_${s.name}`);
+        this._form.computeLabel = (s) => (s.name === "layout" ? LY.label(WI.lang(this._hass, this._config)) : T(WI.lang(this._hass, this._config), `l_${s.name}`));
+        this._form.computeHelper = (s) => (s.name === "layout" ? LY.help(WI.lang(this._hass, this._config)) : undefined);
         this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
         this.append(this._form);
       }

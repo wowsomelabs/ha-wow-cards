@@ -467,6 +467,7 @@ type: custom:safety-wow-card
 | `name` | Smoke & gas | Title while calm |
 | `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
 | `battery_low` | `20` | Battery percentage under which a detector asks for attention |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The alarm glow breathes; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -496,6 +497,7 @@ valve: valve.main_water   # optional
 | `invert_valve` | `false` | For a switch that closes the water when it is on |
 | `name` | Water leaks | Title while dry |
 | `battery_low` | `20` | Battery percentage under which a sensor asks for attention |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The rising water and its waves; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -521,6 +523,7 @@ type: custom:meter-wow-card
 | `flow_entity` | on the meter's device | A flow sensor, for the flow right now |
 | `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
 | `name` | Water / Gas | Title |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Water running in the pipe; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -550,6 +553,7 @@ entity: sensor.washing_machine_plug_power
 | `door_entity` | none | A door sensor: opening it after the end clears the nudge |
 | `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
 | `name` | Washing machine, Dryer… | Title |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The drawing at work; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |

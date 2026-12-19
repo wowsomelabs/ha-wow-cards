@@ -137,6 +137,17 @@ const appliances = { title: "Appliances", path: "appliances", type: "sections", 
   { type: "grid", cards: [{ type: "custom:appliance-wow-card", entity: "sensor.washing_machine_plug_power" }, { type: "entities", title: "Simulated washing machine", entities: [
     "script.sim_washer_cycle", "input_number.sim_washer_power",
   ] }] },
+  // The same cards in the small formats: rows, a compact card and a wide one.
+  { type: "grid", cards: [
+    { type: "custom:appliance-wow-card", entity: "sensor.washing_machine_plug_power", layout: "row" },
+    { type: "custom:meter-wow-card", layout: "row" },
+    { type: "custom:safety-wow-card", layout: "row" },
+    { type: "custom:water-wow-card", layout: "row" },
+    { type: "custom:appliance-wow-card", entity: "sensor.washing_machine_plug_power", layout: "compact" },
+    { type: "custom:safety-wow-card", layout: "compact" },
+    { type: "custom:meter-wow-card", layout: "wide" },
+    { type: "custom:water-wow-card", grid_options: { columns: 12, rows: 2 } },
+  ] },
 ] };
 // The air lab: a bedroom (CO₂ and particles in one room, its window) and the city's air outside.
 const air = { title: "Air", path: "air", type: "sections", max_columns: 2, sections: [

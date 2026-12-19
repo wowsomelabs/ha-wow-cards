@@ -9,6 +9,7 @@
  *                   section), 3 → medium; anywhere else, the full card.
  *   grid(config)    getGridOptions() for that layout. ROWS: rows of each fixed format.
  *   opts(lang)      [value, label] pairs for the editor's select; help(lang) its helper line.
+ *   CSS             the rules every format shares, for the card's stylesheet.
  */
 (() => {
   const WI = globalThis.__wowI18n; // from wow-core.js
@@ -33,5 +34,9 @@
   const opts = (lg) => [["auto", T(lg, "o_auto_size")], ...["row", "compact", "tile", "wide", "full"].map((k) => [k, T(lg, `o_${k}`)])];
   const label = (lg) => T(lg, "l_layout");
   const help = (lg) => T(lg, "help");
-  globalThis.__wowLayout = { of, grid, opts, label, help, ROWS };
+  // What every format shares: a fixed-height card whose content is centred.
+  const CSS = ".f-row .in,.f-compact .in,.f-tile .in,.f-wide .in{height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:10px 12px}.f-row .in{flex-direction:row;align-items:center;gap:10px;padding:6px 12px}.f-row .hd{flex:1;min-width:0;min-height:0;gap:10px}" +
+    // the round icon of the cards that have one (meter, water, safety)
+    ".f-compact .hi,.f-tile .hi,.f-wide .hi{width:36px;height:36px;border-radius:12px}.f-row .hi{width:32px;height:32px;border-radius:10px}.f-row .hi .ico{width:18px;height:18px}";
+  globalThis.__wowLayout = { of, grid, opts, label, help, ROWS, CSS };
 })();
