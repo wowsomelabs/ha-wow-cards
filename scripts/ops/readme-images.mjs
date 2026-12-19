@@ -44,6 +44,7 @@ const CARDS = {
   "safety-wow-card": ["safety", "Kitchen"],
   "water-wow-card": ["water", "Bathroom"],
   "meter-wow-card": ["meter", "Water meter"],
+  "wow-settings-card": ["settings", "Home"],
 };
 
 /*
@@ -73,6 +74,7 @@ const STORY = {
   "radar-wow-card#care": [[1.2, { "sensor.hall_motion_battery": { state: 12 } }]],
   "radar-wow-card#safety": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
   "safety-wow-card": [[1.2, { "binary_sensor.k_smoke": { state: "on" } }]],
+  "wow-settings-card": [[1, { __click: "By the hour" }], [2.6, { __click: "Italy F1·F2·F3" }]],
   // Water rises with the leak; then the main valve closes and opening it again takes a hold.
   // Water keeps running: the meter moves 0.1 L a second, 6 L/min, and the litres of today go up.
   "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
@@ -120,6 +122,9 @@ const EXTRA = {
     },
   },
   // The night warning shows when recorded after 6:00: every hour from 1:00 to 5:00 had water.
+  // The home's price, from fixed to by the hour, then Italy's periods: the 24-hour strips change. Only the price section,
+  // and a palette from every frame, or the periods' pink and green, which appear late, come out grey.
+  "wow-settings-card": { height: 1300, crop: [186, 690], palette: "full" },
   "meter-wow-card": {
     config: { entity: "sensor.water_meter", price: 2.1 },
     states: { "sensor.water_meter": ["312.5", { device_class: "water", state_class: "total_increasing", unit_of_measurement: "m³" }] },
@@ -230,6 +235,13 @@ try {
       if (extra?.stats) el.setConfig({ type: `custom:${card}`, ...extra.config }); // ask again, now with the statistics
       slot.appendChild(el);
       window.__step = (changes) => {
+        // { __click: "Text" } presses the card's button with that text, for cards that change by hand (settings).
+        if (changes.__click) {
+          const b = [...el.shadowRoot.querySelectorAll("button")].find((x) => x.textContent.trim() === changes.__click);
+          if (!b) throw new Error(`no button «${changes.__click}»`);
+          b.click();
+          return;
+        }
         const at = new Date().toISOString();
         const next = { ...window.__cur, states: { ...window.__cur.states } };
         for (const [id, { state, ...attrs }] of Object.entries(changes)) {
@@ -249,13 +261,16 @@ try {
     const start = Date.now();
     for (let i = 0; i < FPS * SECONDS; i++) {
       while (steps.length && steps[0][0] * 1000 <= Date.now() - start) await page.evaluate((c) => window.__step(c), steps.shift()[1]);
-      await box.screenshot({ path: join(dir, `${String(i).padStart(3, "0")}.png`), animations: "allow" });
+      const path = join(dir, `${String(i).padStart(3, "0")}.png`);
+      const crop = EXTRA[key]?.crop; // [top, height]: only part of a tall card
+      if (crop) { const bb = await box.boundingBox(); await page.screenshot({ path, animations: "allow", clip: { x: bb.x, y: bb.y + crop[0], width: bb.width, height: crop[1] } }); }
+      else await box.screenshot({ path, animations: "allow" });
       const wait = start + ((i + 1) * 1000) / FPS - Date.now();
       if (wait > 0) await page.waitForTimeout(wait);
     }
     clips[key] = dir;
     if (!only.length || only.includes(file)) {
-      gif(join(dir, "%03d.png"), join(OUT, `${file}.gif`));
+      gif(join(dir, "%03d.png"), join(OUT, `${file}.gif`), false, EXTRA[key]?.palette);
       console.log(`  ${file}.gif  ${(statSync(join(OUT, `${file}.gif`)).size / 1024).toFixed(0)} KB`);
     }
   }
@@ -282,10 +297,10 @@ try {
 }
 
 /* Two-pass palette: much smaller and cleaner than ffmpeg's default GIF palette. */
-function gif(input, output, isVideo = false) {
+function gif(input, output, isVideo = false, stats = "diff") {
   const src = isVideo ? ["-i", input] : ["-framerate", String(FPS), "-i", input];
   const palette = `${output}.palette.png`;
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...src, "-vf", "palettegen=max_colors=128:stats_mode=diff", palette]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...src, "-vf", `palettegen=max_colors=128:stats_mode=${stats}`, palette]);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...src, "-i", palette, "-lavfi", "paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", output]);
   rmSync(palette);
 }
