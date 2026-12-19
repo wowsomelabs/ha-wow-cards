@@ -1,6 +1,6 @@
 {
   "name": "ha-wow-cards",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Animated dashboard cards for Home Assistant that react to what your home is doing.",
   "license": "MIT",
