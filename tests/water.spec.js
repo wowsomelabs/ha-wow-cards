@@ -156,4 +156,31 @@ test.describe("water card", () => {
       expect(r.violations.map((v) => v.id)).toEqual([]);
     });
   }
+
+test.describe("water card · formats", () => {
+  test.beforeEach(async ({ page }) => { await openCard(page, { card: "water-wow-card", lang: "en" }); });
+
+  test("a row: the state and the valve button; a leak keeps the button and the place", async ({ page }) => {
+    await house(page, { sensors: [["binary_sensor.bathroom", "off", "bath"]], extra: [MAIN] });
+    await page.evaluate(() => window.__card.setConfig({ layout: "row" }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-row/);
+    await expect(act(page)).toBeVisible();
+    for (const x of [".grid", ".vn", ".ft"]) await expect(card(page).locator(x)).toBeHidden();
+    await house(page, { sensors: [["binary_sensor.bathroom", "on", "bath", 3 * 60e3]], extra: [MAIN] });
+    await expect(card(page).locator(".tt")).toHaveText("Water in Bathroom!");
+    await expect(act(page)).toBeVisible();
+  });
+
+  test("compact on the grid: the valve without the sensors; wide: the sensors beside it", async ({ page }) => {
+    await house(page, { sensors: [["binary_sensor.bathroom", "off", "bath"], ["binary_sensor.sink", "off", "kitchen"]], extra: [MAIN] });
+    await page.evaluate(() => window.__card.setConfig({ grid_options: { columns: 6, rows: 2 } }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-compact/);
+    await expect(card(page).locator(".grid")).toBeHidden();
+    await expect(act(page)).toBeVisible();
+    await page.evaluate(() => window.__card.setConfig({ grid_options: { columns: 12, rows: 2 } }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-wide/);
+    await expect(chips(page)).toHaveCount(2);
+    await expect(chips(page).first()).toBeVisible();
+  });
+});
 });

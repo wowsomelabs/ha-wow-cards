@@ -13,6 +13,7 @@
   const SF_VERSION = "1.0.0";
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
+  const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   // The order is the severity: the first alarm in this list leads the card.
   const KINDS = ["smoke", "carbon_monoxide", "gas", "heat"];
   const KIND_ICON = { smoke: "smoke", carbon_monoxide: "smoke", gas: "flame", heat: "heat" };
@@ -169,7 +170,7 @@
 
   const CSS = `
 :host{display:block}
-ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;transition:border-color .6s;--rgb:${RGB.none};--k:.1;--acc:rgb(var(--rgb))}
+ha-card{display:block;position:relative;overflow:hidden;height:100%;box-sizing:border-box;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;transition:border-color .6s;--rgb:${RGB.none};--k:.1;--acc:rgb(var(--rgb))}
 .bg{position:absolute;inset:0;background:linear-gradient(155deg,#1e212b 0%,#111318 100%);z-index:-3}
 .glow{position:absolute;inset:-30% -10% auto -20%;height:200px;background:radial-gradient(55% 60% at 18% 40%,rgba(var(--rgb),.6),transparent 70%);opacity:var(--k);transition:opacity .8s;z-index:-2;pointer-events:none}
 .alarm{--rgb:${RGB.alarm};--k:.55;border-color:rgba(var(--rgb),.45)}
@@ -183,7 +184,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .hi .ico{width:24px;height:24px}
 .ico{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ht{flex:1;min-width:0}
-.tt{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.tt{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm{font-size:12.5px;line-height:1.35;margin-top:2px;color:var(--acc);font-weight:500}
 .none .sm{color:inherit;opacity:.68;font-weight:400}
 .alarm .tt{font-size:20px;font-weight:700;letter-spacing:-.01em}
@@ -231,6 +232,24 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .paused *{animation-play-state:paused!important}
 .still *{animation:none!important;transition:none!important}
 @container (max-width:300px){.in{padding:12px 10px 10px}.grid{grid-template-columns:1fr 1fr}.alarm .tt{font-size:17px}}
+${LY.CSS}
+.f-row .tip,.f-row .grid,.f-row .ft,.f-compact .tip,.f-compact .ft,.f-tile .ft,.f-wide .ft,.f-row.alarm .hi,.alarm:not(.f-full) .grid{display:none!important}
+.f-compact .hd,.f-tile .hd,.f-wide .hd{min-height:36px}
+.f-compact .hi .ico,.f-tile .hi .ico,.f-wide .hi .ico{width:20px;height:20px}
+.f-compact.alarm .tt,.f-tile.alarm .tt,.f-wide.alarm .tt{font-size:17px}
+.f-compact .call,.f-tile .call,.f-wide .call{min-height:40px;margin-top:8px}
+.f-compact .sm,.f-tile .sm,.f-wide .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-row.alarm .sm{display:none}
+.f-row.alarm .ht .tt{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.f-compact .grid,.f-tile .grid{grid-auto-rows:48px;max-height:48px;overflow:hidden;margin-top:8px}
+.f-tile .tip{margin-top:8px;padding:8px 10px;font-size:12.5px}
+.f-row .tt,.f-row.alarm .tt{font-size:14px;white-space:nowrap}
+.f-row .sm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-row .call{width:auto;min-height:34px;margin:0;padding:0 12px;flex:none;font-size:13px}
+.f-wide .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-content:center}
+.f-wide .hd,.f-wide .call{grid-column:1}
+.f-wide .tip,.f-wide .grid{grid-column:2;grid-row:1/3;margin:0;align-self:center}
+.f-wide .grid{grid-template-columns:1fr 1fr;grid-auto-rows:48px;max-height:104px;overflow:hidden}
 `;
 
   class SafetyWowCard extends HTMLElement {
@@ -260,8 +279,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       this._update();
     }
 
-    getCardSize() { return 2 + Math.ceil((this._ids?.length || 0) / 2); }
-    getGridOptions() { return { columns: 12, rows: "auto", min_columns: 4 }; }
+    getCardSize() { return LY.ROWS[this._config?.layout] || 2 + Math.ceil((this._ids?.length || 0) / 2); }
+    getGridOptions() { return LY.grid(this._config); }
 
     connectedCallback() {
       this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; this._pause(); });
@@ -381,7 +400,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       const items = this._model();
       const alarms = items.filter((i) => i.st === "alarm"), attn = items.filter((i) => i.st === "attn");
       const mode = !items.length ? "none" : alarms.length ? "alarm" : attn.length ? "attn" : "calm";
-      card.className = mode;
+      card.className = `${mode} f-${LY.of(this._config)}`;
       card.classList.toggle("lt", !dark);
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
@@ -449,7 +468,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
     }
   }
 
-  const ED_DEF = { theme: "auto", language: "auto", battery_low: 20 };
+  const ED_DEF = { theme: "auto", language: "auto", battery_low: 20 , layout: "auto" };
   const edSchema = (lg) => {
     const sel = (o) => ({ select: { mode: "dropdown", options: o.map(([value, label]) => ({ value, label })) } });
     return [
@@ -459,6 +478,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
         { name: "emergency_number", selector: { text: {} } },
         { name: "battery_low", selector: { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } } },
       ] },
+      { name: "layout", selector: sel(LY.opts(lg)) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
@@ -483,7 +503,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
       }
       if (!this._form) {
         this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => T(WI.lang(this._hass, this._config), `l_${s.name}`);
+        this._form.computeLabel = (s) => (s.name === "layout" ? LY.label(WI.lang(this._hass, this._config)) : T(WI.lang(this._hass, this._config), `l_${s.name}`));
+        this._form.computeHelper = (s) => (s.name === "layout" ? LY.help(WI.lang(this._hass, this._config)) : undefined);
         this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
         this.append(this._form);
       }

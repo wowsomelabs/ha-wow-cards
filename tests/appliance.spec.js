@@ -145,6 +145,27 @@ test.describe("appliance card", () => {
     await expect(card(page).locator(".sm")).toHaveText("Done at about 12:25");
   });
 
+  test("formats: a row keeps what it is doing, when it ends and how long is left", async ({ page }) => {
+    await house(page, { past: two, run: 40 });
+    await page.evaluate(() => window.__card.setConfig({ entity: "sensor.washer_plug_power", layout: "row" }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-row/);
+    await expect(card(page).locator(".adv")).toHaveText("Washing · 12:45");
+    await expect(card(page).locator(".big")).toHaveText("45 min");
+    for (const x of [".chip", ".bar", ".ft", ".sm"]) await expect(card(page).locator(x)).toBeHidden();
+    expect(await page.evaluate(() => window.__card.getGridOptions())).toEqual({ columns: 6, rows: 1, min_columns: 3, min_rows: 1 });
+  });
+
+  test("formats: the laundry waiting fits a compact card; wide puts the nudge beside it", async ({ page }) => {
+    await house(page, { past: [NOW - 150 * MIN], after: 8 });
+    await page.evaluate(() => window.__card.setConfig({ entity: "sensor.washer_plug_power", grid_options: { columns: 6, rows: 2 } }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-compact/);
+    await expect(card(page).locator(".adv")).toHaveText(/^Laundry waiting 1 h \d\d min$/);
+    await expect(card(page).locator(".note")).toBeHidden();
+    await page.evaluate(() => window.__card.setConfig({ entity: "sensor.washer_plug_power", grid_options: { columns: 12, rows: 2 } }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-wide/);
+    await expect(card(page).locator(".note")).toBeVisible();
+  });
+
   test("no entity: it says what to pick, and the card passes axe", async ({ page }) => {
     await page.evaluate(() => window.__card.setConfig({}));
     await expect(card(page).locator(".tt")).toHaveText("Choose the appliance");
