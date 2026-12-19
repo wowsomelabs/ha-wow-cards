@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.4.0...v1.4.1) (2026-12-19)
+
+
+### Documentation
+
+* the settings card's GIF, and no beta-only install note (main) ([#51](https://github.com/wowsomelabs/ha-wow-cards/issues/51)) ([d00ba2d](https://github.com/wowsomelabs/ha-wow-cards/commit/d00ba2d7c4475dfd22172c0f4762b18764fc0029))
+
 ## [1.4.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v0.9.0...v1.4.0) (2026-12-19)
 
 
