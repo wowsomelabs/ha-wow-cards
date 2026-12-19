@@ -4,8 +4,11 @@ import { readFileSync } from "node:fs";
 import { openCard } from "./helpers.js";
 
 /* Appliance WOW Card: cycles learnt from a smart plug's power, how long is left, done, and the laundry waiting. */
-// A real washing machine cycle (85 minutes, 0.65 kWh), as [seconds from the start, watts].
+// A real washer-dryer cycle (85 minutes, 0.65 kWh), as [seconds from the start, watts]: it heats at
+// 8-13 min, spins at ~300 W at 47-52, dries at ~1.2 kW at 55-73 and turns slowly until the end.
 const CYCLE = JSON.parse(readFileSync(new URL("./fixtures/washer-cycle.json", import.meta.url), "utf8"));
+// The same machine without the drying: a plain washing machine.
+const WASH_ONLY = CYCLE.map(([o, v]) => [o, o >= 54 * 60 && o < 75 * 60 ? 40 : v]);
 const NOW = new Date(2026, 11, 16, 12, 0, 0).getTime(); // a Wednesday at noon, a peak hour in Spain
 const MIN = 60e3, DAY = 864e5;
 
@@ -13,7 +16,7 @@ const MIN = 60e3, DAY = 864e5;
  * A home with a washing machine plug. past: start times of finished cycles; run: minutes into a
  * cycle running now; after: watts once the last cycle ended (8 = on standby with the laundry inside).
  */
-const house = (page, { past = [], run = null, after = 0, plug = "on", price, status } = {}) => page.evaluate(({ past, run, after, plug, price, status, CYCLE, NOW }) => {
+const house = (page, { past = [], run = null, after = 0, plug = "on", price, status, cycle = CYCLE } = {}) => page.evaluate(({ past, run, after, plug, price, status, CYCLE, NOW }) => {
   const base = window.__hass, iso = (t) => new Date(t).toISOString();
   const pts = [{ lu: (NOW - 30 * 864e5) / 1000, s: "0" }];
   for (const s of past) { for (const [o, v] of CYCLE) pts.push({ lu: (s + o * 1000) / 1000, s: String(v) }); pts.push({ lu: (s + 5200e3) / 1000, s: String(after) }); }
@@ -35,7 +38,7 @@ const house = (page, { past = [], run = null, after = 0, plug = "on", price, sta
     callWS: async (m) => (m.type === "history/history_during_period" ? { "sensor.washer_plug_power": pts } : base.callWS(m)),
   };
   window.__card.setConfig({ entity: "sensor.washer_plug_power", ...(price ? { price } : {}) });
-}, { past, run, after, plug, price, status, CYCLE, NOW });
+}, { past, run, after, plug, price, status, CYCLE: cycle, NOW });
 const card = (page) => page.locator("appliance-wow-card");
 const two = [NOW - 2 * DAY, NOW - DAY]; // two cycles learnt, yesterday and the day before
 
@@ -63,10 +66,27 @@ test.describe("appliance card", () => {
     await expect(card(page).locator("ha-card")).toHaveClass(/ph-heat/);
   });
 
-  test("the last heavy block tells how long is left, whatever the clock says", async ({ page }) => {
-    await house(page, { past: two, run: 60 });
+  test("the spin after the wash", async ({ page }) => {
+    await house(page, { past: two, run: 50 });
     await expect(card(page).locator(".chip")).toHaveText("Spinning");
+    await expect(card(page).locator("ha-card")).toHaveClass(/ph-spin/);
+  });
+
+  test("a washer-dryer drying: the last heavy block tells how long is left, whatever the clock says", async ({ page }) => {
+    await house(page, { past: two, run: 60 });
+    await expect(card(page).locator(".chip")).toHaveText("Drying");
+    await expect(card(page).locator("ha-card")).toHaveClass(/ph-dry/);
     await expect(card(page).locator(".big")).toHaveText(/^2\d min$/);
+  });
+
+  test("after the drying, the slow turns that keep the laundry from creasing", async ({ page }) => {
+    await house(page, { past: two, run: 79 });
+    await expect(card(page).locator(".chip")).toHaveText("Cooling down");
+  });
+
+  test("a plain washing machine spins at the end", async ({ page }) => {
+    await house(page, { past: two, run: 50, cycle: WASH_ONLY });
+    await expect(card(page).locator(".chip")).toHaveText("Spinning");
   });
 
   test("without past cycles it says how long it has been on, and that it is learning", async ({ page }) => {
@@ -84,10 +104,17 @@ test.describe("appliance card", () => {
   });
 
   test("on standby long after the end, the laundry is still inside: a nudge", async ({ page }) => {
-    await house(page, { past: [NOW - 150 * MIN], after: 8 });
+    await house(page, { past: [NOW - 150 * MIN], after: 8, cycle: WASH_ONLY });
     await expect(card(page).locator(".note")).toBeVisible();
     await expect(card(page).locator(".note b")).toHaveText(/^The laundry has been waiting for 1 h \d\d min$/);
+    await expect(card(page).locator(".note")).toContainText("smell damp");
     await expect(card(page).locator("ha-card")).toHaveClass(/s-wait/);
+  });
+
+  test("a washer-dryer that dried: the nudge is about creases, not damp", async ({ page }) => {
+    await house(page, { past: [NOW - 150 * MIN], after: 8 });
+    await expect(card(page).locator(".note b")).toHaveText(/^The dry laundry has been waiting for 1 h \d\d min$/);
+    await expect(card(page).locator(".note")).toContainText("crease less");
   });
 
   test("switched off after the end: no nudge, the last time and this month", async ({ page }) => {

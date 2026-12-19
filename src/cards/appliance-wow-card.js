@@ -1,7 +1,7 @@
 /*
  * Appliance WOW Card
- * WOW moment: the washing machine on the card turns its drum while it washes, heats its water and
- * spins at the end, with how long is left and when it will finish, learnt from its own past cycles.
+ * WOW moment: the washing machine on the card turns its drum while it washes, heats its water,
+ * spins and, in a washer-dryer, dries, with how long is left and when it will finish, learnt from its own past cycles.
  * When it is done it says so, and if the laundry is still inside an hour later it says that too.
  * All of it from a smart plug's power alone; an appliance with its own integration works as well.
  *
@@ -24,6 +24,7 @@
   const KINDS = ["washer", "dryer", "dishwasher", "oven"];
   const KIND_RE = [
     ["dishwasher", /dish|lavavaj|rentaplat|sp[üu]lmasch|vaatwas|洗碗/i],
+    ["washer", /lavasec|(wash|lavador|rentador|wasch|wasmach|was|洗衣).*(dry|secad|assecad|trockn|dro[og]|烘)/i], // a washer-dryer
     ["dryer", /dryer|secador|secadora|assecador|trockn|droger|烘干/i],
     ["washer", /wash|lavador|lavadora|rentador|wasch|wasmach|洗衣/i],
     ["oven", /oven|horno|\bforn|backofen|烤箱/i],
@@ -42,6 +43,7 @@
       done: "Done!", done_s: "Finished at {time} · took {d}",
       wait_washer_t: "The laundry has been waiting for {t}", wait_washer_s: "Hang it out soon, before it starts to smell damp.",
       wait_dryer_t: "The laundry has been in the dryer for {t}", wait_dryer_s: "Take it out now and it will crease less.",
+      wait_dried_t: "The dry laundry has been waiting for {t}", wait_dried_s: "Take it out now and it will crease less.",
       long_oven_t: "It has been on for {t}", long_oven_s: "Is it meant to be on?",
       off: "Off", on: "On, ready", last: "Last time: {when} · {d}", month: { one: "This month: {n} time", other: "This month: {n} times" },
       w_today: "today {time}", w_yday: "yesterday {time}", w_now: "{w} now", so_far: "{v} so far",
@@ -59,6 +61,7 @@
       done: "¡Ha terminado!", done_s: "Acabó a las {time} · tardó {d}",
       wait_washer_t: "La ropa lleva {t} esperando", wait_washer_s: "Tiéndela pronto, antes de que huela a humedad.",
       wait_dryer_t: "La ropa lleva {t} en la secadora", wait_dryer_s: "Sácala ahora y se arrugará menos.",
+      wait_dried_t: "La ropa seca lleva {t} esperando", wait_dried_s: "Sácala ahora y se arrugará menos.",
       long_oven_t: "Lleva {t} encendido", long_oven_s: "¿Seguro que tiene que estar encendido?",
       off: "Apagado", off_washer: "Apagada", off_dryer: "Apagada", on: "Encendido, en espera", on_washer: "Encendida, en espera", on_dryer: "Encendida, en espera",
       last: "La última vez: {when} · {d}", month: { one: "Este mes: {n} vez", other: "Este mes: {n} veces" },
@@ -77,6 +80,7 @@
       done: "Ha acabat!", done_s: "Ha acabat a les {time} · ha trigat {d}",
       wait_washer_t: "La roba fa {t} que espera", wait_washer_s: "Estén-la aviat, abans que faci olor d'humitat.",
       wait_dryer_t: "La roba fa {t} que és a l'assecadora", wait_dryer_s: "Treu-la ara i s'arrugarà menys.",
+      wait_dried_t: "La roba seca fa {t} que espera", wait_dried_s: "Treu-la ara i s'arrugarà menys.",
       long_oven_t: "Fa {t} que és encès", long_oven_s: "Segur que ha d'estar encès?",
       off: "Apagat", off_washer: "Apagada", off_dryer: "Apagada", on: "Encès, en espera", on_washer: "Encesa, en espera", on_dryer: "Encesa, en espera",
       last: "L'última vegada: {when} · {d}", month: { one: "Aquest mes: {n} vegada", other: "Aquest mes: {n} vegades" },
@@ -95,6 +99,7 @@
       done: "Fertig!", done_s: "Fertig um {time} · Dauer {d}",
       wait_washer_t: "Die Wäsche wartet seit {t}", wait_washer_s: "Bald aufhängen, bevor sie muffig riecht.",
       wait_dryer_t: "Die Wäsche liegt seit {t} im Trockner", wait_dryer_s: "Jetzt herausnehmen, dann knittert sie weniger.",
+      wait_dried_t: "Die trockene Wäsche wartet seit {t}", wait_dried_s: "Jetzt herausnehmen, dann knittert sie weniger.",
       long_oven_t: "Seit {t} an", long_oven_s: "Soll er wirklich an sein?",
       off: "Aus", on: "An, bereit", last: "Zuletzt: {when} · {d}", month: { one: "Diesen Monat: {n}-mal", other: "Diesen Monat: {n}-mal" },
       w_today: "heute {time}", w_yday: "gestern {time}", w_now: "{w} jetzt", so_far: "{v} bisher",
@@ -112,6 +117,7 @@
       done: "Klaar!", done_s: "Klaar om {time} · duurde {d}",
       wait_washer_t: "De was wacht al {t}", wait_washer_s: "Hang hem snel op, voordat hij muf gaat ruiken.",
       wait_dryer_t: "De was zit al {t} in de droger", wait_dryer_s: "Haal hem er nu uit, dan kreukt hij minder.",
+      wait_dried_t: "De droge was wacht al {t}", wait_dried_s: "Haal hem er nu uit, dan kreukt hij minder.",
       long_oven_t: "Staat al {t} aan", long_oven_s: "Moet hij echt aan staan?",
       off: "Uit", on: "Aan, klaar", last: "Laatst: {when} · {d}", month: { one: "Deze maand: {n} keer", other: "Deze maand: {n} keer" },
       w_today: "vandaag {time}", w_yday: "gisteren {time}", w_now: "{w} nu", so_far: "{v} tot nu toe",
@@ -129,6 +135,7 @@
       done: "完成啦！", done_s: "{time} 完成 · 用时 {d}",
       wait_washer_t: "衣服已经等了 {t}", wait_washer_s: "尽快晾起来，免得有潮味。",
       wait_dryer_t: "衣服已在烘干机里放了 {t}", wait_dryer_s: "现在取出，衣服会少些褶皱。",
+      wait_dried_t: "烘干的衣服已经等了 {t}", wait_dried_s: "现在取出，衣服会少些褶皱。",
       long_oven_t: "已经开了 {t}", long_oven_s: "确定需要一直开着吗？",
       off: "已关闭", on: "已开启，待机中", last: "上次：{when} · {d}", month: "本月：{n} 次",
       w_today: "今天 {time}", w_yday: "昨天 {time}", w_now: "当前 {w}", so_far: "目前 {v}",
@@ -192,12 +199,13 @@
   /*
    * Cycles in a power series: one starts above ON watts and ends when it has been below ON for the
    * kind's END minutes. Each keeps its energy, its cost and its heavy blocks (HEAVY watts for 3
-   * minutes or more), which tell where a cycle is. `cur` is the cycle still running, if any.
+   * minutes or more), which tell where a cycle is. A long hot block late in a washer's cycle is a
+   * washer-dryer drying (`dried`). `cur` is the cycle still running, if any.
    */
   function cyclesOf(pts, now, endMs, price) {
     const runs = [];
     let r = null, low = null;
-    const close = (e) => { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = null; r.e = e; if (r.e - r.s >= 3 * MIN && r.wh >= 5) runs.push(r); r = null; low = null; };
+    const close = (e) => { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = null; r.e = e; r.dried = !!driedIn(r, r.e - r.s); if (r.e - r.s >= 3 * MIN && r.wh >= 5) runs.push(r); r = null; low = null; };
     for (let i = 0; i < pts.length; i++) {
       const { t, v } = pts[i], t2 = i + 1 < pts.length ? pts[i + 1].t : now;
       if (r && low !== null && t - low >= endMs) close(low);
@@ -206,11 +214,16 @@
       const wh = (v * (t2 - t)) / HR;
       r.wh += wh;
       if (price) r.cost += (wh / 1000) * (price(t) ?? 0);
-      if (v >= HEAVY) { if (r.hb && t - r.hb.e <= MIN) r.hb.e = t2; else { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = { s: t, e: t2 }; } }
+      if (v >= HEAVY) { if (r.hb && t - r.hb.e <= MIN) { r.hb.e = t2; r.hb.hot ||= v >= HEAT; } else { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = { s: t, e: t2, hot: v >= HEAT }; } }
     }
     let cur = null;
     if (r) { if (low !== null && now - low >= endMs) close(low); else { cur = r; cur.e = now; } }
     return { runs, cur };
+  }
+
+  /* The drying block of a washer-dryer: hot, 8 minutes or more, and past 40% of a cycle of length `d`. */
+  function driedIn(r, d) {
+    return [...r.blocks, r.hb].find((b) => b && b.hot && b.e - b.s >= 8 * MIN && b.s - r.s > 0.4 * d);
   }
 
   /* How long is left: the usual length of its cycles, and once a late heavy block starts, what usually follows it. */
@@ -236,6 +249,9 @@
     if (kind === "dryer") return p !== null && p > 0.85 && !heat ? "cool" : "dry";
     if (kind === "dishwasher") return heat ? "heat" : p !== null && p > 0.75 ? "dry" : "wash";
     if (heat && (p === null || p < 0.5)) return "heat";
+    // A washer-dryer: steady heat after the wash is the drying, and the slow turns after it keep the laundry from creasing.
+    if (heat && p !== null) return "dry";
+    if (driedIn(cur, est?.total ?? now - cur.s)) return "cool";
     if (est?.late || (p !== null && p >= 0.5 && w >= 300)) return w >= 300 ? "spin" : "end";
     return "wash";
   }
@@ -259,9 +275,8 @@
         const w = sv("g", { class: "water" }, g);
         sv("path", { d: "M0 80q6-4 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0V110H0z", class: "wv" }, w);
         for (const [x, r] of [[34, 2], [44, 1.6], [58, 2.2], [66, 1.4]]) sv("circle", { cx: x, cy: 79, r, class: "foam" }, w);
-      } else {
-        for (const x of [38, 50, 62]) sv("path", { d: `M${x} 88q3-5 0-10t0-10`, class: "air" }, g);
       }
+      for (const x of [38, 50, 62]) sv("path", { d: `M${x} 88q3-5 0-10t0-10`, class: "air" }, g);
       const d = sv("g", { class: "drum" }, g);
       for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; sv("circle", { cx: (50 + 21 * Math.cos(a)).toFixed(1), cy: (69 + 21 * Math.sin(a)).toFixed(1), r: 1.3, class: "hole" }, d); }
       sv("path", { d: "M33 77c4-8 15-8 17 0s-8 10-17 0z", class: "cl c1" }, d);
@@ -337,6 +352,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .foam{fill:rgba(255,255,255,.75)}
 .s-run .water{transform:translateY(0)}
 .ph-spin .water,.ph-end .water{transform:translateY(18px)}
+.ph-dry .water,.ph-cool .water{transform:translateY(32px)}
 .drum{transform-origin:50px 69px;transform-box:view-box}
 .air,.hw{fill:none;stroke:rgba(255,220,180,.7);stroke-width:1.6;stroke-linecap:round;opacity:0}
 .drop{fill:rgba(125,211,252,.9);opacity:0}
@@ -600,7 +616,8 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
             E.sm.textContent = this._t("done_s", { time: WI.time(last.e, fl), d: WI.dur(last.e - last.s, lg) });
           }
           if (state === "wait") {
-            note = { warn: true, b: this._t(`wait_${kind}_t`, { t: WI.dur(now - last.e, lg) }), s: this._t(`wait_${kind}_s`) };
+            const k = kind === "washer" && last.dried ? "dried" : kind;
+            note = { warn: true, b: this._t(`wait_${k}_t`, { t: WI.dur(now - last.e, lg) }), s: this._t(`wait_${k}_s`) };
           }
           if (state !== "idle") ft.push([kwh(last.wh), price && last.cost >= 0.01 ? money(last.cost) : ""].filter(Boolean).join(" · "));
         }
