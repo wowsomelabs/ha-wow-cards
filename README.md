@@ -56,7 +56,7 @@
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
-| | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
+| <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
 
