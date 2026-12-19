@@ -10,7 +10,7 @@
     "scored": 16168,
     "right_shipped": 16164,
     "right_renamed": 16168,
-    "name_dependent": 64,
+    "name_dependent": 80,
     "wrong_card": 4,
     "by_card": {
       "alarm-wow-card": {
@@ -63,6 +63,11 @@
         "shipped": 232,
         "renamed": 232
       },
+      "meter-wow-card": {
+        "total": 67,
+        "shipped": 67,
+        "renamed": 67
+      },
       "safety-wow-card": {
         "total": 62,
         "shipped": 62,
@@ -82,6 +87,11 @@
         "total": 956,
         "shipped": 956,
         "renamed": 956
+      },
+      "water-wow-card": {
+        "total": 18,
+        "shipped": 18,
+        "renamed": 18
       },
       "weather-wow-card": {
         "total": 10,

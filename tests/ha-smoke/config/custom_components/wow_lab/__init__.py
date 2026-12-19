@@ -69,12 +69,27 @@ def temperature(t: datetime) -> float:
     return round(20.5 + 1.5 * math.sin(math.pi * (hours(t) - 9) / 12), 1)
 
 
+# A washing machine cycle at 10:00 each day, as a real plug sees it (watts, minutes): it heats the water,
+# washes, spins hard and then waits on standby with the laundry inside until someone switches it off.
+WASH = [(60, 5), (1950, 5), (110, 40), (260, 5), (1220, 20), (35, 10), (8, 25)]
+
+
+def washer(t: datetime) -> float:
+    m = (t - t.replace(hour=10, minute=0)).total_seconds() / 60
+    for w, d in WASH:
+        if 0 <= m < d:
+            return w
+        m -= d
+    return 0
+
+
 NUMERIC = {
     "sensor.solar_power": solar,
     "sensor.house_consumption": house,
     "sensor.battery_power": battery_power,
     "sensor.battery_soc": battery_soc,
     "sensor.living_room_temperature": temperature,
+    "sensor.washing_machine_plug_power": washer,
 }
 
 

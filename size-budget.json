@@ -18,5 +18,6 @@
   "settings": 16.5,
   "safety": 10,
   "water": 12,
-  "meter": 11
+  "meter": 11,
+  "appliance": 15
 }

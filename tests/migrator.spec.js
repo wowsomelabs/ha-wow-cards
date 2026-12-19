@@ -153,3 +153,28 @@ test.describe("migrator · meters", () => {
     expect(got[2].cards[0]).toMatchObject({ type: "custom:meter-wow-card", entity: "sensor.water_meter" });
   });
 });
+
+/* A washing machine's plug goes to Appliance WOW; any other power sensor stays on Energy WOW. */
+test.describe("migrator · appliances", () => {
+  test("the power of a washing machine plug becomes an Appliance card, a heater's stays Energy", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      const add = (id, fn) => { base.states[id] = { entity_id: id, state: "0", attributes: { friendly_name: fn, device_class: "power", unit_of_measurement: "W" }, last_changed: now, last_updated: now }; };
+      add("sensor.enchufe_lavadora_power", "Enchufe lavadora Potencia");
+      add("sensor.heater_power", "Heater power");
+      const view = { title: "Home", cards: [{ type: "tile", entity: "sensor.enchufe_lavadora_power" }, { type: "tile", entity: "sensor.heater_power" }] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => it.cards[0])));
+    await expect.poll(async () => (await items()).length).toBe(2);
+    const got = await items();
+    expect(got[0]).toMatchObject({ type: "custom:appliance-wow-card", entity: "sensor.enchufe_lavadora_power" });
+    expect(got[1]).toMatchObject({ type: "custom:energy-wow-card", entity: "sensor.heater_power" });
+  });
+});

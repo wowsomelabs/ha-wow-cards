@@ -36,6 +36,7 @@ const TARGETS = {
   "safety-wow-card": { label: "Safety WOW", file: "safety-wow-card.js", cat: "safety" },
   "water-wow-card": { label: "Water WOW", file: "water-wow-card.js", cat: "water" },
   "meter-wow-card": { label: "Meter WOW", file: "meter-wow-card.js", cat: "meter" },
+  "appliance-wow-card": { label: "Appliance WOW", file: "appliance-wow-card.js", cat: "energy" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -285,6 +286,8 @@ const SOH_NAME = /\bsoh\b|_soh\b|state_of_health|estado_de_salud|salud/;
 const SOC_SETTING = /cut.?off|threshold|target|reserve|recovery|limit|sleep|generator_(start|stop)|start_soc|stop_soc|consigna|objetivo|l[ií]mite|reserva|corte/;
 // integrations and brands of home batteries, inverters and BMS
 const HOME_BAT = /soc\b|_soc|state_of_charge|estado_de_carga|victron|bms|inversor|inverter|powerwall|solax|growatt|huawei|fronius|sungrow|deye|pylon|byd|enphase|solaredge|\bsma\b|goodwe|sofar|indevolt|imeon|hypontech|autarco|bluetti|ecoflow|\bjk|daly|seplos|\bjbd|serialbattery/;
+// the plug of an appliance that runs in cycles, by its name
+const APPLIANCE = /dish|lavavaj|rentaplat|sp[üu]lmasch|vaatwas|dryer|secadora|assecadora|trockner|droger|wash|lavadora|rentadora|waschm|wasmach|\b(oven|horno|forn|backofen)\b/;
 /* What Home Assistant's registries say about an entity: the integration (platform), its translation_key, which
  * does not change with the language or the name, and the device's maker and model. */
 function regOf(hass, id) {
@@ -305,6 +308,8 @@ function mapEntity(hass, id) {
   if (dom === "weather") return { type: "weather-wow-card" };
   if (dom === "sensor") {
     if (dc === "water" || dc === "gas") return { type: "meter-wow-card" };
+    // the power of a washing machine, dryer, dishwasher or oven plug: its cycles on the appliance card
+    if ((dc === "power" || ["w", "kw"].includes(u)) && APPLIANCE.test(nm) && !/produc|return|export|generat/.test(said)) return { type: "appliance-wow-card" };
     if (dc === "power" || ["w", "kw", "mw"].includes(u)) return { type: "energy-wow-card" };
     // a temperature difference (device class temperature_delta) is not a temperature to show
     if (dc === "temperature" || (!dc && isTempUnit(u))) return { type: "temperature-wow-card" };
