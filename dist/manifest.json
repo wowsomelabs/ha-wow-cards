@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0-beta.1",
   "docs": "https://github.com/wowsomelabs/ha-wow-cards#",
   "chunks": {
     "core": {
@@ -11,6 +11,14 @@
     "tariff": {
       "file": "wow-tariff.d4c0dbbc9a.js",
       "source": "wow-tariff.js",
+      "tags": [],
+      "deps": [
+        "core"
+      ]
+    },
+    "layout": {
+      "file": "wow-layout.f7a2b69876.js",
+      "source": "wow-layout.js",
       "tags": [],
       "deps": [
         "core"
@@ -194,7 +202,7 @@
       ]
     },
     "migrator": {
-      "file": "wow-migrator.6366bb45f5.js",
+      "file": "wow-migrator.97db7dde46.js",
       "source": "wow-migrator-card.js",
       "tags": [
         "wow-migrator-card",
@@ -216,40 +224,83 @@
         "safety",
         "water",
         "meter",
+        "appliance",
+        "air",
+        "tank",
         "bms",
         "core"
       ]
     },
     "safety": {
-      "file": "wow-safety.465ba3c69b.js",
+      "file": "wow-safety.77614c543c.js",
       "source": "safety-wow-card.js",
       "tags": [
         "safety-wow-card",
         "safety-wow-editor"
       ],
       "deps": [
+        "layout",
         "core"
       ]
     },
     "water": {
-      "file": "wow-water.f03130005d.js",
+      "file": "wow-water.2c300eee16.js",
       "source": "water-wow-card.js",
       "tags": [
         "water-wow-card",
         "water-wow-editor"
       ],
       "deps": [
+        "layout",
         "core"
       ]
     },
     "meter": {
-      "file": "wow-meter.7db9cb299b.js",
+      "file": "wow-meter.243e59e239.js",
       "source": "meter-wow-card.js",
       "tags": [
         "meter-wow-card",
         "meter-wow-editor"
       ],
       "deps": [
+        "layout",
+        "core"
+      ]
+    },
+    "appliance": {
+      "file": "wow-appliance.0d39853219.js",
+      "source": "appliance-wow-card.js",
+      "tags": [
+        "appliance-wow-card",
+        "appliance-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "tariff",
+        "core"
+      ]
+    },
+    "air": {
+      "file": "wow-air.738d3f87e5.js",
+      "source": "air-wow-card.js",
+      "tags": [
+        "air-wow-card",
+        "air-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "core"
+      ]
+    },
+    "tank": {
+      "file": "wow-tank.55398aa86f.js",
+      "source": "tank-wow-card.js",
+      "tags": [
+        "tank-wow-card",
+        "tank-wow-editor"
+      ],
+      "deps": [
+        "layout",
         "core"
       ]
     }
@@ -371,6 +422,21 @@
       "type": "meter-wow-card",
       "name": "Meter WOW Card",
       "description": "Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night."
+    },
+    {
+      "type": "appliance-wow-card",
+      "name": "Appliance WOW Card",
+      "description": "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With just a smart plug."
+    },
+    {
+      "type": "air-wow-card",
+      "name": "Air WOW Card",
+      "description": "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long."
+    },
+    {
+      "type": "tank-wow-card",
+      "name": "Tank WOW Card",
+      "description": "Tanks of water, rainwater, heating oil, gas or pellets and pools: the level as a liquid, the days left, refills and rain, and when to order."
     }
   ]
 }
