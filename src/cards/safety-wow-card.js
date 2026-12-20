@@ -14,6 +14,7 @@
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   // The order is the severity: the first alarm in this list leads the card.
   const KINDS = ["smoke", "carbon_monoxide", "gas", "heat"];
   const KIND_ICON = { smoke: "smoke", carbon_monoxide: "smoke", gas: "flame", heat: "heat" };
@@ -120,6 +121,17 @@
       card_desc: "烟雾、一氧化碳和燃气探测器：一眼看清是否安全；一旦报警，显示是什么、在哪里，一键拨打电话。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    "en": {"w_none": {"one": "The detector stayed calm in {r}: <o>no alarms</o>.", "other": "No detector went off in {r}: <o>all {n} kept watch</o>."}, "w_some": {"one": "<w>One alarm</w> in {r}.", "other": "<w>{n} alarms</w> in {r}."}, "w_last": " The last one: <b>{where}</b>, {when}, for {d}.", "w_off": {"one": " One detector was offline for a while.", "other": " {n} detectors were offline for a while."}, "w_lanes": "Each detector", "w_list": "Alarms", "w_sum": "Summary", "w_s_n": "Alarms", "w_s_long": "Longest", "w_s_watch": "Watching", "w_s_off": "Offline", "w_offline": "Offline"},
+    "es": {"w_none": {"one": "El detector estuvo tranquilo en {r}: <o>ninguna alarma</o>.", "other": "Ningún detector saltó en {r}: <o>los {n} vigilaron</o>."}, "w_some": {"one": "<w>Una alarma</w> en {r}.", "other": "<w>{n} alarmas</w> en {r}."}, "w_last": " La última: <b>{where}</b>, el {when}, durante {d}.", "w_off": {"one": " Un detector se quedó sin conexión un rato.", "other": " {n} detectores se quedaron sin conexión un rato."}, "w_lanes": "Cada detector", "w_list": "Alarmas", "w_sum": "Resumen", "w_s_n": "Alarmas", "w_s_long": "La más larga", "w_s_watch": "Vigilando", "w_s_off": "Sin conexión", "w_offline": "Sin conexión"},
+    "ca": {"w_none": {"one": "El detector va estar tranquil en {r}: <o>cap alarma</o>.", "other": "Cap detector no va saltar en {r}: <o>els {n} van vigilar</o>."}, "w_some": {"one": "<w>Una alarma</w> en {r}.", "other": "<w>{n} alarmes</w> en {r}."}, "w_last": " L'última: <b>{where}</b>, el {when}, durant {d}.", "w_off": {"one": " Un detector es va quedar sense connexió una estona.", "other": " {n} detectors es van quedar sense connexió una estona."}, "w_lanes": "Cada detector", "w_list": "Alarmes", "w_sum": "Resum", "w_s_n": "Alarmes", "w_s_long": "La més llarga", "w_s_watch": "Vigilant", "w_s_off": "Sense connexió", "w_offline": "Sense connexió"},
+    "de": {"w_none": {"one": "Der Melder blieb in {r} ruhig: <o>kein Alarm</o>.", "other": "In {r} hat kein Melder ausgelöst: <o>alle {n} haben aufgepasst</o>."}, "w_some": {"one": "<w>Ein Alarm</w> in {r}.", "other": "<w>{n} Alarme</w> in {r}."}, "w_last": " Der letzte: <b>{where}</b>, {when}, für {d}.", "w_off": {"one": " Ein Melder war eine Weile offline.", "other": " {n} Melder waren eine Weile offline."}, "w_lanes": "Jeder Melder", "w_list": "Alarme", "w_sum": "Übersicht", "w_s_n": "Alarme", "w_s_long": "Längster", "w_s_watch": "Aktiv", "w_s_off": "Offline", "w_offline": "Offline"},
+    "nl": {"w_none": {"one": "De melder bleef in {r} rustig: <o>geen alarm</o>.", "other": "Geen enkele melder ging af in {r}: <o>alle {n} hielden de wacht</o>."}, "w_some": {"one": "<w>Eén alarm</w> in {r}.", "other": "<w>{n} alarmen</w> in {r}."}, "w_last": " De laatste: <b>{where}</b>, {when}, {d} lang.", "w_off": {"one": " Eén melder was een tijdje offline.", "other": " {n} melders waren een tijdje offline."}, "w_lanes": "Elke melder", "w_list": "Alarmen", "w_sum": "Overzicht", "w_s_n": "Alarmen", "w_s_long": "Langste", "w_s_watch": "Actief", "w_s_off": "Offline", "w_offline": "Offline"},
+    "zh-Hans": {"w_none": "{r}内没有探测器报警：<o>{n} 个探测器都在值守</o>。", "w_some": "{r}内有 <w>{n} 次报警</w>。", "w_last": "最近一次：<b>{where}</b>，{when}，持续 {d}。", "w_off": "有 {n} 个探测器曾短暂离线。", "w_lanes": "每个探测器", "w_list": "报警记录", "w_sum": "概览", "w_s_n": "报警", "w_s_long": "最长", "w_s_watch": "值守中", "w_s_off": "离线", "w_offline": "离线"},
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   /* Icons: stroke paths on a 24 × 24 grid, drawn with createElementNS. */
@@ -323,6 +335,7 @@ ${LY.CSS}
         if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: id } }));
       });
       this._card = card;
+      SHV.bind(this, card);
       this._e = { hi, tt, sm, tip, call, grid };
       this._visible = true;
     }
@@ -451,6 +464,22 @@ ${LY.CSS}
         b.append(icon(it.ic), d);
         return b;
       }));
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: when each one went off over the range. */
+    _sheet() {
+      const c = this._config, E = this._e, items = this._model(), cl = this._card.classList, mode = ["alarm", "attn", "none"].find((m) => cl.contains(m)) || "ok";
+      return {
+        name: c.name || this._t("title"), sub: mode === "alarm" ? E.sm.textContent : "", rgb: RGB[mode], light: cl.contains("lt"),
+        big: mode === "alarm" ? E.tt.textContent : mode === "attn" ? E.sm.textContent : mode === "none" ? E.tt.textContent : this._t("calm"), unit: "",
+        chips: items.map((it) => [`${it.place} · ${it.sub}`, it.st === "ok" ? "" : "warn"]),
+        ranges: ["7d", "30d", "90d"], range: "30d", entity: items[0]?.id || null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    _sheetBuild(k, t0, t1) {
+      return SHV.watch(this, k, t0, t1, { rgb: RGB.alarm, kind: (it) => this._t(`k_${it.dc}`) });
     }
 
     _sinceText() {
@@ -479,6 +508,7 @@ ${LY.CSS}
         { name: "battery_low", selector: { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } } },
       ] },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },

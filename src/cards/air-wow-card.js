@@ -15,6 +15,7 @@
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
 
   /*
@@ -162,6 +163,17 @@
       card_desc: "空气质量：二氧化碳、颗粒物等，会呼吸的房间，以及何时通风、通风多久。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    en: { q_ins: "In {r} the air was clean <b>{p}%</b> of the time.", q_peak: " Its worst moment: <b>{v}</b>, {when}.", q_aired: { one: " You aired it once: the CO₂ fell by <b>{d}</b>.", other: " You aired it {n} times: each time the CO₂ fell by about <b>{d}</b>." }, q_hours: "When it gets stuffy", q_sum: "Summary", q_s_avg: "Average", q_s_max: "Worst", q_s_clean: "Clean air", q_air: "Airings", q_open: "Window open {d}" },
+    es: { q_ins: "En {r} el aire estuvo limpio el <b>{p} %</b> del tiempo.", q_peak: " Su peor momento: <b>{v}</b>, {when}.", q_aired: { one: " Ventilaste una vez: el CO₂ bajó <b>{d}</b>.", other: " Ventilaste {n} veces: cada vez el CO₂ bajó unos <b>{d}</b>." }, q_hours: "A qué hora se carga", q_sum: "Resumen", q_s_avg: "Media", q_s_max: "El peor", q_s_clean: "Aire limpio", q_air: "Ventilaciones", q_open: "Ventana abierta {d}" },
+    ca: { q_ins: "En {r} l'aire va estar net el <b>{p} %</b> del temps.", q_peak: " El pitjor moment: <b>{v}</b>, {when}.", q_aired: { one: " Vas ventilar una vegada: el CO₂ va baixar <b>{d}</b>.", other: " Vas ventilar {n} vegades: cada vegada el CO₂ va baixar uns <b>{d}</b>." }, q_hours: "A quina hora es carrega", q_sum: "Resum", q_s_avg: "Mitjana", q_s_max: "El pitjor", q_s_clean: "Aire net", q_air: "Ventilacions", q_open: "Finestra oberta {d}" },
+    de: { q_ins: "In {r} war die Luft <b>{p} %</b> der Zeit sauber.", q_peak: " Der schlechteste Moment: <b>{v}</b>, {when}.", q_aired: { one: " Du hast einmal gelüftet: das CO₂ sank um <b>{d}</b>.", other: " Du hast {n}-mal gelüftet: jedes Mal sank das CO₂ um etwa <b>{d}</b>." }, q_hours: "Wann die Luft stickig wird", q_sum: "Übersicht", q_s_avg: "Mittel", q_s_max: "Schlechtester", q_s_clean: "Saubere Luft", q_air: "Lüften", q_open: "Fenster offen {d}" },
+    nl: { q_ins: "In {r} was de lucht <b>{p}%</b> van de tijd schoon.", q_peak: " Het slechtste moment: <b>{v}</b>, {when}.", q_aired: { one: " Je hebt één keer gelucht: de CO₂ daalde <b>{d}</b>.", other: " Je hebt {n} keer gelucht: telkens daalde de CO₂ zo'n <b>{d}</b>." }, q_hours: "Wanneer de lucht bedompt wordt", q_sum: "Overzicht", q_s_avg: "Gemiddeld", q_s_max: "Slechtste", q_s_clean: "Schone lucht", q_air: "Luchten", q_open: "Raam open {d}" },
+    "zh-Hans": { q_ins: "{r}内，空气清新的时间占 <b>{p}%</b>。", q_peak: "最差的时候：<b>{v}</b>，{when}。", q_aired: "你开窗通风了 {n} 次：每次 CO₂ 下降约 <b>{d}</b>。", q_hours: "什么时候变闷", q_sum: "概览", q_s_avg: "平均", q_s_max: "最差", q_s_clean: "空气清新", q_air: "通风记录", q_open: "开窗 {d}" },
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -210,6 +222,13 @@
     if (k === "voc" && /ppb/i.test(unit || "")) lv = [220, 660, 2200];
     if (k === "radon" && /pci/i.test(unit || "")) lv = [2.7, 8.1, 27];
     return v < lv[0] ? 0 : v < lv[1] ? 1 : v < lv[2] ? 2 : 3;
+  }
+
+  /* Where fair, poor and bad start for a measure in its unit. */
+  function levelBands(k, unit) {
+    if (k === "voc" && /ppb/i.test(unit || "")) return [220, 660, 2200];
+    if (k === "radon" && /pci/i.test(unit || "")) return [2.7, 8.1, 27];
+    return M[k].lv;
   }
 
   /* Minutes with the window open to bring CO₂ down to about 600 ppm: it falls by half every 6 minutes or so. */
@@ -453,6 +472,7 @@ ${LY.CSS}
       const cells = [];
       for (let i = 0; i < 48; i++) cells.push(el("i", null, strip));
       this._card = card;
+      SHV.bind(this, card);
       this._e = { pic, tt, chip, big, sm, adv, ms, strip, sl, s0, s1, cells, note, nb, ns, motes: [...pic.querySelectorAll(".mt")] };
       this._visible = true;
     }
@@ -587,6 +607,71 @@ ${LY.CSS}
       card.className = `l${lv} f-${LY.of(c)}${out ? " out" : ""}${open ? " open" : ""}${hum && hum.v > 65 ? " wet" : ""}${dark ? "" : " lt"}`;
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: each measure over the chosen range, against its levels, and the airings. */
+    _sheet() {
+      const h = this._hass, c = this._config, E = this._e, lead = this._measures().lead, lv = lead?.lv ?? 0, fl = WI.fmtLang(h, c);
+      return {
+        name: E.tt.textContent, sub: lead ? this._t(`lv_${lv}`) : "", rgb: RGB[lv], light: !isDark(h, c),
+        big: lead ? new Intl.NumberFormat(fl, { maximumFractionDigits: lead.v < 10 ? 1 : 0 }).format(lead.v) : "", unit: lead ? lead.u : "",
+        chips: [lead && [this._t(`k_${lead.k}`), "c"], ...[...E.ms.children].map((x) => [x.textContent]), !E.note.hidden && [E.nb.textContent, E.note.classList.contains("warn") ? "warn" : ""]],
+        ranges: ["24h", "7d", "30d"], range: "24h", entity: lead?.id || c.entity, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    async _sheetBuild(k, t0, t1) {
+      const h = this._hass, c = this._config, lg = this._lg, fl = WI.fmtLang(h, c), t = (x, v) => this._t(x, v), m = this._measures(), lead = m.lead;
+      if (!lead) return [SHV.empty(lg)];
+      const keys = [lead.k, ...KEYS.filter((x) => m[x] && x !== lead.k)].slice(0, 3), ids = keys.map((x) => m[x].id), win = c.window_entity;
+      const ser = {};
+      if (k === "30d") {
+        const r = await SHV.stat(h, ids, t0, t1, "hour");
+        ids.forEach((id) => { ser[id] = (r[id] || []).map((x) => [(typeof x.start === "number" ? x.start : Date.parse(x.start)) + HR / 2, num(x.mean)]).filter((x) => x[1] !== null); });
+      } else {
+        const r = await SHV.hist(h, ids, t0, t1);
+        ids.forEach((id) => { ser[id] = r[id].filter((x) => x.v !== null).map((x) => [x.t, x.v]); });
+      }
+      const wins = win && h.states[win] ? (await SHV.hist(h, [win], t0, t1))[win] : [];
+      const nf = (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v);
+      const when = (x) => `${new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric", month: "short" })} ${WI.time(x, fl)}`;
+      const L = ser[lead.id] || [], fq = (v) => `${nf(v)} ${lead.u}`.trim();
+      if (L.length < 2) return [SHV.ins(t("q_ins", { r: SHV.rl(lg, k), p: "–" })), SHV.empty(lg)];
+      // Time at each level, weighting each reading by how long it lasted.
+      const dur = [0, 0, 0, 0];
+      L.forEach((p, i) => { const lv = levelOf(lead.k, p[1], lead.u) ?? 0; dur[lv] += (L[i + 1]?.[0] ?? t1) - p[0]; });
+      const tot = dur.reduce((a, b) => a + b, 0) || 1, peak = L.reduce((a, b) => (b[1] > a[1] ? b : a));
+      let ins = t("q_ins", { r: SHV.rl(lg, k), p: Math.round((dur[0] / tot) * 100) }) + t("q_peak", { v: fq(peak[1]), when: when(peak[0]) });
+      // Each airing: the window open, and how far the CO₂ fell in that time.
+      const airs = [];
+      let open = null;
+      for (const w of wins) { if (w.s === "on" && open === null) open = w.t; else if (w.s === "off" && open !== null) { airs.push([open, w.t]); open = null; } }
+      if (open !== null) airs.push([open, t1]);
+      const co2 = m.co2 ? ser[m.co2.id] : null, drop = (a, b) => { const q = co2.filter((p) => p[0] >= a - 5 * MIN && p[0] <= b + 10 * MIN).map((p) => p[1]); return q.length > 1 ? Math.max(0, q[0] - Math.min(...q)) : null; };
+      const drops = co2 ? airs.map(([a, b]) => drop(a, b)).filter((d) => d !== null) : [];
+      if (drops.length) ins += t("q_aired", { n: drops.length, d: `${nf(drops.reduce((a, b) => a + b, 0) / drops.length)} ${m.co2.u}` });
+      const out = [SHV.ins(ins)];
+      for (const key of keys) {
+        const x = m[key], lvs = key === "hum" ? null : levelBands(key, x.u);
+        const bands = key === "hum" ? [{ a: 40, b: 60, rgb: RGB[0] }] : lvs.map((v, i) => ({ a: i ? lvs[i - 1] : 0, b: v, rgb: RGB[i] })).concat([{ a: lvs[2], b: lvs[2] * 3, rgb: RGB[3] }]);
+        out.push(SHV.box(t(`k_${key}`), SHV.line({ t0, t1, min: 0, series: [{ pts: ser[x.id], rgb: RGB[levelOf(key, x.v, x.u) ?? 0], area: true }], bands, marks: key === lead.k ? airs.map(([a, b]) => ({ t: a, rgb: "125,211,252", tip: t("q_open", { d: WI.dur(b - a, lg) }) })) : [], fmt: (v) => `${nf(v)} ${x.u}`.trim(), h: key === lead.k ? 230 : 170 })));
+      }
+      if (k !== "24h") {
+        const hrs = Array.from({ length: 24 }, (_, i) => ({ l: String(i), s: 0, n: 0 }));
+        L.forEach((p) => { const b = hrs[new Date(p[0]).getHours()]; b.s += p[1]; b.n++; });
+        const cats = hrs.map((b, i) => { const v = b.n ? b.s / b.n : 0; return { l: b.l, v, rgb: RGB[levelOf(lead.k, v, lead.u) ?? 0], tip: `${WI.hour(i, fl)} · ${fq(v)}` }; });
+        out.push(SHV.box(t("q_hours"), SHV.bars({ cats, fmt: (v) => nf(v), h: 160 })));
+      }
+      const avg = L.reduce((a, p) => a + p[1], 0) / L.length;
+      out.push(SHV.box(t("q_sum"), SHV.stats([
+        { l: t("q_s_avg"), v: fq(avg), c: RGB[levelOf(lead.k, avg, lead.u) ?? 0] },
+        { l: t("q_s_max"), v: fq(peak[1]), s: when(peak[0]), c: RGB[levelOf(lead.k, peak[1], lead.u) ?? 0] },
+        { l: t("q_s_clean"), v: `${Math.round((dur[0] / tot) * 100)} %`, c: RGB[0] },
+        airs.length ? { l: t("q_air"), v: String(airs.length) } : null,
+      ])));
+      if (airs.length) out.push(SHV.box(t("q_air"), SHV.list(airs.slice(-12).reverse().map(([a, b]) => { const d = co2 ? drop(a, b) : null; return { b: when(a), s: WI.dur(b - a, lg), v: d !== null ? `−${nf(d)} ${m.co2.u}` : "", c: "125,211,252" }; }))));
+      return out;
     }
 
     /* The CO₂ when the window opened, from the history. */
@@ -635,6 +720,7 @@ ${LY.CSS}
         { name: "name", selector: { text: {} } },
       ] },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },

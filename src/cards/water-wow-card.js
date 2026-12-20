@@ -16,6 +16,7 @@
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const RGB = { ok: "56,189,248", alarm: "59,130,246", attn: "245,158,11", none: "148,163,184" };
   const MIN = 60e3, HOLD_MS = 700, LOOKBACK = 30 * 864e5;
   // What tells a valve apart: a main shut-off, an irrigation zone or a gas valve.
@@ -127,6 +128,17 @@
       card_desc: "漏水传感器和总阀：一眼看清是否干燥；一旦漏水，显示位置，一键关闭总水阀。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    "en": {"w_none": {"one": "The sensor stayed <o>dry</o> in {r}.", "other": "No leaks in {r}: <o>all {n} sensors stayed dry</o>."}, "w_some": {"one": "<w>One leak</w> in {r}.", "other": "<w>{n} leaks</w> in {r}."}, "w_last": " The last one: <b>{where}</b>, {when}, wet for {d}.", "w_off": {"one": " One sensor was offline for a while.", "other": " {n} sensors were offline for a while."}, "w_valve": {"one": " The main valve closed once.", "other": " The main valve closed {n} times."}, "w_lanes": "Each sensor", "w_list": "Leaks", "w_sum": "Summary", "w_s_n": "Leaks", "w_s_long": "Longest", "w_s_watch": "Watching", "w_s_off": "Offline", "w_s_valve": "Valve closed", "w_offline": "Offline", "w_closed": "Valve closed"},
+    "es": {"w_none": {"one": "El sensor siguió <o>seco</o> en {r}.", "other": "Ninguna fuga en {r}: <o>los {n} sensores siguieron secos</o>."}, "w_some": {"one": "<w>Una fuga</w> en {r}.", "other": "<w>{n} fugas</w> en {r}."}, "w_last": " La última: <b>{where}</b>, el {when}, mojado durante {d}.", "w_off": {"one": " Un sensor se quedó sin conexión un rato.", "other": " {n} sensores se quedaron sin conexión un rato."}, "w_valve": {"one": " La llave de paso se cerró una vez.", "other": " La llave de paso se cerró {n} veces."}, "w_lanes": "Cada sensor", "w_list": "Fugas", "w_sum": "Resumen", "w_s_n": "Fugas", "w_s_long": "La más larga", "w_s_watch": "Vigilando", "w_s_off": "Sin conexión", "w_s_valve": "Llave cerrada", "w_offline": "Sin conexión", "w_closed": "Llave cerrada"},
+    "ca": {"w_none": {"one": "El sensor va seguir <o>sec</o> en {r}.", "other": "Cap fuita en {r}: <o>els {n} sensors van seguir secs</o>."}, "w_some": {"one": "<w>Una fuita</w> en {r}.", "other": "<w>{n} fuites</w> en {r}."}, "w_last": " L'última: <b>{where}</b>, el {when}, mullat durant {d}.", "w_off": {"one": " Un sensor es va quedar sense connexió una estona.", "other": " {n} sensors es van quedar sense connexió una estona."}, "w_valve": {"one": " La clau de pas es va tancar una vegada.", "other": " La clau de pas es va tancar {n} vegades."}, "w_lanes": "Cada sensor", "w_list": "Fuites", "w_sum": "Resum", "w_s_n": "Fuites", "w_s_long": "La més llarga", "w_s_watch": "Vigilant", "w_s_off": "Sense connexió", "w_s_valve": "Clau tancada", "w_offline": "Sense connexió", "w_closed": "Clau tancada"},
+    "de": {"w_none": {"one": "Der Sensor blieb in {r} <o>trocken</o>.", "other": "Keine Lecks in {r}: <o>alle {n} Sensoren blieben trocken</o>."}, "w_some": {"one": "<w>Ein Leck</w> in {r}.", "other": "<w>{n} Lecks</w> in {r}."}, "w_last": " Das letzte: <b>{where}</b>, {when}, {d} lang nass.", "w_off": {"one": " Ein Sensor war eine Weile offline.", "other": " {n} Sensoren waren eine Weile offline."}, "w_valve": {"one": " Das Hauptventil hat einmal geschlossen.", "other": " Das Hauptventil hat {n}-mal geschlossen."}, "w_lanes": "Jeder Sensor", "w_list": "Lecks", "w_sum": "Übersicht", "w_s_n": "Lecks", "w_s_long": "Längstes", "w_s_watch": "Aktiv", "w_s_off": "Offline", "w_s_valve": "Ventil zu", "w_offline": "Offline", "w_closed": "Ventil zu"},
+    "nl": {"w_none": {"one": "De sensor bleef <o>droog</o> in {r}.", "other": "Geen lekken in {r}: <o>alle {n} sensoren bleven droog</o>."}, "w_some": {"one": "<w>Eén lek</w> in {r}.", "other": "<w>{n} lekken</w> in {r}."}, "w_last": " Het laatste: <b>{where}</b>, {when}, {d} nat.", "w_off": {"one": " Eén sensor was een tijdje offline.", "other": " {n} sensoren waren een tijdje offline."}, "w_valve": {"one": " De hoofdkraan ging één keer dicht.", "other": " De hoofdkraan ging {n} keer dicht."}, "w_lanes": "Elke sensor", "w_list": "Lekken", "w_sum": "Overzicht", "w_s_n": "Lekken", "w_s_long": "Langste", "w_s_watch": "Actief", "w_s_off": "Offline", "w_s_valve": "Kraan dicht", "w_offline": "Offline", "w_closed": "Kraan dicht"},
+    "zh-Hans": {"w_none": "{r}内没有漏水：<o>{n} 个传感器都保持干燥</o>。", "w_some": "{r}内有 <w>{n} 次漏水</w>。", "w_last": "最近一次：<b>{where}</b>，{when}，持续 {d}。", "w_off": "有 {n} 个传感器曾短暂离线。", "w_valve": "总阀关闭了 {n} 次。", "w_lanes": "每个传感器", "w_list": "漏水记录", "w_sum": "概览", "w_s_n": "漏水", "w_s_long": "最长", "w_s_watch": "值守中", "w_s_off": "离线", "w_s_valve": "阀门关闭", "w_offline": "离线", "w_closed": "阀门关闭"},
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   /* Icons: stroke paths on a 24 × 24 grid, drawn with createElementNS. */
@@ -384,6 +396,7 @@ ${LY.CSS}
       grid.addEventListener("click", (e) => info(e.target.closest?.(".chip")?.dataset.id));
       vn.addEventListener("click", () => info(this._v));
       this._card = card;
+      SHV.bind(this, card);
       this._e = { hi, tt, sm, tip, vl, vn, act, grid, ft };
       this._visible = true;
     }
@@ -564,6 +577,23 @@ ${LY.CSS}
       }));
       const l = this._last;
       ft.textContent = l && mode !== "none" ? this._t("last", { where: this._place(l.id, this._hass.states[l.id]), ago: WI.ago(Date.now() - l.t, this._lg) }) : "";
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: when each one went off over the range, and the valve. */
+    _sheet() {
+      const c = this._config, E = this._e, items = this._model(), cl = this._card.classList, mode = ["alarm", "attn", "none"].find((m) => cl.contains(m)) || "ok";
+      return {
+        name: c.name || this._t("title"), sub: mode === "alarm" ? E.sm.textContent : "", rgb: RGB[mode], light: cl.contains("lt"),
+        big: mode === "alarm" ? E.tt.textContent : mode === "attn" ? E.sm.textContent : mode === "none" ? E.tt.textContent : this._t("calm"), unit: "",
+        chips: items.map((it) => [`${it.place} · ${it.sub}`, it.st === "ok" ? "" : "warn"]),
+        ranges: ["7d", "30d", "90d"], range: "30d", entity: items[0]?.id || null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    _sheetBuild(k, t0, t1) {
+      const h = this._hass;
+      return SHV.watch(this, k, t0, t1, { rgb: RGB.alarm, valve: this._v && h.states[this._v] ? { id: this._v, name: tidy(h.states[this._v].attributes?.friendly_name) || this._v, closed: (st) => (this._v.startsWith("valve.") ? st === "closed" : st === (this._config.invert_valve ? "on" : "off")) } : null });
     }
 
     /* The valve row: its state in words and one button. Returns open | closed | moving | null. */
@@ -619,6 +649,7 @@ ${LY.CSS}
         { name: "battery_low", selector: { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } } },
       ] },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Water WOW Card: leak sensors found by themselves, the main valve and the last leak. */
 const H = 3600e3, D = 864e5;
@@ -183,4 +183,24 @@ test.describe("water card · formats", () => {
     await expect(chips(page).first()).toBeVisible();
   });
 });
+});
+
+test.describe("water fullscreen view", () => {
+  for (const theme of ["dark", "light"]) test(`a tap opens the month: when each sensor got wet and the valve closed (${theme})`, async ({ page }) => {
+    await openCard(page, { card: "water-wow-card", lang: "en", theme });
+    await house(page, {
+      sensors: [["binary_sensor.kitchen_leak", "off", "kitchen"], ["binary_sensor.bath_leak", "off", "bath"], ["binary_sensor.laundry_leak", "off", "laundry"]],
+      extra: [MAIN],
+      history: {
+        "binary_sensor.kitchen_leak": [["off", 30 * D], ["on", 3 * D], ["off", 3 * D - 20 * 60e3]],
+        "binary_sensor.bath_leak": [["off", 30 * D], ["unavailable", 12 * D], ["off", 11 * D]],
+        "binary_sensor.laundry_leak": [["off", 30 * D]],
+        "valve.main_water": [["open", 30 * D], ["closed", 3 * D - 60e3], ["open", 3 * D - H]],
+      },
+    });
+    const text = await checkSheet(page, "water-wow-card", { name: "water", theme });
+    expect(text).toContain("One leak in the last 30 days");
+    expect(text).toContain("The main valve closed once");
+    expect(text).toContain("One sensor was offline for a while");
+  });
 });
