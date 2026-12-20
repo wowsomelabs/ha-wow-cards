@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  24 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality
+  25 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
 </p>
 
 <p align="center">
@@ -58,6 +58,7 @@
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
 | <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
 | <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
+| <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -70,7 +71,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 24 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 25 cards, plus the settings card.
 
 ### Manual
 
@@ -591,6 +592,42 @@ window_entity: binary_sensor.bedroom_window
 | `animations` | `true` | Specks, haze and breeze; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
+### tank-wow-card
+
+Water tanks, rainwater cisterns, heating oil, gas, pellet silos and pools. One level sensor is enough: in %, litres, kilos, or the distance an ultrasonic sensor measures. Instead of a gauge, it tells you how long it lasts and when to act.
+
+- **It fills like a liquid:** each tank has its own drawing (a cistern under its cloud, an oil tank, a propane bottle, a pellet silo where the grains pile up, a pool), and the level rises from empty the first time you see it. The surface only moves while the level changes: ripples and bubbles while it fills, a slow drift while it empties.
+- **Days left at your real pace:** from 30 days of history it tells what was used from what came in, and counts the days left («≈ 19 days»).
+- **When to order:** for heating oil, gas and pellets, «Order heating oil before 28 Dec», counting the days your supplier takes; «Order heating oil now» when it is late. With a price, what filling it costs («Filling it: 740 L · €777.00»).
+- **Refills and rain, spotted by themselves:** «+340 L from the rain · 7 h ago», «+800 L refilled», with a dot on the month's line.
+- **Rainwater:** «The tank is full: the next rain will overflow, a good time to water the garden».
+- **Pools:** how much it drops a day, and a leak warning when it is more than evaporation.
+- **Ultrasonic sensors:** give the distance it reads with the tank empty (the editor shows the reading now) and the card turns it into a level.
+
+```yaml
+type: custom:tank-wow-card
+entity: sensor.heating_oil_level
+capacity: 1000
+price: 1.05
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | The level sensor: in %, litres (or m³, gallons), kilos, or a distance |
+| `kind` | `auto` | `auto` (from the name and unit), `water`, `rain`, `fuel` (heating oil or diesel), `gas`, `pellets`, `pool` |
+| `capacity` | none | When full, in litres (or the sensor's unit, or kilos for pellets). With it you see what is left and what filling it costs |
+| `empty_distance` | none | Distance sensors: what it reads with the tank empty |
+| `full_distance` | `0` | Distance sensors: what it reads when full (usually 20–30 cm, as level sensors cannot measure right below them) |
+| `low` | `20` | Warn below this level, in % |
+| `order_days` | `7` | Heating oil, gas and pellets: the days your supplier takes, to tell you in time |
+| `price` | none | Heating oil, gas and pellets: price per litre or kilo, for the cost of filling it |
+| `currency` | Home Assistant's | Currency code (EUR, USD…) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the level and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the level), `full` (everything, with the month's line) |
+| `name` | the sensor's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Ripples, bubbles and rain while the level changes; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -598,7 +635,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 24 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 25 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

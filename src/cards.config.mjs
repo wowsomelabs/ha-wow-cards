@@ -161,7 +161,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "bms", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "tank", "bms", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
@@ -198,5 +198,12 @@ export const CARDS = [
     tags: ["air-wow-card", "air-wow-editor"],
     deps: ["layout", "core"],
     cards: [{ type: "air-wow-card", name: "Air WOW Card", description: "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long." }],
+  },
+  {
+    id: "tank",
+    file: "tank-wow-card.js",
+    tags: ["tank-wow-card", "tank-wow-editor"],
+    deps: ["layout", "core"],
+    cards: [{ type: "tank-wow-card", name: "Tank WOW Card", description: "Tanks of water, rainwater, heating oil, gas or pellets and pools: the level as a liquid, the days left, refills and rain, and when to order." }],
   },
 ];

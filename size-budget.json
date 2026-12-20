@@ -21,5 +21,6 @@
   "water": 12,
   "meter": 11,
   "appliance": 15,
-  "air": 15
+  "air": 15,
+  "tank": 16
 }

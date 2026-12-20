@@ -53,6 +53,8 @@ export function expected(e) {
       if (dc === "water" || dc === "gas") return ["meter-wow-card"];
       // air quality: CO₂, particles, AQI, VOC, NO₂ and ozone
       if (["carbon_dioxide", "pm25", "pm10", "pm1", "aqi", "volatile_organic_compounds", "volatile_organic_compounds_parts", "nitrogen_dioxide", "ozone"].includes(dc)) return ["air-wow-card"];
+      // a tank's stored volume
+      if (dc === "volume_storage") return ["tank-wow-card"];
       // a power sensor may be the plug of a washing machine or an oven, which only its name tells: either card is right
       if (dc === "power" || POWER_UNITS.includes(unit)) return /produc|return|export|generat/.test(key) ? ["energy-wow-card"] : ["energy-wow-card", "appliance-wow-card"];
       // a temperature difference (kelvin, "temperature_delta") is not a room or water temperature

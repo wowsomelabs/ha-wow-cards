@@ -89,6 +89,7 @@ const DASH = {
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "tank-wow-card": { entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
   "air-wow-card": { entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
   "appliance-wow-card": { entity: "sensor.washing_machine_plug_power" },
   "safety-wow-card": {},
@@ -165,6 +166,23 @@ const air = { title: "Air", path: "air", type: "sections", max_columns: 2, secti
   ] },
   { type: "grid", cards: [{ type: "entities", title: "Simulated air", entities: ["input_number.sim_bedroom_co2", "input_number.sim_bedroom_pm25", "input_boolean.sim_bedroom_window", "input_number.sim_city_pm25"] }] },
 ] };
+// The tank lab: heating oil (%), a rainwater cistern (litres) and a pellet silo (kilos), with a month of history.
+const tanks = { title: "Tanks", path: "tanks", type: "sections", max_columns: 2, sections: [
+  { type: "grid", cards: [
+    { type: "custom:tank-wow-card", entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
+    { type: "custom:tank-wow-card", entity: "sensor.rainwater_cistern", capacity: 5000 },
+    { type: "custom:tank-wow-card", entity: "sensor.pellet_silo", capacity: 1500, price: 0.32 },
+  ] },
+  // The formats: rows, a compact card and a wide one.
+  { type: "grid", cards: [
+    { type: "custom:tank-wow-card", entity: "sensor.heating_oil_level", capacity: 1000, layout: "row" },
+    { type: "custom:tank-wow-card", entity: "sensor.rainwater_cistern", capacity: 5000, layout: "row" },
+    { type: "custom:tank-wow-card", entity: "sensor.pellet_silo", capacity: 1500, layout: "compact" },
+    { type: "custom:tank-wow-card", entity: "sensor.rainwater_cistern", capacity: 5000, layout: "tile" },
+    { type: "custom:tank-wow-card", entity: "sensor.heating_oil_level", capacity: 1000, grid_options: { columns: 12, rows: 2 } },
+  ] },
+  { type: "grid", cards: [{ type: "entities", title: "Simulated tanks", entities: ["input_number.sim_oil_level", "input_number.sim_rain_volume", "input_number.sim_pellets"] }] },
+] };
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
 // edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
 const GROUPS = [
@@ -184,7 +202,7 @@ const sections = GROUPS.map(([heading, g]) => ({
 const areaList = await conn.call({ type: "config/area_registry/list" });
 const bedroom = areaList.find((a) => a.name === "Bedroom") || (await conn.call({ type: "config/area_registry/create", name: "Bedroom" }));
 for (const id of ["sensor.bedroom_co2", "sensor.bedroom_pm2_5", "binary_sensor.bedroom_window"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: bedroom.area_id });
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air] } });
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air, tanks] } });
 conn.close();
 
 const browser = await chromium.launch();
