@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Meter WOW Card: water and gas meters from the Energy dashboard, today hour by hour, and the night warning. */
 const at = (h, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
@@ -154,4 +154,34 @@ test.describe("meter card", () => {
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
     });
   }
+});
+
+test.describe("meter fullscreen view", () => {
+  for (const theme of ["dark", "light"]) test(`a tap opens the month: each day, what it cost and the nights it ran (${theme})`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 16, 12, 0, 0));
+    await openCard(page, { card: "meter-wow-card", lang: "en", theme });
+    await house(page, { water: 812.4, prices: { water: 2 } });
+    await page.evaluate(() => {
+      // About 180 L a day, in the morning and the evening, and a drip on two nights.
+      const D = 864e5, H = 3600e3, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const use = (t) => { const d = new Date(t), h = d.getHours(), n = Math.floor((d0.getTime() - t) / D); return (h >= 7 && h < 9 ? 45 : h >= 20 && h < 22 ? 40 : h >= 12 && h < 14 ? 6 : 0) * (1 + ((n * 7) % 5) / 10) + ((n === 4 || n === 11) && h >= 1 && h < 5 ? 2 : 0); };
+      const h = window.__card._hass, base = h.callWS;
+      window.__card.hass = { ...h, callWS: async (m) => {
+        if (m.type !== "recorder/statistics_during_period" || !["day", "hour", "month"].includes(m.period)) return base(m);
+        const t0 = Date.parse(m.start_time), t1 = Math.min(Date.parse(m.end_time), Date.now()), rows = [];
+        for (let t = Math.floor(t0 / H) * H; t < t1; ) {
+          const d = new Date(t), next = m.period === "hour" ? t + H : m.period === "day" ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+          let c = 0;
+          for (let x = t; x < Math.min(next, t1); x += H) c += use(x);
+          rows.push({ start: t, end: next, change: c });
+          t = next;
+        }
+        return Object.fromEntries(m.statistic_ids.map((id) => [id, rows]));
+      } };
+    });
+    const text = await checkSheet(page, "meter-wow-card", { name: "meter", theme, charts: 2 });
+    expect(text).toMatch(/In the last 30 days you used/);
+    expect(text).toContain("On 2 nights it never stopped running");
+    expect(text).toMatch(/costing €\d/);
+  });
 });

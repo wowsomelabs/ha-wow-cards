@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Tank WOW Card: the level as a liquid, how long it lasts, refills and rain, and when to order. */
 const NOW = new Date(2026, 11, 16, 12, 0, 0).getTime();
@@ -122,5 +122,16 @@ test.describe("tank card", () => {
       const r = await new AxeBuilder({ page }).include("tank-wow-card").analyze();
       expect(r.violations.map((x) => x.id)).toEqual([]);
     }
+  });
+});
+
+test.describe("tank fullscreen view", () => {
+  for (const theme of ["dark", "light"]) test(`a tap opens the month: the level, what it uses each day and the refill (${theme})`, async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "tank-wow-card", lang: "en", theme });
+    await tank(page, { name: "Heating oil tank", v: 26, curve: (h) => (h < 24 * 24 ? 26 + (1.4 * h) / 24 : 26 + (1.4 * h) / 24 - 55), config: { capacity: 1000, price: 1.05 } });
+    const text = await checkSheet(page, "tank-wow-card", { name: "tank", theme, charts: 2 });
+    expect(text).toMatch(/uses about 1[34] L a day/);
+    expect(text).toContain("refilled once");
   });
 });

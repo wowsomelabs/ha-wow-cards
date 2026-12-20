@@ -469,6 +469,7 @@ type: custom:safety-wow-card
 | `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
 | `battery_low` | `20` | Battery percentage under which a detector asks for attention |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `tap_action` | `fullscreen` | `fullscreen` (when each detector went off over 7, 30 or 90 days, and the ones that went offline), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The alarm glow breathes; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -499,6 +500,7 @@ valve: valve.main_water   # optional
 | `name` | Water leaks | Title while dry |
 | `battery_low` | `20` | Battery percentage under which a sensor asks for attention |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `tap_action` | `fullscreen` | `fullscreen` (when each sensor got wet over 7, 30 or 90 days, and when the valve closed), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The rising water and its waves; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -525,6 +527,7 @@ type: custom:meter-wow-card
 | `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
 | `name` | Water / Gas | Title |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `tap_action` | `fullscreen` | `fullscreen` (each day (or month), what it cost, when you use it and the nights it never stopped), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Water running in the pipe; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -555,6 +558,7 @@ entity: sensor.washing_machine_plug_power
 | `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
 | `name` | Washing machine, Dryer… | Title |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `tap_action` | `fullscreen` | `fullscreen` (every cycle of the last 7, 30 or 90 days: energy, cost, the last cycle's power and when you run it), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The drawing at work; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -587,6 +591,7 @@ window_entity: binary_sensor.bedroom_window
 | `window_entity` | none | The room's window sensor, to follow an airing |
 | `place` | `auto` | `auto` (an outdoor station's integration or name), `indoor`, `outdoor` |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the value and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the value), `full` (everything, as tall as it needs) |
+| `tap_action` | `fullscreen` | `fullscreen` (each measure against its levels over 24 hours, 7 or 30 days, and how much each airing helped), `more-info`, `none` |
 | `name` | the room's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Specks, haze and breeze; off keeps it still |
@@ -623,6 +628,7 @@ price: 1.05
 | `price` | none | Heating oil, gas and pellets: price per litre or kilo, for the cost of filling it |
 | `currency` | Home Assistant's | Currency code (EUR, USD…) |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the level and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the level), `full` (everything, with the month's line) |
+| `tap_action` | `fullscreen` | `fullscreen` (the level over 7, 30 or 90 days, what it uses each day and every refill), `more-info`, `none` |
 | `name` | the sensor's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Ripples, bubbles and rain while the level changes; off keeps it still |
