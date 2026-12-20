@@ -144,6 +144,10 @@ test.describe("safety fullscreen view", () => {
     const text = await checkSheet(page, "safety-wow-card", { name: "safety", theme });
     expect(text).toContain("2 alarms in the last 30 days");
     expect(text).toContain("The last one: Kitchen");
+    // Smoke and gas in one kitchen: each row says which one it is.
+    await house(page, [...dets, ["binary_sensor.kitchen_gas", "off", "gas", "kitchen"]]);
+    await hist(page, {});
+    expect(await checkSheet(page, "safety-wow-card", { name: "safety-two", theme })).toMatch(/Kitchen · Smoke[\s\S]*Kitchen · Gas|Kitchen · Gas[\s\S]*Kitchen · Smoke/);
   });
 
   test("a quiet month says so", async ({ page }) => {
