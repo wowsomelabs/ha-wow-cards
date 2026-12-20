@@ -37,6 +37,13 @@ function bedroomCo2() {
   return out;
 }
 
+/* A rainwater cistern over the last month, every hour: the garden takes 60 L a day; rain 12 days ago and last night. */
+function cistern() {
+  const out = [];
+  for (let h = 30 * 24; h >= 1; h--) out.push([h * 36e5, Math.round(3200 + (60 * h) / 24 - (h >= 8 ? 340 : 0) - (h >= 288 ? 1500 : 0))]);
+  return out;
+}
+
 /* README file name, and the entity name shown on the card. A "#variant" after the card records the
  * same card again with its own EXTRA and STORY (Radar's presets, for instance). */
 const CARDS = {
@@ -66,6 +73,7 @@ const CARDS = {
   "meter-wow-card": ["meter", "Water meter"],
   "appliance-wow-card": ["appliance", "Washing machine plug power"],
   "air-wow-card": ["air", "Bedroom air"],
+  "tank-wow-card": ["tank", "Rainwater cistern"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -103,6 +111,8 @@ const STORY = {
   "appliance-wow-card": [[1.4, { "sensor.washer_power": { state: "1220" } }]],
   // A stuffy bedroom; the window opens, the haze clears as CO₂ falls, and it says the window can be closed.
   "air-wow-card": [[1.2, { "binary_sensor.bedroom_window": { state: "on" } }], [2.2, { "sensor.bedroom_co2": { state: "1010" } }], [3, { "sensor.bedroom_co2": { state: "780" } }], [3.8, { "sensor.bedroom_co2": { state: "640" } }]],
+  // It starts raining: the cistern fills with ripples and bubbles, and the rain that came in shows at once.
+  "tank-wow-card": [[1.2, { "sensor.rain_cistern": { state: "3260" } }], [2, { "sensor.rain_cistern": { state: "3340" } }], [2.8, { "sensor.rain_cistern": { state: "3430" } }], [3.6, { "sensor.rain_cistern": { state: "3520" } }]],
   "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
   "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
 };
@@ -171,6 +181,11 @@ const EXTRA = {
       areas: { bedroom: { area_id: "bedroom", name: "Bedroom" } },
     },
     history: { "sensor.bedroom_co2": bedroomCo2() },
+  },
+  "tank-wow-card": {
+    config: { entity: "sensor.rain_cistern", capacity: 5000 },
+    states: { "sensor.rain_cistern": ["3200", { device_class: "volume_storage", unit_of_measurement: "L" }] },
+    history: { "sensor.rain_cistern": cistern() },
   },
   "meter-wow-card": {
     config: { entity: "sensor.water_meter", price: 2.1 },
