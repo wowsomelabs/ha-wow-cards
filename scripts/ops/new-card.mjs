@@ -37,6 +37,7 @@ writeFileSync(path(`src/cards/${file}`), `/*
  */
 const ${P}_VERSION = "0.1.0";
 const ${P}_WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const ${P}_SHV = globalThis.__wowSheet; // the fullscreen view a tap opens, from wow-sheet.js (deps: ["sheet"])
 const ${P}_I18N = {
   en: { l_entity: "Entity", err_entity: "Select an entity for this card.", not_found: "Entity not found: {id}", card_desc: "TODO: one sentence on what it solves" },
   es: { l_entity: "Entidad", err_entity: "Elige una entidad para esta tarjeta.", not_found: "No encuentro la entidad {id}", card_desc: "TODO" }, // lang-allow
@@ -53,6 +54,7 @@ class ${cls} extends HTMLElement {
       schema: [
         { name: "entity", required: true, selector: { entity: {} } },
         { name: "name", selector: { text: {} } },
+        { name: "tap_action", selector: ${P}_SHV.tapSel(${P}_WI.haLang()) },
         { name: "theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"].map((v) => ({ value: v, label: ${P}_T(${P}_WI.haLang(), v === "auto" ? "o_auto_theme" : \`o_\${v}\`) })) } } },
         { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: ${P}_T(${P}_WI.haLang(), "o_auto_lang") }, ...["en", "es", "ca"].map((v) => ({ value: v, label: ${P}_WI.NAMES[v] }))] } } },
         { name: "animations", selector: { boolean: {} } },
@@ -126,10 +128,9 @@ class ${cls} extends HTMLElement {
         <ha-card tabindex="0" role="button">
           <div><div class="name"></div><div class="value"></div></div>
         </ha-card>\`;
-      const card = this.shadowRoot.querySelector("ha-card");
-      const open = () => this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._config.entity } }));
-      card.addEventListener("click", open);
-      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      this._card = this.shadowRoot.querySelector("ha-card");
+      // Every card opens its fullscreen view on a tap (tap_action: more-info or none to change it).
+      ${P}_SHV.bind(this, this._card);
     }
     this.toggleAttribute("dark", this._dark());
     this.toggleAttribute("still", !this._config.animations || ${P}_REDUCED());
@@ -151,6 +152,21 @@ class ${cls} extends HTMLElement {
       clearTimeout(this._flashTimer);
       this._flashTimer = setTimeout(() => value.classList.remove("flash"), 320);
     }
+    this._sheetView?.refresh();
+  }
+
+  /* The fullscreen view: TODO, what this card's history tells (stats, comparisons, a sentence on top). */
+  _sheet() {
+    const $ = (s) => this.shadowRoot.querySelector(s), id = this._config.entity;
+    return {
+      name: $(".name").textContent, rgb: "255,122,0", light: !this._dark(), big: $(".value").textContent, unit: "", chips: [],
+      ranges: ["24h", "7d", "30d"], range: "24h", entity: id,
+      build: async (k, t0, t1) => {
+        const S = ${P}_SHV, pts = (await S.hist(this._hass, [id], t0, t1))[id].filter((p) => p.v !== null);
+        if (pts.length < 2) return [S.empty(${P}_WI.lang(this._hass, this._config))];
+        return [S.box($(".name").textContent, S.line({ t0, t1, series: [{ pts: pts.map((p) => [p.t, p.v]), rgb: "255,122,0", area: true }] }))];
+      },
+    };
   }
 }
 
@@ -170,7 +186,7 @@ edit("src/cards.config.mjs", (s) => {
     id: "${id}",
     file: "${file}",
     tags: ["${tag}"],
-    deps: ["core"],
+    deps: ["sheet", "core"],
     cards: [{ type: "${tag}", name: "${Cap} WOW Card", description: "TODO: one sentence on what it solves" }],
   },
 `;
@@ -194,7 +210,7 @@ edit("README.md", (s) =>
 
 console.log(`✓ Created src/cards/${file} and registered it (collection map, tests, smoke test, size budget, README).
 Next steps:
-  1. Describe the WOW moment at the top of the file and build the card.
+  1. Describe the WOW moment at the top of the file and build the card, and its fullscreen view in _sheet().
   2. make check     (everything must pass)
   3. make test-ha   (see it in a real Home Assistant instance)
   4. make pr MSG="feat: add ${id} card"`);

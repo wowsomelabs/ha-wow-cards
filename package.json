@@ -15,7 +15,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
-    "lint": "eslint . --quiet && node scripts/security-ratchet.mjs && node scripts/check-readme.mjs",
+    "lint": "eslint . --quiet && node scripts/security-ratchet.mjs && node scripts/check-readme.mjs && node scripts/check-sheet.mjs",
     "lint:fix": "eslint . --fix",
     "lang": "node scripts/check-language.mjs",
     "size": "node scripts/check-size.mjs",
