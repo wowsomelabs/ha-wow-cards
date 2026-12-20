@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.5.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+
+### Features
+
+* a tap opens the fullscreen view on the appliance, tank, air, meter, water and safety cards ([db868db](https://github.com/wowsomelabs/ha-wow-cards/commit/db868db88179d319eb7f9f9be5fb7650b1bca9a7))
+* add the tank card, water, rainwater, heating oil, gas, pellets and pools ([c950984](https://github.com/wowsomelabs/ha-wow-cards/commit/c95098430f285d688f4775e4ada627f0b46f023a))
+* **air:** add the air quality card ([c950984](https://github.com/wowsomelabs/ha-wow-cards/commit/c95098430f285d688f4775e4ada627f0b46f023a))
+* appliance-wow-card, washing machines, dryers, dishwashers and ovens ([c950984](https://github.com/wowsomelabs/ha-wow-cards/commit/c95098430f285d688f4775e4ada627f0b46f023a))
+* formats for the appliance, meter, water and safety cards ([c950984](https://github.com/wowsomelabs/ha-wow-cards/commit/c95098430f285d688f4775e4ada627f0b46f023a))
+
+
+### Bug fixes
+
+* **sheet:** tell apart two detectors in one room on the timeline ([db868db](https://github.com/wowsomelabs/ha-wow-cards/commit/db868db88179d319eb7f9f9be5fb7650b1bca9a7))
+
+
+### Documentation
+
+* the settings card's GIF, and no beta-only install note (main) ([#51](https://github.com/wowsomelabs/ha-wow-cards/issues/51)) ([d00ba2d](https://github.com/wowsomelabs/ha-wow-cards/commit/d00ba2d7c4475dfd22172c0f4762b18764fc0029))
+
 ## [1.4.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v0.9.0...v1.4.0) (2026-12-19)
 
 
