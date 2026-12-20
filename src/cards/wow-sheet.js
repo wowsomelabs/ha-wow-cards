@@ -494,11 +494,12 @@
       return out;
     };
     const when = (x) => `${new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric", month: "short" })} ${WI.time(x, fl)}`, GREY = "148,163,184";
-    const al = [];
+    const al = [], twice = (it) => items.filter((x) => x.place === it.place).length > 1;
     const rows = items.map((it) => {
       const on = segs(it.id, (s) => s === "on"), off = segs(it.id, (s) => s === "unavailable" || s === "unknown");
       on.forEach(([a, b]) => al.push({ a, b, it }));
-      return { name: it.place, off: off.reduce((m, [a, b]) => m + b - a, 0),
+      // Two in one room (smoke and gas in the kitchen): the kind tells their rows apart.
+      return { name: twice(it) && o.kind ? `${it.place} · ${o.kind(it)}` : it.place, off: off.reduce((m, [a, b]) => m + b - a, 0),
         segs: [...off.map(([a, b]) => ({ a, b, rgb: GREY, tip: `${t("w_offline")} · ${WI.dur(b - a, lg)}` })), ...on.map(([a, b]) => ({ a, b, rgb: o.rgb, tip: `${when(a)} · ${WI.dur(b - a, lg)}` }))] };
     });
     const vc = o.valve ? segs(o.valve.id, o.valve.closed) : [];
