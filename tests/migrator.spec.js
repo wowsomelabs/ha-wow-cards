@@ -9,12 +9,12 @@ const scan = (page) => page.evaluate(() => {
     base.states[id] = { entity_id: id, state, attributes, last_changed: now, last_updated: now };
     base.entities = { ...base.entities, [id]: { entity_id: id, device_id: "kitchen-device", area_id: "kitchen", ...reg } };
   };
-  add("sensor.kitchen_co2", "612", { friendly_name: "Kitchen CO2 Smith family", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
-  add("sensor.bedroom_co2", "540", { friendly_name: "Bedroom CO2", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }, { platform: "esphome" });
+  add("sensor.kitchen_lux", "612", { friendly_name: "Kitchen light level Smith family", device_class: "illuminance", unit_of_measurement: "lx" }, { platform: "esphome" });
+  add("sensor.bedroom_lux", "540", { friendly_name: "Bedroom light level", device_class: "illuminance", unit_of_measurement: "lx" }, { platform: "esphome" });
   add("lock.front_door", "locked", { friendly_name: "Front door 221B" }, { platform: "nuki", translation_key: "lock" });
   const view = { title: "Home", cards: [
     { type: "light", entity: "light.l" },
-    { type: "entities", title: "Air", entities: ["sensor.kitchen_co2", "sensor.bedroom_co2"] },
+    { type: "entities", title: "Light levels", entities: ["sensor.kitchen_lux", "sensor.bedroom_lux"] },
     { type: "tile", entity: "lock.front_door" },
     { type: "entities", entities: ["automation.wake_up"] },
   ] };
@@ -37,7 +37,7 @@ test.describe("migrator · what it does not recognise", () => {
 
   test("it lists the kinds it does not recognise, never helpers", async ({ page }) => {
     await expect(page.locator("wow-migrator-card details.skips > summary")).toContainText("3 entities I don't recognise");
-    await expect(unk(page).locator("li")).toHaveText(["sensor · carbon_dioxide · ppm · esphome ×2", "lock · – · – · nuki · lock ×1"]);
+    await expect(unk(page).locator("li")).toHaveText(["sensor · illuminance · lx · esphome ×2", "lock · – · – · nuki · lock ×1"]);
   });
 
   test("the summary says what kind each one is, never names, ids, rooms or values", async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe("migrator · what it does not recognise", () => {
     const txt = await page.evaluate(() => navigator.clipboard.readText());
     expect(txt).toContain("WOW Migrator 1.9.0 · Home Assistant 2026.12.2");
     expect(txt).toContain("Converted: light-wow-card 1");
-    expect(txt).toContain("- sensor · carbon_dioxide · ppm · esphome ×2");
+    expect(txt).toContain("- sensor · illuminance · lx · esphome ×2");
     for (const secret of ["Kitchen", "kitchen", "Smith", "221B", "Front door", "front_door", "612", "My home", "automation"]) expect(txt, secret).not.toContain(secret);
     // the issue link carries the same summary, and only that
     const href = await unk(page).locator("[data-a='unk-issue']").getAttribute("href");
@@ -151,5 +151,30 @@ test.describe("migrator · meters", () => {
     ]);
     expect(got[2].cat).toBe("meter");
     expect(got[2].cards[0]).toMatchObject({ type: "custom:meter-wow-card", entity: "sensor.water_meter" });
+  });
+});
+
+/* A washing machine's plug goes to Appliance WOW; any other power sensor stays on Energy WOW. */
+test.describe("migrator · appliances", () => {
+  test("the power of a washing machine plug becomes an Appliance card, a heater's stays Energy", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      const add = (id, fn) => { base.states[id] = { entity_id: id, state: "0", attributes: { friendly_name: fn, device_class: "power", unit_of_measurement: "W" }, last_changed: now, last_updated: now }; };
+      add("sensor.enchufe_lavadora_power", "Enchufe lavadora Potencia");
+      add("sensor.heater_power", "Heater power");
+      const view = { title: "Home", cards: [{ type: "tile", entity: "sensor.enchufe_lavadora_power" }, { type: "tile", entity: "sensor.heater_power" }] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => it.cards[0])));
+    await expect.poll(async () => (await items()).length).toBe(2);
+    const got = await items();
+    expect(got[0]).toMatchObject({ type: "custom:appliance-wow-card", entity: "sensor.enchufe_lavadora_power" });
+    expect(got[1]).toMatchObject({ type: "custom:energy-wow-card", entity: "sensor.heater_power" });
   });
 });

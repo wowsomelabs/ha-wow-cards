@@ -69,12 +69,78 @@ def temperature(t: datetime) -> float:
     return round(20.5 + 1.5 * math.sin(math.pi * (hours(t) - 9) / 12), 1)
 
 
+# A washing machine cycle at 10:00 each day, as a real plug sees it (watts, minutes): it heats the water,
+# washes, spins hard and then waits on standby with the laundry inside until someone switches it off.
+WASH = [(60, 5), (1950, 5), (110, 40), (260, 5), (1220, 20), (35, 10), (8, 25)]
+
+
+def washer(t: datetime) -> float:
+    m = (t - t.replace(hour=10, minute=0)).total_seconds() / 60
+    for w, d in WASH:
+        if 0 <= m < d:
+            return w
+        m -= d
+    return 0
+
+
+def bedroom_co2(t: datetime) -> float:
+    """Someone sleeps with the door closed from 23:00, the window opens at 7:30, the room is empty by day."""
+    h = hours(t)
+    if h >= 23:
+        return round(650 + 110 * (h - 23))
+    if h < 7.5:
+        return round(760 + 100 * h)
+    if h < 8:
+        return round(1510 - 2000 * (h - 7.5))
+    if h < 19:
+        return 480
+    return round(480 + 50 * (h - 19))
+
+
+def city_pm25(t: datetime) -> float:
+    """Traffic: dirtier air in the morning and evening rush, cleanest in the afternoon."""
+    h = hours(t)
+    return round(14 + 30 * math.exp(-((h - 9) ** 2) / 3) + 34 * math.exp(-((h - 20.5) ** 2) / 4) - 6 * math.exp(-((h - 15) ** 2) / 2))
+
+
+# The tanks count back from the moment the history is written, so the past ends where the sliders start.
+ANCHOR: list[datetime] = []
+
+
+def ago(t: datetime) -> float:
+    return (ANCHOR[0] - t).total_seconds() / 86400 if ANCHOR else 0
+
+
+def oil_level(t: datetime) -> float:
+    """1000 L of heating oil, 14 L a day, refilled with 550 L 24 days ago."""
+    d = ago(t)
+    return round(26 + 1.4 * d - (55 if d >= 24 else 0), 1)
+
+
+def rain_volume(t: datetime) -> float:
+    """A 5000 L cistern that waters the garden (60 L a day); rain last night and 12 days ago."""
+    d = ago(t)
+    return round(3200 + 60 * d - (340 if d >= 8 / 24 else 0) - (1500 if d >= 12 else 0))
+
+
+def pellets(t: datetime) -> float:
+    """A pellet stove burns 18 kg a day; 700 kg delivered 20 days ago."""
+    d = ago(t)
+    return round(420 + 18 * d - (700 if d >= 20 else 0))
+
+
 NUMERIC = {
     "sensor.solar_power": solar,
     "sensor.house_consumption": house,
     "sensor.battery_power": battery_power,
     "sensor.battery_soc": battery_soc,
     "sensor.living_room_temperature": temperature,
+    "sensor.washing_machine_plug_power": washer,
+    "sensor.bedroom_co2": bedroom_co2,
+    "sensor.city_air_pm2_5_outdoor": city_pm25,
+    "sensor.heating_oil_level": oil_level,
+    "sensor.rainwater_cistern": rain_volume,
+    "sensor.pellet_silo": pellets,
 }
 
 
@@ -105,6 +171,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             return
         recorder = get_instance(hass)
         now = dt_util.now().replace(second=0, microsecond=0)
+        ANCHOR[:] = [now]
         start = now - timedelta(days=DAYS)
 
         def record(entity_id: str, value: str, attrs: dict, when: datetime) -> None:

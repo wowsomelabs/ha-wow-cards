@@ -117,6 +117,28 @@ test.describe("meter card", () => {
     await expect(card(page).locator(".v")).toHaveText("45L");
   });
 
+  test("formats: a row keeps today's litres and the flow now; the night warning in short", async ({ page }) => {
+    await house(page, { water: 312.5, hours: { water: { "0:9": 30 } }, five: { water: [0, 0, 0, 0, 0, 30] } });
+    await page.evaluate(() => window.__card.setConfig({ layout: "row" }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-row/);
+    await expect(card(page).locator(".adv")).toHaveText("Now 6 L/min");
+    await expect(card(page).locator(".v")).toBeVisible();
+    for (const x of [".bars", ".pipe", ".cost"]) await expect(card(page).locator(x)).toBeHidden();
+    await house(page, { water: 312.5, hours: { water: { "0:1": 3, "0:2": 2, "0:3": 2, "0:4": 3, "0:5": 2, "0:8": 90 } } });
+    await page.evaluate(() => window.__card.setConfig({ layout: "row" })); // the statistics again, with the night
+    await expect(card(page).locator(".adv")).toHaveText("Leak? Since 01:00");
+    await expect(card(page).locator(".leak")).toBeHidden();
+  });
+
+  test("formats: wide puts today hour by hour beside the litres", async ({ page }) => {
+    await house(page, { water: 312.5, hours: { water: { "0:9": 30 } } });
+    await page.evaluate(() => window.__card.setConfig({ layout: "wide" }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-wide/);
+    await expect(card(page).locator(".bars")).toBeVisible();
+    await expect(card(page).locator(".pipe")).toBeHidden();
+    expect(await page.evaluate(() => window.__card.getGridOptions())).toEqual({ columns: 12, rows: 2, min_columns: 3, min_rows: 1 });
+  });
+
   test("no meter: it says where to add one", async ({ page }) => {
     await house(page, {});
     await expect(card(page).locator(".tt")).toHaveText("No meter yet");

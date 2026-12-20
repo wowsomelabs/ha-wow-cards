@@ -1,6 +1,7 @@
 {
   "core": 4.7,
   "tariff": 1.5,
+  "layout": 1.5,
   "bms": 2,
   "energy": 76,
   "consumption": 38,
@@ -18,5 +19,8 @@
   "settings": 16.5,
   "safety": 10,
   "water": 12,
-  "meter": 11
+  "meter": 11,
+  "appliance": 15,
+  "air": 15,
+  "tank": 16
 }

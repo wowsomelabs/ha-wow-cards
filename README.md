@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  22 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters
+  25 animated dashboard cards that react to what your home is doing.<br>
+  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
 </p>
 
 <p align="center">
@@ -56,6 +56,9 @@
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
+| <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
+| <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
+| <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -68,7 +71,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 22 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 25 cards, plus the settings card.
 
 ### Manual
 
@@ -465,6 +468,7 @@ type: custom:safety-wow-card
 | `name` | Smoke & gas | Title while calm |
 | `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
 | `battery_low` | `20` | Battery percentage under which a detector asks for attention |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The alarm glow breathes; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -494,6 +498,7 @@ valve: valve.main_water   # optional
 | `invert_valve` | `false` | For a switch that closes the water when it is on |
 | `name` | Water leaks | Title while dry |
 | `battery_low` | `20` | Battery percentage under which a sensor asks for attention |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The rising water and its waves; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
@@ -519,8 +524,108 @@ type: custom:meter-wow-card
 | `flow_entity` | on the meter's device | A flow sensor, for the flow right now |
 | `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
 | `name` | Water / Gas | Title |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Water running in the pipe; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### appliance-wow-card
+
+Your washing machine, dryer, dishwasher or oven, with nothing more than the smart plug it is on. The card reads the plug's power and learns the appliance's cycles from the last 30 days of its history, so it knows them from the first day.
+
+- **While it runs:** the drawing works as the appliance does (the drum turns and the water sloshes, it glows while heating, spins fast at the end), with what it is doing («Heating the water», «Washing», «Spinning»), how long is left and when it will finish («45 min · Done at about 12:45»), and the power, energy and cost so far.
+- **How long is left:** the usual length of its last cycles; once the last heavy block of a cycle starts (the final spin, the drying), what usually follows it, so the estimate tightens at the end. With no past cycle yet, it says how long it has been on.
+- **Done:** a tick and «Done!», with when it finished and how long it took.
+- **Washer-dryers:** it tells the drying from the plug's power alone (a long, steady heating block after the spin), shows «Drying» with warm air in the drum, then «Cooling down» while the drum turns slowly to keep the laundry from creasing. A name like «Washer dryer» or «Lavadora-secadora» is detected as a washing machine.
+- **The laundry still inside:** if a washing machine or dryer stays on standby 30 minutes after the end, it says so in amber («The laundry has been waiting for 1 h 05 min»); after a washer-dryer has dried, the nudge is about creases, not damp. Switching it off, or a door sensor opening, clears it.
+- **At rest:** the last cycle, and this month's cycles, energy and cost. With a time-of-use tariff in the WOW Cards settings, when its usual cycle is cheaper («Cheaper from 00:00: €0.07 instead of €0.20»).
+- **The plug switched off:** it says so, with a button to turn it on.
+- **Appliances with their own integration** (Home Connect, LG ThinQ, SmartThings, Miele…): pick its status sensor instead; the card shows its state and the time left from the end time or remaining time sensor on the same device.
+
+```yaml
+type: custom:appliance-wow-card
+entity: sensor.washing_machine_plug_power
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | The plug's power sensor (W), or the appliance's status sensor |
+| `kind` | `auto` | `auto` (from its name), `washer`, `dryer`, `dishwasher`, `oven` |
+| `door_entity` | none | A door sensor: opening it after the end clears the nudge |
+| `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
+| `name` | Washing machine, Dryer… | Title |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The drawing at work; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### air-wow-card
+
+The air of a room, or of your town. Pick one sensor and the card finds the rest on the same device or in the same room: CO₂, PM2.5, PM10, PM1, VOC, AQI, NO₂, O₃, radon and humidity. The worst of them leads the card, and instead of a list of numbers it tells you what to do.
+
+- **A room that breathes:** behind its window float as many specks as there are particles, the air clouds over as CO₂ builds up, beads run down the glass when it is too humid, and the panes swing open with a breeze when the window sensor opens.
+- **How long to air it:** «Open the window for 10 min», from the CO₂ (it halves about every 6 minutes with the window open). With poor air outside, only a short airing.
+- **Before it gets stuffy:** «Stuffy at about 23:10», from how fast CO₂ has risen in the last 45 minutes.
+- **While airing:** the CO₂ since the window opened («CO₂ 1,400 → 900 ppm»), and «You can close the window» once the air is fresh.
+- **Particles, chemicals, radon, humidity:** each with its own advice (the extractor hood, a purifier, mould, dry air).
+- **The last 24 hours** as a strip in the colours of each half hour.
+- **Without indoor sensors:** pick the sensor of an outdoor station, from integrations such as **WAQI**, **Google Air Quality** or **Sensor.Community**. The card then tells whether this is a good time to air the house or to keep the windows closed, and when the air is usually cleaner («It is usually cleaner at about 15:00», from the last week).
+
+Thresholds: the WHO 2021 guidelines for particles, NO₂ and O₃, 800 / 1,200 / 2,000 ppm for CO₂, the US AQI, and the WHO and EU reference levels for radon.
+
+```yaml
+type: custom:air-wow-card
+entity: sensor.bedroom_co2
+outdoor_entity: sensor.city_pm25
+window_entity: binary_sensor.bedroom_window
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Any air sensor: CO₂, particles, AQI, VOC… The others on its device or room are found by themselves |
+| `outdoor_entity` | none | The air outside (PM2.5, PM10 or AQI), so the advice takes it into account |
+| `window_entity` | none | The room's window sensor, to follow an airing |
+| `place` | `auto` | `auto` (an outdoor station's integration or name), `indoor`, `outdoor` |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the value and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the value), `full` (everything, as tall as it needs) |
+| `name` | the room's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Specks, haze and breeze; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### tank-wow-card
+
+Water tanks, rainwater cisterns, heating oil, gas, pellet silos and pools. One level sensor is enough: in %, litres, kilos, or the distance an ultrasonic sensor measures. Instead of a gauge, it tells you how long it lasts and when to act.
+
+- **It fills like a liquid:** each tank has its own drawing (a cistern under its cloud, an oil tank, a propane bottle, a pellet silo where the grains pile up, a pool), and the level rises from empty the first time you see it. The surface only moves while the level changes: ripples and bubbles while it fills, a slow drift while it empties.
+- **Days left at your real pace:** from 30 days of history it tells what was used from what came in, and counts the days left («≈ 19 days»).
+- **When to order:** for heating oil, gas and pellets, «Order heating oil before 28 Dec», counting the days your supplier takes; «Order heating oil now» when it is late. With a price, what filling it costs («Filling it: 740 L · €777.00»).
+- **Refills and rain, spotted by themselves:** «+340 L from the rain · 7 h ago», «+800 L refilled», with a dot on the month's line.
+- **Rainwater:** «The tank is full: the next rain will overflow, a good time to water the garden».
+- **Pools:** how much it drops a day, and a leak warning when it is more than evaporation.
+- **Ultrasonic sensors:** give the distance it reads with the tank empty (the editor shows the reading now) and the card turns it into a level.
+
+```yaml
+type: custom:tank-wow-card
+entity: sensor.heating_oil_level
+capacity: 1000
+price: 1.05
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | The level sensor: in %, litres (or m³, gallons), kilos, or a distance |
+| `kind` | `auto` | `auto` (from the name and unit), `water`, `rain`, `fuel` (heating oil or diesel), `gas`, `pellets`, `pool` |
+| `capacity` | none | When full, in litres (or the sensor's unit, or kilos for pellets). With it you see what is left and what filling it costs |
+| `empty_distance` | none | Distance sensors: what it reads with the tank empty |
+| `full_distance` | `0` | Distance sensors: what it reads when full (usually 20–30 cm, as level sensors cannot measure right below them) |
+| `low` | `20` | Warn below this level, in % |
+| `order_days` | `7` | Heating oil, gas and pellets: the days your supplier takes, to tell you in time |
+| `price` | none | Heating oil, gas and pellets: price per litre or kilo, for the cost of filling it |
+| `currency` | Home Assistant's | Currency code (EUR, USD…) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the level and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the level), `full` (everything, with the month's line) |
+| `name` | the sensor's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Ripples, bubbles and rain while the level changes; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
 ## Quality you can check
@@ -530,7 +635,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 22 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 25 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

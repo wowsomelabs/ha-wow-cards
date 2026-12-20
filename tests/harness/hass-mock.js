@@ -51,6 +51,9 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     st("sensor.soc", 60, { unit_of_measurement: "%", device_class: "battery", state_class: "measurement" }),
     st("sensor.soh", 97, { unit_of_measurement: "%", state_class: "measurement" }),
     st("sensor.t", 21.5, { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" }),
+    st("sensor.co2", 1150, { unit_of_measurement: "ppm", device_class: "carbon_dioxide", state_class: "measurement" }),
+    st("sensor.pm25", 12, { unit_of_measurement: "µg/m³", device_class: "pm25", state_class: "measurement" }),
+    st("sensor.t", 3200, { unit_of_measurement: "L", device_class: "volume_storage", state_class: "measurement", friendly_name: "Rainwater tank" }),
     st("sensor.h", 48, { unit_of_measurement: "%", device_class: "humidity", state_class: "measurement" }),
     st("climate.c", "heat", { current_temperature: 20, temperature: 22, hvac_modes: ["off", "heat"], hvac_action: "heating", min_temp: 7, max_temp: 30, supported_features: 385 }),
     st("light.l", "on", { brightness: 200, color_mode: "brightness", supported_color_modes: ["brightness"] }),
@@ -140,4 +143,7 @@ export const CONFIGS = {
   "safety-wow-card": {},
   "water-wow-card": {},
   "meter-wow-card": {},
+  "appliance-wow-card": { entity: "sensor.p" },
+  "air-wow-card": { entity: "sensor.co2" },
+  "tank-wow-card": { entity: "sensor.t" },
 };

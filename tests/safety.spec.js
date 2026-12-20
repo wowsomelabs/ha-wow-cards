@@ -104,4 +104,28 @@ test.describe("safety card", () => {
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
     });
   }
+
+test.describe("safety card · formats", () => {
+  test.beforeEach(async ({ page }) => { await openCard(page, { card: "safety-wow-card", lang: "en" }); });
+
+  test("a row in an alarm: what and where, and the call in one tap", async ({ page }) => {
+    await house(page, [["binary_sensor.kitchen_smoke", "on", "smoke", "kitchen"], ["binary_sensor.hall_smoke", "off", "smoke", "hall"]]);
+    await page.evaluate(() => window.__card.setConfig({ layout: "row" }));
+    await expect(card(page).locator("ha-card")).toHaveClass(/f-row/);
+    await expect(card(page).locator(".tt")).toHaveText("Smoke in Kitchen!");
+    await expect(card(page).locator(".call")).toBeVisible();
+    for (const x of [".grid", ".tip"]) await expect(card(page).locator(x)).toBeHidden();
+    expect(await page.evaluate(() => window.__card.getGridOptions())).toEqual({ columns: 6, rows: 1, min_columns: 3, min_rows: 1 });
+  });
+
+  test("calm in a compact card: one row of detectors; medium adds the advice in an alarm", async ({ page }) => {
+    await house(page, [["binary_sensor.kitchen_smoke", "off", "smoke", "kitchen"], ["binary_sensor.boiler_co", "off", "carbon_monoxide", "boiler"]]);
+    await page.evaluate(() => window.__card.setConfig({ layout: "compact" }));
+    await expect(chips(page).first()).toBeVisible();
+    await house(page, [["binary_sensor.kitchen_smoke", "on", "smoke", "kitchen"]]);
+    await page.evaluate(() => window.__card.setConfig({ layout: "tile" }));
+    await expect(card(page).locator(".tip")).toBeVisible();
+    await expect(card(page).locator(".call")).toBeVisible();
+  });
+});
 });

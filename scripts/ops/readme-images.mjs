@@ -5,7 +5,7 @@
  */
 import { chromium } from "@playwright/test";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, statSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,33 @@ const PORT = Number(process.env.PORT || 8799);
 const WIDTH = 400; // shown at 200 px in the README table, so it stays sharp on high-density screens
 const FPS = 10;
 const SECONDS = 4;
+
+/* A real washing machine cycle (tests/fixtures), twice in the past days and `run` minutes into one now, as
+ * [milliseconds before now, watts]. */
+function washerHistory(run) {
+  const cycle = JSON.parse(readFileSync(join(ROOT, "tests", "fixtures", "washer-cycle.json"), "utf8")), DAY = 864e5, out = [[30 * DAY, 0]];
+  for (const d of [2, 1]) { for (const [o, v] of cycle) out.push([d * DAY - o * 1000, v]); out.push([d * DAY - 5200e3, 0]); }
+  for (const [o, v] of cycle) if (o <= run * 60) out.push([run * 60e3 - o * 1000, v]);
+  return out.sort((a, b) => b[0] - a[0]);
+}
+
+/* A bedroom's CO₂ over the last day, every 10 minutes: stuffy overnight, aired in the morning, rising in the evening. */
+function bedroomCo2() {
+  const out = [];
+  for (let ago = 24 * 60; ago >= 0; ago -= 10) {
+    const d = new Date(Date.now() - ago * 60e3), h = d.getHours() + d.getMinutes() / 60;
+    out.push([ago * 60e3, Math.round(h >= 23 ? 650 + 110 * (h - 23) : h < 7.5 ? 760 + 100 * h : h < 8 ? 1510 - 2000 * (h - 7.5) : h < 19 ? 480 : 480 + 60 * (h - 19))]);
+  }
+  out.at(-1)[1] = 1340;
+  return out;
+}
+
+/* A rainwater cistern over the last month, every hour: the garden takes 60 L a day; rain 12 days ago and last night. */
+function cistern() {
+  const out = [];
+  for (let h = 30 * 24; h >= 1; h--) out.push([h * 36e5, Math.round(3200 + (60 * h) / 24 - (h >= 8 ? 340 : 0) - (h >= 288 ? 1500 : 0))]);
+  return out;
+}
 
 /* README file name, and the entity name shown on the card. A "#variant" after the card records the
  * same card again with its own EXTRA and STORY (Radar's presets, for instance). */
@@ -44,6 +71,9 @@ const CARDS = {
   "safety-wow-card": ["safety", "Kitchen"],
   "water-wow-card": ["water", "Bathroom"],
   "meter-wow-card": ["meter", "Water meter"],
+  "appliance-wow-card": ["appliance", "Washing machine plug power"],
+  "air-wow-card": ["air", "Bedroom air"],
+  "tank-wow-card": ["tank", "Rainwater cistern"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -77,6 +107,12 @@ const STORY = {
   "wow-settings-card": [[1, { __click: "By the hour" }], [2.6, { __click: "Italy F1·F2·F3" }]],
   // Water rises with the leak; then the main valve closes and opening it again takes a hold.
   // Water keeps running: the meter moves 0.1 L a second, 6 L/min, and the litres of today go up.
+  // 44 minutes into a wash, then the spin starts: the drum goes from swaying to spinning fast.
+  "appliance-wow-card": [[1.4, { "sensor.washer_power": { state: "1220" } }]],
+  // A stuffy bedroom; the window opens, the haze clears as CO₂ falls, and it says the window can be closed.
+  "air-wow-card": [[1.2, { "binary_sensor.bedroom_window": { state: "on" } }], [2.2, { "sensor.bedroom_co2": { state: "1010" } }], [3, { "sensor.bedroom_co2": { state: "780" } }], [3.8, { "sensor.bedroom_co2": { state: "640" } }]],
+  // It starts raining: the cistern fills with ripples and bubbles, and the rain that came in shows at once.
+  "tank-wow-card": [[1.2, { "sensor.rain_cistern": { state: "3260" } }], [2, { "sensor.rain_cistern": { state: "3340" } }], [2.8, { "sensor.rain_cistern": { state: "3430" } }], [3.6, { "sensor.rain_cistern": { state: "3520" } }]],
   "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
   "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
 };
@@ -125,6 +161,32 @@ const EXTRA = {
   // The home's price, from fixed to by the hour, then Italy's periods: the 24-hour strips change. Only the price section,
   // and a palette from every frame, or the periods' pink and green, which appear late, come out grey.
   "wow-settings-card": { height: 1300, crop: [186, 690], palette: "full" },
+  // A real cycle, learnt from two past ones (yesterday and the day before), and the one running now.
+  "appliance-wow-card": {
+    config: { entity: "sensor.washer_power", price: 0.2 },
+    states: { "sensor.washer_power": ["110", { device_class: "power", unit_of_measurement: "W" }] },
+    history: { "sensor.washer_power": washerHistory(44) },
+  },
+  "air-wow-card": {
+    config: { entity: "sensor.bedroom_co2", window_entity: "binary_sensor.bedroom_window" },
+    states: {
+      "sensor.bedroom_co2": ["1340", { device_class: "carbon_dioxide", unit_of_measurement: "ppm" }],
+      "sensor.bedroom_pm25": ["14", { device_class: "pm25", unit_of_measurement: "µg/m³" }],
+      "sensor.bedroom_humidity": ["52", { device_class: "humidity", unit_of_measurement: "%" }],
+      "binary_sensor.bedroom_window": ["off", { device_class: "window" }],
+    },
+    reg: {
+      entities: Object.fromEntries(["sensor.bedroom_co2", "sensor.bedroom_pm25", "sensor.bedroom_humidity"].map((id) => [id, { entity_id: id, device_id: "air", area_id: "bedroom" }])),
+      devices: { air: { id: "air", name: "Air monitor", area_id: "bedroom" } },
+      areas: { bedroom: { area_id: "bedroom", name: "Bedroom" } },
+    },
+    history: { "sensor.bedroom_co2": bedroomCo2() },
+  },
+  "tank-wow-card": {
+    config: { entity: "sensor.rain_cistern", capacity: 5000 },
+    states: { "sensor.rain_cistern": ["3200", { device_class: "volume_storage", unit_of_measurement: "L" }] },
+    history: { "sensor.rain_cistern": cistern() },
+  },
   "meter-wow-card": {
     config: { entity: "sensor.water_meter", price: 2.1 },
     states: { "sensor.water_meter": ["312.5", { device_class: "water", state_class: "total_increasing", unit_of_measurement: "m³" }] },
@@ -213,7 +275,8 @@ try {
       for (const [id, [state, attributes]] of Object.entries(extra?.states || {})) {
         states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...attributes }, last_changed: now, last_updated: now, context: { id: "x" } };
       }
-      const hass = { ...base, states };
+      // Registries (entities, devices, areas) for cards that find their siblings on a device or in a room.
+      const hass = { ...base, states, ...(extra?.reg ? { entities: { ...base.entities, ...extra.reg.entities }, devices: { ...base.devices, ...extra.reg.devices }, areas: { ...base.areas, ...extra.reg.areas } } : {}) };
       // Recorder statistics for the meter: hours of today (only those already over) and this hour's 5 minutes.
       if (extra?.stats) {
         const day0 = new Date(); day0.setHours(0, 0, 0, 0);
@@ -230,9 +293,16 @@ try {
           return o;
         };
       }
+      // The recorder's history, for cards that learn from the past (the appliance's cycles).
+      if (extra?.history) {
+        const prev = hass.callWS;
+        hass.callWS = async (m) => m.type !== "history/history_during_period" ? prev(m)
+          : Object.fromEntries(Object.entries(extra.history).map(([id, pts]) => [id, pts.map(([ago, v]) => ({ lu: (Date.now() - ago) / 1000, s: String(v) }))]));
+        hass.states = { ...hass.states, ...Object.fromEntries(Object.keys(extra.history).map((id) => [id, { ...hass.states[id], last_updated: new Date(Date.now() - extra.history[id].at(-1)[0]).toISOString() }])) };
+      }
       slot.removeChild(el);
       el.hass = hass;
-      if (extra?.stats) el.setConfig({ type: `custom:${card}`, ...extra.config }); // ask again, now with the statistics
+      if (extra?.stats || extra?.history) el.setConfig({ type: `custom:${card}`, ...extra.config }); // ask again, now with the statistics
       slot.appendChild(el);
       window.__step = (changes) => {
         // { __click: "Text" } presses the card's button with that text, for cards that change by hand (settings).
