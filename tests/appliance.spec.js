@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Appliance WOW Card: cycles learnt from a smart plug's power, how long is left, done, and the laundry waiting. */
 // A real washer-dryer cycle (85 minutes, 0.65 kWh), as [seconds from the start, watts]: it heats at
@@ -172,5 +172,41 @@ test.describe("appliance card", () => {
     await house(page, { past: two, run: 40 });
     const r = await new AxeBuilder({ page }).include("appliance-wow-card").analyze();
     expect(r.violations).toEqual([]);
+  });
+});
+
+test.describe("appliance fullscreen view", () => {
+  const month = () => { const past = []; for (let d = 29; d >= 1; d--) if (d % 3 !== 1) past.push(NOW - d * DAY - (d % 2 ? 2 : 0) * 3600e3); return past; };
+  test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(NOW); });
+
+  for (const theme of ["dark", "light"]) test(`a tap opens the month: runs, energy, the last cycle and every cycle (${theme})`, async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en", theme });
+    await house(page, { past: month(), price: 0.15 });
+    const text = await checkSheet(page, "appliance-wow-card", { name: "appliance", theme, charts: 3 });
+    expect(text).toContain("it ran 19 times");
+    expect(text).toContain("1 h 23 min");
+  });
+
+  test("with animations it grows from the card and ends fully open; the close button takes the focus", async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+    await house(page, { past: month() });
+    await card(page).click();
+    const sheet = page.locator("wow-sheet");
+    await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el.shadowRoot.querySelector(".ov")).clipPath), { timeout: 3000 }).toBe("none");
+    expect(await sheet.evaluate((el) => el.shadowRoot.activeElement?.classList.contains("x"))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test("tap_action: more-info opens Home Assistant's dialog, none does nothing", async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+    await house(page, { past: month() });
+    await page.evaluate(() => { window.__mi = []; window.addEventListener("hass-more-info", (e) => window.__mi.push(e.detail.entityId)); window.__card.setConfig({ entity: "sensor.washer_plug_power", tap_action: "more-info" }); });
+    await card(page).click();
+    expect(await page.evaluate(() => window.__mi)).toEqual(["sensor.washer_plug_power"]);
+    await page.evaluate(() => window.__card.setConfig({ entity: "sensor.washer_plug_power", tap_action: "none" }));
+    await card(page).click();
+    await page.waitForTimeout(300);
+    await expect(page.locator("wow-sheet")).toHaveCount(0);
   });
 });

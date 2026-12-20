@@ -16,6 +16,7 @@
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const ON = 25; // watts: above this the appliance is working, below it is on standby or off
   const OFF = 2; // watts: below this the plug or the appliance is off
@@ -152,6 +153,59 @@
       card_desc: "洗衣机、烘干机、洗碗机或烤箱：还剩多久、花了多少钱，衣服还没取出时会提醒你。只需一个智能插座。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    en: {
+      a_runs: { one: "In {r} it ran <b>once</b>: {e}.", other: "In {r} it ran <b>{n} times</b>: {e}." }, a_none: "It has not run in {r}.",
+      a_usual: " A cycle usually takes <b>{d}</b> and uses {e}.", a_more: " That is {n} more than the period before.", a_less: " That is {n} fewer than the period before.", a_same: " As many as the period before.",
+      a_dried: { one: " Once it also dried the laundry.", other: " {n} times it also dried the laundry." }, a_kept: " Home Assistant keeps its readings from {date}, so it counts from there.",
+      a_day: "Each day", a_week: "Each week", a_last: "Last cycle · {when}", a_hours: "When it starts", a_list: "Cycles", a_sum: "Summary",
+      a_s_n: "Cycles", a_s_e: "Energy", a_s_c: "Cost", a_s_d: "Usual length", a_s_p: "Per cycle", a_s_l: "Longest",
+      a_tip: { one: "{n} cycle", other: "{n} cycles" }, a_dry: "with drying",
+    },
+    es: {
+      a_runs: { one: "En {r} se ha puesto <b>una vez</b>: {e}.", other: "En {r} se ha puesto <b>{n} veces</b>: {e}." }, a_none: "No se ha puesto en {r}.",
+      a_usual: " Un ciclo suele durar <b>{d}</b> y gasta {e}.", a_more: " Son {n} más que en el periodo anterior.", a_less: " Son {n} menos que en el periodo anterior.", a_same: " Las mismas que en el periodo anterior.",
+      a_dried: { one: " Una vez también secó la ropa.", other: " {n} veces también secó la ropa." }, a_kept: " Home Assistant guarda sus lecturas desde el {date}, así que cuenta desde ahí.",
+      a_day: "Cada día", a_week: "Cada semana", a_last: "Último ciclo · {when}", a_hours: "A qué hora se pone", a_list: "Ciclos", a_sum: "Resumen",
+      a_s_n: "Ciclos", a_s_e: "Energía", a_s_c: "Coste", a_s_d: "Duración habitual", a_s_p: "Por ciclo", a_s_l: "El más largo",
+      a_tip: { one: "{n} ciclo", other: "{n} ciclos" }, a_dry: "con secado",
+    },
+    ca: {
+      a_runs: { one: "En {r} s'ha posat <b>una vegada</b>: {e}.", other: "En {r} s'ha posat <b>{n} vegades</b>: {e}." }, a_none: "No s'ha posat en {r}.",
+      a_usual: " Un cicle sol durar <b>{d}</b> i gasta {e}.", a_more: " Són {n} més que en el període anterior.", a_less: " Són {n} menys que en el període anterior.", a_same: " Les mateixes que en el període anterior.",
+      a_dried: { one: " Una vegada també va assecar la roba.", other: " {n} vegades també va assecar la roba." }, a_kept: " Home Assistant desa les lectures des del {date}, així que compta des d'allà.",
+      a_day: "Cada dia", a_week: "Cada setmana", a_last: "Últim cicle · {when}", a_hours: "A quina hora es posa", a_list: "Cicles", a_sum: "Resum",
+      a_s_n: "Cicles", a_s_e: "Energia", a_s_c: "Cost", a_s_d: "Durada habitual", a_s_p: "Per cicle", a_s_l: "El més llarg",
+      a_tip: { one: "{n} cicle", other: "{n} cicles" }, a_dry: "amb assecat",
+    },
+    de: {
+      a_runs: { one: "In {r} lief sie <b>einmal</b>: {e}.", other: "In {r} lief sie <b>{n}-mal</b>: {e}." }, a_none: "In {r} lief sie nicht.",
+      a_usual: " Ein Durchgang dauert meist <b>{d}</b> und braucht {e}.", a_more: " Das sind {n} mehr als im Zeitraum davor.", a_less: " Das sind {n} weniger als im Zeitraum davor.", a_same: " So oft wie im Zeitraum davor.",
+      a_dried: { one: " Einmal hat sie die Wäsche auch getrocknet.", other: " {n}-mal hat sie die Wäsche auch getrocknet." }, a_kept: " Home Assistant speichert die Messwerte ab dem {date}, daher zählt sie ab dort.",
+      a_day: "Jeder Tag", a_week: "Jede Woche", a_last: "Letzter Durchgang · {when}", a_hours: "Wann sie startet", a_list: "Durchgänge", a_sum: "Übersicht",
+      a_s_n: "Durchgänge", a_s_e: "Energie", a_s_c: "Kosten", a_s_d: "Übliche Dauer", a_s_p: "Pro Durchgang", a_s_l: "Längster",
+      a_tip: { one: "{n} Durchgang", other: "{n} Durchgänge" }, a_dry: "mit Trocknen",
+    },
+    nl: {
+      a_runs: { one: "In {r} draaide hij <b>één keer</b>: {e}.", other: "In {r} draaide hij <b>{n} keer</b>: {e}." }, a_none: "In {r} heeft hij niet gedraaid.",
+      a_usual: " Een cyclus duurt meestal <b>{d}</b> en gebruikt {e}.", a_more: " Dat is {n} meer dan de periode ervoor.", a_less: " Dat is {n} minder dan de periode ervoor.", a_same: " Even vaak als de periode ervoor.",
+      a_dried: { one: " Eén keer droogde hij ook de was.", other: " {n} keer droogde hij ook de was." }, a_kept: " Home Assistant bewaart de metingen vanaf {date}, dus hij telt vanaf daar.",
+      a_day: "Elke dag", a_week: "Elke week", a_last: "Laatste cyclus · {when}", a_hours: "Wanneer hij start", a_list: "Cycli", a_sum: "Overzicht",
+      a_s_n: "Cycli", a_s_e: "Energie", a_s_c: "Kosten", a_s_d: "Gebruikelijke duur", a_s_p: "Per cyclus", a_s_l: "Langste",
+      a_tip: { one: "{n} cyclus", other: "{n} cycli" }, a_dry: "met drogen",
+    },
+    "zh-Hans": {
+      a_runs: "{r}内运行了 <b>{n} 次</b>：{e}。", a_none: "{r}内没有运行。",
+      a_usual: "一个周期通常需要 <b>{d}</b>，耗电 {e}。", a_more: "比上一时段多 {n} 次。", a_less: "比上一时段少 {n} 次。", a_same: "与上一时段次数相同。",
+      a_dried: "其中 {n} 次还烘干了衣服。", a_kept: "Home Assistant 从 {date} 起保存读数，因此从那时开始统计。",
+      a_day: "每天", a_week: "每周", a_last: "上一个周期 · {when}", a_hours: "开始时间", a_list: "周期", a_sum: "概览",
+      a_s_n: "周期", a_s_e: "电量", a_s_c: "费用", a_s_d: "通常时长", a_s_p: "每个周期", a_s_l: "最长",
+      a_tip: "{n} 个周期", a_dry: "含烘干",
+    },
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -521,6 +575,7 @@ ${LY.CSS}
       const nd = el("div", null, note);
       nd.append(nb, ns);
       this._card = card;
+      SHV.bind(this, card);
       this._e = { pic, tt, chip, big, sm, adv, bar, fill, btn, ft, note, nb, ns };
       this._visible = true;
     }
@@ -681,6 +736,67 @@ ${LY.CSS}
       card.className = `k-${kind} s-${state} f-${LY.of(c)}${phase ? ` ph-${phase}` : ""}${dark ? "" : " lt"}${pop ? " pop" : ""}`;
       card.classList.toggle("still", c.animations === false || reduceMotion());
       this._pause();
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: what the card shows now on top, and the chosen range's cycles below. */
+    _sheet() {
+      const h = this._hass, c = this._config, kind = this._kind, E = this._e;
+      return {
+        name: c.name || this._t(`k_${kind}`), sub: E.chip.hidden ? "" : E.chip.textContent, rgb: RGB[kind], light: !isDark(h, c),
+        big: E.big.textContent, chips: [E.sm.textContent && [E.sm.textContent, "c"], ...[...E.ft.children].map((x) => [x.textContent]), !E.note.hidden && [E.nb.textContent, E.note.classList.contains("warn") ? "warn" : ""]],
+        ranges: ["7d", "30d", "90d"], range: "30d", entity: c.entity, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    async _sheetBuild(k, t0, t1) {
+      const h = this._hass, c = this._config, kind = this._kind, lg = this._lg, fl = WI.fmtLang(h, c), t = (x, v) => this._t(x, v);
+      if (!this._power) return [SHV.empty(lg)];
+      const span = t1 - t0, price = priceFn(h, c), cur$ = WI.currency(h, c), cmp = k !== "90d";
+      const pts = (await SHV.hist(h, [c.entity], cmp ? t0 - span : t0, t1))[c.entity].map((p) => ({ t: p.t, v: p.v ?? 0 }));
+      const all = cyclesOf(pts, t1, END[kind] * MIN, price).runs, runs = all.filter((r) => r.s >= t0), prev = all.filter((r) => r.s < t0);
+      const nf = (v, d) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
+      const kwh = (wh) => `${nf(wh / 1000, wh < 10000 ? 2 : 1)} kWh`, money = (v) => WI.money(v, lg, cur$);
+      const en = (wh, cost) => [kwh(wh), price && cost >= 0.01 ? money(cost) : ""].filter(Boolean).join(" · ");
+      const date = (x) => new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric", month: "short" });
+      const sum = (a, f) => a.reduce((m, r) => m + f(r), 0), wh = sum(runs, (r) => r.wh), cost = sum(runs, (r) => r.cost);
+      const ds = runs.map((r) => r.e - r.s), usual = med(ds), rl = SHV.rl(lg, k);
+      let ins = runs.length ? t("a_runs", { r: rl, n: runs.length, e: en(wh, cost) }) : t("a_none", { r: rl });
+      if (runs.length) ins += t("a_usual", { d: WI.dur(usual, lg), e: en(wh / runs.length, cost / runs.length) });
+      const first = pts[0]?.t ?? t1;
+      if (cmp && first <= t0 - span + DAY) ins += runs.length === prev.length ? t("a_same") : t(runs.length > prev.length ? "a_more" : "a_less", { n: Math.abs(runs.length - prev.length) });
+      const dried = runs.filter((r) => r.dried).length;
+      if (dried && kind === "washer") ins += t("a_dried", { n: dried });
+      if (first > t0 + DAY) ins += t("a_kept", { date: new Date(first).toLocaleDateString(fl, { day: "numeric", month: "long" }) });
+      const out = [SHV.ins(ins)];
+      if (!runs.length) return out;
+      // Each day (each week over 90 days): its energy, and the cycles and cost in the tip.
+      const step = k === "90d" ? 7 : 1, cats = [];
+      for (let a = SHV.day(t0); a < t1; ) {
+        const b = SHV.day(a + step * DAY + 2 * HR), rs = runs.filter((r) => r.s >= a && r.s < b), w = sum(rs, (r) => r.wh);
+        cats.push({ l: k === "7d" ? new Date(a).toLocaleDateString(fl, { weekday: "short" }) : new Date(a).toLocaleDateString(fl, { day: "numeric", month: "numeric" }), v: w / 1000, tip: `${date(a)} · ${t("a_tip", { n: rs.length })}${rs.length ? ` · ${en(w, sum(rs, (r) => r.cost))}` : ""}` });
+        a = b;
+      }
+      out.push(SHV.box(t(step === 1 ? "a_day" : "a_week"), SHV.bars({ cats, rgb: RGB[kind], fmt: (v) => nf(v, 2), avg: wh / 1000 / cats.length })));
+      // The last cycle as the plug saw it: heating, washing, spinning, drying.
+      const L = runs.at(-1), lp = pts.filter((p) => p.t >= L.s - MIN && p.t <= L.e + MIN).map((p) => [p.t, p.v]);
+      out.push(SHV.box(t("a_last", { when: `${date(L.s)} ${WI.time(L.s, fl)}` }), SHV.line({ t0: L.s - MIN, t1: L.e + MIN, min: 0, series: [{ pts: lp, rgb: RGB[kind], area: true, step: true }], fmt: (v) => `${nf(v, 0)} W`, h: 200 }), SHV.leg([[`rgb(${RGB[kind]})`, `${WI.dur(L.e - L.s, lg)} · ${en(L.wh, L.cost)}`]])));
+      // When it starts: the hours of the day.
+      const hrs = Array.from({ length: 24 }, (_, i) => ({ l: String(i), v: 0 }));
+      runs.forEach((r) => { hrs[new Date(r.s).getHours()].v++; });
+      hrs.forEach((x, i) => { x.tip = `${WI.hour(i, fl)} · ${t("a_tip", { n: x.v })}`; });
+      out.push(SHV.box(t("a_hours"), SHV.bars({ cats: hrs, rgb: RGB[kind], fmt: (v) => nf(v, 0), h: 150 })));
+      const lng = Math.max(...ds);
+      out.push(SHV.box(t("a_sum"), SHV.stats([
+        { l: t("a_s_n"), v: String(runs.length) },
+        { l: t("a_s_e"), v: kwh(wh) },
+        price ? { l: t("a_s_c"), v: money(cost), c: RGB.ok } : null,
+        { l: t("a_s_d"), v: WI.dur(usual, lg) },
+        { l: t("a_s_p"), v: kwh(wh / runs.length), s: price ? money(cost / runs.length) : "" },
+        { l: t("a_s_l"), v: WI.dur(lng, lg), s: date(runs[ds.indexOf(lng)].s) },
+      ])));
+      out.push(SHV.box(t("a_list"), SHV.list(runs.slice(-15).reverse().map((r) => ({ b: `${date(r.s)} · ${WI.time(r.s, fl)}`, s: [WI.dur(r.e - r.s, lg), r.dried ? t("a_dry") : ""].filter(Boolean).join(" · "), v: price && r.cost >= 0.01 ? money(r.cost) : kwh(r.wh), v2: price && r.cost >= 0.01 ? kwh(r.wh) : "", c: r.dried ? RGB.heat : RGB[kind] })))));
+      return out;
     }
 
     /* With a time-of-use tariff: when its usual cycle is cheaper, or that now is the cheapest time. */
@@ -742,6 +858,7 @@ ${LY.CSS}
         { name: "name", selector: { text: {} } },
       ] },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },

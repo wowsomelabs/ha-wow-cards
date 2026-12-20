@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Air WOW Card: a room that breathes, what the air is like, and when and how long to air it. */
 const NOW = new Date(2026, 11, 16, 22, 0, 0).getTime(); // a Wednesday evening
@@ -168,5 +168,31 @@ test.describe("air card", () => {
     await room(page, { co2: 1150, pm25: 8, hum: 48 });
     const r = await new AxeBuilder({ page }).include("air-wow-card").analyze();
     expect(r.violations).toEqual([]);
+  });
+});
+
+test.describe("air fullscreen view", () => {
+  for (const theme of ["dark", "light"]) test(`a tap opens the day: CO₂ against its levels, the airings and how much they helped (${theme})`, async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "air-wow-card", lang: "en", theme });
+    await room(page, { co2: 950, pm25: 6, hum: 48, win: 400 });
+    await page.evaluate((NOW) => {
+      // CO₂ climbs through the night and falls twice when the window opens, at 7:00 and at 18:00.
+      const M = 60e3, pts = { co2: [], pm: [], hum: [], win: [{ s: "off", lu: (NOW - 24 * 60 * M) / 1000 }] };
+      for (let m = 24 * 60; m >= 0; m -= 10) {
+        const t = NOW - m * M, h = new Date(t).getHours() + new Date(t).getMinutes() / 60;
+        const co2 = h >= 7 && h < 7.5 ? 1500 - (h - 7) * 1600 : h >= 18 && h < 18.5 ? 1100 - (h - 18) * 1000 : h < 7 ? 700 + h * 115 : 650 + ((h - 7.5) % 10.5) * 45;
+        pts.co2.push({ s: String(Math.round(co2)), lu: t / 1000 });
+        pts.pm.push({ s: String(4 + Math.round(3 * Math.sin(h))), lu: t / 1000 });
+        pts.hum.push({ s: String(45 + Math.round(5 * Math.cos(h / 3))), lu: t / 1000 });
+      }
+      for (const [a, b] of [[7, 7.5], [18, 18.5]]) { const d = new Date(NOW); d.setHours(0, 0, 0, 0); pts.win.push({ s: "on", lu: (d.getTime() + a * 3600e3) / 1000 }, { s: "off", lu: (d.getTime() + b * 3600e3) / 1000 }); }
+      const by = { "sensor.bedroom_co2": pts.co2, "sensor.bedroom_pm25": pts.pm, "sensor.bedroom_humidity": pts.hum, "binary_sensor.bedroom_window": pts.win };
+      const h = window.__card._hass, base = h.callWS;
+      window.__card.hass = { ...h, callWS: async (m) => (m.type === "history/history_during_period" ? Object.fromEntries(m.entity_ids.map((id) => [id, by[id] || []])) : base(m)) };
+    }, NOW);
+    const text = await checkSheet(page, "air-wow-card", { name: "air", theme, charts: 3 });
+    expect(text).toMatch(/the air was clean \d+%/);
+    expect(text).toContain("You aired it 2 times");
   });
 });

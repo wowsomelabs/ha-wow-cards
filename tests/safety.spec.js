@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCard } from "./helpers.js";
+import { openCard, checkSheet } from "./helpers.js";
 
 /* Safety WOW Card: smoke, CO, gas and heat detectors, found by themselves. */
 const H = 3600e3;
@@ -128,4 +128,28 @@ test.describe("safety card · formats", () => {
     await expect(card(page).locator(".call")).toBeVisible();
   });
 });
+});
+
+test.describe("safety fullscreen view", () => {
+  const hist = (page, rows) => page.evaluate((rows) => {
+    const now = Date.now(), h = window.__card._hass, base = h.callWS;
+    window.__card.hass = { ...h, callWS: async (m) => (m.type === "history/history_during_period" ? Object.fromEntries(m.entity_ids.map((id) => [id, (rows[id] || [["off", 40 * 864e5]]).map(([s, ago]) => ({ s, lu: (now - ago) / 1000 }))])) : base(m)) };
+  }, rows);
+  const dets = [["binary_sensor.kitchen_smoke", "off", "smoke", "kitchen"], ["binary_sensor.boiler_co", "off", "carbon_monoxide", "boiler"], ["binary_sensor.hall_smoke", "off", "smoke", "hall"]];
+
+  for (const theme of ["dark", "light"]) test(`a tap opens the month: each detector and its alarms (${theme})`, async ({ page }) => {
+    await openCard(page, { card: "safety-wow-card", lang: "en", theme });
+    await house(page, dets);
+    await hist(page, { "binary_sensor.kitchen_smoke": [["off", 40 * 864e5], ["on", 5 * 864e5], ["off", 5 * 864e5 - 4 * 60e3], ["on", 2 * 864e5], ["off", 2 * 864e5 - 90e3]] });
+    const text = await checkSheet(page, "safety-wow-card", { name: "safety", theme });
+    expect(text).toContain("2 alarms in the last 30 days");
+    expect(text).toContain("The last one: Kitchen");
+  });
+
+  test("a quiet month says so", async ({ page }) => {
+    await openCard(page, { card: "safety-wow-card", lang: "en" });
+    await house(page, dets);
+    await hist(page, {});
+    expect(await checkSheet(page, "safety-wow-card", { name: "safety-calm" })).toContain("No detector went off in the last 30 days: all 3 kept watch");
+  });
 });
