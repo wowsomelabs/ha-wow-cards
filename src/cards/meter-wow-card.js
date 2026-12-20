@@ -14,6 +14,7 @@
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const RGB = { water: "56,189,248", gas: "96,165,250", leak: "245,158,11" };
   // Litres in each volume unit Home Assistant uses; energy units stay as they are.
@@ -94,6 +95,17 @@
       card_desc: "水表和燃气表：水按实际流量流动，今天的用量和费用，整夜用水时发出提醒。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    en: { m_used: "In {r} you used <b>{v}</b>, about {d} a day", m_cost: ", costing <b>{c}</b>", m_more: ". That is <w>{p}% more</w> than the period before.", m_less: ". That is <o>{p}% less</o> than the period before.", m_dot: ".", m_nights: { one: " On <w>one night</w> it never stopped running.", other: " On <w>{n} nights</w> it never stopped running." }, m_none: "Nothing was used in {r}.", m_day: "Each day", m_month: "Each month", m_hours: "When you use it", m_sum: "Summary", m_s_tot: "Total", m_s_day: "A day", m_s_cost: "Cost", m_s_top: "Highest day", m_s_prev: "Period before" },
+    es: { m_used: "En {r} has gastado <b>{v}</b>, unos {d} al día", m_cost: ", que cuestan <b>{c}</b>", m_more: ". Son <w>un {p} % más</w> que en el periodo anterior.", m_less: ". Son <o>un {p} % menos</o> que en el periodo anterior.", m_dot: ".", m_nights: { one: " <w>Una noche</w> no paró de correr.", other: " <w>{n} noches</w> no paró de correr." }, m_none: "No se ha gastado nada en {r}.", m_day: "Cada día", m_month: "Cada mes", m_hours: "A qué hora se gasta", m_sum: "Resumen", m_s_tot: "Total", m_s_day: "Al día", m_s_cost: "Coste", m_s_top: "El día de más", m_s_prev: "Periodo anterior" },
+    ca: { m_used: "En {r} has gastat <b>{v}</b>, uns {d} al dia", m_cost: ", que costen <b>{c}</b>", m_more: ". És <w>un {p} % més</w> que en el període anterior.", m_less: ". És <o>un {p} % menys</o> que en el període anterior.", m_dot: ".", m_nights: { one: " <w>Una nit</w> no va parar de córrer.", other: " <w>{n} nits</w> no va parar de córrer." }, m_none: "No s'ha gastat res en {r}.", m_day: "Cada dia", m_month: "Cada mes", m_hours: "A quina hora es gasta", m_sum: "Resum", m_s_tot: "Total", m_s_day: "Al dia", m_s_cost: "Cost", m_s_top: "El dia de més", m_s_prev: "Període anterior" },
+    de: { m_used: "In {r} hast du <b>{v}</b> verbraucht, etwa {d} am Tag", m_cost: ", für <b>{c}</b>", m_more: ". Das sind <w>{p} % mehr</w> als im Zeitraum davor.", m_less: ". Das sind <o>{p} % weniger</o> als im Zeitraum davor.", m_dot: ".", m_nights: { one: " In <w>einer Nacht</w> lief es ohne Pause.", other: " In <w>{n} Nächten</w> lief es ohne Pause." }, m_none: "In {r} wurde nichts verbraucht.", m_day: "Jeder Tag", m_month: "Jeder Monat", m_hours: "Wann du es nutzt", m_sum: "Übersicht", m_s_tot: "Gesamt", m_s_day: "Pro Tag", m_s_cost: "Kosten", m_s_top: "Höchster Tag", m_s_prev: "Zeitraum davor" },
+    nl: { m_used: "In {r} heb je <b>{v}</b> gebruikt, zo'n {d} per dag", m_cost: ", voor <b>{c}</b>", m_more: ". Dat is <w>{p}% meer</w> dan de periode ervoor.", m_less: ". Dat is <o>{p}% minder</o> dan de periode ervoor.", m_dot: ".", m_nights: { one: " <w>Eén nacht</w> liep het zonder te stoppen.", other: " <w>{n} nachten</w> liep het zonder te stoppen." }, m_none: "In {r} is niets gebruikt.", m_day: "Elke dag", m_month: "Elke maand", m_hours: "Wanneer je het gebruikt", m_sum: "Overzicht", m_s_tot: "Totaal", m_s_day: "Per dag", m_s_cost: "Kosten", m_s_top: "Hoogste dag", m_s_prev: "Periode ervoor" },
+    "zh-Hans": { m_used: "{r}内共用了 <b>{v}</b>，每天约 {d}", m_cost: "，花费 <b>{c}</b>", m_more: "。比上一时段<w>多 {p}%</w>。", m_less: "。比上一时段<o>少 {p}%</o>。", m_dot: "。", m_nights: "有 <w>{n} 个夜晚</w>一直在流。", m_none: "{r}内没有用量。", m_day: "每天", m_month: "每月", m_hours: "什么时候用", m_sum: "概览", m_s_tot: "总计", m_s_day: "每天", m_s_cost: "费用", m_s_top: "用量最多的一天", m_s_prev: "上一时段" },
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   const ICONS = {
@@ -286,6 +298,7 @@ ${LY.CSS}
       const ax = el("div", "ax", inner);
       ax.setAttribute("aria-hidden", "true");
       this._card = card;
+      SHV.bind(this, card);
       this._e = { hi, tt, sm, adv, tabs, big, v, cost, pipe, rate, leak, lb, ls, bars, ax };
       this._visible = true;
     }
@@ -519,6 +532,61 @@ ${LY.CSS}
       const g = top >= 0 ? this._fmt(max, d.unit) : null;
       bars.setAttribute("aria-label", top >= 0 ? this._t("strip", { time: WI.time(d.today + top * HR, fl2), v: `${g.n} ${g.u}` }) : this._t("strip_none"));
       if (!ax.childElementCount) for (const k of [0, 6, 12, 18, 24]) el("span", null, ax, String(k));
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: today on top; each day or month of the chosen range below, its cost and the nights it ran. */
+    _sheet() {
+      const h = this._hass, c = this._config, E = this._e, kind = this._kind || "water", leak = this._card.classList.contains("isleak"), vt = E.v.textContent, mm = vt.match(/^(.*?)\s*([^\d\s,.]+)$/);
+      return {
+        name: E.tt.textContent, sub: E.sm.textContent, rgb: leak ? RGB.leak : RGB[kind], light: !isDark(h, c),
+        big: mm ? mm[1] : vt, unit: mm ? mm[2] : "", chips: [E.cost.textContent && [E.cost.textContent, "c"], E.rate.textContent && [E.rate.textContent], leak && [E.lb.textContent, "warn"]],
+        ranges: ["7d", "30d", "1y"], range: "30d", entity: this._src?.[kind]?.[0]?.id || c.entity, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    async _sheetBuild(k, t0, t1) {
+      const h = this._hass, lg = this._lg, fl = WI.fmtLang(h, this._config), t = (x, v) => this._t(x, v), kind = this._kind, src = this._src?.[kind];
+      if (!src) return [SHV.empty(lg)];
+      const ids = src.map((x) => x.id), unit = this._unit(kind), units = unit === "kWh" ? { energy: "kWh" } : { volume: unit }, span = t1 - t0, yr = k === "1y";
+      const [cur, hrs] = await Promise.all([
+        SHV.stat(h, ids, t0 - span, t1, yr ? "month" : "day", { types: ["change"], units }),
+        yr ? null : SHV.stat(h, ids, t0, t1, "hour", { types: ["change"], units }),
+      ]);
+      const price = await this._price(kind, src[0], unit), cur$ = WI.currency(h, this._config);
+      const by = new Map();
+      for (const id of ids) for (const r of cur[id] || []) { const a = tOf(r.start), v = Math.max(0, num(r.change) || 0); by.set(a, (by.get(a) || 0) + v); }
+      const rows = [...by].sort((a, b) => a[0] - b[0]), now = rows.filter(([a]) => a >= SHV.day(t0)), before = rows.filter(([a]) => a < SHV.day(t0));
+      const sum = (a) => a.reduce((m, r) => m + r[1], 0), tot = sum(now), prev = sum(before), days = span / DAY;
+      const fq = (v) => { const f = this._fmt(v, unit); return `${f.n} ${f.u}`; }, money = (v) => WI.money(v, lg, cur$);
+      if (!tot) return [SHV.ins(t("m_none", { r: SHV.rl(lg, k) }))];
+      let ins = t("m_used", { r: SHV.rl(lg, k), v: fq(tot), d: fq(tot / days) }) + (price ? t("m_cost", { c: money(tot * price) }) : "");
+      const full = before.length && before[0][0] <= t0 - span + DAY;
+      ins += full && prev > 0 && Math.abs(tot / prev - 1) >= 0.03 ? t(tot > prev ? "m_more" : "m_less", { p: Math.round(Math.abs(tot / prev - 1) * 100) }) : t("m_dot");
+      // Nights it never stopped: every hour from 1:00 to 5:00 had some use.
+      let nights = 0, hours = null;
+      if (hrs) {
+        const hb = new Map();
+        for (const id of ids) for (const r of hrs[id] || []) { const a = tOf(r.start); hb.set(a, (hb.get(a) || 0) + Math.max(0, num(r.change) || 0)); }
+        for (let d = SHV.day(t0) + DAY; d < t1; d += DAY) { const d0 = SHV.day(d + 2 * HR); if ([1, 2, 3, 4].every((x) => (hb.get(d0 + x * HR) || 0) > 0)) nights++; }
+        if (nights && kind === "water") ins += t("m_nights", { n: nights });
+        hours = Array.from({ length: 24 }, (_, i) => ({ l: String(i), v: 0 }));
+        hb.forEach((v, a) => { hours[new Date(a).getHours()].v += v / days; });
+        hours.forEach((x, i) => { x.tip = `${WI.hour(i, fl)} · ${fq(x.v)}`; });
+      }
+      const rgb = RGB[kind], date = (a) => (yr ? new Date(a).toLocaleDateString(fl, { month: "long", year: "numeric" }) : new Date(a).toLocaleDateString(fl, { weekday: "short", day: "numeric", month: "short" }));
+      const cats = now.map(([a, v]) => ({ l: yr ? new Date(a).toLocaleDateString(fl, { month: "short" }) : k === "7d" ? new Date(a).toLocaleDateString(fl, { weekday: "short" }) : new Date(a).toLocaleDateString(fl, { day: "numeric", month: "numeric" }), v, tip: `${date(a)} · ${fq(v)}${price ? ` · ${money(v * price)}` : ""}` }));
+      const out = [SHV.ins(ins), SHV.box(t(yr ? "m_month" : "m_day"), SHV.bars({ cats, rgb, fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v), avg: tot / cats.length }))];
+      if (hours) out.push(SHV.box(t("m_hours"), SHV.bars({ cats: hours, rgb, fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v), h: 160 })));
+      const top = now.reduce((a, b) => (b[1] > a[1] ? b : a));
+      out.push(SHV.box(t("m_sum"), SHV.stats([
+        { l: t("m_s_tot"), v: fq(tot) },
+        { l: t("m_s_day"), v: fq(tot / days) },
+        price ? { l: t("m_s_cost"), v: money(tot * price), c: "74,222,128" } : null,
+        { l: t("m_s_top"), v: fq(top[1]), s: date(top[0]) },
+        full && prev ? { l: t("m_s_prev"), v: fq(prev), s: `${tot >= prev ? "+" : "−"}${Math.round(Math.abs(tot / prev - 1) * 100)} %` } : null,
+      ])));
+      return out;
     }
   }
 
@@ -534,6 +602,7 @@ ${LY.CSS}
         { name: "name", selector: { text: {} } },
       ] },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },

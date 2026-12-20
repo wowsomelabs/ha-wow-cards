@@ -14,6 +14,7 @@
   const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
+  const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const MIN = 60e3, HR = 36e5, DAY = 864e5, SPAN = 30 * DAY, PACE = 14 * DAY;
 
   const KINDS = ["water", "rain", "fuel", "gas", "pellets", "pool"];
@@ -183,6 +184,58 @@
       card_desc: "水箱、雨水、取暖油、燃气或颗粒燃料罐以及泳池：液体般的液位、剩余天数、加注与雨水，以及何时订购。",
     },
   };
+
+  /* The fullscreen view's texts. */
+  const SHT = {
+    en: {
+      k_use: "It uses about <b>{q} a day</b>", k_left: ", enough for <b>{n} days</b> at that pace.", k_dot: ".", k_still: "Its level has hardly changed in {r}.",
+      k_rain: { one: " The rain filled it once: <b>+{q}</b>.", other: " The rain filled it {n} times: <b>+{q}</b> in all." },
+      k_fill: { one: " It was refilled once: <b>+{q}</b>.", other: " It was refilled {n} times: <b>+{q}</b> in all." },
+      k_empty: " At this pace it will be empty around <b>{date}</b>.", k_evap: "It loses about <b>{q} a day</b> to evaporation and splashing.",
+      k_level: "Level", k_used: "Used each day", k_usedw: "Used each week", k_ins: "Rain that came in", k_refills: "Refills", k_sum: "Summary",
+      k_s_now: "Now", k_s_use: "A day", k_s_left: "Days left", k_s_in: "Came in", k_s_lo: "Lowest", k_s_hi: "Highest", k_low: "Low",
+    },
+    es: {
+      k_use: "Gasta unos <b>{q} al día</b>", k_left: ", y le quedan <b>{n} días</b> a ese ritmo.", k_dot: ".", k_still: "Su nivel casi no ha cambiado en {r}.",
+      k_rain: { one: " La lluvia lo llenó una vez: <b>+{q}</b>.", other: " La lluvia lo llenó {n} veces: <b>+{q}</b> en total." },
+      k_fill: { one: " Se rellenó una vez: <b>+{q}</b>.", other: " Se rellenó {n} veces: <b>+{q}</b> en total." },
+      k_empty: " A este ritmo se vaciará hacia el <b>{date}</b>.", k_evap: "Pierde unos <b>{q} al día</b> por evaporación y salpicaduras.",
+      k_level: "Nivel", k_used: "Gasto de cada día", k_usedw: "Gasto de cada semana", k_ins: "La lluvia que ha entrado", k_refills: "Rellenados", k_sum: "Resumen",
+      k_s_now: "Ahora", k_s_use: "Al día", k_s_left: "Días que quedan", k_s_in: "Ha entrado", k_s_lo: "El más bajo", k_s_hi: "El más alto", k_low: "Bajo",
+    },
+    ca: {
+      k_use: "Gasta uns <b>{q} al dia</b>", k_left: ", i li queden <b>{n} dies</b> a aquest ritme.", k_dot: ".", k_still: "El seu nivell gairebé no ha canviat en {r}.",
+      k_rain: { one: " La pluja el va omplir una vegada: <b>+{q}</b>.", other: " La pluja el va omplir {n} vegades: <b>+{q}</b> en total." },
+      k_fill: { one: " Es va omplir una vegada: <b>+{q}</b>.", other: " Es va omplir {n} vegades: <b>+{q}</b> en total." },
+      k_empty: " A aquest ritme es buidarà cap al <b>{date}</b>.", k_evap: "Perd uns <b>{q} al dia</b> per evaporació i esquitxades.",
+      k_level: "Nivell", k_used: "Consum de cada dia", k_usedw: "Consum de cada setmana", k_ins: "La pluja que ha entrat", k_refills: "Omplerts", k_sum: "Resum",
+      k_s_now: "Ara", k_s_use: "Al dia", k_s_left: "Dies que queden", k_s_in: "Ha entrat", k_s_lo: "El més baix", k_s_hi: "El més alt", k_low: "Baix",
+    },
+    de: {
+      k_use: "Er verbraucht etwa <b>{q} am Tag</b>", k_left: " und reicht in diesem Tempo noch <b>{n} Tage</b>.", k_dot: ".", k_still: "Sein Stand hat sich in {r} kaum verändert.",
+      k_rain: { one: " Der Regen hat ihn einmal gefüllt: <b>+{q}</b>.", other: " Der Regen hat ihn {n}-mal gefüllt: <b>+{q}</b> insgesamt." },
+      k_fill: { one: " Er wurde einmal befüllt: <b>+{q}</b>.", other: " Er wurde {n}-mal befüllt: <b>+{q}</b> insgesamt." },
+      k_empty: " In diesem Tempo ist er um den <b>{date}</b> leer.", k_evap: "Er verliert etwa <b>{q} am Tag</b> durch Verdunstung und Spritzer.",
+      k_level: "Füllstand", k_used: "Verbrauch pro Tag", k_usedw: "Verbrauch pro Woche", k_ins: "Regen, der hereinkam", k_refills: "Befüllungen", k_sum: "Übersicht",
+      k_s_now: "Jetzt", k_s_use: "Pro Tag", k_s_left: "Tage übrig", k_s_in: "Hereingekommen", k_s_lo: "Tiefster", k_s_hi: "Höchster", k_low: "Niedrig",
+    },
+    nl: {
+      k_use: "Hij verbruikt zo'n <b>{q} per dag</b>", k_left: " en is in dat tempo goed voor nog <b>{n} dagen</b>.", k_dot: ".", k_still: "Het niveau is in {r} nauwelijks veranderd.",
+      k_rain: { one: " De regen vulde hem één keer: <b>+{q}</b>.", other: " De regen vulde hem {n} keer: <b>+{q}</b> in totaal." },
+      k_fill: { one: " Hij is één keer bijgevuld: <b>+{q}</b>.", other: " Hij is {n} keer bijgevuld: <b>+{q}</b> in totaal." },
+      k_empty: " In dit tempo is hij rond <b>{date}</b> leeg.", k_evap: "Hij verliest zo'n <b>{q} per dag</b> door verdamping en spatten.",
+      k_level: "Niveau", k_used: "Verbruik per dag", k_usedw: "Verbruik per week", k_ins: "Regen die binnenkwam", k_refills: "Bijvullingen", k_sum: "Overzicht",
+      k_s_now: "Nu", k_s_use: "Per dag", k_s_left: "Dagen over", k_s_in: "Binnengekomen", k_s_lo: "Laagste", k_s_hi: "Hoogste", k_low: "Laag",
+    },
+    "zh-Hans": {
+      k_use: "每天约用 <b>{q}</b>", k_left: "，按这个速度还能用 <b>{n} 天</b>。", k_dot: "。", k_still: "{r}内液位几乎没有变化。",
+      k_rain: "雨水为它补充了 {n} 次：共 <b>+{q}</b>。", k_fill: "共补充了 {n} 次：<b>+{q}</b>。",
+      k_empty: "按这个速度，大约在 <b>{date}</b> 用完。", k_evap: "每天因蒸发和溅出损失约 <b>{q}</b>。",
+      k_level: "液位", k_used: "每天用量", k_usedw: "每周用量", k_ins: "流入的雨水", k_refills: "补充记录", k_sum: "概览",
+      k_s_now: "现在", k_s_use: "每天", k_s_left: "剩余天数", k_s_in: "流入", k_s_lo: "最低", k_s_hi: "最高", k_low: "偏低",
+    },
+  };
+  for (const l in SHT) Object.assign(I18N[l], SHT[l]);
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
 
   const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -446,6 +499,7 @@ ${LY.CSS}
         note.setAttribute("role", "status");
         const nd = el("div", null, note), nb = el("b", null, nd), ns = el("span", null, nd);
         this._card = card;
+        SHV.bind(this, card);
         this._e = { pic, tt, chip, big, sm, adv, strip, sl, s0, s1, note, nb, ns };
         this._visible = true;
       }
@@ -650,6 +704,68 @@ ${LY.CSS}
       clearTimeout(this._mvT);
       if (mv) this._mvT = setTimeout(() => { this._key = null; this._update(); }, 15 * MIN); // still when it stops
       this._pause();
+      this._sheetView?.refresh();
+    }
+
+    /* The fullscreen view: the level now on top; the chosen range's level, use, rain and refills below. */
+    _sheet() {
+      const h = this._hass, c = this._config, E = this._e, kind = this._kind, st = h.states[c.entity];
+      const big = E.big.textContent, m = big.match(/^(.*?)\s*(%|[^\d\s,.]+)$/);
+      return {
+        name: E.tt.textContent, sub: E.sm.textContent, rgb: this._card.style.getPropertyValue("--rgb") || RGB[kind], light: !isDark(h, c),
+        big: m ? m[1] : big, unit: m ? m[2] : "", chips: [!E.chip.hidden && [E.chip.textContent, "c"], !E.note.hidden && [E.nb.textContent, E.note.classList.contains("warn") ? "warn" : ""]],
+        ranges: ["7d", "30d", "90d"], range: "30d", entity: st ? c.entity : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+      };
+    }
+
+    async _sheetBuild(k, t0, t1) {
+      const h = this._hass, c = this._config, lg = this._lg, fl = WI.fmtLang(h, c), t = (x, v) => this._t(x, v), id = c.entity, kind = this._kind;
+      const cur = this._lvl(num(h.states[id]?.state));
+      if (!cur) return [SHV.empty(lg)];
+      let rows = ((await SHV.stat(h, [id], t0, t1, "hour"))[id] || []).map((x) => ({ t: (typeof x.start === "number" ? x.start : Date.parse(x.start)) + HR / 2, v: num(x.mean) })).filter((x) => x.v !== null);
+      if (rows.length < 2) rows = (await SHV.hist(h, [id], t0, t1))[id].filter((x) => x.v !== null).map((x) => ({ t: x.t, v: x.v }));
+      const keep = this._rows;
+      this._rows = rows;
+      const A = this._analyse(cur.q ?? cur.p);
+      this._rows = keep;
+      const qty = cur.q !== null, u = qty ? this._qu : "%", nf = (v, d = 0) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
+      const fq = (v) => `${nf(v, Math.abs(v) < 10 ? 1 : 0)} ${u}`;
+      const date = (x) => new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric", month: "short" });
+      const P = A.P.filter((p) => p.t >= t0), adds = A.adds.filter((e) => e.t >= t0), inSum = adds.reduce((m, e) => m + e.add, 0);
+      const rain = kind === "rain", pool = kind === "pool", rate = A.rate, x = P.at(-1)?.x ?? (cur.q ?? cur.p);
+      let ins;
+      if (pool && rate) ins = t("k_evap", { q: fq(rate) });
+      else if (rate && rate > A.ref * 0.001) {
+        ins = t("k_use", { q: fq(rate) }) + (x / rate < 400 ? t("k_left", { n: Math.round(x / rate) }) : t("k_dot"));
+        if (x / rate < 400) ins += t("k_empty", { date: new Date(Date.now() + (x / rate) * DAY).toLocaleDateString(fl, { day: "numeric", month: "long" }) });
+      } else ins = t("k_still", { r: SHV.rl(lg, k) });
+      if (adds.length) ins += t(rain ? "k_rain" : "k_fill", { n: adds.length, q: fq(inSum) });
+      const out = [SHV.ins(ins)];
+      if (P.length < 2) return out;
+      const low = num(c.low) ?? 20, ref = A.ref, rgb = RGB[kind];
+      out.push(SHV.box(t("k_level"), SHV.line({ t0, t1, min: 0, max: ref, series: [{ pts: P.map((p) => [p.t, p.x]), rgb, area: true }], bands: [{ a: 0, b: (ref * low) / 100, rgb: LOW }],
+        marks: adds.map((e) => ({ t: e.at, v: P.find((p) => p.t >= e.at)?.x ?? null, rgb, tip: `+${fq(e.add)}` })), fmt: (v) => fq(v), h: 240 }),
+        SHV.leg([[`rgb(${rgb})`, t("k_level")], [`rgba(${LOW},.5)`, t("k_low"), "blk"]])));
+      // What it used each day (each week over 90 days): the level that went down, what came in added back.
+      const step = k === "90d" ? 7 : 1, cats = [];
+      for (let a = SHV.day(t0); a < t1; ) {
+        const b = SHV.day(a + step * DAY + 2 * HR), q = P.filter((p) => p.t >= a && p.t < b);
+        const used = q.length > 1 ? Math.max(0, q[0].x - q.at(-1).x + adds.filter((e) => e.at >= a && e.at < b).reduce((m, e) => m + e.add, 0)) : 0;
+        cats.push({ l: k === "7d" ? new Date(a).toLocaleDateString(fl, { weekday: "short" }) : new Date(a).toLocaleDateString(fl, { day: "numeric", month: "numeric" }), v: used, tip: `${date(a)} · ${fq(used)}` });
+        a = b;
+      }
+      out.push(SHV.box(t(step === 1 ? "k_used" : "k_usedw"), SHV.bars({ cats, rgb, fmt: (v) => nf(v, v < 10 ? 1 : 0), avg: rate ? rate * step : 0 })));
+      const xs = P.map((p) => p.x), lo = Math.min(...xs), hi = Math.max(...xs);
+      out.push(SHV.box(t("k_sum"), SHV.stats([
+        { l: t("k_s_now"), v: fq(x), s: qty && cur.p !== null ? `${nf(cur.p)} %` : "" },
+        rate ? { l: t("k_s_use"), v: fq(rate) } : null,
+        rate && !pool && x / rate < 400 ? { l: t("k_s_left"), v: nf(x / rate), c: x / rate < 14 ? LOW : null } : null,
+        adds.length ? { l: t("k_s_in"), v: `+${fq(inSum)}`, c: "74,222,128" } : null,
+        { l: t("k_s_lo"), v: fq(lo), s: date(P[xs.indexOf(lo)].t) },
+        { l: t("k_s_hi"), v: fq(hi), s: date(P[xs.indexOf(hi)].t) },
+      ])));
+      if (adds.length) out.push(SHV.box(t(rain ? "k_ins" : "k_refills"), SHV.list(adds.slice().reverse().map((e) => ({ b: date(e.at), s: WI.time(e.at, fl), v: `+${fq(e.add)}`, c: rain ? rgb : "74,222,128" })))));
+      return out;
     }
   }
 
@@ -672,6 +788,7 @@ ${LY.CSS}
       ] },
       { name: "name", selector: { text: {} } },
       { name: "layout", selector: sel(LY.opts(lg)) },
+      { name: "tap_action", selector: SHV.tapSel(lg) },
       { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },
       { name: "animations", selector: WS.animSel(lg) },
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
