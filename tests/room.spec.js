@@ -176,7 +176,7 @@ test.describe("room card", () => {
 
   test("in Spanish", async ({ page }) => {
     await openCard(page, { card: "room-wow-card", lang: "es" });
-    await room(page, { lights: [["Lámpara del salón", true], ["Techo", true]], pres: -25 });
+    await room(page, { lights: [["Lámpara del salón", true], ["Techo", true]], pres: -25 }); // lang-allow: Spanish names on purpose
     await expect(note(page)).toHaveText("2 luces encendidas y no hay nadie");
     await expect(card(page).locator(".note span")).toHaveText("No hay nadie desde hace 25 min.");
   });
