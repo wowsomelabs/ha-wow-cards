@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.0...v1.5.1) (2026-12-21)
+
+
+### Bug fixes
+
+* **sheet:** end a tank's level axis at its capacity ([a72a008](https://github.com/wowsomelabs/ha-wow-cards/commit/a72a008800fb661afc46a2838efc6fe436d8709b))
+
 ## [1.5.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 
