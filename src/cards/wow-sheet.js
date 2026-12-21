@@ -182,12 +182,23 @@
   const stat = (hass, ids, t0, t1, period, extra) => hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period, types: ["mean", "min", "max", "change"], ...(extra || {}) }).then((r) => r || {});
 
   /* Axis ticks: about n round numbers between lo and hi. */
-  function ticks(lo, hi, n, int) {
-    const raw = (hi - lo) / n || 1, mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    const step = Math.max(int ? 1 : 0, [1, 2, ...(int ? [] : [2.5]), 5, 10].map((m) => m * mag).find((x) => x >= raw) || raw);
-    const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
-    for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(6));
-    return { lo: a, hi: b, step, ticks: out };
+  function ticks(lo, hi, n, int, cap) {
+    const nice = (k) => {
+      const raw = (hi - lo) / k || 1, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      return Math.max(int ? 1 : 0, [1, 2, ...(int ? [] : [2.5]), 5, 10].map((m) => m * mag).find((x) => x >= raw) || raw);
+    };
+    const make = (step, top) => {
+      const a = Math.floor(lo / step) * step, b = top ?? Math.ceil(hi / step) * step, out = [];
+      for (let v = a; v <= b + 1e-9 * step; v += step) out.push(+v.toFixed(6));
+      return { lo: a, hi: b, step, ticks: out };
+    };
+    if (!cap) return make(nice(n));
+    // A hard top (a tank's capacity): the axis ends there, with round steps that reach it if they can.
+    for (const k of [n, n + 1, n - 1, n + 2]) {
+      const st = nice(k), q = hi / st;
+      if (k > 1 && Math.abs(q - Math.round(q)) < 1e-9) return make(st);
+    }
+    return make(nice(n), hi);
   }
   /* Smooth line through points that never overshoots. */
   function mono(p) {
@@ -367,7 +378,7 @@
       if (!vals.length) { host.replaceChildren(E("div", "empty", T(this.lg, "no_data"))); return; }
       let mn = sp.min ?? Math.min(...vals), mx = Math.max(sp.max ?? -Infinity, ...vals);
       if (mx - mn < 1e-9) { mn -= 1; mx += 1; }
-      const tk = ticks(mn, sp.max != null && mx <= sp.max ? sp.max : mx + (mx - mn) * 0.06, 4), Y = (v) => top + (1 - (v - tk.lo) / (tk.hi - tk.lo || 1)) * ph, gid = `s${++GID}`;
+      const cap = sp.max != null && mx <= sp.max, tk = ticks(mn, cap ? sp.max : mx + (mx - mn) * 0.06, 4, false, cap), Y = (v) => top + (1 - (v - tk.lo) / (tk.hi - tk.lo || 1)) * ph, gid = `s${++GID}`;
       const { svg, tip, defs } = this._svg(host, W, H);
       for (const b of sp.bands || []) {
         const ya = Y(clamp(b.b, tk.lo, tk.hi)), yb = Y(clamp(b.a, tk.lo, tk.hi));
