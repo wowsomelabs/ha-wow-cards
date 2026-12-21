@@ -134,4 +134,19 @@ test.describe("tank fullscreen view", () => {
     expect(text).toMatch(/uses about 1[34] L a day/);
     expect(text).toContain("refilled once");
   });
+  test("the level axis ends at the tank's capacity, not at the next round number", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "tank-wow-card", lang: "en" });
+    await tank(page, { name: "Rainwater tank", v: 64, curve: (h) => 64 + (1.2 * h) / 24, config: { capacity: 5000 } });
+    await page.locator("tank-wow-card").click();
+    const sheet = page.locator("wow-sheet");
+    const level = () => sheet.evaluate((el) => {
+      const svg = [...el.shadowRoot.querySelectorAll("svg")].find((s) => s.querySelector("text.ax"));
+      return svg ? [...svg.querySelectorAll("text.ax")].map((t) => t.textContent) : [];
+    });
+    await expect.poll(async () => (await level()).length).toBeGreaterThan(1);
+    const axis = await level();
+    expect(axis.at(-1)).toMatch(/^5[,.]?000/);
+    expect(axis.join(" ")).not.toMatch(/6[,.]?000/);
+  });
 });
