@@ -108,8 +108,9 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     callApi: async () => ({}),
     callService: async () => {},
     connection,
-    entities: {},
-    areas: {},
+    // The living room for the room card; the other cards read no area from here.
+    entities: Object.fromEntries(["light.l", "binary_sensor.win", "sensor.h", "climate.c", "sensor.p"].map((id) => [id, { entity_id: id, area_id: "living_room" }])),
+    areas: { living_room: { area_id: "living_room", name } },
     devices: {},
     formatEntityState: (s) => s.state,
     formatEntityAttributeValue: (s, a) => String(s.attributes[a] ?? ""),
@@ -146,4 +147,5 @@ export const CONFIGS = {
   "appliance-wow-card": { entity: "sensor.p" },
   "air-wow-card": { entity: "sensor.co2" },
   "tank-wow-card": { entity: "sensor.t" },
+  "room-wow-card": { area: "living_room" },
 };

@@ -214,4 +214,11 @@ export const CARDS = [
     deps: ["layout", "sheet", "core"],
     cards: [{ type: "tank-wow-card", name: "Tank WOW Card", description: "Tanks of water, rainwater, heating oil, gas or pellets and pools: the level as a liquid, the days left, refills and rain, and when to order." }],
   },
+  {
+    id: "room",
+    file: "room-wow-card.js",
+    tags: ["room-wow-card"],
+    deps: ["layout", "sheet", "core"],
+    cards: [{ type: "room-wow-card", name: "Room WOW Card", description: "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off." }],
+  },
 ];

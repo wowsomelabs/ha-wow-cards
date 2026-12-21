@@ -89,6 +89,7 @@ const DASH = {
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "room-wow-card": { area: "Living room" },
   "tank-wow-card": { entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
   "air-wow-card": { entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
   "appliance-wow-card": { entity: "sensor.washing_machine_plug_power" },
@@ -202,6 +203,9 @@ const sections = GROUPS.map(([heading, g]) => ({
 const areaList = await conn.call({ type: "config/area_registry/list" });
 const bedroom = areaList.find((a) => a.name === "Bedroom") || (await conn.call({ type: "config/area_registry/create", name: "Bedroom" }));
 for (const id of ["sensor.bedroom_co2", "sensor.bedroom_pm2_5", "binary_sensor.bedroom_window"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: bedroom.area_id });
+// The living room's lamp and temperature in their area, for the room card (which takes the area by its name).
+const living = areaList.find((a) => a.name === "Living room") || (await conn.call({ type: "config/area_registry/create", name: "Living room" }));
+for (const id of ["light.living_room_lamp", "sensor.living_room_temperature"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: living.area_id });
 await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air, tanks] } });
 conn.close();
 

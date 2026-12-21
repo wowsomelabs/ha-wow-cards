@@ -74,6 +74,7 @@ const CARDS = {
   "appliance-wow-card": ["appliance", "Washing machine plug power"],
   "air-wow-card": ["air", "Bedroom air"],
   "tank-wow-card": ["tank", "Rainwater cistern"],
+  "room-wow-card": ["room", "Living room"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -115,6 +116,8 @@ const STORY = {
   "tank-wow-card": [[1.2, { "sensor.rain_cistern": { state: "3260" } }], [2, { "sensor.rain_cistern": { state: "3340" } }], [2.8, { "sensor.rain_cistern": { state: "3430" } }], [3.6, { "sensor.rain_cistern": { state: "3520" } }]],
   "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
   "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
+  // Evening in the living room: someone comes in, the lamps light up one by one, and the window opens.
+  "room-wow-card": [[0.7, { "binary_sensor.living_presence": { state: "on" } }], [1.4, { "light.l": { state: "on", brightness: 220 } }], [2.2, { "light.reading": { state: "on", brightness: 200 } }], [3, { "binary_sensor.win": { state: "on" } }]],
 };
 
 /*
@@ -128,6 +131,22 @@ const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.3
 const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
 const BAT = (v, friendly_name) => [String(v), { device_class: "battery", unit_of_measurement: "%", friendly_name }];
 const EXTRA = {
+  // The living room at night, lights off and nobody in yet; the heating keeps it warm.
+  "room-wow-card": {
+    config: { area: "living_room" },
+    reg: { entities: Object.fromEntries(["light.reading", "light.ceiling", "binary_sensor.living_presence", "sensor.living_t"].map((id) => [id, { entity_id: id, area_id: "living_room" }])) },
+    states: {
+      "light.l": ["off", { friendly_name: "Living room lamp", rgb_color: [255, 150, 70] }],
+      "light.reading": ["off", { friendly_name: "Reading lamp", color_temp_kelvin: 4200 }],
+      "light.ceiling": ["off", { friendly_name: "Living room ceiling" }],
+      "binary_sensor.living_presence": ["off", { device_class: "occupancy", friendly_name: "Living room presence" }],
+      "binary_sensor.win": ["off", { device_class: "window", friendly_name: "Living room window" }],
+      "sensor.living_t": ["21.4", { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Living room temperature" }],
+      "sensor.h": ["48", { device_class: "humidity", unit_of_measurement: "%", friendly_name: "Living room humidity" }],
+      "sensor.p": ["140", { device_class: "power", unit_of_measurement: "W", friendly_name: "TV power" }],
+      "sun.sun": ["below_horizon", {}],
+    },
+  },
   // Maintenance: a battery runs low during the recording, next to an update waiting to be installed.
   "radar-wow-card#care": {
     height: 250,

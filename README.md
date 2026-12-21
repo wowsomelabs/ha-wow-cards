@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  25 animated dashboard cards that react to what your home is doing.<br>
-  Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
+  26 animated dashboard cards that react to what your home is doing.<br>
+  Rooms · Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
 </p>
 
 <p align="center">
@@ -53,6 +53,7 @@
 | <img src="docs/images/person.gif" width="200"> | [`person-wow-card`](#person-wow-card) | Who is home: a ring that closes on arrival and opens with distance |
 | <img src="docs/images/radar.gif" width="200"> | [`radar-wow-card`](#radar-wow-card) | What is happening now: open doors and windows, presence, leaks or lights on, in a live list |
 | <img src="docs/images/migrator.gif" width="200"> | [`wow-migrator-card`](#wow-migrator-card) | Swaps the cards on your dashboards for WOW Cards, with side-by-side preview, backup and undo |
+| <img src="docs/images/room.gif" width="200"> | [`room-wow-card`](#room-wow-card) | A whole room from its area: it glows with its lamps' real colour, someone sits on the sofa when there is, and it only speaks up when something is off |
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
@@ -71,7 +72,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 25 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 26 cards, plus the settings card.
 
 ### Manual
 
@@ -634,6 +635,31 @@ price: 1.05
 | `animations` | `true` | Ripples, bubbles and rain while the level changes; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
+### room-wow-card
+
+A whole room in one card. Pick one of your Home Assistant areas and nothing else: the card finds what is in it (lights, presence and motion sensors, windows and doors, the thermostat, temperature, humidity, power sensors and media players) and leaves out hidden and configuration entities.
+
+- **The room, drawn alive:** it glows with the real colour and brightness of each lamp, someone sits on the sofa while the room is occupied, the window swings open with its sensor, and the radiator warms up while heating. At night the window shows the stars, and the room goes dark when every light is off.
+- **What matters now, in a few words:** «Someone is here · 2 lights on», «Empty for 40 min · Lights off». It only speaks up when something is off: «2 lights on and nobody here» after a quarter of an hour, or «Window open with the heating on».
+- **A tap on a lamp switches it;** a tap on the room opens its day.
+- **Presence that makes sense:** a presence sensor wins over motion (someone sitting still is still there), and a motion sensor counts for 10 minutes after it settles.
+- **Light groups** whose lamps are in the room too are left out, so nothing counts twice.
+
+```yaml
+type: custom:room-wow-card
+area: living_room
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `area` | required | The Home Assistant area (its id or its name) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the temperature and the room's state in one line), `compact` (6 × 2), `tile` (6 × 3, with the lamps), `wide` (12 × 2, the state and the lamps beside the drawing), `full` (everything) |
+| `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours or 7 days: presence, every light, the windows and the climate on one timeline, the temperature and humidity, how long the lights were on with nobody there, the energy used, and everything in the room now), `more-info`, `none` |
+| `name` | the area's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The breeze at an open window and the heat over the radiator; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -641,7 +667,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 25 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 26 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.
