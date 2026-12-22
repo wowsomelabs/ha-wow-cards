@@ -105,7 +105,7 @@ jobs:
         run: npm run build:check
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
-      - name: Package the archive the Marketplace installs
+      - name: Package the files the Marketplace and HACS install
         run: scripts/ops/pack-release.sh
       - name: Build provenance attestation
         id: attest
@@ -113,7 +113,7 @@ jobs:
         with:
           subject-path: |
             dist/*.js
-            wow-cards.zip
+            release-assets/wow-cards.zip
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -121,4 +121,4 @@ jobs:
         # The signed provenance also goes on the release, where verifiers and OpenSSF Scorecard look for it.
         run: |
           cp "$BUNDLE" "wow-cards-${TAG}.sigstore.json"
-          gh release upload "$TAG" wow-cards.zip "wow-cards-${TAG}.sigstore.json" --clobber
+          gh release upload "$TAG" release-assets/* "wow-cards-${TAG}.sigstore.json" --clobber
