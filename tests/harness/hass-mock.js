@@ -121,6 +121,7 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
 
 /* Minimal configuration for each card to render against the simulated Home Assistant. */
 export const CONFIGS = {
+  "wow-badge": { entity: "sensor.soc" },
   "energy-wow-card": { entity: "sensor.p" },
   "battery-wow-card": { entity: "sensor.soc", power_entity: "sensor.batt_p" },
   "energy-flow-wow-card": { solar_entity: "sensor.p", grid_buy_entity: "sensor.total", grid_sell_entity: "sensor.grid_out", battery_power_entity: "sensor.batt_p", battery_soc_entity: "sensor.soc" },

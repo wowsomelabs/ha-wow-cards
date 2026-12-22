@@ -5,7 +5,7 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  26 animated dashboard cards that react to what your home is doing.<br>
+  26 animated dashboard cards, and badges, that react to what your home is doing.<br>
   Rooms · Energy · Battery · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
 </p>
 
@@ -661,6 +661,41 @@ area: living_room
 | `name` | the area's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The breeze at an open window and the heat over the radiator; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+### wow-badge
+
+Badges for the top of a view and for section headings that draw what they show, instead of a grey pill with an icon:
+
+- **A battery** fills in its colour and turns orange and then red as it runs low; with `charging_entity`, a bolt shows while it charges.
+- **A temperature** takes the colour of its scale, the same as the temperature card: a room, the outdoors and hot water each read differently («22 °C» is comfortable indoors and mild outdoors).
+- **Power** pulses faster the more it draws, reads kW from a kilowatt («2.54 kW») and turns green while it is exported.
+- **Humidity** fills a drop, **a range** in km drives a small car, **current and voltage** draw a wave, and **doors, windows and motion** glow while they are on.
+- **The last 24 hours** are drawn faintly behind the value, with an arrow when it rose or fell in the last hour.
+- **A tap** opens its fullscreen view: the history of 24 hours, 7 or 30 days, with its lowest, highest and average (or, for something that switches, when and how long it was on).
+
+In a view's badges it is a pill; in a section heading's badges it is drawn inline, like Home Assistant's own.
+
+```yaml
+badges:
+  - type: custom:wow-badge
+    entity: sensor.car_battery
+    charging_entity: binary_sensor.car_charging
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Any entity |
+| `kind` | `auto` | The drawing: `battery`, `temperature`, `humidity`, `power`, `energy`, `electric`, `distance`, `binary`, `value`; automatic from the device class and unit |
+| `name` | entity name | Name, shown with `show_name` |
+| `show_name` | `false` | The name above the value |
+| `icon` | – | Home Assistant's icon instead of the drawing |
+| `graph` | `true` | The last 24 hours behind the value |
+| `charging_entity` | – | A sensor that says the battery is charging |
+| `color` | `auto` | `blue`, `green`, `yellow`, `amber`, `red`, `pink`, `teal`, `violet`, `grey` or `#hex` |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | Off keeps the drawings still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
 ## Quality you can check

@@ -221,4 +221,13 @@ export const CARDS = [
     deps: ["layout", "sheet", "core"],
     cards: [{ type: "room-wow-card", name: "Room WOW Card", description: "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off." }],
   },
+  {
+    id: "badge",
+    file: "wow-badge.js",
+    tags: ["wow-badge", "wow-badge-editor"],
+    deps: ["core", "tariff", "sheet"],
+    cards: [],
+    // badges: entries for Home Assistant's badge picker (window.customBadges), for views and headings
+    badges: [{ type: "wow-badge", name: "WOW Badge", description: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind." }],
+  },
 ];
