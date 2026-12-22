@@ -48,14 +48,14 @@ jobs:
           git commit -m "chore: beta v$VERSION"
           git tag "v$VERSION"
           git push origin "v$VERSION"
-      - name: Package the archive the Marketplace installs
+      - name: Package the files the Marketplace and HACS install
         run: scripts/ops/pack-release.sh
       - id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/*.js
-            wow-cards.zip
+            release-assets/wow-cards.zip
       - name: Create pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,5 +63,5 @@ jobs:
         # The signed provenance also goes on the release, where verifiers and OpenSSF Scorecard look for it.
         run: |
           cp "$BUNDLE" "wow-cards-v${VERSION}.sigstore.json"
-          gh release create "v$VERSION" wow-cards.zip "wow-cards-v${VERSION}.sigstore.json" --prerelease --verify-tag \
+          gh release create "v$VERSION" release-assets/* "wow-cards-v${VERSION}.sigstore.json" --prerelease --verify-tag \
             --title "v$VERSION (beta)" --generate-notes

@@ -34,7 +34,7 @@ jobs:
       - run: npm ci
       - name: Build
         run: npm run build
-      - name: Release archive the Marketplace can install
+      - name: Release files the Marketplace and HACS can install
         run: scripts/ops/pack-release.sh
       - name: Lint and security ratchet (unescaped HTML sinks may only decrease)
         run: npm run lint
@@ -89,6 +89,30 @@ jobs:
           name: report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 14
+
+  # The oldest supported Home Assistant only installs loose .js files, newer ones the ZIP.
+  marketplace:
+    name: Marketplace install (Home Assistant ${{ matrix.ha }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        ha: ["2026.11.3", stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: scripts/ops/pack-release.sh
+      - name: Install the release through the Marketplace
+        run: node tests/ha-smoke/marketplace.mjs ${{ matrix.ha }}
 
   hacs:
     name: HACS / Marketplace validation
