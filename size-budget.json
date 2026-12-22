@@ -23,5 +23,6 @@
   "meter": 13.5,
   "appliance": 18.5,
   "air": 17.5,
-  "tank": 19
+  "tank": 19,
+  "room": 16
 }
