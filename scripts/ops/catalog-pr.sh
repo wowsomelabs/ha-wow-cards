@@ -18,6 +18,10 @@ step "Fork and change"
 WORK=$(mktemp -d)
 gh repo fork hacs/default --clone=false >/dev/null 2>&1 || true
 ME=$(gh api user -q .login)
+# The commit is public: sign it with GitHub's noreply address, never with the machine's own email.
+NOREPLY=$(gh api user -q '"\(.id)+\(.login)@users.noreply.github.com"')
+[[ "$NOREPLY" =~ ^[0-9]+\+.+@users\.noreply\.github\.com$ ]] || die "Could not work out your GitHub noreply address"
+export GIT_AUTHOR_EMAIL="$NOREPLY" GIT_COMMITTER_EMAIL="$NOREPLY"
 gh repo clone "$ME/default" "$WORK/default" -- --depth 1 -q
 cd "$WORK/default" || exit 1
 git remote add upstream https://github.com/hacs/default.git 2>/dev/null || true
