@@ -1576,6 +1576,7 @@ class ControlWowDialog extends HTMLElement {
     }
     e.ov.classList.toggle("noanim", c.animations === false);
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card._moreInfo(i); this.close(); });
     e.cancel.addEventListener("click", () => { vibrate(8); card._do(i, "cancel"); });
     this._bindMain();

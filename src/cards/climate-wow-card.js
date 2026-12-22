@@ -1196,6 +1196,7 @@ class ClimateWowDialog extends HTMLElement {
     this._dial = new CwcDial($(".hdial"), { big: true, draggable: true, animations: c.animations,
       onInput: (v) => card._setPend(v, false), onCommit: (v) => card._setPend(v, true) });
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: c.entity } })); this.close(); });
     $(".hbts .up").addEventListener("click", () => card.nudge(1));
     $(".hbts .dn").addEventListener("click", () => card.nudge(-1));

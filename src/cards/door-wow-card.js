@@ -1286,6 +1286,7 @@ class DoorWowDialog extends HTMLElement {
     this._el.svg = this._el.dw.querySelector("svg");
     this._el.svg.classList.add("nt");
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: c.entity } })); this.close(); });
     bindHold(this._el.act, { need: () => card._needHold(card.state().next), fire: () => card.act(card.state().next), hint: () => card._hint() });
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));

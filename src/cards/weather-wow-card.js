@@ -1558,6 +1558,7 @@ class WeatherWowDialog extends HTMLElement {
     if (this.m.scene.storm && this.m.config.animations !== false) this._scheduleBolt();
 
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => {
       card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this.m.config.entity } }));
       this.close();
