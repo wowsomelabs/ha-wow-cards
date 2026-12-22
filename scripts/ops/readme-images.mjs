@@ -75,6 +75,7 @@ const CARDS = {
   "air-wow-card": ["air", "Bedroom air"],
   "tank-wow-card": ["tank", "Rainwater cistern"],
   "room-wow-card": ["room", "Living room"],
+  "ev-wow-card": ["ev", "Car"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -117,6 +118,8 @@ const STORY = {
   "meter-wow-card": [[1, { "sensor.water_meter": { state: "312.5001" } }], [2, { "sensor.water_meter": { state: "312.5002" } }], [3, { "sensor.water_meter": { state: "312.5003" } }]],
   "water-wow-card": [[1, { "binary_sensor.bath_leak": { state: "on" } }], [3.2, { "valve.main": { state: "closed" } }]],
   // Evening in the living room: someone comes in, the lamps light up one by one, and the window opens.
+  // Home at night: the car is plugged in, it starts charging, energy runs down the cable and the battery rises.
+  "ev-wow-card": [[0.8, { "sensor.car_charging": { state: "charging" }, "binary_sensor.wallbox_charging": { state: "on" }, "sensor.wallbox_charge_power": { state: "7100" } }], [1.8, { "sensor.car_battery": { state: "68" }, "sensor.car_range": { state: "282" } }], [2.8, { "sensor.car_battery": { state: "72" }, "sensor.car_range": { state: "299" } }]],
   "room-wow-card": [[0.7, { "binary_sensor.living_presence": { state: "on" } }], [1.4, { "light.l": { state: "on", brightness: 220 } }], [2.2, { "light.reading": { state: "on", brightness: 200 } }], [3, { "binary_sensor.win": { state: "on" } }]],
 };
 
@@ -131,6 +134,17 @@ const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.3
 const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
 const BAT = (v, friendly_name) => [String(v), { device_class: "battery", unit_of_measurement: "%", friendly_name }];
 const EXTRA = {
+  // Plugged in at night with no sun, waiting; the story starts the charge.
+  "ev-wow-card": {
+    config: { entity: "sensor.car_battery", name: "Titan" },
+    states: {
+      "sensor.car_charging": ["stopped", { device_class: "enum", options: ["charging", "complete", "disconnected", "stopped"] }],
+      "binary_sensor.wallbox_charging": ["off", { device_class: "battery_charging" }],
+      "sensor.wallbox_charge_power": ["0", W],
+      "sensor.wallbox_photovoltaic_power": ["0", W],
+      "sensor.wallbox_charge_energy": ["0", { device_class: "energy", unit_of_measurement: "kWh" }],
+    },
+  },
   // The living room at night, lights off and nobody in yet; the heating keeps it warm.
   "room-wow-card": {
     config: { area: "living_room" },

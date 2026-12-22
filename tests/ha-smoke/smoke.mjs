@@ -90,6 +90,7 @@ const DASH = {
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
   "room-wow-card": { area: "Living room" },
+  "ev-wow-card": { entity: "sensor.car_battery" },
   "tank-wow-card": { entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
   "air-wow-card": { entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
   "appliance-wow-card": { entity: "sensor.washing_machine_plug_power" },
@@ -187,7 +188,7 @@ const tanks = { title: "Tanks", path: "tanks", type: "sections", max_columns: 2,
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
 // edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
 const GROUPS = [
-  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
+  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card", "ev-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
   ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "air-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
