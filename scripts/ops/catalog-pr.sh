@@ -23,10 +23,15 @@ cd "$WORK/default" || exit 1
 git remote add upstream https://github.com/hacs/default.git 2>/dev/null || true
 git fetch -q --depth 1 upstream master && git checkout -q -B "add-${SLUG//\//-}" upstream/master
 grep -qi "\"$SLUG\"" plugin && die "$SLUG is already listed"
+# Only inserts our entry: the catalogue compares by character code, not by locale, and re-sorting
+# the list any other way would move other people's entries and fail its check.
 SLUG="$SLUG" node -e '
   const fs=require("fs"); const l=JSON.parse(fs.readFileSync("plugin","utf8"));
-  l.push(process.env.SLUG); l.sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+  const key=process.env.SLUG.toLowerCase(), at=l.findIndex((x)=>x.toLowerCase()>key);
+  l.splice(at<0?l.length:at,0,process.env.SLUG);
   fs.writeFileSync("plugin", JSON.stringify(l,null,2)+"\n");'
+python3 scripts/is_sorted.py >/dev/null || die "The catalogue's own order check fails"
+[[ "$(git diff --numstat)" == $'1\t0\tplugin' ]] || die "The change must be one added line in plugin: $(git diff --numstat)"
 git commit -qam "Add $SLUG"
 git push -q -u origin HEAD
 ok "Branch ready in $ME/default"
