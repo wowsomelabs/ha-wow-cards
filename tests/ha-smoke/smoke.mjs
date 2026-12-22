@@ -197,7 +197,8 @@ const placed = new Set(GROUPS.flatMap(([, g]) => g));
 GROUPS.at(-1)[1].push(...types.filter((t) => !placed.has(t)));
 const sections = GROUPS.map(([heading, g]) => ({
   type: "grid",
-  cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
+  // The first heading carries WOW badges, as Home Assistant's heading badges
+  cards: [{ type: "heading", heading, ...(heading === GROUPS[0][0] ? { badges: [{ type: "custom:wow-badge", entity: "sensor.living_room_temperature" }, { type: "custom:wow-badge", entity: "sensor.battery_soc" }] } : {}) }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
 }));
 // The bedroom's sensors and window in one area, so the air card finds the particles next to the CO₂.
 const areaList = await conn.call({ type: "config/area_registry/list" });
@@ -206,7 +207,7 @@ for (const id of ["sensor.bedroom_co2", "sensor.bedroom_pm2_5", "binary_sensor.b
 // The living room's lamp and temperature in their area, for the room card (which takes the area by its name).
 const living = areaList.find((a) => a.name === "Living room") || (await conn.call({ type: "config/area_registry/create", name: "Living room" }));
 for (const id of ["light.living_room_lamp", "sensor.living_room_temperature"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: living.area_id });
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air, tanks] } });
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections, badges: [{ type: "custom:wow-badge", entity: "sensor.battery_soc" }, { type: "custom:wow-badge", entity: "sensor.living_room_temperature", name: "Living room", show_name: true }, { type: "custom:wow-badge", entity: "sensor.solar_power" }] }, doors, safety, appliances, air, tanks] } });
 conn.close();
 
 const browser = await chromium.launch();
@@ -277,6 +278,19 @@ const fan = await page.evaluate(async () => {
 const fanOk = fan.level && fan.spins && /66 %/.test(fan.sub || "") && fan.after === 76;
 report.push(`${fanOk ? "✓" : "✗"} fan speed from the Control card ${JSON.stringify(fan)}`);
 if (!fanOk) fail = true;
+// WOW badges: drawn as pills in the view's badges and inline in the heading
+const badgesSeen = await page.evaluate(() => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const all = deep(document, "wow-badge");
+  return { pill: all.filter((b) => !b.classList.contains("inline") && b.shadowRoot?.querySelector(".v")?.textContent).length, inline: all.filter((b) => b.classList.contains("inline") && b.shadowRoot?.querySelector(".v")?.textContent).length, picker: (window.customBadges || []).some((b) => b.type === "wow-badge") };
+});
+const badgesOk = badgesSeen.pill === 3 && badgesSeen.inline === 2 && badgesSeen.picker;
+report.push(`${badgesOk ? "✓" : "✗"} WOW badges in the view and the heading ${JSON.stringify(badgesSeen)}`);
+if (!badgesOk) fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));

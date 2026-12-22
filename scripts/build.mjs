@@ -50,11 +50,12 @@ const manifest = {
   docs: REPO ? `${REPO}#` : "",
   chunks,
   cards: CARDS.flatMap((c) => c.cards),
+  badges: CARDS.flatMap((c) => c.badges || []),
 };
 
 const loaderSrc = readFileSync(join(ROOT, "src/loader/wow-cards.js"), "utf8")
   .replace("__WOW_VERSION__", VERSION)
-  .replace("const MANIFEST = __WOW_MANIFEST__;", "const MANIFEST = " + JSON.stringify({ docs: manifest.docs, chunks: Object.fromEntries(Object.entries(chunks).map(([k, v]) => [k, { file: v.file, tags: v.tags, deps: v.deps }])), cards: manifest.cards }) + ";");
+  .replace("const MANIFEST = __WOW_MANIFEST__;", "const MANIFEST = " + JSON.stringify({ docs: manifest.docs, chunks: Object.fromEntries(Object.entries(chunks).map(([k, v]) => [k, { file: v.file, tags: v.tags, deps: v.deps }])), cards: manifest.cards, badges: manifest.badges }) + ";");
 const loader = (await transform(loaderSrc, { loader: "js", format: "esm", minify: true, target: "es2020", legalComments: "inline" })).code;
 out.set("wow-cards.js", `/* WOW Cards ${VERSION} · ${REPO || "ha-wow-cards"} · MIT */\n${loader}`);
 out.set("wow-cards-all.js", `/* WOW Cards ${VERSION} · eager loader for every card · MIT */\nimport "./wow-cards.js";\nawait globalThis.__wowLoader.loadAll();\n`);

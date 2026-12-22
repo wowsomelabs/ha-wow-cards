@@ -1,0 +1,159 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { openCard, checkSheet } from "./helpers.js";
+
+/* WOW Badge: a badge that draws what it shows, for a view's badges and a heading's badges. */
+const NOW = new Date(2026, 11, 16, 21, 0, 0).getTime();
+
+/* One badge per config, side by side as in a view, each with its own entity.
+ * states: { id: [state, attributes] }; hist: { id: [[minutes ago, value]] } for the line behind. */
+const badges = (page, { states = {}, hist = {}, configs = [], heading = false, theme = "dark", lang = "en" }) => page.evaluate(({ states, hist, configs, heading, theme, lang, NOW }) => {
+  const base = window.__hass, iso = new Date(NOW - 30 * 60e3).toISOString();
+  const S = { ...base.states };
+  for (const [id, [state, attributes]] of Object.entries(states)) S[id] = { entity_id: id, state: String(state), attributes, last_changed: iso, last_updated: iso };
+  window.__calls = [];
+  const hass = { ...base, language: lang, locale: { ...(base.locale || {}), language: lang }, states: S, themes: { ...base.themes, darkMode: theme === "dark" },
+    callService: async (...a) => window.__calls.push(a),
+    callWS: async (m) => {
+      if (m.type === "history/history_during_period") return Object.fromEntries(m.entity_ids.map((id) => [id, (hist[id] || []).map(([ago, v]) => ({ s: String(v), lu: (NOW - ago * 60e3) / 1000 }))]));
+      return base.callWS(m);
+    } };
+  const slot = document.querySelector("#slot");
+  slot.replaceChildren();
+  slot.style.cssText = "width:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+  configs.forEach((c) => {
+    const b = document.createElement("wow-badge");
+    // Home Assistant puts a heading's badge inside hui-heading-badge
+    const holder = heading ? document.createElement("hui-heading-badge") : document.createElement("div");
+    holder.append(b);
+    slot.append(holder);
+    b.setConfig({ type: "custom:wow-badge", ...c });
+    b.hass = hass;
+  });
+  window.__badgeHass = hass;
+}, { states, hist, configs, heading, theme, lang, NOW });
+const badge = (page, i = 0) => page.locator("wow-badge").nth(i);
+const rgb = (page, i = 0) => badge(page, i).locator(".b").evaluate((e) => e.style.getPropertyValue("--rgb"));
+
+test.describe("wow badge", () => {
+  if (process.env.LOOK) test.use({ deviceScaleFactor: 3 });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "wow-badge", lang: "en" });
+  });
+
+  test("a battery fills in its colour, turns red when low and shows a bolt while charging", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%", friendly_name: "Car battery" }], "sensor.phone_battery": [9, { device_class: "battery", unit_of_measurement: "%" }], "binary_sensor.car_charging": ["on", { device_class: "battery_charging" }] },
+      configs: [{ entity: "sensor.car_battery", charging_entity: "binary_sensor.car_charging" }, { entity: "sensor.phone_battery" }],
+    });
+    await expect(badge(page, 0).locator(".v")).toHaveText("65 %");
+    expect(await rgb(page, 0)).toBe("74,222,128");
+    // 65 % of the 16-unit body
+    expect(await badge(page, 0).locator(".lq").getAttribute("height")).toBe("10.40");
+    await expect(badge(page, 0).locator(".b")).toHaveClass(/\bchg\b/);
+    expect(await rgb(page, 1)).toBe("248,113,113");
+    await expect(badge(page, 1).locator(".b")).not.toHaveClass(/\bchg\b/);
+  });
+
+  test("a temperature takes the colour of its scale: a room and the outdoors read differently", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.living_t": [22, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Living room" }], "sensor.exterior_t": [22, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Exterior" }], "sensor.acs": [55, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "ACS" }] },
+      configs: [{ entity: "sensor.living_t" }, { entity: "sensor.exterior_t" }, { entity: "sensor.acs" }],
+    });
+    await expect(badge(page, 0).locator(".v")).toHaveText("22 °C");
+    expect(await rgb(page, 0)).toBe("163,230,53"); // comfortable indoors
+    expect(await rgb(page, 1)).toBe("163,230,53"); // mild outdoors: the outdoor scale
+    expect(await rgb(page, 2)).not.toBe("163,230,53"); // hot water: its own scale
+  });
+
+  test("power flows faster the more it draws, reads kW from a kilowatt, and goes green when exported", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.home_p": [2540, { device_class: "power", unit_of_measurement: "W" }], "sensor.grid_p": [-800, { device_class: "power", unit_of_measurement: "W" }], "sensor.idle_p": [1, { device_class: "power", unit_of_measurement: "W" }] },
+      configs: [{ entity: "sensor.home_p" }, { entity: "sensor.grid_p" }, { entity: "sensor.idle_p" }],
+    });
+    await expect(badge(page, 0).locator(".v")).toHaveText("2.54 kW");
+    await expect(badge(page, 0).locator(".b")).toHaveClass(/\bon\b/);
+    expect(await rgb(page, 0)).toBe("251,191,36");
+    const spd = (i) => badge(page, i).locator(".b").evaluate((e) => parseFloat(e.style.getPropertyValue("--spd")));
+    expect(await spd(0)).toBeLessThan(await spd(1));
+    expect(await rgb(page, 1)).toBe("74,222,128");
+    await expect(badge(page, 1).locator(".b")).toHaveClass(/\brev\b/);
+    await expect(badge(page, 2).locator(".b")).not.toHaveClass(/\bon\b/);
+  });
+
+  test("a range drives a car, a door glows while open, and any other value just shows", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.tesla_range": [269.9, { device_class: "distance", unit_of_measurement: "km", friendly_name: "Range" }], "binary_sensor.garden_door": ["on", { device_class: "door", friendly_name: "Garden door" }], "sensor.mode": ["BULK", { friendly_name: "Inverter mode" }] },
+      configs: [{ entity: "sensor.tesla_range" }, { entity: "binary_sensor.garden_door" }, { entity: "sensor.mode" }],
+    });
+    await expect(badge(page, 0).locator(".v")).toHaveText("270 km");
+    await expect(badge(page, 0).locator(".car")).toHaveCount(1);
+    await expect(badge(page, 1).locator(".b")).toHaveClass(/\bon\b/);
+    expect(await rgb(page, 1)).toBe("251,146,60");
+    await expect(badge(page, 2).locator(".v")).toHaveText("BULK");
+  });
+
+  test("the last 24 hours are drawn behind, with an arrow when it moved in the last hour", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.living_t": [21.4, { device_class: "temperature", unit_of_measurement: "°C" }] },
+      hist: { "sensor.living_t": [[1440, 19], [600, 20], [120, 20.6], [50, 21.4]] },
+      configs: [{ entity: "sensor.living_t", name: "Living room", show_name: true }],
+    });
+    await expect.poll(() => badge(page).locator(".sp .l").getAttribute("d")).toMatch(/^M0.00 /);
+    await expect(badge(page).locator(".tr")).toHaveText("↑");
+    await expect(badge(page).locator(".nm")).toHaveText("Living room");
+    // No line when asked not to
+    await badges(page, { states: { "sensor.living_t": [21.4, { device_class: "temperature", unit_of_measurement: "°C" }] }, hist: { "sensor.living_t": [[600, 20]] }, configs: [{ entity: "sensor.living_t", graph: false }] });
+    await page.waitForTimeout(300);
+    expect(await badge(page).locator(".sp .l").getAttribute("d")).toBeFalsy();
+  });
+
+  test("in a section heading it is drawn inline, without the pill or the line", async ({ page }) => {
+    await badges(page, { heading: true, states: { "sensor.living_t": [37.8, { device_class: "temperature", unit_of_measurement: "°C" }] }, hist: { "sensor.living_t": [[600, 30]] }, configs: [{ entity: "sensor.living_t" }] });
+    await expect(badge(page)).toHaveClass(/\binline\b/);
+    expect(await badge(page).locator(".b").evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("none");
+    await expect(badge(page).locator(".sp")).toBeHidden();
+  });
+
+  test("a missing entity says so, and Spanish is Spanish", async ({ page }) => {
+    await badges(page, { lang: "es", states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%" }] }, configs: [{ entity: "sensor.nope" }, { entity: "" }, { entity: "sensor.car_battery" }] });
+    await expect(badge(page, 0).locator(".v")).toHaveText("No encontrada");
+    await expect(badge(page, 1).locator(".v")).toHaveText("Elige una entidad");
+    await expect(badge(page, 2).locator(".v")).toHaveText("65 %");
+  });
+
+  test("a tap opens the fullscreen view with its history, lowest, highest and average", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%", friendly_name: "Car battery" }] },
+      hist: { "sensor.car_battery": [[1400, 80], [900, 40], [300, 90], [60, 65]] },
+      configs: [{ entity: "sensor.car_battery" }],
+    });
+    const text = await checkSheet(page, "wow-badge", { name: "badge" });
+    expect(text).toMatch(/Between 40 % and 90 %/);
+    expect(text).toMatch(/Lowest\s*40 %/);
+  });
+
+  test("Home Assistant's badge picker lists it", async ({ page }) => {
+    expect(await page.evaluate(() => (window.customBadges || []).filter((b) => b.type === "wow-badge").length)).toBe(1);
+  });
+
+  for (const theme of ["dark", "light"]) {
+    test(`no axe problems, and nothing spills · ${theme}`, async ({ page }) => {
+      await openCard(page, { card: "wow-badge", lang: "en", theme });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await badges(page, {
+        theme,
+        states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%" }], "sensor.tesla_range": [269.9, { device_class: "distance", unit_of_measurement: "km" }], "sensor.living_t": [20.9, { device_class: "temperature", unit_of_measurement: "°C" }], "sensor.exterior_t": [14.5, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Exterior" }], "sensor.home_p": [446, { device_class: "power", unit_of_measurement: "W" }], "binary_sensor.door": ["on", { device_class: "door" }] },
+        hist: { "sensor.car_battery": [[1400, 80], [600, 50], [30, 65]], "sensor.living_t": [[1400, 19], [60, 20.9]], "sensor.exterior_t": [[1400, 8], [600, 15], [60, 14.5]] },
+        configs: [{ entity: "sensor.car_battery" }, { entity: "sensor.tesla_range" }, { entity: "sensor.living_t" }, { entity: "sensor.exterior_t" }, { entity: "sensor.home_p", name: "Home", show_name: true }, { entity: "binary_sensor.door" }],
+      });
+      await page.waitForTimeout(500);
+      if (process.env.LOOK) await page.locator("#slot").screenshot({ path: `${process.env.LOOK}/badges-${theme}.png` });
+      const over = await page.locator("wow-badge").evaluateAll((bs) => bs.filter((b) => { const e = b.shadowRoot.querySelector(".b"); return e.scrollWidth > e.clientWidth + 1; }).length);
+      expect(over).toBe(0);
+      const r = await new AxeBuilder({ page }).include("#slot").analyze();
+      expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.map((n) => n.failureSummary).join(" ")}`)).toEqual([]);
+    });
+  }
+});
