@@ -873,6 +873,7 @@ class TemperatureWowDialog extends HTMLElement {
     const $ = (s) => r.querySelector(s);
     this._el = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), nm: $(".nm"), dt: $(".dt"), vi: $(".big .vi"), vd: $(".big .vd"), vu: $(".big .vu"), chips: $(".chipsx"), strk: $(".strk"), stoday: $(".stoday"), snow: $(".snow"), szones: $(".szones"), slegend: $(".slegend"), rgs: [...r.querySelectorAll(".rg")], nav: $(".rgs"), upd: $(".upd") };
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: c.entity } })); this.close(); });
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));
     let sx = null, sy = 0;

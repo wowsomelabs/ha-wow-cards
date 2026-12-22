@@ -1240,6 +1240,7 @@ class CoverWowDialog extends HTMLElement {
     this._el.pres.addEventListener("click", (e) => { const b = e.target.closest(".pr"); if (!b || b.hasAttribute("disabled")) return; vibrate(8); card.setPos(+b.dataset.p); });
     this._el.tilt.addEventListener("click", (e) => { const b = e.target.closest(".pr"); if (b) { vibrate(8); card.setTilt(+b.dataset.t); } });
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: c.entity } })); this.close(); });
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));
     this._onKey = (e) => { if (e.key === "Escape") this.close(); };

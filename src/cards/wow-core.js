@@ -23,6 +23,9 @@
  * globalThis.__wowA11y
  *   describe(el, text)       accessible name from the element's visible text (WCAG 2.5.3) and
  *                            `text` (keyboard hints, details that are not shown) as its description.
+ *
+ * globalThis.__wowSwipe(view, scroller, close, base)
+ *                            swipe down to close a full-screen view, as on an iPhone.
  */
 (() => {
   const LANGS = ["es", "en", "ca", "de", "nl", "zh-Hans"];
@@ -179,6 +182,64 @@
     el.setAttribute("aria-describedby", d.id);
   };
   globalThis.__wowA11y = { v: 1, describe };
+
+  /*
+   * Swipe down to close a full-screen view, as on an iPhone. With the view at its top, a finger
+   * pulling down takes it along: it follows the finger, shrinks a little and rounds its corners.
+   * Let go past a quarter of the way, or with a flick, and it closes (its own close, which shrinks
+   * it back into the card); otherwise it springs back. Pulling up, sideways or inside a chart
+   * scrolls or scrubs as before. `base` is the view's own transform, kept underneath.
+   */
+  globalThis.__wowSwipe = (ov, sc, close, base = "") => {
+    if (!ov || ov._sw) return;
+    ov._sw = 1;
+    const st = ov.style;
+    if (matchMedia("(pointer:coarse)").matches) {
+      const g = document.createElement("i");
+      g.className = "wgrab";
+      g.style.cssText = "position:absolute;top:6px;left:calc(50% - 19px);width:38px;height:5px;border-radius:3px;background:currentColor;opacity:.28;z-index:9;pointer-events:none";
+      ov.append(g);
+    }
+    let y0 = null, x0, dy, on, v, lt, ly, H;
+    const top = () => !sc || sc.scrollTop <= 0;
+    const set = (d) => {
+      st.transformOrigin = "50% 0";
+      st.transform = d ? `${base} translateY(${d}px) scale(${1 - Math.min(d / H, 1) * 0.12})` : "";
+      st.borderRadius = d ? `${Math.min(d / 3, 34)}px` : "";
+    };
+    const on2 = (n, f, o) => ov.addEventListener(n, f, o);
+    on2("touchstart", (e) => {
+      const p = e.touches[0];
+      y0 = e.touches.length > 1 || !top() || e.target.closest?.(".chart,input,textarea") ? null : (ly = p.clientY);
+      x0 = p.clientX; dy = v = 0; on = false; lt = e.timeStamp; H = ov.clientHeight || innerHeight; st.transition = "";
+    }, { passive: true });
+    on2("touchmove", (e) => {
+      if (y0 === null) return;
+      const { clientX: x, clientY: y } = e.touches[0], d = y - y0, dx = Math.abs(x - x0);
+      if (!on) {
+        if (d > 8 && d > dx * 1.2 && top()) on = true;
+        else { if (d < -4 || dx > 10) y0 = null; return; }
+      }
+      e.preventDefault();
+      if (e.timeStamp > lt) { v = (y - ly) / (e.timeStamp - lt); lt = e.timeStamp; ly = y; }
+      set((dy = Math.max(0, d - 8)));
+    }, { passive: false });
+    const end = () => {
+      if (y0 === null || !on) return (y0 = null);
+      y0 = null;
+      if (dy > H / 4 || (v > 0.5 && dy > 30)) {
+        const k = [{ transform: st.transform, borderRadius: st.borderRadius }, { transform: base || "none", borderRadius: "14px" }];
+        set(0);
+        ov.animate?.(k, { duration: 360, easing: "cubic-bezier(.4,0,.6,1)" });
+        close();
+      } else {
+        st.transition = "transform .4s cubic-bezier(.2,.9,.3,1.15),border-radius .4s";
+        set(0);
+      }
+    };
+    on2("touchend", end);
+    on2("touchcancel", end);
+  };
 
   /*
    * Settings in three levels: card > this device > home > default.

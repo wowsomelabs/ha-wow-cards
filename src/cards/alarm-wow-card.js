@@ -1009,6 +1009,7 @@ class AlarmWowDialog extends HTMLElement {
     this.shadowRoot.querySelector(".pan").appendChild(c);
     this.shadowRoot.querySelector(".scrim").addEventListener("click", () => this.close());
     c.addEventListener("awc-close", () => this.close());
+    globalThis.__wowSwipe?.(this.shadowRoot.querySelector(".pan"), this.shadowRoot.querySelector(".pan"), () => this.close(), "translate(-50%,-50%)");
     this._prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     document.body.appendChild(this);

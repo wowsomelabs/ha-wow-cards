@@ -1602,6 +1602,7 @@ class EnergyWowDialog extends HTMLElement {
     const $ = (s) => r.querySelector(s);
     this._el = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), hero: $(".hero"), nm: $(".nm"), dt: $(".dt"), rgs: [...r.querySelectorAll(".rg")], nav: $(".rgs"), upd: $(".upd") };
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi")?.addEventListener("click", () => {
       card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: m.entity } }));
       this.close();

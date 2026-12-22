@@ -1347,6 +1347,7 @@ class LightWowDialog extends HTMLElement {
     e.hl.addEventListener("click", () => { vibrate(10); card.toggle(); });
     e.pw.addEventListener("click", () => { vibrate(10); card.toggle(); });
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card._moreInfo(); this.close(); });
     e.seg.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b) { this._tab = b.dataset.m; this._tabTouched = true; vibrate(6); this.refresh(); } });
     e.sws.addEventListener("click", (ev) => { const b = ev.target.closest(".sw"); if (b) { vibrate(8); card.live("hs", [+b.dataset.h, +b.dataset.s], true); } });
