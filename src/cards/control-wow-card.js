@@ -44,7 +44,8 @@ const C_I18N = {
     empty: "Add switches, buttons or timers from the editor.", cancel_timer: "Cancel timer", cancel: "Cancel",
     hold_to: "Hold to {v}", tap_to: "Tap to {v}", tap_details: "Tap to see details",
     det_stats: "double tap or right click: stats", det_info: "double tap or right click: details",
-    aria_enter: ". Enter: {v}", aria_del: ". Delete: cancel the timer", aria_shift: ". Shift + Enter: stats",
+    aria_enter: ". Enter: {v}", aria_del: ". Delete: cancel the timer", aria_shift: ". Shift + Enter: stats", aria_slide: ". Left and right arrows: {v}", sl_fan: "speed", sl_hum: "target humidity",
+    osc: "oscillating", target_h: "target {v} %", now_h: "now {v} %", drying: "drying", humidifying: "humidifying",
     send_fail: "Couldn't send it. Try again.", no_change: "It hasn't changed. Check the device.", no_reply: "No response. Try again.",
     missing: "Can't find {id}", one_moment: "One moment…", since_t: "since {t}",
     activate: "Activate", press: "Press", sending: "Sending…", done: "Done", scene_on: "Scene activated", pressed_now: "Pressed just now",
@@ -102,7 +103,8 @@ const C_I18N = {
     empty: "Añade interruptores, botones o temporizadores desde el editor.", cancel_timer: "Cancelar temporizador", cancel: "Cancelar",
     hold_to: "Mantén pulsado para {v}", tap_to: "Toca para {v}", tap_details: "Toca para ver detalles",
     det_stats: "doble toque o clic derecho: estadísticas", det_info: "doble toque o clic derecho: detalles",
-    aria_enter: ". Intro: {v}", aria_del: ". Supr: cancelar el temporizador", aria_shift: ". Mayúsculas + Intro: estadísticas",
+    aria_enter: ". Intro: {v}", aria_del: ". Supr: cancelar el temporizador", aria_shift: ". Mayúsculas + Intro: estadísticas", aria_slide: ". Flechas izquierda y derecha: {v}", sl_fan: "velocidad", sl_hum: "humedad objetivo",
+    osc: "oscila", target_h: "objetivo {v} %", now_h: "ahora {v} %", drying: "secando", humidifying: "humidificando",
     send_fail: "No se ha podido enviar. Inténtalo de nuevo.", no_change: "No ha cambiado. Revisa el dispositivo.", no_reply: "No ha respondido. Inténtalo de nuevo.",
     missing: "No encuentro {id}", one_moment: "Un momento…", since_t: "desde las {t}",
     activate: "Activar", press: "Pulsar", sending: "Enviando…", done: "Hecho", scene_on: "Escena activada", pressed_now: "Pulsado ahora mismo",
@@ -160,7 +162,8 @@ const C_I18N = {
     empty: "Afegeix interruptors, botons o temporitzadors des de l'editor.", cancel_timer: "Cancel·la el temporitzador", cancel: "Cancel·la",
     hold_to: "Mantén premut per {v}", tap_to: "Toca per {v}", tap_details: "Toca per veure'n els detalls",
     det_stats: "doble toc o clic dret: estadístiques", det_info: "doble toc o clic dret: detalls",
-    aria_enter: ". Retorn: {v}", aria_del: ". Supr: cancel·la el temporitzador", aria_shift: ". Majúscules + Retorn: estadístiques",
+    aria_enter: ". Retorn: {v}", aria_del: ". Supr: cancel·la el temporitzador", aria_shift: ". Majúscules + Retorn: estadístiques", aria_slide: ". Fletxes esquerra i dreta: {v}", sl_fan: "velocitat", sl_hum: "humitat objectiu",
+    osc: "oscil·la", target_h: "objectiu {v} %", now_h: "ara {v} %", drying: "assecant", humidifying: "humidificant",
     send_fail: "No s'ha pogut enviar. Torna-ho a provar.", no_change: "No ha canviat. Revisa el dispositiu.", no_reply: "No ha respost. Torna-ho a provar.",
     missing: "No trobo {id}", one_moment: "Un moment…", since_t: "des de les {t}",
     activate: "Activa", press: "Prem", sending: "Enviant…", done: "Fet", scene_on: "Escena activada", pressed_now: "Premut ara mateix",
@@ -276,6 +279,8 @@ function kindOf(id, st) {
 const W_D = ["light", "fan", "switch", "automation", "siren"];
 const words = (lg, d) => { const g = W_D.includes(d) ? d : "def"; return [T(lg, `w_${g}_on`), T(lg, `w_${g}_off`)]; };
 const LIT = ["light", "switch", "fan", "humidifier"];
+/* Fans and humidifiers draw their own icon (spinning blades, mist) and slide to set their level */
+const OWN_IC = ["fan", "humidifier"];
 const VERB = { on: (d) => (LIT.includes(d) ? "v_on_l" : "v_on"), off: (d) => (LIT.includes(d) ? "v_off_l" : "v_off"), press: (d) => (d === "scene" ? "v_on" : d === "script" ? "v_run" : "v_confirm"), start: () => "v_start", pause: () => "v_pause", stop: () => "v_stop", cancel: () => "v_cancel" };
 
 const ROW_KEYS = ["name", "icon", "color", "confirm", "duration"];
@@ -308,6 +313,8 @@ const IC = {
   up: '<path d="m7 14 5-5 5 5"/>', down: '<path d="m7 10 5 5 5-5"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', chev: '<path d="m9.5 6 6 6-6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  fan: '<g class="bl"><path class="f" d="M12 11.2c-.6-3.4.4-7.3 3.3-7.7 2.2-.3 3.1 2.2 1.5 4-1.3 1.5-3 2.6-4.8 3.7z"/><path class="f" d="M12 11.2c-.6-3.4.4-7.3 3.3-7.7 2.2-.3 3.1 2.2 1.5 4-1.3 1.5-3 2.6-4.8 3.7z" transform="rotate(120 12 12)"/><path class="f" d="M12 11.2c-.6-3.4.4-7.3 3.3-7.7 2.2-.3 3.1 2.2 1.5 4-1.3 1.5-3 2.6-4.8 3.7z" transform="rotate(240 12 12)"/></g><circle cx="12" cy="12" r="1.9"/>',
+  humidifier: '<path d="M12 8.5c2.4 2.8 4.3 5.1 4.3 7.4a4.3 4.3 0 0 1-8.6 0c0-2.3 1.9-4.6 4.3-7.4z"/><circle class="f ms" cx="8.5" cy="5.5" r="1.3"/><circle class="f ms" cx="12" cy="3.6" r="1.5"/><circle class="f ms" cx="15.5" cy="5.5" r="1.3"/>',
 };
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
@@ -414,6 +421,29 @@ ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-sha
 .lt .sb.err{color:#b91c1c}
 .lt .sum{color:color-mix(in srgb,rgb(var(--srgb,${TONE.blue})) 72%,#000)}
 .lt .fl{background:linear-gradient(90deg,rgba(var(--rgb),.2),rgba(var(--rgb),.09))}
+.fi .bl{transform-box:view-box;transform-origin:12px 12px}
+.row.fan.on .fi .bl{animation:spin var(--spd,1s) linear infinite}
+.row.fan.rev .fi .bl{animation-direction:reverse}
+.row.fan.osc.on .fi{animation:sway 3.6s ease-in-out infinite}
+.fi .ms{opacity:0;transform-box:fill-box;transform-origin:center}
+.row.hum.on .fi .ms{opacity:.7;animation:mist var(--mist,2.4s) ease-out infinite}
+.row.hum.on .fi .ms:nth-of-type(2){animation-delay:calc(var(--mist,2.4s) * -.33)}
+.row.hum.on .fi .ms:nth-of-type(3){animation-delay:calc(var(--mist,2.4s) * -.66)}
+.row.hum.dry.on .fi .ms{animation-direction:reverse}
+.row.lv{touch-action:pan-y}
+.row.lv.on .fl,.row.lv.sliding .fl{opacity:1}
+.row.lv .fl{transition:opacity .3s,transform .35s cubic-bezier(.3,.7,.3,1)}
+.row.sliding .fl{transition:none}
+.row.sliding{transform:none !important}
+.row.lv .fl{box-shadow:inset -2px 0 0 rgba(var(--rgb),.5)}
+.ic .fi.own .ico{width:27px;height:27px}
+.l-button .solo .ic .fi.own .ico{width:70%;height:70%}
+.row.solo.lv .fl{inset:auto 14px 9px;height:5px;border-radius:3px;box-shadow:none;background:rgb(var(--rgb))}
+.row.solo.lv::after{content:"";position:absolute;inset:auto 14px 9px;height:5px;border-radius:3px;background:rgba(127,127,127,.18);z-index:-2;opacity:0;transition:opacity .3s}
+.row.solo.lv.on::after,.row.solo.lv.sliding::after{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sway{0%,100%{transform:perspective(80px) rotateY(-32deg)}50%{transform:perspective(80px) rotateY(32deg)}}
+@keyframes mist{0%{opacity:0;transform:translateY(3px) scale(.5)}35%{opacity:.85}100%{opacity:0;transform:translateY(-4px) scale(1.35)}}
 .paused,.paused *{animation-play-state:paused !important}
 .noanim *{animation:none !important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}.sw i,.hl{transition-duration:.01s !important}}
@@ -478,7 +508,7 @@ ha-card.solo:not(.grid).l-wide{min-height:112px}
  * Card
  * ===================================================================== */
 class ControlWowCard extends HTMLElement {
-  constructor() { super(); this._visible = true; this._pend = {}; this._msg = {}; this._flash = {}; this._S = []; }
+  constructor() { super(); this._visible = true; this._pend = {}; this._msg = {}; this._flash = {}; this._slide = {}; this._S = []; }
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {}), pick = (re) => ids.find((i) => re.test(i));
     const e = [pick(/^input_boolean\./) || pick(/^switch\./), pick(/^(input_button|button|script)\./), pick(/^timer\./)].filter(Boolean);
@@ -492,7 +522,7 @@ class ControlWowCard extends HTMLElement {
     this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._rows = normRows(c);
     this.toggleAttribute("solo", this._solo);
-    this._pend = {}; this._msg = {}; this._flash = {};
+    this._pend = {}; this._msg = {}; this._flash = {}; this._slide = {};
     this._build();
     if (this._hass) this._update();
   }
@@ -644,8 +674,9 @@ class ControlWowCard extends HTMLElement {
     const q = (s) => el.querySelector(s);
     el.q = { fx: q(".fx"), fl: q(".fl"), ic: q(".ic"), nm: q(".nm"), sb: q(".sb"), pill: q(".pill"), pi: q(".pi"), pl: q(".pl"), clk: q(".clk"), x: q(".tb.x"), main: q(".tb.main"), val: q(".val") };
     // icon: Home Assistant's (honours custom icons), or a built-in one outside HA
-    if (customElements.get("ha-state-icon")) el.q.icon = document.createElement("ha-state-icon");
-    else { el.q.icon = document.createElement("span"); el.q.icon.innerHTML = ico(kind); el.q.icon.className = "fi"; }
+    const r = this._rows?.[i] || {}, own = !r.icon && OWN_IC.includes(String(r.entity).split(".")[0]) ? String(r.entity).split(".")[0] : null;
+    if (!own && customElements.get("ha-state-icon")) el.q.icon = document.createElement("ha-state-icon");
+    else { el.q.icon = document.createElement("span"); el.q.icon.innerHTML = ico(own || kind); el.q.icon.className = own ? "fi own" : "fi"; }
     el.q.ic.prepend(el.q.icon);
     this._bindRow(el);
     return el;
@@ -676,13 +707,13 @@ class ControlWowCard extends HTMLElement {
     d.open(this, i, this._rowEls[i].getBoundingClientRect());
   }
   _bindRow(el) {
-    let hold = null, long = null, fired = false, sx = 0, sy = 0, single = null, lastType = "mouse", lastDown = 0;
+    let hold = null, long = null, fired = false, sx = 0, sy = 0, single = null, lastType = "mouse", lastDown = 0, sliding = false, box = null;
     const clear = () => { clearTimeout(hold); clearTimeout(long); hold = long = null; el.classList.remove("holding"); };
     el.addEventListener("pointerdown", (e) => {
       lastType = e.pointerType; lastDown = Date.now();
       if (e.button > 0 || e.target.closest(".tb.x")) return;
-      fired = false; sx = e.clientX; sy = e.clientY;
-      const rc = el.getBoundingClientRect(); el._px = e.clientX - rc.left; el._py = e.clientY - rc.top;
+      fired = false; sliding = false; sx = e.clientX; sy = e.clientY;
+      const rc = el.getBoundingClientRect(); el._px = e.clientX - rc.left; el._py = e.clientY - rc.top; box = rc;
       const i = el._i, S = this._S[i];
       if (!S) return;
       if (S.act && this._needHold(S)) {
@@ -692,9 +723,18 @@ class ControlWowCard extends HTMLElement {
         hold = setTimeout(() => { hold = null; fired = true; el.classList.remove("holding"); vibrate(20); this._do(i, this._S[i]?.act); }, HOLD_MS);
       } else long = setTimeout(() => { long = null; fired = true; vibrate(10); this._moreInfo(i); }, LONG_MS);
     });
-    el.addEventListener("pointermove", (e) => { if ((hold || long) && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); });
-    el.addEventListener("pointerup", clear);
-    el.addEventListener("pointercancel", clear);
+    el.addEventListener("pointermove", (e) => {
+      const S = this._S[el._i];
+      if (!sliding && e.buttons && box && S?.lv != null && !S.unavail && Math.abs(e.clientX - sx) > 8 && Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy) * 1.2) {
+        sliding = true; fired = true; clear(); el.classList.add("sliding");
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* capture unavailable */ }
+      }
+      if (sliding) { this._slideTo(el._i, (e.clientX - box.left) / box.width); return; }
+      if ((hold || long) && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear();
+    });
+    const endSlide = () => { if (!sliding) return; sliding = false; el.classList.remove("sliding"); this._slideSend(el._i); };
+    el.addEventListener("pointerup", () => { clear(); endSlide(); });
+    el.addEventListener("pointercancel", () => { clear(); endSlide(); });
     el.addEventListener("pointerleave", () => { if (hold || long) clear(); });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -717,6 +757,14 @@ class ControlWowCard extends HTMLElement {
       if ((e.key === "Enter" && e.shiftKey) || e.key === "i") { e.preventDefault(); this._secondary(el._i, true); return; }
       // The cancel button lives inside the row, out of the Tab order: Delete does the same from the keyboard
       if ((e.key === "Delete" || e.key === "Backspace") && this._S[el._i]?.canCancel) { e.preventDefault(); vibrate(8); this._do(el._i, "cancel"); return; }
+      const S = this._S[el._i], dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (dir && S?.lv != null && !S.unavail) {
+        e.preventDefault();
+        const cur = this._slide[el._i]?.v ?? S.lo + S.lv * (S.hi - S.lo), by = S.d === "fan" ? Math.max(S.step, 10) : 5;
+        this._slideTo(el._i, 0, cur + dir * by);
+        clearTimeout(el._kb); el._kb = setTimeout(() => this._slideSend(el._i), 450);
+        return;
+      }
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       this._primary(el._i, true);
@@ -776,7 +824,7 @@ class ControlWowCard extends HTMLElement {
     const kind = kindOf(r.entity, st);
     const name = r.name ?? st?.attributes?.friendly_name ?? r.entity;
     const danger = !toneOf(r.color) && DANGER.test(`${name} ${r.entity}`);
-    const base = toneOf(r.color) || (danger ? TONE.red : d === "light" ? TONE.yellow : kind === "toggle" ? TONE.green : TONE.blue);
+    const base = toneOf(r.color) || (danger ? TONE.red : d === "light" ? TONE.yellow : d === "fan" ? TONE.teal : d === "humidifier" ? TONE.blue : kind === "toggle" ? TONE.green : TONE.blue);
     const S = { i, r, st, d, kind, name, danger, tone: base, act: null, sub: "", right: "" };
     const p = this._pend[i];
     if (p) {
@@ -799,7 +847,9 @@ class ControlWowCard extends HTMLElement {
         S.act = on ? "off" : "on";
         let extra = "";
         if (on && d === "light" && st.attributes.brightness != null) extra = ` · ${Math.round(st.attributes.brightness / 2.55)} %`;
-        S.sub = S.pending ? t("one_moment") : `${on ? W[0] : W[1]}${extra} · ${on && now - since < 20 * HR ? t("since_t", { t: fTime(since, lang) }) : fAgo(now - since, tl)}`;
+        if (d === "fan" || d === "humidifier") extra = this._level(S, st, on, now);
+        // a fan's speed or a humidifier's target says more than when it was switched
+        S.sub = S.pending ? t("one_moment") : extra && on && S.lv != null ? `${W[0]}${extra}` : `${on ? W[0] : W[1]}${extra} · ${on && now - since < 20 * HR ? t("since_t", { t: fTime(since, lang) }) : fAgo(now - since, tl)}`;
         break;
       }
       case "button": {
@@ -861,6 +911,61 @@ class ControlWowCard extends HTMLElement {
     }
     return this._withMsg(S);
   }
+  /* A fan's speed or a humidifier's target: the level the row fills to and slides to change.
+   * While sliding, and until Home Assistant reports it, the row shows the value just chosen. */
+  _level(S, st, on, now) {
+    const a = st.attributes, i = S.i, t = (k, v) => T(this._tl, k, v), sl = this._slide[i];
+    const real = S.d === "fan" ? a.percentage : a.humidity;
+    if (sl && !sl.drag && (real === sl.v || now - sl.at > PEND_MS)) delete this._slide[i];
+    const cur = this._slide[i];
+    if (S.d === "fan") {
+      S.fan = true; S.osc = a.oscillating === true; S.rev = a.direction === "reverse";
+      const canSet = typeof real === "number" || (Number(a.supported_features) & 1) === 1;
+      const p = cur ? cur.v : typeof real === "number" ? real : null;
+      if (canSet) Object.assign(S, { lv: on || cur ? (p ?? 0) / 100 : 0, lo: 0, hi: 100, step: Number(a.percentage_step) > 0 ? Number(a.percentage_step) : 1, slideOff: true });
+      // from a lazy turn (25 %, 1.3 s a turn) to full speed (0.3 s)
+      S.spd = `${(1.55 - 1.25 * ((p ?? 60) / 100)).toFixed(2)}s`;
+      let x = "";
+      if ((on || cur) && p != null && p > 0) x += ` · ${Math.round(p)} %`;
+      else if (on && a.preset_mode) x += ` · ${a.preset_mode}`;
+      if (on && S.osc) x += ` · ${t("osc")}`;
+      return x;
+    }
+    S.hum = true; S.dry = a.device_class === "dehumidifier";
+    S.busy = a.action ? ["humidifying", "drying"].includes(a.action) : on;
+    const tg = cur ? cur.v : real, lo = Number.isFinite(a.min_humidity) ? a.min_humidity : 0, hi = Number.isFinite(a.max_humidity) && a.max_humidity > lo ? a.max_humidity : 100;
+    if (typeof tg === "number") Object.assign(S, { lv: Math.min(1, Math.max(0, (tg - lo) / (hi - lo))), lo, hi, step: 1 });
+    let x = "";
+    if (on && S.busy && a.action) x += ` · ${t(S.dry ? "drying" : "humidifying")}`;
+    if (typeof tg === "number") x += ` · ${t("target_h", { v: Math.round(tg) })}`;
+    if (Number.isFinite(a.current_humidity)) x += ` · ${t("now_h", { v: Math.round(a.current_humidity) })}`;
+    return x;
+  }
+  /* f: 0..1 across the row while sliding; or a value from the keyboard */
+  _slideTo(i, f, val) {
+    const S = this._S[i];
+    if (!S || S.lv == null || S.unavail) return;
+    let v = val ?? S.lo + f * (S.hi - S.lo);
+    v = Math.min(S.hi, Math.max(S.lo, Math.round(v / S.step) * S.step));
+    if (S.d === "fan" && v > 0 && v < S.step) v = S.step;
+    const prev = this._slide[i]?.v;
+    this._slide[i] = { v, at: Date.now(), drag: true };
+    if (prev !== undefined && prev !== v && v % (S.step >= 10 ? S.step : 10) === 0) vibrate(4);
+    this._update();
+  }
+  _slideSend(i) {
+    const S = this._S[i], sl = this._slide[i];
+    if (!S || !sl) return;
+    sl.drag = false; sl.at = Date.now();
+    const fail = (e) => { console.warn("control-wow-card", e); delete this._slide[i]; this._setMsg(i, this._t("send_fail"), "err", 6000); };
+    try {
+      const p = S.d === "fan"
+        ? this._hass.callService("fan", "set_percentage", { entity_id: S.r.entity, percentage: sl.v })
+        : this._hass.callService("humidifier", "set_humidity", { entity_id: S.r.entity, humidity: sl.v });
+      if (p && p.catch) p.catch(fail);
+    } catch (e) { fail(e); }
+    this._update();
+  }
   _withMsg(S) { if (S.msg) { S.sub = S.msg.text; S.subCls = S.msg.cls; } return S; }
 
   _update() {
@@ -893,6 +998,12 @@ class ControlWowCard extends HTMLElement {
     el.classList.toggle("off", !!S.unavail);
     el.classList.toggle("pending", !!S.pending);
     el.classList.toggle("ro", !S.act && !S.st);
+    el.classList.toggle("fan", !!S.fan); el.classList.toggle("osc", !!S.osc); el.classList.toggle("rev", !!S.rev);
+    el.classList.toggle("hum", !!S.hum); el.classList.toggle("dry", !!S.dry);
+    el.classList.toggle("lv", S.lv != null && !S.unavail);
+    if (S.spd) el.style.setProperty("--spd", S.spd);
+    if (S.hum) el.style.setProperty("--mist", S.busy ? "2.2s" : "4.8s");
+    if (S.lv != null && !S.unavail && el.kind !== "timer") q.fl.style.transform = `scaleX(${S.lv.toFixed(3)})`;
     ["soon", "last", "done"].forEach((p) => el.classList.toggle(`ph-${p}`, S.phase === p));
     if (q.icon.tagName !== "SPAN") {
       q.icon.hass = this._hass;
@@ -923,7 +1034,7 @@ class ControlWowCard extends HTMLElement {
     const verb = S.act ? this._verb(S.act, S.d) : "";
     const det = this._dblMode === "fullscreen" ? this._t("det_stats") : this._dblMode === "more-info" ? this._t("det_info") : "";
     el.title = S.act ? `${this._t(need ? "hold_to" : "tap_to", { v: verb })}${det ? ` · ${det}` : ""}` : this._t("tap_details");
-    WA.describe(el, `${S.act ? this._t("aria_enter", { v: verb }) : ""}${S.canCancel && !S.unavail ? this._t("aria_del") : ""}${det ? this._t("aria_shift") : ""}`);
+    WA.describe(el, `${S.act ? this._t("aria_enter", { v: verb }) : ""}${S.lv != null && !S.unavail ? this._t("aria_slide", { v: this._t(S.fan ? "sl_fan" : "sl_hum") }) : ""}${S.canCancel && !S.unavail ? this._t("aria_del") : ""}${det ? this._t("aria_shift") : ""}`);
   }
 
   /* The whole row is the bar: it drains with a linear transition from the remaining time to 0 */
