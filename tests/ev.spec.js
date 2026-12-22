@@ -45,8 +45,8 @@ const car = (page, { s = {}, hist = {}, config = {} } = {}) => page.evaluate(({ 
   C("switch.auto_seat_climate_left", "on", {}, "climate_state_auto_seat_climate_left");
   const W = (id, st, at) => add("wb", id, st, { friendly_name: `Wallbox ${id}`, ...at });
   W("sensor.wallbox_charge_power", 7100, { device_class: "power", unit_of_measurement: "W" });
-  W("sensor.wallbox_house_power", 900, { device_class: "power", unit_of_measurement: "W" });
-  W("sensor.wallbox_photovoltaic_power", 4000, { device_class: "power", unit_of_measurement: "W" });
+  W("sensor.wallbox_house_power", 8000, { device_class: "power", unit_of_measurement: "W" });
+  W("sensor.wallbox_photovoltaic_power", 4900, { device_class: "power", unit_of_measurement: "W" });
   W("sensor.wallbox_charge_energy", 4.2, { device_class: "energy", unit_of_measurement: "kWh" });
   W("binary_sensor.wallbox_charging", "on", { device_class: "battery_charging" });
   W("binary_sensor.wallbox_connected", "on", { device_class: "plug" });
@@ -77,7 +77,7 @@ test.describe("ev card", () => {
     await expect(card(page).locator(".chip")).toHaveText("Charging");
     await expect(card(page).locator(".sm")).toHaveText("7.1 kW · +49 km/h"); // the wallbox's power, the car's pace
     await expect(note(page).locator("b")).toHaveText("90 % at 23:00");
-    await expect(note(page).locator("span")).toHaveText("€0.84 so far · 56 % from the sun");
+    await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun"); // the sun left by the home (900 W), which is free
     await expect(card(page).locator(".tag")).toHaveText(["Locked", "Inside 17.9°", "Tyres 2.9 bar"]);
     // Drawn: the cable, energy flowing green (more than half from the sun), the battery at 64 % and the limit at 90 %.
     const ha = card(page).locator("ha-card");
@@ -92,7 +92,7 @@ test.describe("ev card", () => {
     await expect(note(page)).toHaveClass(/warn/);
     await expect(note(page).locator("b")).toHaveText("Rear driver door open");
     await expect(note(page).locator("span")).toHaveText("Trunk open · Check the tyre pressure");
-    const svg = card(page).locator("svg.art");
+    const svg = card(page).locator(".art svg");
     await expect(svg.locator(".door.dr")).toHaveClass(/\bo\b/);
     await expect(svg.locator(".door.df")).not.toHaveClass(/\bo\b/);
     await expect(svg.locator(".trunk")).toHaveClass(/\bo\b/);
@@ -118,18 +118,39 @@ test.describe("ev card", () => {
       hist: {
         // a night charge of 3 h at 7 kW, and 2 h at 3.5 kW from the sun
         "sensor.wallbox_charge_power": [[48, 0], [44, 7000], [41, 0], [12, 3500], [10, 0]],
+        // the panels make 4 kW and the home, which includes the car, takes 5.75: 2.25 of its own leave half of the charge to the sun
         "sensor.wallbox_photovoltaic_power": [[48, 0], [13, 4000], [9, 0]],
+        "sensor.wallbox_house_power": [[48, 0], [12, 5750], [10, 500]],
         "sensor.titan_battery_level": [[48, 50], [44, 50], [41, 85], [20, 60], [12, 60], [10, 72]],
         "sensor.titan_battery_range": [[48, 210], [41, 350], [12, 250], [10, 300]],
         "sensor.titan_odometer": [[48, 33076], [1, 33276]],
       },
     });
     const text = await checkSheet(page, "ev-wow-card", { name: "ev", charts: 2 });
-    expect(text).toMatch(/200 km driven and 28 kWh charged in 2 charges, 25 % from the sun\. It cost about €4\.20, €2\.10 per 100 km; in petrol, €18\.60: €14\.40 saved\. It uses 14 kWh per 100 km\./);
+    expect(text).toMatch(/200 km driven and 28 kWh charged in 2 charges, 12 % from the sun\. It cost about €4\.90, €2\.45 per 100 km; in petrol, €18\.60: €13\.70 saved\. It uses 14 kWh per 100 km\./);
     expect(text).toMatch(/21 kWh · 7 kW · 50 → 85 %/);
-    expect(text).toMatch(/7 kWh · 3\.5 kW · 100 % from the sun · 60 → 72 %/);
+    expect(text).toMatch(/7 kWh · 3\.5 kW · 50 % from the sun · 60 → 72 %/);
     expect(text).toMatch(/\+140 km/);
-    expect(text).toMatch(/Saved\s*€14\.40/);
+    expect(text).toMatch(/Saved\s*€13\.70/);
+  });
+
+  test("temperature and tyre pressure over time, only when the car has a history of them", async ({ page }) => {
+    const tyre = (p, a, b) => [`sensor.titan_tyre_pressure_${p}`, [[100, a], [30, b]]];
+    await car(page, { s: PARKED, hist: {
+      "sensor.titan_inside_temperature": [[100, 21], [50, 9], [5, 18]], "sensor.titan_outside_temperature": [[100, 14], [5, 6]],
+      ...Object.fromEntries([tyre("fl", 42, 43), tyre("fr", 42, 43), tyre("rl", 41, 40), tyre("rr", 42, 43)]),
+    } });
+    const text = await checkSheet(page, "ev-wow-card", { name: "ev-car", charts: 2 });
+    expect(text).toMatch(/Temperature[\s\S]*Inside[\s\S]*Outside/i);
+    expect(text).toMatch(/Front left[\s\S]*Front right[\s\S]*Rear left[\s\S]*Rear right/);
+    expect(text).toMatch(/2\.\d+ bar/);
+    // Without a history: no empty chart, the tyres still show their pressure now.
+    await car(page, { s: PARKED });
+    await card(page).click();
+    const sheet = page.locator("wow-sheet");
+    await sheet.locator(".ins").first().waitFor();
+    await expect(sheet.locator(".chart")).toHaveCount(0);
+    await expect(sheet.getByRole("img", { name: /2\.9 bar/ })).toBeVisible();
   });
 
   test("controls in the view take a second tap: charge now, the charge limit and the charger's current", async ({ page }) => {

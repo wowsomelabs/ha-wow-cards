@@ -60,7 +60,7 @@
 | <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
 | <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
 | <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
-| <img src="docs/images/ev.gif" width="200"> | [`ev-wow-card`](#ev-wow-card) | Your electric car from its battery alone: the battery as a liquid, energy running down the cable green from the sun or amber from the grid, when it will be full, what each charge cost and what you saved against petrol |
+| <img src="docs/images/ev.gif" width="200"> | [`ev-wow-card`](#ev-wow-card) | Your electric car from its battery alone: your car drawn in its own colour, energy running down the cable green from the sun or amber from the grid, when it will be full, what each charge cost and what you saved against petrol |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -668,10 +668,10 @@ area: living_room
 
 An electric car and its charger. Pick the car's battery level and nothing else: the card finds the rest of the car on its device (range, charging state, charge limit, doors, windows, boot, tyres, lock, sentry mode, temperatures, odometer) and the charger on its own (the one device with a plug or charging sensor and a power sensor). It works with any integration, Tesla, Kia, Volkswagen, Renault… and any charger, V2C, Wallbox, easee, Zaptec…
 
-- **The car, drawn alive:** the battery is a liquid filling the body up to its level, with a dashed line at the charge limit. Plugged in, energy runs down the cable as fast as the kilowatts, **green** when most of it comes from your solar panels, **blue** in off-peak hours and **amber** from the grid. A door, the boot or a window left open is drawn open, and a soft tyre turns orange.
+- **The car, drawn alive:** an illustrated electric saloon in **your car's colour**, with its glass roof, seats, lights and wheels. The battery shows through the floor, twelve cells lit up to its level, with a mark at the charge limit. While it charges, energy runs down the cable, faster with more kilowatts: **green** when most of it comes from your solar panels, **blue** in off-peak hours and **amber** from the grid. A ring of light on the charger shows the level too. A door, the bonnet, the boot or a window left open is drawn open, and a soft tyre turns orange.
 - **What matters now:** «7.1 kW · +49 km/h», «90 % at 06:58», what this charge has cost so far and how much came from the sun. Parked, when it would be full if you plug it in, or in the next off-peak hours with a time-of-use tariff.
 - **It warns** about an open door, boot or window, low tyre pressure, and the car left unlocked with nobody inside.
-- **The nerd view** (tap): every charge with its energy, peak power, sun, cost and the battery and range it gained; the battery over time, when it charged and how much each day; kilometres driven, kWh per 100 km, cost per 100 km and **what the same kilometres would have cost in petrol**; the four tyres; and charging controls.
+- **The nerd view** (tap): every charge with its energy, peak power, sun, cost and the battery and range it gained; the battery over time, when it charged and how much each day; kilometres driven, kWh per 100 km, cost per 100 km and **what the same kilometres would have cost in petrol**; the temperature inside and outside and the pressure of each tyre over time, when the car reports them; and charging controls.
 - **Controls that never fire by accident:** charge now or stop, the charge limit and the charger's current, only in the full view and each with a second tap to confirm. Never doors or the boot.
 
 ```yaml
@@ -683,6 +683,7 @@ entity: sensor.my_car_battery_level
 |---|---|---|
 | `entity` | required | The car's battery level (%); the rest of the car is found on its device |
 | `charger` | found on its own | Any entity of the charger, when there is more than one or it is not found |
+| `color` | grey | The car's paint, from the colour picker, or a CSS colour such as `"#1d3a6e"` or `white` |
 | `fuel_consumption` | `6` | Litres per 100 km of the petrol car to compare with |
 | `fuel_price` | `1.55` | Petrol price per litre, in your currency |
 | `battery_capacity` | estimated | Usable battery in kWh, for the «full at» time when the car does not say it; estimated from the range |
@@ -691,10 +692,10 @@ entity: sensor.my_car_battery_level
 | `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours, 7 or 30 days: charges, battery, costs, petrol, tyres and controls), `more-info`, `none` |
 | `name` | the car's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
-| `animations` | `true` | Energy flowing down the cable and the battery's wave; off keeps it still |
+| `animations` | `true` | Energy running down the cable and over the battery; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
-The electricity price comes from the WOW Cards settings (fixed, time-of-use or a sensor); charging from the sun counts as free.
+The electricity price comes from the WOW Cards settings (fixed, time-of-use or a sensor); charging from the sun counts as free. The sun a charge gets is what your panels make once the rest of the home is served, when the charger measures the home; without that measurement, all they make.
 
 ### wow-badge
 

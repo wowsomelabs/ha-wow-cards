@@ -226,7 +226,7 @@ export const CARDS = [
     file: "ev-wow-card.js",
     tags: ["ev-wow-card", "ev-wow-editor"],
     deps: ["layout", "sheet", "core", "tariff"],
-    cards: [{ type: "ev-wow-card", name: "EV WOW Card", description: "Your electric car alive: the battery as a liquid, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail." }],
+    cards: [{ type: "ev-wow-card", name: "EV WOW Card", description: "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail." }],
   },
   {
     id: "badge",

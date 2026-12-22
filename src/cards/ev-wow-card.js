@@ -1,10 +1,11 @@
 /*
  * EV WOW Card
  * WOW moment: pick your car's battery and nothing else. The card finds the rest of the car and its
- * charger on its own and draws them alive: the battery is a liquid filling the body up to its level,
- * with a mark at the charge limit; plugged in, energy runs down the cable, green from the sun, blue in
- * off-peak hours, amber from the grid, as fast as the kilowatts. It says when it will be full and what
- * it has cost so far, a door, a boot or a window left open is drawn open, a soft tyre turns orange.
+ * charger on its own and draws them as an illustration in the car's own colour. The battery is seen
+ * through the floor, twelve cells lit up to its level, with a mark at the charge limit; plugged in, beads
+ * of energy run down the cable, green from the sun, blue in off-peak hours, amber from the grid, faster
+ * with more kilowatts. It says when it will be full and what it has cost so far; a door, the boot or a
+ * window left open is drawn open, a soft tyre turns orange.
  *
  * Tap it for the nerd view: every charge with its energy, cost, sun and kilometres, the battery over
  * time, what each 100 km costs against petrol, the tyres, and charging controls (with a second tap to
@@ -19,105 +20,106 @@
   const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"]): off-peak hours and what it cost
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
   const GREEN = "74,222,128", AMBER = "251,191,36", BLUE = "96,165,250", TEAL = "45,212,191", ORANGE = "251,146,60", RED = "248,113,113", GREY = "148,163,184";
+  const TYRE = [TEAL, BLUE, AMBER, "192,132,252"]; // a colour for each wheel
   const ON_W = 300; // a charge: the charger above 300 W
   const KWH_KM = 0.16; // to guess the battery from the range when it is not given: about 16 kWh per 100 km
 
   const I18N = {
     en: {
       title: "Electric car", none_t: "Choose your car", none_s: "Pick its battery level in the editor: the card finds the rest of the car and its charger on its own.", not_found: "Entity not found: {id}",
-      st_charging: "Charging", st_complete: "Charged", st_plugged: "Plugged in", st_wait: "Plugged in, not charging", st_parked: "Parked",
+      st_charging: "Charging", st_complete: "Charged", st_wait: "Plugged in, not charging", st_parked: "Parked",
       limit: "limit {v}", full_at: "{l} at {t}", so_far: "{v} so far", sun: "{p} from the sun", rate: "+{v}/h",
       w_open: "{name} open", w_doors: "{n} doors open", w_tyre: "Check the tyre pressure", w_unlock: "Unlocked and nobody inside",
       adv_now: "Plug it in now: at {l} by {e}", adv_off: "Plug it in: off-peak from {s}, at {l} by {e}", adv_wait: "Waiting for off-peak at {s}: at {l} by {e}", adv_go: "Charging now, it would reach {l} by {e}",
       t_locked: "Locked", t_unlocked: "Unlocked", t_sentry: "Sentry", t_in: "Inside {v}", t_tyres: "Tyres {v}",
       r_ins: "<b>{km}</b> driven and <b>{kwh}</b> charged in <b>{n}</b> charges", r_sun: ", <b>{p}</b> from the sun", r_cost: ". It cost about <b>{c}</b>, <b>{p}</b> per 100 km", r_fuel: "; in petrol, <b>{f}</b>: <o>{s}</o> saved", r_eff: ". It uses <b>{e}</b> per 100 km.", r_none: "It did not charge in this period.",
-      r_bat: "Battery", r_days: "Charged each day", r_when: "When it charged", r_ses: "Charges", r_sum: "Summary", r_tyres: "Tyres", r_ctl: "Controls", r_now: "Right now",
+      r_bat: "Battery", r_days: "Charged each day", r_when: "When it charged", r_ses: "Charges", r_sum: "Summary", r_tyres: "Tyres", r_temp: "Temperature", r_pos: "Front left|Front right|Rear left|Rear right", r_ctl: "Controls", r_now: "Right now",
       s_km: "Driven", s_kwh: "Charged", s_eff: "Uses", s_cost: "Cost", s_p100: "Per 100 km", s_fuel: "In petrol", s_saved: "Saved", s_sun: "From the sun", s_ses: "Charges",
       lg_sun: "Sun", lg_grid: "Grid", lg_off: "Off-peak", per100: "/100 km",
       c_start: "Charge now", c_stop: "Stop charging", c_sure: "Sure? Tap again", c_limit: "Charge limit", c_amps: "Charging current", c_dec: "Lower {w}", c_inc: "Raise {w}",
       n_lock: "Lock", n_sentry: "Sentry mode", n_in: "Inside", n_out: "Outside", n_odo: "Odometer", v_on: "On", v_off: "Off",
-      l_entity: "Battery level of the car", l_charger: "Charger, any of its entities (empty: found on its own)", l_fuel_consumption: "Petrol car to compare: litres per 100 km", l_fuel_price: "Petrol price per litre", l_battery_capacity: "Battery in kWh (empty: estimated)", l_charge_power: "Charging power in kW (empty: 7)",
-      card_desc: "Your electric car alive: the battery as a liquid, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail.",
+      l_entity: "Battery level of the car", l_charger: "Charger, any of its entities (empty: found on its own)", l_fuel_consumption: "Petrol car to compare: litres per 100 km", l_fuel_price: "Petrol price per litre", l_battery_capacity: "Battery in kWh (empty: estimated)", l_charge_power: "Charging power in kW (empty: 7)", l_color: "Paint colour (empty: grey)",
+      card_desc: "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail.",
     },
     es: {
       title: "Coche eléctrico", none_t: "Elige tu coche", none_s: "Elige en el editor su nivel de batería: la tarjeta encuentra sola el resto del coche y su cargador.", not_found: "No se encuentra la entidad: {id}",
-      st_charging: "Cargando", st_complete: "Cargado", st_plugged: "Enchufado", st_wait: "Enchufado, sin cargar", st_parked: "Aparcado",
+      st_charging: "Cargando", st_complete: "Cargado", st_wait: "Enchufado, sin cargar", st_parked: "Aparcado",
       limit: "límite {v}", full_at: "al {l} a las {t}", so_far: "{v} hasta ahora", sun: "{p} del sol", rate: "+{v}/h",
       w_open: "Sin cerrar: {name}", w_doors: "{n} puertas abiertas", w_tyre: "Revisa la presión de las ruedas", w_unlock: "Sin cerrar y no hay nadie dentro",
       adv_now: "Si lo enchufas ahora, al {l} a las {e}", adv_off: "Si lo enchufas, en horas valle (desde las {s}) al {l} a las {e}", adv_wait: "Esperando al valle (desde las {s}): al {l} a las {e}", adv_go: "Si empieza ahora, al {l} a las {e}",
       t_locked: "Cerrado", t_unlocked: "Abierto", t_sentry: "Centinela", t_in: "Dentro {v}", t_tyres: "Ruedas {v}",
       r_ins: "<b>{km}</b> recorridos y <b>{kwh}</b> cargados en <b>{n}</b> cargas", r_sun: ", <b>{p}</b> del sol", r_cost: ". Costó unos <b>{c}</b>, <b>{p}</b> cada 100 km", r_fuel: "; en gasolina, <b>{f}</b>: <o>{s}</o> ahorrados", r_eff: ". Gasta <b>{e}</b> cada 100 km.", r_none: "En este periodo no cargó.",
-      r_bat: "Batería", r_days: "Cargado cada día", r_when: "Cuándo cargó", r_ses: "Cargas", r_sum: "Resumen", r_tyres: "Ruedas", r_ctl: "Mandos", r_now: "Ahora mismo",
+      r_bat: "Batería", r_days: "Cargado cada día", r_when: "Cuándo cargó", r_ses: "Cargas", r_sum: "Resumen", r_tyres: "Ruedas", r_temp: "Temperatura", r_pos: "Del. izq.|Del. der.|Tras. izq.|Tras. der.", r_ctl: "Mandos", r_now: "Ahora mismo",
       s_km: "Recorrido", s_kwh: "Cargado", s_eff: "Gasta", s_cost: "Coste", s_p100: "Cada 100 km", s_fuel: "En gasolina", s_saved: "Ahorrado", s_sun: "Del sol", s_ses: "Cargas",
       lg_sun: "Sol", lg_grid: "Red", lg_off: "Valle", per100: "/100 km",
       c_start: "Cargar ahora", c_stop: "Parar la carga", c_sure: "¿Seguro? Toca otra vez", c_limit: "Límite de carga", c_amps: "Intensidad de carga", c_dec: "Bajar {w}", c_inc: "Subir {w}",
       n_lock: "Cerradura", n_sentry: "Modo centinela", n_in: "Dentro", n_out: "Fuera", n_odo: "Cuentakilómetros", v_on: "Activado", v_off: "Desactivado",
-      l_entity: "Nivel de batería del coche", l_charger: "Cargador, cualquiera de sus entidades (vacío: lo encuentra solo)", l_fuel_consumption: "Coche de gasolina con el que comparar: litros cada 100 km", l_fuel_price: "Precio de la gasolina por litro", l_battery_capacity: "Batería en kWh (vacío: estimada)", l_charge_power: "Potencia de carga en kW (vacío: 7)",
-      card_desc: "Tu coche eléctrico en vivo: la batería como un líquido, la energía que entra del sol o de la red, cuándo estará lleno y cuánto cuesta, y cada carga al detalle.",
+      l_entity: "Nivel de batería del coche", l_charger: "Cargador, cualquiera de sus entidades (vacío: lo encuentra solo)", l_fuel_consumption: "Coche de gasolina con el que comparar: litros cada 100 km", l_fuel_price: "Precio de la gasolina por litro", l_battery_capacity: "Batería en kWh (vacío: estimada)", l_charge_power: "Potencia de carga en kW (vacío: 7)", l_color: "Color de la pintura (vacío: gris)",
+      card_desc: "Tu coche eléctrico en vivo: el nivel de la batería, la energía que entra del sol o de la red, cuándo estará lleno y cuánto cuesta, y cada carga al detalle.",
     },
     ca: {
       title: "Cotxe elèctric", none_t: "Tria el teu cotxe", none_s: "Tria a l'editor el seu nivell de bateria: la targeta troba sola la resta del cotxe i el carregador.", not_found: "No es troba l'entitat: {id}",
-      st_charging: "Carregant", st_complete: "Carregat", st_plugged: "Endollat", st_wait: "Endollat, sense carregar", st_parked: "Aparcat",
+      st_charging: "Carregant", st_complete: "Carregat", st_wait: "Endollat, sense carregar", st_parked: "Aparcat",
       limit: "límit {v}", full_at: "al {l} a les {t}", so_far: "{v} fins ara", sun: "{p} del sol", rate: "+{v}/h",
       w_open: "Sense tancar: {name}", w_doors: "{n} portes obertes", w_tyre: "Revisa la pressió de les rodes", w_unlock: "Sense tancar i no hi ha ningú a dins",
       adv_now: "Si l'endolles ara, al {l} a les {e}", adv_off: "Si l'endolles, en hores vall (des de les {s}) al {l} a les {e}", adv_wait: "Esperant la vall (des de les {s}): al {l} a les {e}", adv_go: "Si comença ara, al {l} a les {e}",
       t_locked: "Tancat", t_unlocked: "Obert", t_sentry: "Sentinella", t_in: "A dins {v}", t_tyres: "Rodes {v}",
       r_ins: "<b>{km}</b> recorreguts i <b>{kwh}</b> carregats en <b>{n}</b> càrregues", r_sun: ", <b>{p}</b> del sol", r_cost: ". Va costar uns <b>{c}</b>, <b>{p}</b> cada 100 km", r_fuel: "; en gasolina, <b>{f}</b>: <o>{s}</o> estalviats", r_eff: ". Gasta <b>{e}</b> cada 100 km.", r_none: "En aquest període no va carregar.",
-      r_bat: "Bateria", r_days: "Carregat cada dia", r_when: "Quan va carregar", r_ses: "Càrregues", r_sum: "Resum", r_tyres: "Rodes", r_ctl: "Comandaments", r_now: "Ara mateix",
+      r_bat: "Bateria", r_days: "Carregat cada dia", r_when: "Quan va carregar", r_ses: "Càrregues", r_sum: "Resum", r_tyres: "Rodes", r_temp: "Temperatura", r_pos: "Dav. esq.|Dav. dreta|Darr. esq.|Darr. dreta", r_ctl: "Comandaments", r_now: "Ara mateix",
       s_km: "Recorregut", s_kwh: "Carregat", s_eff: "Gasta", s_cost: "Cost", s_p100: "Cada 100 km", s_fuel: "En gasolina", s_saved: "Estalviat", s_sun: "Del sol", s_ses: "Càrregues",
       lg_sun: "Sol", lg_grid: "Xarxa", lg_off: "Vall", per100: "/100 km",
       c_start: "Carregar ara", c_stop: "Aturar la càrrega", c_sure: "Segur? Toca un altre cop", c_limit: "Límit de càrrega", c_amps: "Intensitat de càrrega", c_dec: "Abaixar {w}", c_inc: "Pujar {w}",
       n_lock: "Pany", n_sentry: "Mode sentinella", n_in: "A dins", n_out: "A fora", n_odo: "Comptaquilòmetres", v_on: "Activat", v_off: "Desactivat",
-      l_entity: "Nivell de bateria del cotxe", l_charger: "Carregador, qualsevol de les seves entitats (buit: el troba sol)", l_fuel_consumption: "Cotxe de gasolina amb què comparar: litres cada 100 km", l_fuel_price: "Preu de la gasolina per litre", l_battery_capacity: "Bateria en kWh (buit: estimada)", l_charge_power: "Potència de càrrega en kW (buit: 7)",
-      card_desc: "El teu cotxe elèctric en viu: la bateria com un líquid, l'energia que entra del sol o de la xarxa, quan serà ple i quant costa, i cada càrrega al detall.",
+      l_entity: "Nivell de bateria del cotxe", l_charger: "Carregador, qualsevol de les seves entitats (buit: el troba sol)", l_fuel_consumption: "Cotxe de gasolina amb què comparar: litres cada 100 km", l_fuel_price: "Preu de la gasolina per litre", l_battery_capacity: "Bateria en kWh (buit: estimada)", l_charge_power: "Potència de càrrega en kW (buit: 7)", l_color: "Color de la pintura (buit: gris)",
+      card_desc: "El teu cotxe elèctric en viu: el nivell de la bateria, l'energia que entra del sol o de la xarxa, quan serà ple i quant costa, i cada càrrega al detall.",
     },
     de: {
       title: "Elektroauto", none_t: "Wähle dein Auto", none_s: "Wähle im Editor seinen Akkustand: die Karte findet den Rest des Autos und seine Wallbox von selbst.", not_found: "Entität nicht gefunden: {id}",
-      st_charging: "Lädt", st_complete: "Geladen", st_plugged: "Eingesteckt", st_wait: "Eingesteckt, lädt nicht", st_parked: "Geparkt",
+      st_charging: "Lädt", st_complete: "Geladen", st_wait: "Eingesteckt, lädt nicht", st_parked: "Geparkt",
       limit: "Limit {v}", full_at: "{l} um {t}", so_far: "bisher {v}", sun: "{p} von der Sonne", rate: "+{v}/h",
       w_open: "{name} offen", w_doors: "{n} Türen offen", w_tyre: "Reifendruck prüfen", w_unlock: "Nicht verriegelt, niemand im Auto",
       adv_now: "Jetzt einstecken: {l} um {e}", adv_off: "Einstecken: Niedertarif ab {s}, {l} um {e}", adv_wait: "Wartet auf den Niedertarif ab {s}: {l} um {e}", adv_go: "Lädt es jetzt, {l} um {e}",
       t_locked: "Verriegelt", t_unlocked: "Offen", t_sentry: "Wächter", t_in: "Innen {v}", t_tyres: "Reifen {v}",
       r_ins: "<b>{km}</b> gefahren und <b>{kwh}</b> geladen in <b>{n}</b> Ladungen", r_sun: ", <b>{p}</b> von der Sonne", r_cost: ". Kosten etwa <b>{c}</b>, <b>{p}</b> pro 100 km", r_fuel: "; mit Benzin <b>{f}</b>: <o>{s}</o> gespart", r_eff: ". Verbrauch <b>{e}</b> pro 100 km.", r_none: "In diesem Zeitraum wurde nicht geladen.",
-      r_bat: "Akku", r_days: "Geladen pro Tag", r_when: "Wann geladen wurde", r_ses: "Ladungen", r_sum: "Übersicht", r_tyres: "Reifen", r_ctl: "Steuerung", r_now: "Gerade jetzt",
+      r_bat: "Akku", r_days: "Geladen pro Tag", r_when: "Wann geladen wurde", r_ses: "Ladungen", r_sum: "Übersicht", r_tyres: "Reifen", r_temp: "Temperatur", r_pos: "Vorne links|Vorne rechts|Hinten links|Hinten rechts", r_ctl: "Steuerung", r_now: "Gerade jetzt",
       s_km: "Gefahren", s_kwh: "Geladen", s_eff: "Verbrauch", s_cost: "Kosten", s_p100: "Pro 100 km", s_fuel: "Mit Benzin", s_saved: "Gespart", s_sun: "Von der Sonne", s_ses: "Ladungen",
       lg_sun: "Sonne", lg_grid: "Netz", lg_off: "Niedertarif", per100: "/100 km",
       c_start: "Jetzt laden", c_stop: "Laden stoppen", c_sure: "Sicher? Nochmal tippen", c_limit: "Ladelimit", c_amps: "Ladestrom", c_dec: "{w} senken", c_inc: "{w} erhöhen",
       n_lock: "Schloss", n_sentry: "Wächtermodus", n_in: "Innen", n_out: "Außen", n_odo: "Kilometerstand", v_on: "An", v_off: "Aus",
-      l_entity: "Akkustand des Autos", l_charger: "Wallbox, eine ihrer Entitäten (leer: wird gefunden)", l_fuel_consumption: "Benziner zum Vergleich: Liter pro 100 km", l_fuel_price: "Benzinpreis pro Liter", l_battery_capacity: "Akku in kWh (leer: geschätzt)", l_charge_power: "Ladeleistung in kW (leer: 7)",
-      card_desc: "Dein Elektroauto lebendig: der Akku als Flüssigkeit, Energie von der Sonne oder aus dem Netz, wann er voll ist und was es kostet, und jede Ladung im Detail.",
+      l_entity: "Akkustand des Autos", l_charger: "Wallbox, eine ihrer Entitäten (leer: wird gefunden)", l_fuel_consumption: "Benziner zum Vergleich: Liter pro 100 km", l_fuel_price: "Benzinpreis pro Liter", l_battery_capacity: "Akku in kWh (leer: geschätzt)", l_charge_power: "Ladeleistung in kW (leer: 7)", l_color: "Lackfarbe (leer: grau)",
+      card_desc: "Dein Elektroauto lebendig: der Akkustand, Energie von der Sonne oder aus dem Netz, wann er voll ist und was es kostet, und jede Ladung im Detail.",
     },
     nl: {
       title: "Elektrische auto", none_t: "Kies je auto", none_s: "Kies in de editor het batterijniveau: de kaart vindt zelf de rest van de auto en de laadpaal.", not_found: "Entiteit niet gevonden: {id}",
-      st_charging: "Laadt", st_complete: "Geladen", st_plugged: "Aangesloten", st_wait: "Aangesloten, laadt niet", st_parked: "Geparkeerd",
+      st_charging: "Laadt", st_complete: "Geladen", st_wait: "Aangesloten, laadt niet", st_parked: "Geparkeerd",
       limit: "limiet {v}", full_at: "{l} om {t}", so_far: "tot nu {v}", sun: "{p} van de zon", rate: "+{v}/u",
       w_open: "{name} open", w_doors: "{n} deuren open", w_tyre: "Controleer de bandenspanning", w_unlock: "Niet op slot en niemand binnen",
       adv_now: "Nu aansluiten: {l} om {e}", adv_off: "Aansluiten: daltarief vanaf {s}, {l} om {e}", adv_wait: "Wacht op het daltarief vanaf {s}: {l} om {e}", adv_go: "Laadt hij nu, {l} om {e}",
       t_locked: "Op slot", t_unlocked: "Open", t_sentry: "Schildwacht", t_in: "Binnen {v}", t_tyres: "Banden {v}",
       r_ins: "<b>{km}</b> gereden en <b>{kwh}</b> geladen in <b>{n}</b> laadbeurten", r_sun: ", <b>{p}</b> van de zon", r_cost: ". Het kostte ongeveer <b>{c}</b>, <b>{p}</b> per 100 km", r_fuel: "; op benzine <b>{f}</b>: <o>{s}</o> bespaard", r_eff: ". Verbruik <b>{e}</b> per 100 km.", r_none: "In deze periode werd niet geladen.",
-      r_bat: "Batterij", r_days: "Geladen per dag", r_when: "Wanneer er geladen werd", r_ses: "Laadbeurten", r_sum: "Overzicht", r_tyres: "Banden", r_ctl: "Bediening", r_now: "Nu",
+      r_bat: "Batterij", r_days: "Geladen per dag", r_when: "Wanneer er geladen werd", r_ses: "Laadbeurten", r_sum: "Overzicht", r_tyres: "Banden", r_temp: "Temperatuur", r_pos: "Linksvoor|Rechtsvoor|Linksachter|Rechtsachter", r_ctl: "Bediening", r_now: "Nu",
       s_km: "Gereden", s_kwh: "Geladen", s_eff: "Verbruik", s_cost: "Kosten", s_p100: "Per 100 km", s_fuel: "Op benzine", s_saved: "Bespaard", s_sun: "Van de zon", s_ses: "Laadbeurten",
       lg_sun: "Zon", lg_grid: "Net", lg_off: "Daltarief", per100: "/100 km",
       c_start: "Nu laden", c_stop: "Laden stoppen", c_sure: "Zeker? Tik nog eens", c_limit: "Laadlimiet", c_amps: "Laadstroom", c_dec: "{w} lager", c_inc: "{w} hoger",
       n_lock: "Slot", n_sentry: "Schildwachtmodus", n_in: "Binnen", n_out: "Buiten", n_odo: "Kilometerstand", v_on: "Aan", v_off: "Uit",
-      l_entity: "Batterijniveau van de auto", l_charger: "Laadpaal, een van zijn entiteiten (leeg: zelf gevonden)", l_fuel_consumption: "Benzineauto om mee te vergelijken: liter per 100 km", l_fuel_price: "Benzineprijs per liter", l_battery_capacity: "Batterij in kWh (leeg: geschat)", l_charge_power: "Laadvermogen in kW (leeg: 7)",
-      card_desc: "Je elektrische auto levend: de batterij als vloeistof, energie van de zon of het net, wanneer hij vol is en wat het kost, en elke laadbeurt in detail.",
+      l_entity: "Batterijniveau van de auto", l_charger: "Laadpaal, een van zijn entiteiten (leeg: zelf gevonden)", l_fuel_consumption: "Benzineauto om mee te vergelijken: liter per 100 km", l_fuel_price: "Benzineprijs per liter", l_battery_capacity: "Batterij in kWh (leeg: geschat)", l_charge_power: "Laadvermogen in kW (leeg: 7)", l_color: "Lakkleur (leeg: grijs)",
+      card_desc: "Je elektrische auto levend: het batterijniveau, energie van de zon of het net, wanneer hij vol is en wat het kost, en elke laadbeurt in detail.",
     },
     "zh-Hans": {
       title: "电动汽车", none_t: "选择你的车", none_s: "在编辑器中选择它的电量：卡片会自动找到车辆的其他部分和充电桩。", not_found: "找不到实体：{id}",
-      st_charging: "充电中", st_complete: "已充满", st_plugged: "已插枪", st_wait: "已插枪，未充电", st_parked: "已停车",
+      st_charging: "充电中", st_complete: "已充满", st_wait: "已插枪，未充电", st_parked: "已停车",
       limit: "上限 {v}", full_at: "{t} 达到 {l}", so_far: "目前 {v}", sun: "{p} 来自太阳能", rate: "+{v}/时",
       w_open: "{name}开着", w_doors: "{n} 扇门开着", w_tyre: "请检查胎压", w_unlock: "未上锁且车内无人",
       adv_now: "现在插枪，{e} 达到 {l}", adv_off: "插枪后 {s} 起谷电充电，{e} 达到 {l}", adv_wait: "等待 {s} 的谷电：{e} 达到 {l}", adv_go: "现在开始充电，{e} 达到 {l}",
       t_locked: "已上锁", t_unlocked: "未上锁", t_sentry: "哨兵", t_in: "车内 {v}", t_tyres: "胎压 {v}",
       r_ins: "行驶 <b>{km}</b>，充电 <b>{kwh}</b>，共 <b>{n}</b> 次", r_sun: "，<b>{p}</b> 来自太阳能", r_cost: "。花费约 <b>{c}</b>，每 100 公里 <b>{p}</b>", r_fuel: "；若用汽油需 <b>{f}</b>：节省 <o>{s}</o>", r_eff: "。每 100 公里耗电 <b>{e}</b>。", r_none: "这段时间没有充电。",
-      r_bat: "电池", r_days: "每天充电量", r_when: "充电时间", r_ses: "充电记录", r_sum: "概览", r_tyres: "轮胎", r_ctl: "控制", r_now: "现在",
+      r_bat: "电池", r_days: "每天充电量", r_when: "充电时间", r_ses: "充电记录", r_sum: "概览", r_tyres: "轮胎", r_temp: "温度", r_pos: "左前|右前|左后|右后", r_ctl: "控制", r_now: "现在",
       s_km: "行驶", s_kwh: "充电", s_eff: "能耗", s_cost: "费用", s_p100: "每 100 公里", s_fuel: "汽油费用", s_saved: "节省", s_sun: "太阳能", s_ses: "次数",
       lg_sun: "太阳能", lg_grid: "电网", lg_off: "谷电", per100: "/100 公里",
       c_start: "立即充电", c_stop: "停止充电", c_sure: "确定吗？再点一次", c_limit: "充电上限", c_amps: "充电电流", c_dec: "降低{w}", c_inc: "提高{w}",
       n_lock: "车锁", n_sentry: "哨兵模式", n_in: "车内", n_out: "车外", n_odo: "里程", v_on: "开", v_off: "关",
-      l_entity: "车辆电量", l_charger: "充电桩的任一实体（留空：自动查找）", l_fuel_consumption: "对比的汽油车：每 100 公里升数", l_fuel_price: "每升汽油价格", l_battery_capacity: "电池容量 kWh（留空：估算）", l_charge_power: "充电功率 kW（留空：7）",
-      card_desc: "生动呈现你的电动车：电池像液体，电能来自太阳或电网，何时充满、花费多少，每次充电的细节。",
+      l_entity: "车辆电量", l_charger: "充电桩的任一实体（留空：自动查找）", l_fuel_consumption: "对比的汽油车：每 100 公里升数", l_fuel_price: "每升汽油价格", l_battery_capacity: "电池容量 kWh（留空：估算）", l_charge_power: "充电功率 kW（留空：7）", l_color: "车漆颜色（留空：灰色）",
+      card_desc: "生动呈现你的电动车：电池电量，电能来自太阳或电网，何时充满、花费多少，每次充电的细节。",
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -147,6 +149,9 @@
     if (parent) parent.append(e);
     return e;
   }
+
+  /* The paint: a colour as Home Assistant's picker gives it ([r, g, b]), a #hex or a CSS colour name. */
+  const paint = (c) => (Array.isArray(c) && c.length === 3 ? `rgb(${c.map((x) => clamp(Number(x) || 0, 0, 255)).join(",")})` : typeof c === "string" && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(c.trim()) ? c.trim() : "");
 
   /* The home's electricity price at a time, from the WOW Cards settings (fixed, by period or a sensor), or null. */
   function priceFn(h) {
@@ -231,52 +236,163 @@
     }
     return r;
   }
+  /*
+   * The part of the charge that comes from the sun: what the panels make once the rest of the home is served.
+   * Chargers that measure the home include the car in it (V2C does); below the charge itself, it does not.
+   */
+  const sunPart = (w, pv, home) => clamp((pv - (home >= w ? home - w : home)) / w, 0, 1);
   const pw = (st) => { const v = num(st?.state); if (v === null) return null; const u = st.attributes?.unit_of_measurement; return u === "kW" ? v * 1e3 : u === "MW" ? v * 1e6 : v; };
 
   /* The drawing: a charger on the wall, its cable, and a car seen from the side, its battery a liquid. */
+  const CELLS = 12, PX = 352, PW = 252; // the battery pack: where it starts and how long it is
+  /* The cable, from the charger to the port: also the way the beads of energy go. */
+  const CAB = [[57, 96], [62, 172], [122, 200], [160, 160]];
+  const onCable = (u) => [0, 1].map((k) => { const [a, b, c, d] = CAB.map((q) => q[k]), v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; });
+  /* The beads move with transform only, on their own layer, so the drawing below is never painted again. */
+  const BEAD = Array.from({ length: 11 }, (_, i) => {
+    const u = i / 10, [x, y] = onCable(u), [x2, y2] = onCable(u + 0.01), [x1, y1] = onCable(u - 0.01);
+    return `${i * 10}%{opacity:${i % 10 ? 1 : 0};transform:translate(${(((x - 12) / 24) * 100 - 50).toFixed(0)}%,${(((y - 14) / 8) * 100 - 50).toFixed(0)}%) rotate(${((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI).toFixed(0)}deg)}`;
+  }).join("");
+
   function art() {
-    const s = sv("svg", { viewBox: "0 0 180 72", "aria-hidden": "true", class: "art" });
+    const wrap = el("div", "art");
+    const s = sv("svg", { viewBox: "12 14 790 330", "aria-hidden": "true" });
+    wrap.append(s);
     const defs = sv("defs", {}, s);
-    const BODY = "M28 48Q24 48 24 44Q23 37 31 35L54 31Q66 18 88 16L112 16Q128 17 142 29L161 33Q169 35 169 42V45Q169 48 165 48H153A12 12 0 0 0 129 48H69A12 12 0 0 0 45 48Z";
-    const cp = sv("clipPath", { id: "evb" }, defs);
-    sv("path", { d: BODY }, cp);
-    const lg = sv("linearGradient", { id: "evl", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    sv("stop", { offset: 0, "stop-color": "rgb(var(--bat))", "stop-opacity": ".95" }, lg);
-    sv("stop", { offset: 1, "stop-color": "rgb(var(--bat))", "stop-opacity": ".55" }, lg);
-    sv("ellipse", { cx: 97, cy: 63, rx: 74, ry: 4, class: "shadow" }, s);
-    // The charger on the wall and its cable to the port, behind the rear wheel.
-    sv("rect", { x: 3, y: 12, width: 12, height: 22, rx: 3, class: "wb" }, s);
-    sv("rect", { x: 6, y: 16, width: 6, height: 2.4, rx: 1.2, class: "led" }, s);
-    const cable = "M9 34C9 58 26 58 33 37";
-    sv("path", { d: cable, class: "cab" }, s);
-    sv("path", { d: cable, class: "flow" }, s);
-    // The body, the battery inside it up to its level, and the mark of the charge limit.
-    sv("path", { d: BODY, class: "body" }, s);
-    const g = sv("g", { "clip-path": "url(#evb)" }, s);
-    const lq = sv("g", { class: "lq" }, g);
-    sv("path", { d: "M0 0q10-2.4 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0V60H0z", fill: "url(#evl)", class: "wave" }, lq);
-    const lim = sv("path", { d: "M20 0H172", class: "lim" }, g);
-    sv("path", { d: BODY, class: "edge" }, s);
-    // Windows (each lowers when open), the doors' lines, lights and the charge port.
-    const wf = sv("path", { d: "M58 31Q68 21 88 19.5L101 19.5V31Z", class: "win wf" }, s);
-    const wr = sv("path", { d: "M104 19.5H112Q126 20.5 137 30.5L104 31Z", class: "win wr" }, s);
-    const df = sv("path", { d: "M101 20V47M101 31H70", class: "door df" }, s);
-    const dr = sv("path", { d: "M135 31V44", class: "door dr" }, s);
-    const fr = sv("path", { d: "M142 29.5Q152 30.5 162 34", class: "lid frunk" }, s);
-    const tr = sv("path", { d: "M26 37Q38 33 54 31.5", class: "lid trunk" }, s);
-    sv("path", { d: "M163 36.5h5", class: "hl" }, s);
-    sv("path", { d: "M25 39.5h4", class: "tl" }, s);
-    sv("circle", { cx: 33, cy: 37, r: 2.2, class: "port" }, s);
-    const sen = sv("circle", { cx: 101, cy: 22.5, r: 1.6, class: "sen" }, s);
-    const wheels = [57, 141].map((x) => { const w = sv("g", { class: "wh" }, s); sv("circle", { cx: x, cy: 49, r: 10, class: "tyre" }, w); sv("circle", { cx: x, cy: 49, r: 5.6, class: "rim" }, w); sv("circle", { cx: x, cy: 49, r: 1.6, class: "hub" }, w); return w; });
-    return { svg: s, lq, lim, wf, wr, df, dr, fr, tr, sen, wheels };
+    const mix = (n, c) => `color-mix(in srgb,var(--paint) ${n}%,${c})`;
+    const grad = (id, x2, y2, ...stops) => { const g = sv("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); stops.forEach(([o, c, a = 1]) => sv("stop", { offset: o, style: `stop-color:${c};stop-opacity:${a}` }, g)); };
+    const P = (g, d, cls, at) => sv("path", { d, class: cls, ...at }, g);
+    const clip = (id, d) => P(sv("clipPath", { id }, defs), d);
+    // Metallic paint in the car's own colour: bright at the shoulder, dark at the sill.
+    grad("pt", 0, 1, [0, mix(40, "#fff")], [0.5, mix(80, "#fff")], [0.68, "var(--paint)"], [1, mix(38, "#05060a")]);
+    grad("hd", 0.5, 1, [0, mix(55, "#0b0c10")], [0.55, mix(92, "#000")], [1, mix(60, "#fff")]);
+    grad("dk", 0.3, 1, [0, mix(35, "#fff")], [0.5, mix(90, "#fff")], [1, mix(60, "#000")]);
+    grad("gl", 0, 1, [0, "#5d6b78"], [0.25, "#25303a"], [1, "#0a0e13"]);
+    grad("wn", 0, 1, [0, "#2c343d"], [1, "#07090c"]);
+    grad("bl", 1, 1, [0, "#9a9faa"], [1, "#2a2d35"]);
+    grad("ps", 1, 0, [0, "#fff"], [0.6, "#d5d9e0"], [0.62, "#8d939e"], [1, "#6b717c"]);
+    grad("bx", 1, 1, [0, "#4a4f59"], [0.5, "#1c1f25"], [1, "#0c0e11"]);
+    grad("fd", 0, 1, [0, "#fff", 0.4], [1, "#fff", 0]);
+    for (const [id, y, h] of [["mk", 276, 66], ["mp", 218, 70]]) sv("rect", { x: 0, y, width: 810, height: h, fill: "url(#fd)" }, sv("mask", { id }, defs));
+    for (const n of [2, 7, 13]) sv("feGaussianBlur", { stdDeviation: n }, sv("filter", { id: `b${n}`, x: "-30%", y: "-150%", width: "160%", height: "400%" }, defs));
+    const BODY = "M168 110C166 96 176 88 190 84L232 74C300 44 370 36 420 36C500 37 545 56 606 89C660 92 690 98 712 108C742 122 770 146 780 168C783 180 783 205 779 222C777 236 760 243 729 248C727 210 708 188 680 187C648 186 622 210 621 250H340C338 212 322 188 292 186C262 185 235 205 234 245C205 240 178 225 169 205C163 190 163 165 167 145C172 132 168 122 168 110Z";
+    const SIDE = "M257 117C300 98 360 92 415 92C470 92 505 102 540 122C562 134 582 148 594 157C560 156 500 153 450 150C400 146 340 141 305 136C285 131 266 124 257 117Z";
+    const ROOF = "M210 108C206 96 212 86 224 78C300 46 370 37.5 420 37.5C500 38.5 545 58 603 90C625 100 640 115 642 124C638 138 630 146 622 150C600 140 560 108 528 97C490 86 450 83 410 83C350 84 300 96 262 107C240 113 220 113 210 108Z";
+    const HOOD = "M607 91C660 93 695 99 713 110C745 125 768 148 777 170C750 171 722 158 690 154C665 151 645 153 628 150C643 138 645 125 640 115C630 102 618 95 607 91Z";
+    const DECK = "M168 112C166 97 176 88 190 84L226 77C212 86 205 97 210 108C222 114 240 113 262 107C240 122 215 136 195 140C180 138 169 125 168 112Z";
+    clip("cb", BODY); clip("cd", SIDE); clip("cr", ROOF);
+
+    // The floor: light under the car in the energy's colour, its shadow, and car and post reflected.
+    sv("ellipse", { cx: 474, cy: 266, rx: 320, ry: 16, class: "ug", filter: "url(#b13)" }, s);
+    const mir = (id, m, y) => sv("use", { href: `#${id}`, transform: `matrix(1 0 0 -1 0 ${y})` }, sv("g", { mask: `url(#${m})`, class: "refl" }, s));
+    mir("car", "mk", 553); mir("post", "mp", 436);
+    P(s, "M200 240L240 268L330 278H640L740 266L772 236Z", "sh", { filter: "url(#b7)" });
+    const car = sv("g", { id: "car" }, s);
+    P(car, "M225 180H345V262H262ZM612 180H738L712 262H612ZM330 246H630L622 262H345Z", "k");
+
+    // The body: paint, then light and shade in soft layers that stay inside it.
+    P(car, BODY, "pt");
+    const b = sv("g", { "clip-path": "url(#cb)" }, car);
+    const soft = (d, w, o, f = 2, c = "wl") => P(b, d, c, { "stroke-width": w, opacity: o, ...(f ? { filter: `url(#b${f})` } : {}) });
+    P(b, "M150 182C230 172 260 176 330 184C420 176 520 186 600 188C660 176 720 190 790 204V270H150Z", "k", { opacity: 0.4, filter: "url(#b7)" });
+    soft("M300 146C400 158 500 164 604 166C650 158 690 160 722 172", 9, 0.55);
+    soft("M222 176C240 160 270 152 300 158", 16, 0.35, 7);
+    soft("M352 226C440 233 540 235 612 231", 3, 0.35);
+    P(b, "M340 240H621V252H340Z", "k", { opacity: 0.5 });
+    soft("M232 236C236 200 264 181 292 182C324 184 341 210 343 250M619 250C620 206 648 182 680 183C710 184 730 208 732 246", 2, 0.2, 0);
+    soft("M165 200C180 222 205 234 236 240", 9, 0.5, 2, "kl");
+    P(b, "M738 230C756 228 772 221 784 212V219C770 228 755 234 737 236Z", "k", { opacity: 0.6 });
+    soft("M738 224C755 222 772 214 784 204M736 240C755 238 772 230 784 222", 1.6, 0.35, 0);
+
+    // Bonnet and boot lid; open, they lift over a dark gap with an orange edge.
+    P(car, DECK, "dk"); P(car, HOOD, "hd");
+    P(car, "M169 112C171 126 182 137 195 140M634 151C665 152 690 155 712 163C735 171 755 173 777 170", "seam");
+    P(car, "M171 104C174 94 182 89 192 86L222 79", "wl", { "stroke-width": 2, opacity: 0.7, filter: "url(#b2)" });
+    P(car, "M660 106C700 114 733 136 752 156", "wl", { "stroke-width": 7, opacity: 0.35, filter: "url(#b7)" });
+    // The glass roof, from the boot to the bonnet, with the sky along its edge and the painted arch below.
+    P(car, ROOF, "gl");
+    const r = sv("g", { "clip-path": "url(#cr)" }, car);
+    P(r, "M505 45L528 100", "kl", { "stroke-width": 14, opacity: 0.5 });
+    P(r, "M225 84C300 52 370 44 420 44C495 45 540 62 600 94", "wl", { "stroke-width": 9, opacity: 0.4, filter: "url(#b2)" });
+    P(r, "M560 74C600 94 622 112 630 128L618 142C600 122 580 98 548 80ZM330 52L372 45L340 92L290 98Z", "w", { opacity: 0.08 });
+    P(car, "M607 91C628 100 643 114 643 125C640 138 632 146 624 150", "kl", { "stroke-width": 3.5 });
+    P(car, "M262 109C300 97 350 86 410 85.5C450 85 490 88 528 99C560 111 598 142 618 152", "rail");
+    // The side windows: the light of the far side, seats, steering wheel and pillars behind tinted glass.
+    P(car, SIDE, "wn");
+    const g = sv("g", { "clip-path": "url(#cd)" }, car);
+    P(g, "M348 104L414 98V118L392 122L372 104ZM462 100L505 108L520 120H462Z", "far");
+    P(g, "M320 106C334 104 342 110 346 122L362 142L330 140C324 128 318 116 320 106ZM370 143C376 135 398 134 406 141L404 150H370ZM440 104C452 106 460 124 464 146L470 156H448C444 140 438 120 440 104ZM474 150C482 140 506 140 514 146L516 156H474Z", "seat");
+    P(g, "M524 128a10 12-20 1 1-4 20", "kl", { "stroke-width": 3 });
+    const wr = P(g, "M257 90H417L441 160H257Z", "win"), wf = P(g, "M437 88H600V160H456Z", "win");
+    P(g, "M417 88H437L456 154H441ZM311 100L319 99L318 140H306Z", "k");
+    P(g, "M270 112L330 94L300 140ZM480 90L520 104L494 156H462Z", "w", { opacity: 0.07 });
+    // Seams, handles, mirror.
+    P(car, "M303 138L296 155C305 172 318 184 326 196C340 218 354 232 378 239M442 151L448 180L447 246M598 154C604 166 606 180 604 200L600 244", "seam");
+    P(car, "M304.5 138L297.5 155C306 172 319 184 327 196M443.5 151L449.5 180L448.5 246M599.5 154C605.5 166 607.5 180 605.5 200", "wl", { "stroke-width": 0.8, opacity: 0.22 });
+    P(car, "M319 161h20q6 0 7 4h-22q-5 0-5-4zM458 166h20q6 0 7 4h-22q-5 0-5-4z", "k", { opacity: 0.85 });
+    // Lights: dark lenses with a strip of light.
+    P(car, "M170 141C178 140 186 145 192 147L226 149C222 158 214 164 197 168C188 164 176 156 170 141Z", "k");
+    const TL = "M173 143C184 146 190 154 194 165", HL = "M722 181C738 178 754 176.5 771 176.5";
+    P(car, TL, "tl", { "stroke-width": 7, opacity: 0.6, filter: "url(#b2)" }); P(car, TL, "tl"); P(car, "M198 155L215 154.5L209 160L198 163Z", "tf");
+    P(car, "M716 181C730 177 750 174 775 174C773 183 762 189 748 190C736 190 726 187 716 181Z", "k");
+    P(car, HL, "hl hg", { filter: "url(#b7)" }); P(car, HL, "hl");
+    sv("circle", { cx: 752, cy: 183.5, r: 3, class: "len" }, car); sv("circle", { cx: 742, cy: 184, r: 2.4, class: "len", opacity: 0.6 }, car);
+    const sen = sv("circle", { cx: 617, cy: 184, r: 3, class: "sen" }, car);
+
+    // The battery under the floor, as an X-ray: twelve cells that light up to its level, and the limit.
+    const pack = sv("g", { class: "pack" }, car);
+    P(pack, `M349 226l12-17h${PW + 4}l-11 17v10h-${PW + 5}z`, "pk");
+    const cells = Array.from({ length: CELLS }, (_, i) => {
+      const w = PW / CELLS, c = sv("g", { class: "cell" }, pack), x = PX + 0.5 + i * w;
+      P(c, `M${x} 225l9-13h${w - 3}l-9 13z`); P(c, `M${x} 226.500h${w - 3}v7h-${w - 3}z`, "fr");
+      return c;
+    });
+    const lim = P(pack, "M0 239V226L12 207", "lim");
+
+    // Doors, bonnet and boot when open: the gap they leave and the panel, swung out.
+    const open = (cls, d, lid = d) => { const o = sv("g", { class: cls }, car); P(o, d, "k"); P(o, lid, "pan"); return o; };
+    const dr = open("door dr", "M305 136C340 141 400 146 441 150L448 180L447 238H376C354 232 340 218 326 196C318 184 305 172 296 155Z");
+    const df = open("door df", "M443 150C500 153 560 156 597 157C604 168 606 180 604 200L601 238H448L449 180Z");
+    const fr = open("lid frunk", HOOD), tr = open("lid trunk", DECK, "M222 80C208 64 188 50 166 45C160 50 160 58 166 63C184 70 200 84 210 104C214 96 218 88 222 80Z");
+    P(car, "M551 163C551 152 556 145 565 144C574 145 578 150 577 157C573 163 562 165 551 163Z", "dk mr");
+
+    const wheels = [287, 677].map((x) => {
+      const w = sv("g", { class: "wh", transform: `translate(${x} 235)` }, car);
+      const C = (rr, cls, at) => sv("circle", { r: rr, class: cls, ...at }, w);
+      C(41, "k", { cx: -7, cy: -2 }); C(42, "tyre"); C(40, "ring"); C(34, "k"); C(32.5, "rim");
+      for (let k = 0; k < 7; k++) P(w, "M-2.5-8L-6-28Q0-32 8-28.5L2-8Z", "bl", { transform: `rotate(${(k * 360) / 7})` });
+      C(8, "hub");
+      return w;
+    });
+
+    // The charger: a glass box on a post, a ring of light with the battery's level, its cable and plug.
+    const post = sv("g", { id: "post" }, s);
+    P(post, "M36 50H52V212H36Z", "", { fill: "url(#ps)" }); P(post, "M32 205H57V218H32Z", "base");
+    sv("rect", { x: 30, y: 26, width: 48, height: 70, rx: 13, class: "k" }, post);
+    sv("rect", { x: 27, y: 24, width: 48, height: 70, rx: 13, class: "wb" }, post);
+    P(post, "M31 40Q31 28 42 28H60", "wl", { "stroke-width": 1.5, opacity: 0.5 });
+    const C = (cls, at) => sv("circle", { cx: 51, cy: 51, r: 14, class: cls, ...at }, post);
+    C("k"); C("ring3");
+    const ring = C("led", { pathLength: 100, transform: "rotate(-90 51 51)" });
+    P(post, "M53 43L46 53H51L49 60L56 50H51Z", "bolt"); P(post, "M44 80H58", "bar");
+    const cab = sv("g", { class: "cab" }, s), D = `M${CAB[0]}C${CAB.slice(1).join(" ")}`;
+    P(cab, D, "kl", { "stroke-width": 9, opacity: 0.45, filter: "url(#b2)" }); P(cab, D, "c1"); P(cab, D, "c2", { filter: "url(#b2)" }); P(cab, D, "c3");
+    sv("circle", { cx: 172, cy: 147, r: 13, class: "halo", filter: "url(#b7)" }, cab);
+    P(cab, "M155 165L170 148", "g1"); P(cab, "M157 163L168 150.5", "g2"); sv("circle", { cx: 172, cy: 146, r: 4.5, class: "pr" }, cab);
+
+    // What moves while it charges, each on its own layer: beads along the cable, light over the cells, breath on the floor.
+    const fx = el("div", "fx", wrap);
+    el("i", "br", fx);
+    for (let i = 0; i < 4; i++) el("i", "bead", fx).style.animationDelay = `calc(var(--spd) * ${-i / 4})`;
+    el("i", null, el("i", "sw", fx));
+    return { svg: wrap, lim, wf, wr, df, dr, fr, tr, sen, wheels, cells, ring };
   }
 
   const CSS = `
 :host{display:block}
 [hidden]{display:none!important}
-ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;height:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${GREY};--acc:rgb(var(--rgb));--bat:${TEAL};--flow:${AMBER};--spd:1.2s;--car:#cbd5e1}
-.bg{position:absolute;inset:0;background:linear-gradient(155deg,#1d2230 0%,#10131a 100%);z-index:-2}
+ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--ha-card-border-radius,12px);border:1px solid rgba(255,255,255,.07);box-shadow:var(--ha-card-box-shadow,none);color:#fff;height:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;--rgb:${GREY};--acc:rgb(var(--rgb));--bat:${TEAL};--flow:${AMBER};--spd:1.2s;--paint:#7d828d}
+.bg{position:absolute;inset:0;background:radial-gradient(60% 50% at 85% 0%,rgba(226,232,240,.16),transparent 70%),linear-gradient(180deg,#1a1b1f 0%,#0b0b0d 100%);z-index:-2}
 .glow{position:absolute;inset:auto -20% -40% -20%;height:200px;background:radial-gradient(50% 60% at 50% 40%,rgba(var(--flow),.6),transparent 70%);opacity:0;z-index:-1;pointer-events:none;transition:opacity .8s}
 .chg .glow{opacity:.22}
 .in{padding:14px 14px 12px}
@@ -284,7 +400,7 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .tt{font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(var(--rgb),.18);color:var(--acc);white-space:nowrap}
 .row{display:flex;gap:12px;align-items:center;margin-top:6px}
-.art{width:100%;max-width:340px;height:auto;flex:none;display:block;margin:4px auto 0;overflow:visible}
+.art{position:relative;width:100%;max-width:480px;flex:none;margin:6px auto 0}
 .info{flex:1;min-width:0}
 .big{font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big small{font-size:15px;font-weight:600;opacity:.7;margin-left:3px;letter-spacing:0}
@@ -299,34 +415,39 @@ ha-card{display:block;position:relative;overflow:hidden;isolation:isolate;border
 .ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(var(--t),.14);font-size:12px;font-weight:500;white-space:nowrap}
 .tag i{width:7px;height:7px;border-radius:50%;background:rgb(var(--t))}
-.shadow{fill:#000;opacity:.35;filter:blur(2px)}
-.wb{fill:#334155;stroke:rgba(255,255,255,.18);stroke-width:.8}
-.led{fill:#64748b;transition:fill .6s}.plug .led{fill:rgb(var(--flow))}.chg .led{filter:drop-shadow(0 0 2px rgb(var(--flow)))}
-.cab{fill:none;stroke:#475569;stroke-width:2.6;stroke-linecap:round;opacity:0;transition:opacity .6s}
-.flow{fill:none;stroke:rgb(var(--flow));stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 5;opacity:0}
-.plug .cab{opacity:1}.chg .flow{opacity:1}.go .flow{animation:run var(--spd) linear var(--n) both}
-@keyframes run{to{stroke-dashoffset:-14}}
-.body{fill:#1f2937}
-.lq{transform:translateY(calc(48px - var(--lvl) * 17px));transition:transform 1.2s cubic-bezier(.3,1,.4,1)}
-.wave{transform:translateX(0)}.go .wave{animation:wave 2.8s linear}
-@keyframes wave{to{transform:translateX(-40px)}}
-.lim{stroke:#fff;stroke-width:.8;stroke-dasharray:2 2;opacity:.75;transform:translateY(calc(48px - var(--lim) * 17px))}
-.edge{fill:none;stroke:var(--car);stroke-width:1.3;stroke-linejoin:round}
-.win{fill:rgba(15,23,42,.88);stroke:var(--car);stroke-width:.9;transition:transform .8s,fill .6s;transform-box:fill-box;transform-origin:50% 100%}
-.win.o{transform:scaleY(.25);fill:rgba(${ORANGE},.85)}
-.door{fill:none;stroke:var(--car);stroke-width:.7;opacity:.55;transition:stroke .4s,opacity .4s}
-.door.o{stroke:rgb(${ORANGE});stroke-width:1.6;opacity:1;filter:drop-shadow(0 0 2px rgb(${ORANGE}))}
-.lid{fill:none;stroke:var(--car);stroke-width:1.3;stroke-linecap:round;transition:transform .8s cubic-bezier(.4,1.3,.5,1),stroke .4s;transform-box:fill-box}
-.frunk{transform-origin:0 0}.trunk{transform-origin:100% 100%}
-.frunk.o{transform:rotate(-28deg);stroke:rgb(${ORANGE})}.trunk.o{transform:rotate(26deg);stroke:rgb(${ORANGE})}
-.hl{stroke:#e0f2fe;stroke-width:1.8;stroke-linecap:round}.tl{stroke:#f87171;stroke-width:1.8;stroke-linecap:round}
-.port{fill:#0f172a;stroke:var(--car);stroke-width:.7;transition:fill .5s}.plug .port{fill:rgb(var(--flow))}
-.sen{fill:#ef4444;opacity:0}.sentry .sen{opacity:1;filter:drop-shadow(0 0 2px #ef4444)}
-.tyre{fill:#0b0f17;stroke:#0b0f17;stroke-width:1.5;transition:stroke .4s}.wh.o .tyre{stroke:rgb(${ORANGE})}
-.rim{fill:#64748b}.hub{fill:#cbd5e1}
-.lt{color:#0f172a;border-color:rgba(15,23,42,.08);--car:#475569}
-.lt .bg{background:linear-gradient(155deg,#ffffff 0%,#f1f4f9 100%)}
-.lt .body{fill:#e2e8f0}.lt .win{fill:rgba(30,41,59,.82)}.lt .shadow{opacity:.15}.lt .wb{fill:#cbd5e1;stroke:rgba(15,23,42,.2)}.lt .lim{stroke:#0f172a}
+.art svg{display:block;width:100%;height:auto;overflow:visible}
+.k{fill:#050608}.w{fill:#fff}.kl,.wl{fill:none;stroke:#050608;stroke-linecap:round}.wl{stroke:#fff}
+.pt{fill:url(#pt)}.hd{fill:url(#hd)}.dk{fill:url(#dk)}.gl{fill:url(#gl)}.bl{fill:url(#bl)}.wn{fill:url(#wn);stroke:#050608;stroke-width:4;stroke-linejoin:round}
+.sh{fill:#000;opacity:.85}.ug{fill:rgb(var(--flow));opacity:0;transition:opacity .8s}.plug .ug{opacity:.2}.chg .ug{opacity:.5}
+.seam{fill:none;stroke:#000;stroke-opacity:.55;stroke-width:1.3}.rail{fill:none;stroke:color-mix(in srgb,var(--paint) 20%,#fff);stroke-width:3.5}
+.far{fill:#8f99a3;opacity:.45}.seat{fill:#6d747e;opacity:.75}.mr{stroke:rgba(0,0,0,.5);stroke-width:.8}
+.win{fill:rgb(${ORANGE});opacity:0;transition:opacity .5s}.win.o{opacity:.6}
+.tl{fill:none;stroke:#ff2d46;stroke-width:4.5;stroke-linecap:round}.tf{fill:#ff3b4f}
+.hl{fill:none;stroke:#e8f4ff;stroke-width:2.6;stroke-linecap:round}.hg{stroke:#bfe3ff;stroke-width:9;opacity:.35;transition:opacity 1s}.night .hg{opacity:1}.len{fill:#dbeafe}
+.sen{fill:#ff2d2d;opacity:0}.sentry .sen{opacity:1;filter:drop-shadow(0 0 4px #ff2d2d)}
+.pack{filter:drop-shadow(0 0 4px rgba(var(--bat),.6))}.pk{fill:rgba(4,7,10,.5);stroke:rgba(var(--bat),.6);stroke-width:.8}
+.cell{fill:rgb(var(--bat));transition:fill-opacity 1s}.fr{opacity:.55}.lim{fill:none;stroke:#fff;stroke-width:2}
+.door,.lid{opacity:0;transition:opacity .4s}.door.o,.lid.o{opacity:1}
+.pan{fill:url(#pt);stroke:rgb(${ORANGE});stroke-width:2.5;transform-box:fill-box;transform-origin:100% 0;transition:transform .8s cubic-bezier(.4,1.3,.5,1)}
+.o .pan{transform:translate(-3px,5px) scaleX(.8) skewY(-7deg)}.frunk .pan{fill:url(#hd);transform-origin:0 0}.trunk .pan{fill:url(#dk);transform-origin:100% 100%;transform:rotate(-40deg)}
+.frunk.o .pan{transform:rotate(-24deg)}.trunk.o .pan{transform:none}
+.tyre{fill:#101216;stroke:#050608}.wh.o .tyre{stroke:rgb(${ORANGE});stroke-width:4}.ring,.ring3,.rim,.pr{fill:none;stroke:rgba(255,255,255,.12)}.rim{stroke:#878d98;stroke-width:1.6}.hub{fill:#23262d;stroke:rgba(255,255,255,.25)}
+.base{fill:#5d636e}.wb{fill:url(#bx);stroke:rgba(255,255,255,.28)}.ring3{stroke-width:3}
+.led{fill:none;stroke:#64748b;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1s,stroke .6s}.bolt{fill:#64748b}.bar{stroke:#64748b;stroke-width:2;stroke-linecap:round}
+.plug .led,.plug .bar{stroke:rgb(var(--flow))}.plug .bolt{fill:rgb(var(--flow))}.plug .led{filter:drop-shadow(0 0 4px rgb(var(--flow)))}
+.cab{fill:none;stroke-linecap:round;opacity:0;transition:opacity .6s}.plug .cab{opacity:1}.c1{stroke:#1b1e24;stroke-width:6.5}.c2,.c3{stroke:rgb(var(--flow));opacity:0;transition:opacity .6s}.c2{stroke-width:8}.c3{stroke-width:2}.chg .c2{opacity:.4}.chg .c3{opacity:.8}
+.g1{stroke:#0c0e11;stroke-width:13}.g2{stroke:#3a3f49;stroke-width:9}.halo{fill:rgb(var(--flow));opacity:.25}.chg .halo{opacity:.7}.pr{stroke:rgb(var(--flow));stroke-width:2}
+.fx{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}.chg .fx{opacity:1}.fx i{position:absolute;left:0;top:0}
+.bead{width:3.04%;height:2.42%;border-radius:99px;background:linear-gradient(90deg,transparent,rgb(var(--flow)) 35%,#fff 80%);box-shadow:0 0 6px rgb(var(--flow));opacity:0}
+.fx .br{left:12%;top:69%;width:88%;height:20%;background:radial-gradient(closest-side,rgba(var(--flow),.55),transparent);opacity:0;z-index:-1}
+.fx .sw{left:43%;top:59%;width:calc(32.5% * var(--lvl));height:8%;overflow:hidden;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}.sw i{width:30%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);opacity:0}
+.chg .bead{animation:bead var(--spd) linear infinite}.chg .br{animation:br 3s ease-in-out infinite}.chg .sw i{animation:sw 3s ease-in-out infinite}
+@keyframes bead{${BEAD}}
+@keyframes br{0%,100%{opacity:.1}50%{opacity:.9}}
+@keyframes sw{0%{opacity:1;transform:translateX(-100%)}70%,100%{opacity:1;transform:translateX(340%)}}
+.lt{color:#0f172a;border-color:rgba(15,23,42,.08)}
+.lt .bg{background:radial-gradient(70% 60% at 50% 12%,#ffffff,transparent 70%),linear-gradient(170deg,#f4f6fa 0%,#dfe4ec 100%)}
+.lt .sh{opacity:.45}.lt .refl{opacity:.55}
 .lt .chip,.lt .note:not(.warn),.lt .adv{color:color-mix(in srgb,rgb(var(--rgb)) 50%,#000)}
 .lt .note.warn{color:#7c2d12}
 .lt .tag{background:rgba(var(--t),.2);color:color-mix(in srgb,rgb(var(--t)) 45%,#000)}
@@ -342,7 +463,7 @@ ${LY.CSS}
 .f-compact .art{width:44%;margin:0}.f-compact .big{font-size:28px}.f-compact .big .km{font-size:15px;margin-left:6px}
 .f-tile .art{max-width:150px;margin-top:-4px}.f-tile .sm{display:none}.f-tile .big{font-size:28px}.f-tile .big .km{font-size:16px}.f-tile .note{margin-top:6px;padding:8px 10px}
 .pic:empty{display:none}
-.f-wide .in{flex-direction:row;align-items:center;gap:14px}.f-wide .art{width:42%;margin:0}.f-wide .col{flex:1;min-width:0}.f-wide .big{font-size:30px}.f-wide .note{margin-top:6px;padding:7px 10px}.f-wide .note span{display:none}
+.f-wide .in{flex-direction:row;align-items:center;gap:14px}.f-wide .art{width:42%;max-width:262px;margin:0}.f-wide .col{flex:1;min-width:0}.f-wide .big{font-size:30px}.f-wide .note{margin-top:6px;padding:7px 10px}.f-wide .note span{display:none}
 @container (max-width:330px){.in{padding:12px 10px 10px}.big{font-size:32px}.big .km{font-size:17px}}
 `;
   /* The controls of the fullscreen view: a second tap confirms, so nothing changes by accident. */
@@ -425,16 +546,16 @@ ${LY.CSS}
       const cap = num(c.battery_capacity) || (range && soc ? clamp(((range / soc) * 100 * KWH_KM), 20, 130) : 60);
       const kwNow = watts && watts > ON_W ? watts / 1e3 : num(c.charge_power) || 7;
       const pv = pw(S(q.pv));
-      const sun = charging && pv !== null && watts ? clamp(Math.min(pv, watts) / watts, 0, 1) : null;
+      const sun = charging && pv !== null && watts ? sunPart(watts, pv, pw(S(q.house)) || 0) : null;
       const tFull = (() => { const t = Date.parse(S(r.full)?.state); return t > now ? t : null; })();
       const toLimit = soc !== null ? Math.max(0, ((limit ?? 100) - soc) / 100) * cap : 0;
       const nm = (x) => { const f = String(S(x)?.attributes?.friendly_name || x), d = this._found.name; return d && f.toLowerCase().startsWith(d.toLowerCase()) && f.length > d.length + 1 ? f.slice(d.length).trim().replace(/^./, (y) => y.toUpperCase()) : f; };
       const tyres = r.tyres.map((x) => ({ id: x, v: num(S(x).state), u: S(x).attributes?.unit_of_measurement || "" }));
       return {
-        r, q, soc, usable: num(S(r.usable)?.state), range, rangeU: S(r.range)?.attributes?.unit_of_measurement || "km", limit, watts, charging, plugged, status, cap, kwNow, sun, toLimit,
+        r, q, soc, range, rangeU: S(r.range)?.attributes?.unit_of_measurement || "km", limit, watts, charging, plugged, status, cap, kwNow, sun, toLimit,
         tFull: tFull || (charging && watts > ON_W ? now + (toLimit / (watts / 1e3)) * HR : null),
         rate: num(S(r.rate)?.state), rateU: S(r.rate)?.attributes?.unit_of_measurement || "km/h", session: num(S(q.kwh || r.added)?.state),
-        doors: r.doors.filter(on).map(nm), wins: r.wins.filter(on).map(nm), trunk: S(r.trunk)?.state === "open", frunk: S(r.frunk)?.state === "open", port: S(r.port)?.state === "open",
+        doors: r.doors.filter(on).map(nm), wins: r.wins.filter(on).map(nm), trunk: S(r.trunk)?.state === "open", frunk: S(r.frunk)?.state === "open",
         locked: r.lock ? S(r.lock).state === "locked" : null, user: r.user ? on(r.user) : null, unlockedFor: r.lock && S(r.lock).state === "unlocked" ? now - (Date.parse(S(r.lock).last_changed) || now) : 0,
         sentry: on(r.sentry), tyres, tpms: r.tpms.some(on), tin: num(S(r.tin)?.state), tout: num(S(r.tout)?.state), odo: num(S(r.odo)?.state), name: this._found.name, nm,
         ids: [...new Set([r.soc, r.range, r.limit, r.state, r.kw, r.full, r.rate, r.added, r.lock, r.sentry, r.user, r.trunk, r.frunk, r.port, r.tin, ...r.doors, ...r.wins, ...r.tpms, ...r.tyres, q.kw, q.pv, q.kwh, q.charging, q.plug, r.plug, r.charging].filter(Boolean))],
@@ -473,7 +594,7 @@ ${LY.CSS}
       const h = this._hass, c = this._config;
       if (!h || !this._card) return;
       const m = this._model(), ids = m ? m.ids : [];
-      const key = [this._lg, isDark(h, c), c.animations, c.name, c.layout, c.entity, c.charger, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
+      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
         ...ids.map((id) => `${h.states[id]?.state}/${h.states[id]?.last_changed}`)].join("|");
       if (key === this._key) return;
       this._key = key;
@@ -522,7 +643,7 @@ ${LY.CSS}
       const price = priceFn(h), cur$ = WI.currency(h, c);
       if (warn.length) note = { warn: true, b: warn[0], s: warn.slice(1).join(" · ") };
       else if (m.charging) {
-        const cost = price && m.session ? m.session * price(now) : null;
+        const cost = price && m.session ? m.session * price(now) * (1 - (m.sun || 0)) : null;
         const bits = [cost !== null && cost >= 0.01 ? t("so_far", { v: WI.money(cost, lg, cur$) }) : m.session ? t("so_far", { v: `${nf(m.session, 1)} kWh` }) : "", m.sun >= 0.05 ? t("sun", { p: `${nf(m.sun * 100)} %` }) : ""].filter(Boolean);
         note = { b: m.tFull ? t("full_at", { l: lim, t: at(m.tFull) }).replace(/^./, (x) => x.toUpperCase()) : t("st_charging"), s: bits.join(" · ") };
       } else if (m.toLimit > 0.5) {
@@ -543,14 +664,19 @@ ${LY.CSS}
       const ty = m.tyres.filter((x) => x.v !== null);
       if (ty.length) { const [v, u] = this._press(Math.min(...ty.map((x) => x.v)), ty[0].u); tag(t("t_tyres", { v: `${nf(v, u === "bar" ? 1 : 0)} ${u}` }), m.tpms ? ORANGE : GREY); }
       // The drawing.
-      const ids = m.ids, A = E.a, lvl = clamp((m.soc ?? 0) / 100, 0, 1);
+      const A = E.a, lvl = clamp((m.soc ?? 0) / 100, 0, 1);
       card.style.setProperty("--lvl", lvl.toFixed(3));
       card.style.setProperty("--lim", clamp((m.limit ?? 100) / 100, 0, 1).toFixed(3));
       card.style.setProperty("--bat", m.soc !== null && m.soc < 15 ? RED : m.soc !== null && m.soc < 30 ? ORANGE : m.charging ? flow : TEAL);
       card.style.setProperty("--flow", flow);
-      card.style.setProperty("--spd", `${clamp(2.4 - 0.25 * (m.watts || 0) / 1e3, 0.5, 2.4).toFixed(2)}s`); // faster with more kilowatts
+      if (paint(c.color)) card.style.setProperty("--paint", paint(c.color)); else card.style.removeProperty("--paint");
+      card.style.setProperty("--spd", `${clamp(4.4 - 0.3 * (m.watts || 0) / 1e3, 1.4, 4.4).toFixed(2)}s`); // faster with more kilowatts
       card.style.setProperty("--rgb", warn.length ? ORANGE : m.charging ? flow : m.status === "complete" ? GREEN : m.plugged ? BLUE : GREY);
       A.lim.style.display = m.limit !== null && m.limit < 100 ? "" : "none";
+      A.lim.setAttribute("transform", `translate(${(PX + clamp((m.limit ?? 100) / 100, 0, 1) * PW).toFixed(1)} 0)`);
+      A.ring.setAttribute("stroke-dasharray", `${lvl * 100} 100`);
+      const lit = lvl * CELLS;
+      A.cells.forEach((x, i) => x.setAttribute("fill-opacity", (0.12 + 0.88 * clamp(lit - i, 0, 1)).toFixed(2)));
       const front = (x) => /front|delanter|davanter|vorn|voor|_fd|_fp|_df|_pf/.test(key(h, x)), anyD = m.r.doors.filter((x) => h.states[x]?.state === "on");
       A.df.classList.toggle("o", anyD.some(front) || (anyD.length && !anyD.some((x) => !front(x))));
       A.dr.classList.toggle("o", anyD.some((x) => !front(x)));
@@ -559,15 +685,8 @@ ${LY.CSS}
       A.wr.classList.toggle("o", wOpen.some((x) => !front(x)));
       A.fr.classList.toggle("o", m.frunk); A.tr.classList.toggle("o", m.trunk);
       A.wheels.forEach((w) => w.classList.toggle("o", m.tpms));
-      // Energy runs down the cable for a few seconds each time something changes, then rests: no work while nothing happens.
-      const pulse = m.charging ? ids.map((x) => h.states[x]?.last_updated).join() : "";
-      const spd = clamp(2.4 - 0.25 * (m.watts || 0) / 1e3, 0.5, 2.4);
-      card.style.setProperty("--n", String(Math.ceil(2.8 / spd)));
-      card.className = `f-${L}${m.charging ? " chg" : ""}${m.plugged ? " plug" : ""}${m.sentry ? " sentry" : ""}${dark ? "" : " lt"}`;
+      card.className = `f-${L}${m.charging ? " chg" : ""}${m.plugged ? " plug" : ""}${m.sentry ? " sentry" : ""}${h.states["sun.sun"]?.state === "below_horizon" ? " night" : ""}${dark ? "" : " lt"}`;
       card.classList.toggle("still", c.animations === false || reduceMotion());
-      if (pulse && pulse !== this._pulse) void card.offsetWidth; // a new change: start again from nothing
-      card.classList.toggle("go", !!pulse);
-      this._pulse = pulse;
       this._pause();
       this._sheetView?.refresh();
     }
@@ -602,7 +721,7 @@ ${LY.CSS}
       const h = this._hass, c = this._config, lg = this._lg, fl = WI.fmtLang(h, c), t = (x, v) => this._t(x, v), m = this._model();
       if (!m) return [SHV.empty(lg)];
       const { r, q } = m, powId = q.kw || r.kw;
-      const track = [r.soc, r.odo, r.range, powId, q.pv].filter(Boolean);
+      const track = [r.soc, r.odo, r.range, powId, q.pv, q.house, r.tin, r.tout, ...r.tyres].filter(Boolean);
       const H = await SHV.hist(h, track, t0, t1);
       const nf = (v, d = 0) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
       const kwh = (v) => `${nf(v, v < 10 ? 1 : 0)} kWh`;
@@ -610,10 +729,10 @@ ${LY.CSS}
       const when = (x) => `${new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric" })} · ${WI.time(x, fl)}`;
       const D = (ms) => WI.dur(ms, lg);
       const series = (id) => (H[id] || []).filter((p) => p.v !== null);
-      const valAt = (list, x) => { let v = null; for (const p of list) { if (p.t > x) break; v = p.v; } return v; };
+      const valAt = (list, x) => { let a = 0, b = list.length; while (a < b) { const i = (a + b) >> 1; if (list[i].t > x) b = i; else a = i + 1; } return a ? list[a - 1].v : null; };
       // Charges: the power above 300 W, gaps under 15 minutes joined; each with its energy, sun, cost and the battery it gained.
-      const P = series(powId), PV = series(q.pv), SOC = series(r.soc), RNG = series(r.range);
-      const unitW = h.states[powId]?.attributes?.unit_of_measurement === "kW" ? 1e3 : 1;
+      const P = series(powId), PV = series(q.pv), HOME = series(q.house), SOC = series(r.soc), RNG = series(r.range);
+      const [unitW, pvW, homeW] = [powId, q.pv, q.house].map((x) => (h.states[x]?.attributes?.unit_of_measurement === "kW" ? 1e3 : 1));
       const ses = [];
       let cur = null;
       P.forEach((p, i) => {
@@ -621,9 +740,9 @@ ${LY.CSS}
         if (b <= a) return;
         if (w > ON_W) {
           if (!cur || a - cur.b > 15 * MIN) { cur = { a, b, e: 0, sun: 0, cost: 0, max: 0, off: 0 }; ses.push(cur); }
-          // in steps of up to 5 minutes, so the price and the sun follow the hour
-          for (let x = a; x < b; x += 5 * MIN) {
-            const y = Math.min(b, x + 5 * MIN), e = (w * (y - x)) / HR / 1e3, s = PV.length ? Math.min(valAt(PV, x) ?? 0, w) / w : 0, pr = price ? price(x) : null;
+          // in steps of up to a minute, so the price and the sun follow the hour
+          for (let x = a; x < b; x += MIN) {
+            const y = Math.min(b, x + MIN), e = (w * (y - x)) / HR / 1e3, s = PV.length ? sunPart(w, (valAt(PV, x) || 0) * pvW, (valAt(HOME, x) || 0) * homeW) : 0, pr = price ? price(x) : null;
             cur.e += e; cur.sun += e * s; if (pr !== null) cur.cost += e * (1 - s) * pr;
             const op = offPeak(x); if (op?.now) cur.off += e;
           }
@@ -677,7 +796,15 @@ ${LY.CSS}
       }
       // The tyres from above, each with its pressure.
       const ty = m.tyres.filter((x) => x.v !== null).slice(0, 4);
-      if (ty.length === 4) out.push(SHV.box(t("r_tyres"), this._tyres(ty, nf)));
+      // Over time, whatever the car reports: its last reading holds until now, as a sleeping car sends nothing.
+      const chart = (title, items, fmt, top) => {
+        const L = items.map(([id, rgb, name, f = (v) => v]) => ({ rgb, name, pts: series(id).map((p) => [p.t, f(p.v)]) })).filter((x) => x.pts.length > 1);
+        L.forEach((x) => x.pts.push([t1, x.pts.at(-1)[1]]));
+        if (L.length || top) out.push(SHV.box(title, [top, L.length && SHV.line({ t0, t1, h: 190, fmt, series: L })].filter(Boolean), L.length ? SHV.leg(L.map((x) => [`rgb(${x.rgb})`, x.name])) : undefined));
+      };
+      chart(t("r_temp"), [r.tin && [r.tin, ORANGE, t("n_in")], r.tout && [r.tout, BLUE, t("n_out")]].filter(Boolean), (v) => `${nf(v, 1)}°`);
+      const pos = t("r_pos").split("|"), pu = ty.length ? this._press(ty[0].v, ty[0].u)[1] : "";
+      chart(t("r_tyres"), ty.map((x, i) => [x.id, TYRE[i], ty.length === 4 ? pos[i] : m.nm(x.id), (v) => this._press(v, x.u)[0]]), (v) => `${nf(v, pu === "bar" ? 2 : 0)} ${pu}`, ty.length === 4 && this._tyres(ty, nf));
       const ctl = this._controls(m);
       if (ctl) out.push(SHV.box(t("r_ctl"), ctl));
       // Right now: lock, sentry, temperatures and the odometer.
@@ -701,7 +828,7 @@ ${LY.CSS}
       ty.forEach((x, i) => {
         const [v, u] = this._press(x.v, x.u), left = i % 2 === 0, top = i < 2;
         const low = this._model()?.tpms && Math.min(...ty.map((y) => y.v)) === x.v;
-        sv("rect", { x: left ? 60 : 148, y: top ? 26 : 74, width: 12, height: 20, rx: 4, fill: low ? `rgb(${ORANGE})` : "currentColor", opacity: low ? "1" : ".5" }, s);
+        sv("rect", { x: left ? 60 : 148, y: top ? 26 : 74, width: 12, height: 20, rx: 4, fill: `rgb(${low ? ORANGE : TYRE[i]})` }, s);
         const tx = sv("text", { x: left ? 50 : 170, y: top ? 41 : 89, "text-anchor": left ? "end" : "start", "font-size": 15, "font-weight": 600, fill: "currentColor" }, s);
         tx.textContent = `${nf(v, u === "bar" ? 1 : 0)} ${u}`;
         label.push(tx.textContent);
@@ -769,6 +896,7 @@ ${LY.CSS}
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", device_class: "battery" } } } },
       { name: "charger", selector: { entity: {} } },
       { name: "name", selector: { text: {} } },
+      { name: "color", selector: { color_rgb: {} } },
       { name: "layout", selector: sel(LY.opts(lg)) },
       { type: "grid", name: "", schema: [
         { name: "fuel_consumption", selector: { number: { min: 2, max: 20, step: 0.1, mode: "box" } } },
