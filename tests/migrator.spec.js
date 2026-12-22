@@ -181,6 +181,46 @@ test.describe("migrator · rooms", () => {
   });
 });
 
+/* View badges and heading badges go to WOW Badge, the older plain entity ids too. */
+test.describe("migrator · badges", () => {
+  test("view and heading badges become WOW Badges with their name, icon and colour, and are saved in place", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass, now = new Date().toISOString();
+      const add = (id, state, attributes) => { base.states[id] = { entity_id: id, state, attributes, last_changed: now, last_updated: now }; };
+      add("sensor.car_battery", "65", { friendly_name: "Car battery", device_class: "battery", unit_of_measurement: "%" });
+      add("sensor.car_range", "269.9", { friendly_name: "Car range", device_class: "distance", unit_of_measurement: "km" });
+      add("sensor.outside", "14.5", { friendly_name: "Outside", device_class: "temperature", unit_of_measurement: "°C" });
+      add("input_select.mode", "home", { friendly_name: "Mode" });
+      const cfg = { views: [{ title: "Home", type: "sections",
+        badges: ["sensor.car_range", { type: "entity", entity: "sensor.car_battery", name: "Model 3", show_name: true, color: "green" }, { type: "entity", entity: "input_select.mode" }, { type: "custom:wow-badge", entity: "sensor.outside" }],
+        sections: [{ cards: [{ type: "heading", heading: "Outside", badges: [{ type: "entity", entity: "sensor.outside", icon: "mdi:thermometer", show_name: true }] }] }] }] };
+      window.__saved = null;
+      window.__card.hass = { ...base, user: { ...(base.user || {}), is_admin: true }, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return structuredClone(cfg);
+        if (m.type === "lovelace/config/save") { window.__saved = m.config; return null; }
+        return base.callWS(m);
+      } };
+    });
+    await page.evaluate(() => customElements.whenDefined("wow-badge")); // loaded, as on a dashboard that shows one
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, what: it.what, low: !!it.low, card: it.cards[0] }))));
+    await expect.poll(async () => (await items()).length).toBe(4);
+    expect(await items()).toEqual([
+      { cat: "badge", what: "Car range", low: false, card: { type: "custom:wow-badge", entity: "sensor.car_range" } },
+      { cat: "badge", what: "Model 3", low: false, card: { type: "custom:wow-badge", entity: "sensor.car_battery", name: "Model 3", color: "green", show_name: true } },
+      { cat: "badge", what: "Mode", low: true, card: { type: "custom:wow-badge", entity: "input_select.mode" } },
+      { cat: "badge", what: "Outside", low: false, card: { type: "custom:wow-badge", entity: "sensor.outside", icon: "mdi:thermometer" } },
+    ]);
+    await page.locator("wow-migrator-card").evaluate((e) => e.apply());
+    await expect.poll(() => page.evaluate(() => !!window.__saved)).toBe(true);
+    const saved = await page.evaluate(() => window.__saved.views[0]);
+    expect(saved.badges.map((b) => b.type || b)).toEqual(["custom:wow-badge", "custom:wow-badge", "entity", "custom:wow-badge"]); // the unticked one stays
+    expect(saved.sections[0].cards[0].badges[0]).toEqual({ type: "custom:wow-badge", entity: "sensor.outside", icon: "mdi:thermometer" });
+  });
+});
+
 /* A washing machine's plug goes to Appliance WOW; any other power sensor stays on Energy WOW. */
 test.describe("migrator · appliances", () => {
   test("the power of a washing machine plug becomes an Appliance card, a heater's stays Energy", async ({ page }) => {

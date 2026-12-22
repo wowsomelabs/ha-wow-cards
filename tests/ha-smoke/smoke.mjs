@@ -291,6 +291,23 @@ const badgesSeen = await page.evaluate(() => {
 const badgesOk = badgesSeen.pill === 3 && badgesSeen.inline === 2 && badgesSeen.picker;
 report.push(`${badgesOk ? "✓" : "✗"} WOW badges in the view and the heading ${JSON.stringify(badgesSeen)}`);
 if (!badgesOk) fail = true;
+// The migrator draws a badge as it is now with Home Assistant's own helpers, inside the dashboard
+// (the badge's value comes from the dashboard's context, so it is drawn where the migrator is)
+const oldBadge = await page.evaluate(async () => {
+  const deep = (root, sel) => root.querySelector(sel) || [...root.querySelectorAll("*")].reduce((f, el) => f || (el.shadowRoot && deep(el.shadowRoot, sel)), null);
+  const h = await window.loadCardHelpers?.(), card = deep(document, "wow-migrator-card");
+  if (typeof h?.createBadgeElement !== "function") return "no createBadgeElement";
+  const el = h.createBadgeElement({ type: "entity", entity: "sensor.battery_soc" });
+  el.hass = document.querySelector("home-assistant").hass;
+  card.shadowRoot.append(el);
+  await new Promise((r) => setTimeout(r, 1500));
+  const text = (r) => (r ? r.textContent + [...r.querySelectorAll("*")].map((x) => text(x.shadowRoot)).join("") : "");
+  const txt = text(el.shadowRoot);
+  el.remove();
+  return /\d/.test(txt) ? "ok" : `${el.tagName} without a value`;
+});
+report.push(`${oldBadge === "ok" ? "✓" : "✗"} the migrator's preview of a Home Assistant badge: ${oldBadge}`);
+if (oldBadge !== "ok") fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));
