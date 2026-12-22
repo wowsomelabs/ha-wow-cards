@@ -118,8 +118,8 @@ test.describe("wow badge", () => {
 
   test("a missing entity says so, and Spanish is Spanish", async ({ page }) => {
     await badges(page, { lang: "es", states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%" }] }, configs: [{ entity: "sensor.nope" }, { entity: "" }, { entity: "sensor.car_battery" }] });
-    await expect(badge(page, 0).locator(".v")).toHaveText("No encontrada");
-    await expect(badge(page, 1).locator(".v")).toHaveText("Elige una entidad");
+    await expect(badge(page, 0).locator(".v")).toHaveText("No encontrada"); // lang-allow: the Spanish text on purpose
+    await expect(badge(page, 1).locator(".v")).toHaveText("Elige una entidad"); // lang-allow: the Spanish text on purpose
     await expect(badge(page, 2).locator(".v")).toHaveText("65 %");
   });
 
