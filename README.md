@@ -417,14 +417,14 @@ type: custom:wow-migrator-card
 
 Scans every dashboard (including cards inside stacks, grids, sections, conditionals and custom containers), shows your current card and its WOW replacement side by side with live data, and only changes what you tick. Before writing anything it saves a full copy of each dashboard in your Home Assistant user data; **Undo** restores it exactly. YAML dashboards get a *Copy YAML* button instead. Needs an administrator to save.
 
-It recognises your devices by what Home Assistant knows about them (the integration, the device class, the unit), so it works in any language and with names you picked yourself; the name is only a last resort, and those guesses are never ticked for you. A list of sensors from one battery becomes a Battery Health card with every field that battery has. The recognition is tested against every entity in Home Assistant Core's own tests (`make bench`). What it can't recognise is listed by kind after the review, with a summary you can send us (**Tell us on GitHub**): it only says the domain, device class, unit and integration of each entity, never names, rooms or values, and nothing is sent unless you open the issue yourself.
+It recognises your devices by what Home Assistant knows about them (the integration, the device class, the unit), so it works in any language and with names you picked yourself; the name is only a last resort, and those guesses are never ticked for you. A list of sensors from one battery becomes a Battery Health card with every field that battery has. Home Assistant's area cards become Room cards for the same area, with their name and size. The recognition is tested against every entity in Home Assistant Core's own tests (`make bench`). What it can't recognise is listed by kind after the review, with a summary you can send us (**Tell us on GitHub**): it only says the domain, device class, unit and integration of each entity, never names, rooms or values, and nothing is sent unless you open the issue yourself.
 
 | Option | Default | Description |
 |---|---|---|
 | `title` | WOW Migrator | Title |
 | `group_by` | `dashboard` | `dashboard` or `view` |
 | `dashboards` | all | Only these dashboards (`lovelace` is the main one) |
-| `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumption` (formerly `consumo`, still accepted), `radar`… |
+| `categories` | all | Categories ticked when reviewing: `energy`, `battery`, `climate`, `temp`, `door`, `weather`, `consumption` (formerly `consumo`, still accepted), `radar`, `room`… |
 | `size` | `full` | `full` (12 columns) or `half` (6) |
 | `max_height` | `0` | Max list height in px (0 = no limit) |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
