@@ -12,7 +12,7 @@ import nounsanitized from "eslint-plugin-no-unsanitized";
  */
 export default [
   // Generated output and local Home Assistant data (make test-ha); keep in sync with .gitignore.
-  { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "blob-report/**", "coverage/**", ".ha-local/**", "ha-config/**"] },
+  { ignores: ["dist/**", "release-assets/**", "node_modules/**", "test-results/**", "playwright-report/**", "blob-report/**", "coverage/**", ".ha-local/**", "ha-config/**"] },
   js.configs.recommended,
   {
     files: ["src/**/*.js"],
