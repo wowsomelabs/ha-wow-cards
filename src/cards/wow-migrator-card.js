@@ -14,6 +14,8 @@ const WM_KEY = "wow_migrator";
 const WM_KEEP = 8;
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
 
+// a WOW card or badge type
+const WOWT = /-wow(-group)?-(card|button)$|^(custom:)?wow-badge$/;
 const TARGETS = {
   "energy-wow-card": { label: "Energy WOW", file: "energy-wow-card.js", cat: "energy" },
   "energy-flow-wow-card": { label: "Energy Flow WOW", file: "energy-wow-card.js", cat: "energy" },
@@ -40,6 +42,7 @@ const TARGETS = {
   "air-wow-card": { label: "Air WOW", file: "air-wow-card.js", cat: "climate" },
   "tank-wow-card": { label: "Tank WOW", file: "tank-wow-card.js", cat: "meter" },
   "room-wow-card": { label: "Room WOW", file: "room-wow-card.js", cat: "room" },
+  "wow-badge": { label: "WOW Badge", file: "wow-badge.js", cat: "badge" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -61,6 +64,7 @@ const CATS = {
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
   room: { rgb: "167,139,250" },
+  badge: { rgb: "125,211,252" },
 };
 /* categories values of earlier versions, accepted forever so existing configs keep working */
 const CAT_ALIAS = { consumo: "consumption" }; // lang-allow
@@ -69,10 +73,10 @@ const catOf = (k) => CAT_ALIAS[k] || k;
 const M_I18N = {
   en: {
     cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
-    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes", cat_room: "Rooms",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes", cat_room: "Rooms", cat_badge: "Badges",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
-    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}", src_area: "Area", note_area: "It finds the area's lights, presence, windows and climate by itself.",
+    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}", src_area: "Area", note_area: "It finds the area's lights, presence, windows and climate by itself.", src_badge: "View badge", src_hbadge: "Heading badge", note_badge: "It draws what it shows, with its last day behind, and opens its history.",
     skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
     skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
     why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
@@ -125,10 +129,10 @@ const M_I18N = {
   },
   es: {
     cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
-    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas", cat_room: "Habitaciones",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas", cat_room: "Habitaciones", cat_badge: "Insignias",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
-    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}", src_area: "Área", note_area: "Encuentra sola las luces, la presencia, las ventanas y el clima del área.",
+    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}", src_area: "Área", note_area: "Encuentra sola las luces, la presencia, las ventanas y el clima del área.", src_badge: "Insignia de la vista", src_hbadge: "Insignia del título", note_badge: "Dibuja lo que muestra, con su último día detrás, y abre su historia.",
     skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
     skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
     why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
@@ -181,10 +185,10 @@ const M_I18N = {
   },
   ca: {
     cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
-    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes", cat_room: "Habitacions",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes", cat_room: "Habitacions", cat_badge: "Insígnies",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
-    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}", src_area: "Àrea", note_area: "Troba sola els llums, la presència, les finestres i el clima de l'àrea.",
+    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}", src_area: "Àrea", note_area: "Troba sola els llums, la presència, les finestres i el clima de l'àrea.", src_badge: "Insígnia de la vista", src_hbadge: "Insígnia del títol", note_badge: "Dibuixa el que mostra, amb el seu últim dia darrere, i obre la seva història.",
     skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
     skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
     why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
@@ -627,9 +631,20 @@ function mapFlow(card) {
 }
 
 /* Analyses a card and returns the possible migration */
+/* An entity badge (or a plain entity id) becomes a WOW Badge with the same entity, name, icon, colour and actions.
+ * Sensors with a unit or a class are drawn; anything else is offered, but not ticked. */
+function mapBadge(hass, b, heading) {
+  const o = typeof b === "string" ? { entity: b } : b;
+  if (!o || typeof o !== "object" || (o.type && o.type !== "entity") || typeof o.entity !== "string") return null;
+  const out = { type: "custom:wow-badge", entity: o.entity }, st = hass.states[o.entity], a = st?.attributes || {};
+  for (const k of ["name", "icon", "color"]) if (typeof o[k] === "string" && o[k]) out[k] = o[k];
+  if (o.show_name === true && heading !== 2) out.show_name = true;
+  for (const k of ["tap_action", "visibility"]) if (o[k]) out[k] = o[k];
+  return { cards: [out], cat: "badge", from: M(heading === 2 ? "src_hbadge" : "src_badge"), what: out.name || a.friendly_name || o.entity, note: M("note_badge"), low: !/^(sensor|binary_sensor)$/.test(o.entity.split(".")[0]) || !(a.unit_of_measurement || a.device_class) };
+}
 function analyse(hass, card) {
   const t = card.type;
-  if (typeof t !== "string" || /-wow(-group)?-(card|button)$/.test(t)) return null;
+  if (typeof t !== "string" || WOWT.test(t)) return null;
   const nameOf = (id, row) => (row && typeof row === "object" && row.name) || hass.states[id]?.attributes?.friendly_name || id;
   if (FLOW.includes(t)) {
     const f = mapFlow(card);
@@ -737,7 +752,7 @@ function reportText(hass, s) {
   const conv = {}, skip = {};
   let low = 0;
   (s.dash || []).forEach((x) => {
-    x.items.forEach((it) => { const ty = it.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", ""); conv[ty] = (conv[ty] || 0) + 1; if (it.low) low++; });
+    x.items.forEach((it) => { const ty = it.cards.find((c) => WOWT.test(c.type)).type.replace("custom:", ""); conv[ty] = (conv[ty] || 0) + 1; if (it.low) low++; });
     x.skips.forEach((k) => { const w = k.skip?.k || "other"; skip[w] = (skip[w] || 0) + 1; });
   });
   const list = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "none";
@@ -764,6 +779,8 @@ function walk(node, path, out) {
   const last = path[path.length - 1], prev = path[path.length - 2];
   const isCard = typeof node.type === "string" && ((typeof last === "number" && prev === "cards") || last === "card" || (typeof last === "string" && prev === "states"));
   if (isCard) out.push({ card: node, path });
+  // badges of a view and of a heading card: Home Assistant's entity badges, or the older plain entity ids
+  if (Array.isArray(node.badges) && (node.type === "heading" || (path.length === 2 && path[0] === "views"))) node.badges.forEach((b, i) => out.push({ card: b, path: [...path, "badges", i], badge: node.type === "heading" ? 2 : 1 }));
   Object.keys(node).forEach((k) => { const v = node[k]; if (v && typeof v === "object" && !NOWALK.has(k)) walk(v, [...path, k], out); });
 }
 const isUnder = (p, q) => q.length > p.length && p.every((x, i) => q[i] === x);
@@ -1063,14 +1080,14 @@ class WowMigratorCard extends HTMLElement {
       const cards = []; walk(cfg, [], cards);
       let items = [];
       const skips = [];
-      cards.forEach(({ card, path }, k) => {
-        const r = analyse(h, card);
+      cards.forEach(({ card, path, badge }, k) => {
+        const r = badge ? mapBadge(h, card, badge) : analyse(h, card);
         // entities of cards it leaves as they are, that it cannot turn into anything: for the report
-        if (!r) { rowsOf(card).forEach((id) => { if (h.states[id] && !NOREPORT.test(id.split(".")[0]) && !mapEntity(h, id)?.type) unkIds.add(id); }); return; }
+        if (!r) { if (!badge) rowsOf(card).forEach((id) => { if (h.states[id] && !NOREPORT.test(id.split(".")[0]) && !mapEntity(h, id)?.type) unkIds.add(id); }); return; }
         const loc = where(cfg, path, this._tl);
         if (r.skip) { skips.push({ ...r, loc }); return; }
-        const tgt = r.cards.find((c) => /-wow(-group)?-(card|button)$/.test(c.type)).type.replace("custom:", "");
-        items.push({ id: `${i}-${k}`, path, cards: r.cards, cat: r.cat, from: r.from, what: r.what, note: r.note, low: r.low, loc, vi: path[0] === "views" ? path[1] : -1, sec: secOf(cfg, path), orig: card, grid: path.includes("sections"), sel: !r.low && (!pre.length || pre.includes(r.cat)), missing: !customElements.get(tgt) ? TARGETS[tgt].file : null });
+        const tgt = r.cards.find((c) => WOWT.test(c.type)).type.replace("custom:", "");
+        items.push({ id: `${i}-${k}`, path, badge, cards: r.cards, cat: r.cat, from: r.from, what: r.what, note: r.note, low: r.low, loc, vi: path[0] === "views" ? path[1] : -1, sec: secOf(cfg, path), orig: card, grid: path.includes("sections"), sel: !r.low && (!pre.length || pre.includes(r.cat)), missing: !customElements.get(tgt) ? TARGETS[tgt].file : null });
       });
       // when a migrated card contains others, the outer card wins
       items = items.filter((it) => !items.some((o) => o !== it && isUnder(o.path, it.path)));
@@ -1261,7 +1278,7 @@ class WowMigratorCard extends HTMLElement {
       return `<div class="dash${anim ? " fade" : ""}${fo ? " fold" : ""}" data-grp="${g.key}"><div class="dh"><button class="cb gcb" role="checkbox" data-a="grp" data-g="${g.key}" style="--c:var(--rgb)" aria-label="${t("pick_all", { g: esc(g.title) })}">${ico("check")}</button>${g.icon ? `<ha-icon class="vi" icon="${esc(g.icon)}"></ha-icon>` : ico("grid", "ic vi")}<span class="gt"><span>${esc(g.title)}</span>${g.sub ? `<small>${esc(g.sub)}</small>` : ""}</span><small class="dn"></small><span class="sp"></span>${x.ro ? `<span class="ro">YAML</span><button class="btn sm" data-a="yaml" data-i="${i}">${ico("copy")}${t("copy_yaml")}</button>` : ""}<button class="gf" data-a="fold" data-g="${g.key}" aria-expanded="${!fo}" aria-label="${t("fold_g", { g: esc(g.title) })}">${ico("chev", "ic")}</button></div>
         ${g.items.map((it) => {
           const lc = byView ? it.sec : it.loc;
-          const wc = it.cards.filter((q) => /-wow(-group)?-(card|button)$/.test(q.type)), tg = wc[0].type.replace("custom:", ""), c = CATS[it.cat];
+          const wc = it.cards.filter((q) => WOWT.test(q.type)), tg = wc[0].type.replace("custom:", ""), c = CATS[it.cat];
           return `<div class="row${s.cats[it.cat] ? "" : " hid"}" tabindex="0" data-id="${it.id}" style="--c:${c.rgb}">
             <button class="cb${it.sel ? " on" : ""}" data-a="sel" data-id="${it.id}" aria-label="${t("include")}"${x.ro || it.missing ? " disabled" : ""}>${ico("check")}</button>
             <div class="mid"><div class="ln1"><span class="fr">${X(it.from)}</span>${ico("arrow", "ic ar")}<span class="to">${TARGETS[tg].label}${wc.length > 1 ? ` × ${wc.length}` : ""}</span></div>
@@ -1374,9 +1391,9 @@ class WowMigratorCard extends HTMLElement {
   }
   /* Before/after preview, side by side with live data */
   _preview(pv, it) {
-    const tg = it.cards.find((q) => /-wow(-group)?-(card|button)$/.test(q.type)).type.replace("custom:", "");
+    const tg = it.cards.find((q) => WOWT.test(q.type)).type.replace("custom:", "");
     const wide = (c) => Number(c?.grid_options?.columns) >= 12;
-    const news = it.cards.filter((q) => /-wow(-group)?-(card|button)$/.test(q.type));
+    const news = it.cards.filter((q) => WOWT.test(q.type));
     // wide cards (lists, flow, full width): stacked vertically
     const big = wide(it.orig) || news.some(wide) || ["radar-wow-card", "consumption-wow-card", "energy-flow-wow-card", "cover-wow-group-card"].includes(tg);
     pv.innerHTML = `<div class="cmp${big ? " stack" : ""}">
@@ -1392,15 +1409,16 @@ class WowMigratorCard extends HTMLElement {
     // the current card, as rendered by Home Assistant
     const og = pv.querySelector(".old"), ob = document.createElement("div");
     og.appendChild(ob);
-    const oc = clone(it.orig); delete oc.visibility; delete oc.view_layout;
+    const oc = typeof it.orig === "string" ? { type: "entity", entity: it.orig } : clone(it.orig); delete oc.visibility; delete oc.view_layout;
+    if (it.badge && !oc.type) oc.type = "entity";
     const ot = String(oc.type || "");
     sizeBox(ob, Number(oc.grid_options?.rows) || null);
     if (ot.startsWith("custom:") && !customElements.get(ot.slice(7))) ob.innerHTML = `<div class="miss">${this._t("not_loaded", { t: esc(ot.slice(7)) })}</div>`;
     else {
       Promise.resolve(window.loadCardHelpers?.()).then((h) => {
         if (!h?.createCardElement) throw new Error("no card helpers");
-        const el = h.createCardElement(oc);
-        if (it.grid) el.layout = "grid";
+        const el = it.badge ? h.createBadgeElement(oc) : h.createCardElement(oc);
+        if (it.grid && !it.badge) el.layout = "grid";
         el.classList.add("pvel"); el.hass = this._hass;
         ob.appendChild(el); this._pvEls.push(el);
         el.addEventListener("ll-rebuild", (e) => { e.stopPropagation(); const n = h.createCardElement(oc); if (it.grid) n.layout = "grid"; n.classList.add("pvel"); n.hass = this._hass; el.replaceWith(n); this._pvEls.push(n); }, { once: true });
