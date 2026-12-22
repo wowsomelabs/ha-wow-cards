@@ -351,6 +351,9 @@ Uses only the standard `alarm_control_panel` services and respects each integrat
 
 Switches (`input_boolean`, `switch`, `light`, `fan`, `automation`, `siren`, `humidifier`), buttons (`button`, `input_button`, `scene`), scripts, timers and timestamp sensors in one list. Tap: the action. Double tap or right-click: a fullscreen panel with statistics. Hold: Home Assistant's more-info.
 
+
+**Fans and humidifiers** come alive: the blades spin at the fan's real speed (and the other way round in reverse), the fan sways while it oscillates, and a humidifier's drop lets out mist while it works. Slide the row sideways to set the speed or the target humidity (the arrow keys do the same); a tap still switches it. The row reads «On · 66 % · oscillating» or «On · humidifying · target 50 % · now 43 %».
+
 | Option | Default | Description |
 |---|---|---|
 | `entities` | required | Entities, or objects with the row options below |

@@ -14,6 +14,12 @@ homeassistant:
 demo:
 
 input_boolean:
+  sim_fan:
+    name: Bedroom fan (simulated)
+    initial: true
+  sim_fan_osc:
+    name: Bedroom fan oscillating (simulated)
+    initial: true
   # Air lab: the bedroom window
   sim_bedroom_window:
     name: Bedroom window open (simulated)
@@ -47,6 +53,13 @@ input_boolean:
     name: Tap running (simulated)
 
 input_number:
+  # The bedroom fan, for the Control card: its speed slides
+  sim_fan_speed:
+    name: Bedroom fan speed (simulated)
+    min: 0
+    max: 100
+    step: 1
+    initial: 66
   # Air lab: the bedroom's CO₂ and particles, and the city's particles outside
   sim_bedroom_co2:
     name: Bedroom CO2 (simulated)
@@ -498,6 +511,34 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.sim_main_valve_open
+  - fan:
+      - name: Bedroom fan
+        unique_id: wow_lab_bedroom_fan
+        state: "{{ states('input_boolean.sim_fan') }}"
+        percentage: "{{ states('input_number.sim_fan_speed') | int(0) }}"
+        oscillating: "{{ is_state('input_boolean.sim_fan_osc', 'on') }}"
+        speed_count: 100
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.sim_fan
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.sim_fan
+        set_percentage:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.sim_fan_speed
+            data:
+              value: "{{ percentage }}"
+          - action: "input_boolean.turn_{{ 'on' if percentage > 0 else 'off' }}"
+            target:
+              entity_id: input_boolean.sim_fan
+        set_oscillating:
+          - action: "input_boolean.turn_{{ 'on' if oscillating else 'off' }}"
+            target:
+              entity_id: input_boolean.sim_fan_osc
   - light:
       - name: Living room lamp
         unique_id: wow_lamp

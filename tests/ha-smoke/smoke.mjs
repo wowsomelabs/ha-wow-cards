@@ -84,7 +84,7 @@ const DASH = {
   "cover-wow-group-card": { entities: ["cover.office_blind"] },
   "door-wow-card": { entity: "binary_sensor.garage_door", control_entity: "input_boolean.door_relay" },
   "alarm-wow-card": { entity: "alarm_control_panel.home" },
-  "control-wow-card": { entities: ["input_boolean.lamp", "script.press", "timer.oven"] },
+  "control-wow-card": { entities: ["input_boolean.lamp", "fan.bedroom_fan", "script.press", "timer.oven"] },
   "control-wow-button": { entity: "input_boolean.lamp" },
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
@@ -255,6 +255,28 @@ const settingsOk = settings.status === "home" && settings.before === true && set
   && settings.stored?.price?.tariff === "2.0td" && settings.stored?.price?.price_peak === 0.18; // the Energy Flow price moved to the home
 report.push(`${settingsOk ? "✓" : "✗"} settings in the system store ${JSON.stringify(settings)}`);
 if (!settingsOk) fail = true;
+// The fan: the Control card shows its speed, and the arrow keys change it through fan.set_percentage
+const fan = await page.evaluate(async () => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const hass = () => document.querySelector("home-assistant")?.hass;
+  const card = deep(document, "control-wow-card").find((c) => c._rows?.some((r) => r.entity === "fan.bedroom_fan"));
+  const i = card?._rows.findIndex((r) => r.entity === "fan.bedroom_fan");
+  const row = card?._rowEls?.[i];
+  if (!row) return { error: "the fan row was not found" };
+  const before = { sub: row.q.sb.textContent, level: row.classList.contains("lv"), spins: row.querySelector(".fi .bl") !== null };
+  row.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  for (let k = 0; k < 30 && hass()?.states["fan.bedroom_fan"]?.attributes.percentage !== 76; k++) await new Promise((r) => setTimeout(r, 200));
+  const after = hass()?.states["fan.bedroom_fan"]?.attributes.percentage;
+  await hass().callService("fan", "set_percentage", { entity_id: "fan.bedroom_fan", percentage: 66 });
+  return { ...before, after };
+});
+const fanOk = fan.level && fan.spins && /66 %/.test(fan.sub || "") && fan.after === 76;
+report.push(`${fanOk ? "✓" : "✗"} fan speed from the Control card ${JSON.stringify(fan)}`);
+if (!fanOk) fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));
