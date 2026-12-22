@@ -154,6 +154,33 @@ test.describe("migrator · meters", () => {
   });
 });
 
+/* Home Assistant's area card goes to Room WOW, which reads the same area. */
+test.describe("migrator · rooms", () => {
+  test("an area card becomes a Room card with its name and size; one without an area stays", async ({ page }) => {
+    await openCard(page, { card: "wow-migrator-card", lang: "en" });
+    await page.evaluate(() => {
+      const base = window.__hass;
+      const view = { title: "Home", cards: [
+        { type: "area", area: "living_room", navigation_path: "/lovelace/living", grid_options: { columns: 12, rows: 3 } },
+        { type: "area", area: "kitchen", name: "Cocina" },
+        { type: "area" },
+      ] };
+      window.__card.hass = { ...base, config: { version: "2026.12.2" }, callWS: async (m) => {
+        if (m.type === "lovelace/dashboards/list") return [{ url_path: "home-dash", title: "My home", mode: "storage" }];
+        if (m.type === "lovelace/config") return { views: [view] };
+        return base.callWS(m);
+      } };
+    });
+    await page.locator("wow-migrator-card button[data-a='scan']").click();
+    const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, cards: it.cards, what: it.what }))));
+    await expect.poll(async () => (await items()).length).toBe(2);
+    expect(await items()).toEqual([
+      { cat: "room", what: "Living room", cards: [{ type: "custom:room-wow-card", area: "living_room", grid_options: { columns: 12, rows: 3 } }] },
+      { cat: "room", what: "Cocina", cards: [{ type: "custom:room-wow-card", area: "kitchen", name: "Cocina" }] },
+    ]);
+  });
+});
+
 /* A washing machine's plug goes to Appliance WOW; any other power sensor stays on Energy WOW. */
 test.describe("migrator · appliances", () => {
   test("the power of a washing machine plug becomes an Appliance card, a heater's stays Energy", async ({ page }) => {

@@ -39,6 +39,7 @@ const TARGETS = {
   "appliance-wow-card": { label: "Appliance WOW", file: "appliance-wow-card.js", cat: "energy" },
   "air-wow-card": { label: "Air WOW", file: "air-wow-card.js", cat: "climate" },
   "tank-wow-card": { label: "Tank WOW", file: "tank-wow-card.js", cat: "meter" },
+  "room-wow-card": { label: "Room WOW", file: "room-wow-card.js", cat: "room" },
 };
 // all categories are shown during review; chips let the user exclude categories
 const CATS = {
@@ -59,6 +60,7 @@ const CATS = {
   person: { rgb: "45,212,191" },
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
+  room: { rgb: "167,139,250" },
 };
 /* categories values of earlier versions, accepted forever so existing configs keep working */
 const CAT_ALIAS = { consumo: "consumption" }; // lang-allow
@@ -67,10 +69,10 @@ const catOf = (k) => CAT_ALIAS[k] || k;
 const M_I18N = {
   en: {
     cat_energy: "Energy", cat_battery: "Battery", cat_climate: "Climate", cat_temp: "Temperature", cat_door: "Doors", cat_weather: "Weather", cat_consumption: "Consumption",
-    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes",
+    cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes", cat_room: "Rooms",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
-    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}",
+    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}", src_area: "Area", note_area: "It finds the area's lights, presence, windows and climate by itself.",
     skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
     skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
     why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
@@ -123,10 +125,10 @@ const M_I18N = {
   },
   es: {
     cat_energy: "Energía", cat_battery: "Batería", cat_climate: "Climatización", cat_temp: "Temperatura", cat_door: "Puertas", cat_weather: "Tiempo", cat_consumption: "Consumos",
-    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas",
+    cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas", cat_room: "Habitaciones",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
-    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}",
+    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}", src_area: "Área", note_area: "Encuentra sola las luces, la presencia, las ventanas y el clima del área.",
     skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
     skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
     why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
@@ -179,10 +181,10 @@ const M_I18N = {
   },
   ca: {
     cat_energy: "Energia", cat_battery: "Bateria", cat_climate: "Climatització", cat_temp: "Temperatura", cat_door: "Portes", cat_weather: "Temps", cat_consumption: "Consums",
-    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes",
+    cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes", cat_room: "Habitacions",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
-    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}",
+    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}", src_area: "Àrea", note_area: "Troba sola els llums, la presència, les finestres i el clima de l'àrea.",
     skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
     skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
     why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
@@ -249,7 +251,7 @@ const SRC_K = {
   entity: "entity", gauge: "gauge", tile: "tile", thermostat: "thermostat", "weather-forecast": "forecast", button: "button", entities: "entities", glance: "glance",
   "custom:mushroom-climate-card": "m_climate", "custom:mushroom-thermostat-card": "m_thermostat", "custom:mushroom-template-card": "m_template", "custom:mushroom-cover-card": "m_cover",
   "entity-filter": "filter", "alarm-panel": "alarm", "custom:mushroom-alarm-control-panel-card": "m_alarm", "custom:mushroom-person-card": "m_person",
-  light: "light", "custom:mushroom-light-card": "m_light",
+  light: "light", "custom:mushroom-light-card": "m_light", area: "area",
 };
 const SRC_L = {
   sensor: "Sensor", "custom:mushroom-entity-card": "Mushroom",
@@ -640,6 +642,14 @@ function analyse(hass, card) {
     const out = { type: "custom:meter-wow-card", kind: meter[1] };
     for (const k of ["visibility", "view_layout", "grid_options"]) if (card[k]) out[k] = card[k];
     return { cards: [out], cat: "meter", from: M("src_energy", { x: t.replace(/^energy-/, "") }), what: M("cat_meter") };
+  }
+  // Home Assistant's area card: the room card reads the same area and finds what is in it
+  if (t === "area") {
+    if (typeof card.area !== "string" || !card.area) return null;
+    const out = { type: "custom:room-wow-card", area: card.area };
+    if (typeof card.name === "string" && card.name) out.name = card.name;
+    for (const k of ["visibility", "view_layout", "grid_options"]) if (card[k]) out[k] = card[k];
+    return { cards: [out], cat: "room", from: srcOf(t), what: out.name || hass.areas?.[card.area]?.name || card.area, note: M("note_area") };
   }
   if (ENERGY_NATIVE.includes(t)) return { skip: M("skip_native"), cat: "energy", from: M("src_energy", { x: t.replace(/^energy-/, "") }) };
   if (OTHER_FLOW.includes(t)) return { skip: M("skip_inverter"), cat: "energy", from: t.replace("custom:", "") };
