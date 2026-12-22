@@ -342,7 +342,7 @@ ${LY.CSS}
 .f-compact .art{width:44%;margin:0}.f-compact .big{font-size:28px}.f-compact .big .km{font-size:15px;margin-left:6px}
 .f-tile .art{max-width:150px;margin-top:-4px}.f-tile .sm{display:none}.f-tile .big{font-size:28px}.f-tile .big .km{font-size:16px}.f-tile .note{margin-top:6px;padding:8px 10px}
 .pic:empty{display:none}
-.f-wide .in{flex-direction:row;align-items:center;gap:14px}.f-wide .art{width:42%;margin:0}.f-wide .col{flex:1;min-width:0}.f-wide .big{font-size:30px}.f-wide .note{margin-top:6px;padding:8px 10px}
+.f-wide .in{flex-direction:row;align-items:center;gap:14px}.f-wide .art{width:42%;margin:0}.f-wide .col{flex:1;min-width:0}.f-wide .big{font-size:30px}.f-wide .note{margin-top:6px;padding:7px 10px}.f-wide .note span{display:none}
 @container (max-width:330px){.in{padding:12px 10px 10px}.big{font-size:32px}.big .km{font-size:17px}}
 `;
   /* The controls of the fullscreen view: a second tap confirms, so nothing changes by accident. */
