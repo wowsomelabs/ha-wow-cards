@@ -16,6 +16,16 @@
   const WS = globalThis.__wowSettings;
   const WA = globalThis.__wowA11y;
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
+  const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"]): what the energy cost
+  /* The home's electricity price at a time, from the WOW Cards settings (fixed, by period or a sensor), or null */
+  const priceFn = (h) => {
+    const p = WS.home?.price, n = (x) => (x === "" || x == null || isNaN(Number(x)) ? null : Number(x));
+    if (!p || !p.tariff) return null;
+    if (p.tariff === "tou" || p.tariff === "2.0td") { const u = TOU.of(p); return TOU.ok(u) ? (tt) => TOU.px(u, tt) : null; }
+    if (p.tariff === "sensor") { const st = h.states[p.buy_price_entity], v = n(st?.state) ?? n(p.buy_price), uu = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return v === null ? null : () => v * (/mwh/.test(uu) ? 0.001 : /kwh/.test(uu) ? 1 : /wh/.test(uu) ? 1000 : 1); }
+    const v = n(p.buy_price);
+    return v === null ? null : () => v;
+  };
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
   const NS = "http://www.w3.org/2000/svg";
   const GREEN = "74,222,128", AMBER = "251,191,36", RED = "248,113,113", ORANGE = "251,146,60", BLUE = "56,189,248", VIOLET = "196,181,253", GREY = "148,163,184", TEAL = "45,212,191";
@@ -29,6 +39,11 @@
       c_auto: "Automatic", up: "rising", down: "falling", charging: "charging",
       r_ins: "Between <b>{a}</b> and <b>{b}</b>, <b>{m}</b> on average.", r_ins_bin: "On <b>{n}</b> times, <b>{d}</b> in total.", r_ins_none: "It was off the whole time.",
       r_hist: "History", r_sum: "Summary", r_min: "Lowest", r_max: "Highest", r_avg: "Average", r_chg: "Change", r_times: "Times on", r_total: "Time on", r_long: "Longest", r_lanes: "When it was on",
+      r_up: "Now <b>{v}</b>, <b>{d}</b> more than {w}.", r_dn: "Now <b>{v}</b>, <b>{d}</b> less than {w}.", r_eq: "Now <b>{v}</b>, the same as {w}.", w_24h: "this time yesterday", w_7d: "a week ago", w_30d: "a month ago",
+      r_peaks: " Highest <b>{hi}</b> ({th}); lowest <b>{lo}</b> ({tl}).", r_full: " At this pace it is full in <b>{d}</b>.", r_empty: " At this pace it runs out in <b>{d}</b>.", r_cyc: " About <b>{n}</b> charge cycles.",
+      r_comfort: " Comfortable (20–24.5°) for <b>{d}</b>.", r_frost: " It froze for <b>{d}</b>.", r_hot: " Above 50° for <b>{d}</b>.", r_humok: " In the healthy range, 40–60 %, <b>{p}</b> of the time.",
+      r_used: " It used <b>{e}</b>", r_cost: ", about <b>{v}</b>", r_exp: ". It exported <b>{e}</b>", r_typ: " It is usually highest around <b>{h}</b>.", r_bin_when: " It usually happens around <b>{h}</b>.", r_bin_last: " Last time, <b>{ago}</b> ago, for <b>{d}</b>.",
+      r_this: "This period", r_y: "Yesterday", r_pw: "The week before", r_pm: "The month before", r_day: "A typical day", r_days: "Day by day", r_hours: "When it happens", r_kwh: "Energy", r_costs: "Cost", r_peak: "Peak", r_exp_s: "Exported", r_cmf: "Comfortable", r_frost_s: "Frost", r_cyc_s: "Cycles", r_healthy: "Healthy range", r_last: "Last time",
     },
     es: {
       card_desc: "Una insignia que dibuja lo que muestra: una batería que se llena, un termómetro con su color, la potencia que fluye, con las últimas 24 horas de fondo. Para vistas y títulos de sección.",
@@ -37,6 +52,11 @@
       c_auto: "Automático", up: "subiendo", down: "bajando", charging: "cargando",
       r_ins: "Entre <b>{a}</b> y <b>{b}</b>, con <b>{m}</b> de media.", r_ins_bin: "Se activó <b>{n}</b> veces, <b>{d}</b> en total.", r_ins_none: "Estuvo apagado todo el tiempo.",
       r_hist: "Historial", r_sum: "Resumen", r_min: "Mínimo", r_max: "Máximo", r_avg: "Media", r_chg: "Cambio", r_times: "Veces", r_total: "Tiempo activo", r_long: "La más larga", r_lanes: "Cuándo estuvo activo",
+      r_up: "Ahora <b>{v}</b>, <b>{d}</b> más que {w}.", r_dn: "Ahora <b>{v}</b>, <b>{d}</b> menos que {w}.", r_eq: "Ahora <b>{v}</b>, igual que {w}.", w_24h: "ayer a esta hora", w_7d: "hace una semana", w_30d: "hace un mes",
+      r_peaks: " Lo más alto, <b>{hi}</b> ({th}); lo más bajo, <b>{lo}</b> ({tl}).", r_full: " Al ritmo de ahora, llena en <b>{d}</b>.", r_empty: " Al ritmo de ahora, se vacía en <b>{d}</b>.", r_cyc: " Unos <b>{n}</b> ciclos de carga.",
+      r_comfort: " En el rango cómodo (20–24,5°) durante <b>{d}</b>.", r_frost: " Heló durante <b>{d}</b>.", r_hot: " Por encima de 50° durante <b>{d}</b>.", r_humok: " En el rango sano, 40–60 %, el <b>{p}</b> del tiempo.",
+      r_used: " Gastó <b>{e}</b>", r_cost: ", unos <b>{v}</b>", r_exp: ". Vertió <b>{e}</b> a la red", r_typ: " Suele estar más alto hacia las <b>{h}</b>.", r_bin_when: " Suele pasar hacia las <b>{h}</b>.", r_bin_last: " La última vez, hace <b>{ago}</b>, durante <b>{d}</b>.",
+      r_this: "Este periodo", r_y: "Ayer", r_pw: "La semana anterior", r_pm: "El mes anterior", r_day: "Un día cualquiera", r_days: "Día a día", r_hours: "A qué hora pasa", r_kwh: "Energía", r_costs: "Coste", r_peak: "Pico", r_exp_s: "Vertido", r_cmf: "Cómodo", r_frost_s: "Helada", r_cyc_s: "Ciclos", r_healthy: "Rango sano", r_last: "La última vez",
     },
     ca: {
       card_desc: "Una insígnia que dibuixa el que mostra: una bateria que s'omple, un termòmetre amb el seu color, la potència que flueix, amb les últimes 24 hores al fons. Per a vistes i títols de secció.",
@@ -45,6 +65,11 @@
       c_auto: "Automàtic", up: "pujant", down: "baixant", charging: "carregant",
       r_ins: "Entre <b>{a}</b> i <b>{b}</b>, amb <b>{m}</b> de mitjana.", r_ins_bin: "S'ha activat <b>{n}</b> vegades, <b>{d}</b> en total.", r_ins_none: "Ha estat apagat tot el temps.",
       r_hist: "Historial", r_sum: "Resum", r_min: "Mínim", r_max: "Màxim", r_avg: "Mitjana", r_chg: "Canvi", r_times: "Vegades", r_total: "Temps actiu", r_long: "La més llarga", r_lanes: "Quan ha estat actiu",
+      r_up: "Ara <b>{v}</b>, <b>{d}</b> més que {w}.", r_dn: "Ara <b>{v}</b>, <b>{d}</b> menys que {w}.", r_eq: "Ara <b>{v}</b>, igual que {w}.", w_24h: "ahir a aquesta hora", w_7d: "fa una setmana", w_30d: "fa un mes",
+      r_peaks: " El més alt, <b>{hi}</b> ({th}); el més baix, <b>{lo}</b> ({tl}).", r_full: " Al ritme d'ara, s'omple en <b>{d}</b>.", r_empty: " Al ritme d'ara, es buida en <b>{d}</b>.", r_cyc: " Uns <b>{n}</b> cicles de càrrega.",
+      r_comfort: " En el rang còmode (20–24,5°) durant <b>{d}</b>.", r_frost: " Ha glaçat durant <b>{d}</b>.", r_hot: " Per sobre de 50° durant <b>{d}</b>.", r_humok: " En el rang sa, 40–60 %, el <b>{p}</b> del temps.",
+      r_used: " Ha gastat <b>{e}</b>", r_cost: ", uns <b>{v}</b>", r_exp: ". Ha abocat <b>{e}</b> a la xarxa", r_typ: " Sol estar més alt cap a les <b>{h}</b>.", r_bin_when: " Sol passar cap a les <b>{h}</b>.", r_bin_last: " L'última vegada, fa <b>{ago}</b>, durant <b>{d}</b>.",
+      r_this: "Aquest període", r_y: "Ahir", r_pw: "La setmana anterior", r_pm: "El mes anterior", r_day: "Un dia qualsevol", r_days: "Dia a dia", r_hours: "A quina hora passa", r_kwh: "Energia", r_costs: "Cost", r_peak: "Pic", r_exp_s: "Abocat", r_cmf: "Còmode", r_frost_s: "Glaçada", r_cyc_s: "Cicles", r_healthy: "Rang sa", r_last: "L'última vegada",
     },
     de: {
       card_desc: "Ein Badge, das zeigt, was es misst: ein Akku, der sich füllt, ein Thermometer in seiner Farbe, fließende Leistung, dahinter die letzten 24 Stunden. Für Ansichten und Abschnittsüberschriften.",
@@ -53,6 +78,11 @@
       c_auto: "Automatisch", up: "steigend", down: "fallend", charging: "lädt",
       r_ins: "Zwischen <b>{a}</b> und <b>{b}</b>, im Mittel <b>{m}</b>.", r_ins_bin: "<b>{n}</b> Mal an, insgesamt <b>{d}</b>.", r_ins_none: "Die ganze Zeit aus.",
       r_hist: "Verlauf", r_sum: "Übersicht", r_min: "Tiefstwert", r_max: "Höchstwert", r_avg: "Mittel", r_chg: "Änderung", r_times: "Mal an", r_total: "Zeit an", r_long: "Am längsten", r_lanes: "Wann es an war",
+      r_up: "Jetzt <b>{v}</b>, <b>{d}</b> mehr als {w}.", r_dn: "Jetzt <b>{v}</b>, <b>{d}</b> weniger als {w}.", r_eq: "Jetzt <b>{v}</b>, so viel wie {w}.", w_24h: "gestern um diese Zeit", w_7d: "vor einer Woche", w_30d: "vor einem Monat",
+      r_peaks: " Am höchsten <b>{hi}</b> ({th}); am tiefsten <b>{lo}</b> ({tl}).", r_full: " In diesem Tempo voll in <b>{d}</b>.", r_empty: " In diesem Tempo leer in <b>{d}</b>.", r_cyc: " Etwa <b>{n}</b> Ladezyklen.",
+      r_comfort: " Behaglich (20–24,5°) für <b>{d}</b>.", r_frost: " Frost für <b>{d}</b>.", r_hot: " Über 50° für <b>{d}</b>.", r_humok: " Im gesunden Bereich, 40–60 %, <b>{p}</b> der Zeit.",
+      r_used: " Verbraucht: <b>{e}</b>", r_cost: ", etwa <b>{v}</b>", r_exp: ". Eingespeist: <b>{e}</b>", r_typ: " Meist am höchsten gegen <b>{h}</b>.", r_bin_when: " Passiert meist gegen <b>{h}</b>.", r_bin_last: " Zuletzt vor <b>{ago}</b>, für <b>{d}</b>.",
+      r_this: "Dieser Zeitraum", r_y: "Gestern", r_pw: "Die Woche davor", r_pm: "Der Monat davor", r_day: "Ein typischer Tag", r_days: "Tag für Tag", r_hours: "Wann es passiert", r_kwh: "Energie", r_costs: "Kosten", r_peak: "Spitze", r_exp_s: "Eingespeist", r_cmf: "Behaglich", r_frost_s: "Frost", r_cyc_s: "Zyklen", r_healthy: "Gesunder Bereich", r_last: "Zuletzt",
     },
     nl: {
       card_desc: "Een badge die tekent wat hij toont: een batterij die zich vult, een thermometer in zijn kleur, vermogen dat stroomt, met de laatste 24 uur erachter. Voor weergaven en sectiekoppen.",
@@ -61,6 +91,11 @@
       c_auto: "Automatisch", up: "stijgend", down: "dalend", charging: "laadt",
       r_ins: "Tussen <b>{a}</b> en <b>{b}</b>, gemiddeld <b>{m}</b>.", r_ins_bin: "<b>{n}</b> keer aan, <b>{d}</b> in totaal.", r_ins_none: "Stond de hele tijd uit.",
       r_hist: "Geschiedenis", r_sum: "Overzicht", r_min: "Laagste", r_max: "Hoogste", r_avg: "Gemiddeld", r_chg: "Verschil", r_times: "Keer aan", r_total: "Tijd aan", r_long: "Langste", r_lanes: "Wanneer het aan stond",
+      r_up: "Nu <b>{v}</b>, <b>{d}</b> meer dan {w}.", r_dn: "Nu <b>{v}</b>, <b>{d}</b> minder dan {w}.", r_eq: "Nu <b>{v}</b>, net als {w}.", w_24h: "gisteren om deze tijd", w_7d: "een week geleden", w_30d: "een maand geleden",
+      r_peaks: " Hoogst <b>{hi}</b> ({th}); laagst <b>{lo}</b> ({tl}).", r_full: " In dit tempo vol over <b>{d}</b>.", r_empty: " In dit tempo leeg over <b>{d}</b>.", r_cyc: " Ongeveer <b>{n}</b> laadcycli.",
+      r_comfort: " Comfortabel (20–24,5°) gedurende <b>{d}</b>.", r_frost: " Het vroor gedurende <b>{d}</b>.", r_hot: " Boven 50° gedurende <b>{d}</b>.", r_humok: " In het gezonde bereik, 40–60 %, <b>{p}</b> van de tijd.",
+      r_used: " Verbruikt: <b>{e}</b>", r_cost: ", ongeveer <b>{v}</b>", r_exp: ". Teruggeleverd: <b>{e}</b>", r_typ: " Meestal het hoogst rond <b>{h}</b>.", r_bin_when: " Gebeurt meestal rond <b>{h}</b>.", r_bin_last: " Laatst, <b>{ago}</b> geleden, gedurende <b>{d}</b>.",
+      r_this: "Deze periode", r_y: "Gisteren", r_pw: "De week ervoor", r_pm: "De maand ervoor", r_day: "Een gewone dag", r_days: "Dag voor dag", r_hours: "Wanneer het gebeurt", r_kwh: "Energie", r_costs: "Kosten", r_peak: "Piek", r_exp_s: "Teruggeleverd", r_cmf: "Comfortabel", r_frost_s: "Vorst", r_cyc_s: "Cycli", r_healthy: "Gezond bereik", r_last: "Laatst",
     },
     "zh-Hans": {
       card_desc: "会画出自身数据的徽章：电池会充满，温度计显示对应颜色，功率在流动，背景是最近 24 小时。适用于视图和分区标题。",
@@ -69,6 +104,11 @@
       c_auto: "自动", up: "上升", down: "下降", charging: "充电中",
       r_ins: "在 <b>{a}</b> 到 <b>{b}</b> 之间，平均 <b>{m}</b>。", r_ins_bin: "开启 <b>{n}</b> 次，共 <b>{d}</b>。", r_ins_none: "一直是关闭的。",
       r_hist: "历史", r_sum: "摘要", r_min: "最低", r_max: "最高", r_avg: "平均", r_chg: "变化", r_times: "开启次数", r_total: "开启时长", r_long: "最长一次", r_lanes: "开启时段",
+      r_up: "现在 <b>{v}</b>，比{w}高 <b>{d}</b>。", r_dn: "现在 <b>{v}</b>，比{w}低 <b>{d}</b>。", r_eq: "现在 <b>{v}</b>，与{w}相同。", w_24h: "昨天此时", w_7d: "一周前", w_30d: "一个月前",
+      r_peaks: " 最高 <b>{hi}</b>（{th}）；最低 <b>{lo}</b>（{tl}）。", r_full: " 按当前速度，<b>{d}</b> 后充满。", r_empty: " 按当前速度，<b>{d}</b> 后耗尽。", r_cyc: " 约 <b>{n}</b> 个充电循环。",
+      r_comfort: " 舒适区间（20–24.5°）共 <b>{d}</b>。", r_frost: " 结冰 <b>{d}</b>。", r_hot: " 高于 50° 共 <b>{d}</b>。", r_humok: " 健康区间 40–60 % 占 <b>{p}</b> 的时间。",
+      r_used: " 用电 <b>{e}</b>", r_cost: "，约 <b>{v}</b>", r_exp: "。上网 <b>{e}</b>", r_typ: " 通常在 <b>{h}</b> 左右最高。", r_bin_when: " 通常在 <b>{h}</b> 左右发生。", r_bin_last: " 上一次在 <b>{ago}</b> 前，持续 <b>{d}</b>。",
+      r_this: "本期", r_y: "昨天", r_pw: "前一周", r_pm: "前一个月", r_day: "典型的一天", r_days: "每日", r_hours: "发生时段", r_kwh: "能量", r_costs: "费用", r_peak: "峰值", r_exp_s: "上网", r_cmf: "舒适", r_frost_s: "结冰", r_cyc_s: "循环", r_healthy: "健康区间", r_last: "上一次",
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -473,37 +513,127 @@
     async _sheetBuild(k, t0, t1) {
       const h = this._hass, c = this._config, lg = this._lg, fl = WI.fmtLang(h, c), m = this._model(), t = (x, v) => this._t(x, v);
       if (m.missing) return [SHV.empty(lg)];
-      const H = await SHV.hist(h, [m.id], t0, t1), P = H[m.id] || [], rgb = this._b.style.getPropertyValue("--rgb") || GREY;
+      const span = t1 - t0, D = (ms) => WI.dur(ms, lg), rgb = this._b.style.getPropertyValue("--rgb") || GREY;
+      // this period and the one before it, to compare with
+      const H = await SHV.hist(h, [m.id], t0 - span, t1), ALL = H[m.id] || [], P = ALL.filter((p) => p.t >= t0), before = ALL.filter((p) => p.t < t0);
+      const atT = (list, tt) => { let v = null; for (const p of list) { if (p.t > tt) break; v = p; } return v; };
+      const hourOf = (tt) => new Date(tt).getHours();
+      const hourL = (hh) => new Intl.DateTimeFormat(fl, { hour: "numeric" }).format(new Date(2026, 0, 1, hh));
+      const when = (tt) => new Intl.DateTimeFormat(fl, span > DAY ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { hour: "numeric", minute: "2-digit" }).format(new Date(tt));
+      const ON = ["on", "open", "opening", "unlocked", "home", "playing", "heat", "cool"];
       if (m.kind === "binary" || m.v === null) {
-        const ON = ["on", "open", "opening", "unlocked", "home", "playing", "heat", "cool"];
+        const first = atT(before, t0), seq = first ? [{ ...first, t: t0 }, ...P] : P;
+        if (!seq.length) return [SHV.empty(lg)];
         const sp = [];
         let a = null;
-        for (const p of P) { const y = ON.includes(p.s); if (y && a === null) a = Math.max(p.t, t0); else if (!y && a !== null) { sp.push([a, p.t]); a = null; } }
+        for (const p of seq) { const y = ON.includes(p.s); if (y && a === null) a = Math.max(p.t, t0); else if (!y && a !== null) { sp.push([a, p.t]); a = null; } }
         if (a !== null) sp.push([a, t1]);
-        if (!P.length) return [SHV.empty(lg)];
-        const tot = sp.reduce((s, [x, y]) => s + y - x, 0), lng = sp.reduce((s, [x, y]) => Math.max(s, y - x), 0), D = (ms) => WI.dur(ms, lg);
-        return [
-          SHV.ins(sp.length ? t("r_ins_bin", { n: sp.length, d: D(tot) }) : t("r_ins_none")),
-          SHV.box(t("r_lanes"), SHV.lanes({ t0, t1, rows: [{ name: m.name, segs: sp.map(([x, y]) => ({ a: x, b: y, rgb, tip: `${WI.time(x, fl)} · ${D(y - x)}` })) }] })),
-          SHV.box(t("r_sum"), SHV.stats([{ l: t("r_times"), v: String(sp.length), c: rgb }, { l: t("r_total"), v: D(tot) }, { l: t("r_long"), v: D(lng) }])),
-        ];
+        const tot = sp.reduce((s2, [x, y]) => s2 + y - x, 0), lng = sp.reduce((s2, [x, y]) => Math.max(s2, y - x), 0);
+        const byH = Array(24).fill(0);
+        sp.forEach(([x]) => byH[hourOf(x)]++);
+        const top = sp.length >= 3 ? byH.indexOf(Math.max(...byH)) : -1, last = sp.at(-1);
+        let ins = sp.length ? t("r_ins_bin", { n: sp.length, d: D(tot) }) : t("r_ins_none");
+        if (top >= 0) ins += t("r_bin_when", { h: hourL(top) });
+        if (last && last[1] < t1) ins += t("r_bin_last", { ago: D(t1 - last[1]), d: D(last[1] - last[0]) });
+        const out = [SHV.ins(ins), SHV.box(t("r_lanes"), SHV.lanes({ t0, t1, rows: [{ name: m.name, segs: sp.map(([x, y]) => ({ a: x, b: y, rgb, tip: `${when(x)} · ${D(y - x)}` })) }] }))];
+        if (sp.length >= 3) out.push(SHV.box(t("r_hours"), SHV.bars({ cats: byH.map((n, hh) => ({ l: String(hh), v: n, rgb, tip: `${hourL(hh)} · ${n}` })), fmt: (v) => String(Math.round(v)) })));
+        out.push(SHV.box(t("r_sum"), SHV.stats([{ l: t("r_times"), v: String(sp.length), c: rgb }, { l: t("r_total"), v: D(tot) }, { l: t("r_long"), v: D(lng) }, last ? { l: t("r_last"), v: when(last[0]) } : null])));
+        return out;
       }
-      const pts = P.filter((p) => p.v !== null).map((p) => [p.t, p.v]);
+      const num = (list) => list.filter((p) => p.v !== null).map((p) => [p.t, p.v]);
+      const pts = num(P), prev0 = atT(before.filter((p) => p.v !== null), t0);
+      if (prev0) pts.unshift([t0, prev0.v]);
+      if (m.v !== null && t1 >= Date.now() - MIN && (!pts.length || pts.at(-1)[0] < t1)) pts.push([t1, m.v]); // and now
       if (pts.length < 2) return [SHV.empty(lg)];
       const u = this._e.u.textContent.trim(), scale = u === "kW" && m.u === "W" ? 1e-3 : 1;
-      const d = Math.abs(m.v ?? 0) >= 100 || u === "%" ? 0 : 1, nf = (v) => `${new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v * scale)}${u ? (u === "%" ? " %" : ` ${u}`) : ""}`;
-      // the time-weighted average: each reading counts for as long as it held
-      let sum = 0, span = 0;
-      pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); if (b > a) { sum += p[1] * (b - a); span += b - a; } });
-      const vals = pts.map((p) => p[1]), lo = Math.min(...vals), hi = Math.max(...vals), avg = span ? sum / span : vals[0], chg = vals.at(-1) - vals[0];
-      return [
-        SHV.ins(t("r_ins", { a: nf(lo), b: nf(hi), m: nf(avg) })),
-        SHV.box(t("r_hist"), SHV.line({ t0, t1, series: [{ pts, rgb, area: true }], fmt: nf, h: 200, ...(m.kind === "battery" || m.kind === "humidity" ? { min: 0, max: 100 } : {}) })),
-        SHV.box(t("r_sum"), SHV.stats([
-          { l: t("r_min"), v: nf(lo), c: rgb }, { l: t("r_max"), v: nf(hi), c: rgb }, { l: t("r_avg"), v: nf(avg) },
-          { l: t("r_chg"), v: `${chg > 0 ? "+" : chg < 0 ? "−" : ""}${nf(Math.abs(chg))}` },
-        ])),
+      // decimals by size: 0 for 100 and more or %, 2 for small kW, 1 otherwise
+      const dOf = (x) => (u === "%" || Math.abs(x) >= 100 ? 0 : scale < 1 && Math.abs(x) < 10 ? 2 : 1), dd = dOf(Math.max(...pts.map((p) => Math.abs(p[1]))) * scale);
+      const nfn = (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: dOf(v * scale) }).format(v * scale), U = u ? (u === "%" ? " %" : ` ${u}`) : "";
+      const nf = (v) => `${nfn(v)}${U}`;
+      // each reading counts for as long as it held
+      const held = (fn) => { let s2 = 0; pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); if (b > a) s2 += fn(p[1]) * (b - a); }); return s2; };
+      const sp2 = held(() => 1) || 1, avg = held((v) => v) / sp2;
+      let iHi = 0, iLo = 0;
+      pts.forEach((p, i) => { if (p[1] > pts[iHi][1]) iHi = i; if (p[1] < pts[iLo][1]) iLo = i; });
+      const hi = pts[iHi], lo = pts[iLo], chg = pts.at(-1)[1] - pts[0][1], cur = m.v ?? pts.at(-1)[1];
+      // the same moment of the period before
+      const prevPts = num(before).map(([tt, v]) => [tt + span, v]), back = atT(before.filter((p) => p.v !== null), t1 - span);
+      let ins;
+      if (back) {
+        const dv = cur - back.v, w = t(`w_${k}`);
+        ins = Math.abs(dv) < (TREND[m.kind] < Infinity ? TREND[m.kind] / 2 : Math.abs(cur) * 0.02 + 1e-9) ? t("r_eq", { v: nf(cur), w }) : t(dv > 0 ? "r_up" : "r_dn", { v: nf(cur), d: nf(Math.abs(dv)), w });
+      } else ins = t("r_ins", { a: nf(lo[1]), b: nf(hi[1]), m: nf(avg) });
+      ins += t("r_peaks", { hi: nf(hi[1]), th: when(hi[0]), lo: nf(lo[1]), tl: when(lo[0]) });
+      const extra = [];
+      let bands = [], daily = null;
+      const kindS = `${m.id} ${m.name}`.toLowerCase();
+      if (m.kind === "battery") {
+        // the pace of the last hour, and the cycles: every 100 % that went in
+        const ref = atT(pts.map(([tt, v]) => ({ t: tt, v })), t1 - HR), rate = ref ? (cur - ref.v) / ((t1 - ref.t) / HR) : 0;
+        if (rate > 0.5 && cur < 99.5) ins += t("r_full", { d: D(((100 - cur) / rate) * HR) });
+        else if (rate < -0.5 && cur > 0.5) ins += t("r_empty", { d: D((cur / -rate) * HR) });
+        const cyc = pts.reduce((s2, p, i) => s2 + (i && p[1] > pts[i - 1][1] ? p[1] - pts[i - 1][1] : 0), 0) / 100;
+        if (cyc >= 0.1) { ins += t("r_cyc", { n: new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(cyc) }); extra.push({ l: t("r_cyc_s"), v: new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(cyc) }); }
+      } else if (m.kind === "temperature") {
+        const sc = scaleOf(kindS, cur), f = m.u === "°F" ? (v) => (v - 32) / 1.8 : (v) => v;
+        if (sc === "room") {
+          const ms = held((v) => (f(v) >= 20 && f(v) <= 24.5 ? 1 : 0));
+          ins += t("r_comfort", { d: D(ms) }); extra.push({ l: t("r_cmf"), v: D(ms), c: GREEN });
+          bands = [{ a: m.u === "°F" ? 68 : 20, b: m.u === "°F" ? 76.1 : 24.5, rgb: GREEN }];
+        } else if (sc === "outdoor") {
+          const ms = held((v) => (f(v) < 0 ? 1 : 0));
+          if (ms > 0) { ins += t("r_frost", { d: D(ms) }); extra.push({ l: t("r_frost_s"), v: D(ms), c: "96,165,250" }); }
+        } else {
+          const ms = held((v) => (f(v) > 50 ? 1 : 0));
+          if (ms > 0) ins += t("r_hot", { d: D(ms) });
+        }
+      } else if (m.kind === "humidity") {
+        const p = held((v) => (v >= 40 && v <= 60 ? 1 : 0)) / sp2;
+        const pc = `${Math.round(p * 100)} %`;
+        ins += t("r_humok", { p: pc }); extra.push({ l: t("r_healthy"), v: pc, c: GREEN });
+        bands = [{ a: 40, b: 60, rgb: GREEN }];
+      } else if (m.kind === "power" || m.kind === "energy") {
+        // kWh: from power, each reading held until the next; from a meter, what it counted
+        const w = m.u === "kW" ? 1e3 : m.u === "MW" ? 1e6 : m.u === "kWh" ? 1e3 : m.u === "MWh" ? 1e6 : 1, price = priceFn(h);
+        let used = 0, exp = 0, cost = 0;
+        const per = new Map();
+        const add = (tt, wh) => {
+          if (wh >= 0) { used += wh; const pr = price ? price(tt) : null; if (pr !== null) cost += (wh / 1e3) * pr; const dk = new Date(tt).setHours(0, 0, 0, 0), o = per.get(dk) || { wh: 0, c: 0 }; o.wh += wh; o.c += pr !== null ? (wh / 1e3) * pr : 0; per.set(dk, o); } else exp -= wh;
+        };
+        if (m.kind === "power") pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); if (b > a) add(a, (p[1] * w * (b - a)) / HR); });
+        else pts.forEach((p, i) => { if (i && p[1] >= pts[i - 1][1]) add(p[0], (p[1] - pts[i - 1][1]) * w); });
+        const cur$ = WI.currency(h, c), kwh = (wh) => `${new Intl.NumberFormat(fl, { maximumFractionDigits: wh < 1e4 ? 2 : 1 }).format(wh / 1e3)} kWh`;
+        ins += t("r_used", { e: kwh(used) }) + (price && cost >= 0.01 ? t("r_cost", { v: WI.money(cost, lg, cur$) }) : "") + (exp >= 10 ? t("r_exp", { e: kwh(exp) }) : "") + ".";
+        extra.push({ l: t("r_kwh"), v: kwh(used), c: AMBER });
+        if (price && cost >= 0.01) extra.push({ l: t("r_costs"), v: WI.money(cost, lg, cur$) });
+        if (exp >= 10) extra.push({ l: t("r_exp_s"), v: kwh(exp), c: GREEN });
+        if (m.kind === "power") extra.push({ l: t("r_peak"), v: nf(hi[1]), s: when(hi[0]) });
+        if (span > DAY) daily = [...per.entries()].sort((a, b) => a[0] - b[0]).map(([dk, o]) => ({ l: new Intl.DateTimeFormat(fl, { weekday: span > 8 * DAY ? undefined : "short", day: span > 8 * DAY ? "numeric" : undefined }).format(new Date(dk)), v: o.wh / 1e3, rgb: AMBER, tip: `${new Intl.DateTimeFormat(fl, { weekday: "long", day: "numeric", month: "short" }).format(new Date(dk))} · ${kwh(o.wh)}${price && o.c >= 0.01 ? ` · ${WI.money(o.c, lg, cur$)}` : ""}` }));
+      }
+      // a typical day: the average of each hour, over a week or a month
+      let typical = null;
+      if (span > DAY) {
+        const sum = Array(24).fill(0), n = Array(24).fill(0);
+        pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); for (let x = a; x < b; x += Math.min(15 * MIN, b - x)) { const hh = hourOf(x); sum[hh] += p[1]; n[hh]++; } });
+        if (n.every((x) => x > 0)) {
+          typical = sum.map((s2, hh) => s2 / n[hh]);
+          if (m.kind !== "power" && m.kind !== "energy") ins += t("r_typ", { h: hourL(typical.indexOf(Math.max(...typical))) });
+        }
+      }
+      const prevName = t(k === "24h" ? "r_y" : k === "7d" ? "r_pw" : "r_pm");
+      const series = [...(prevPts.length > 1 ? [{ pts: prevPts, rgb: GREY, dash: true, name: prevName }] : []), { pts, rgb, area: true, name: t("r_this") }];
+      const out = [
+        SHV.ins(ins.trim()),
+        SHV.box(t("r_hist"), SHV.line({ t0, t1, series, bands, fmt: nf, h: 210, marks: [{ t: hi[0], v: hi[1], rgb, tip: `${t("r_max")} · ${nf(hi[1])} · ${when(hi[0])}` }, { t: lo[0], v: lo[1], rgb: GREY, tip: `${t("r_min")} · ${nf(lo[1])} · ${when(lo[0])}` }], ...(m.kind === "battery" || m.kind === "humidity" ? { min: 0, max: 100 } : {}) }),
+          prevPts.length > 1 ? SHV.leg([[`rgb(${rgb})`, t("r_this")], [`rgb(${GREY})`, prevName]]) : null),
       ];
+      if (daily && daily.length > 1) out.push(SHV.box(t("r_days"), SHV.bars({ cats: daily, fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(v) })));
+      if (typical) out.push(SHV.box(t("r_day"), SHV.bars({ cats: typical.map((v, hh) => ({ l: String(hh), v: v * scale, rgb, tip: `${hourL(hh)} · ${nf(v)}` })), fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: dd + 1 }).format(v) })));
+      out.push(SHV.box(t("r_sum"), SHV.stats([
+        { l: t("r_min"), v: nf(lo[1]), s: when(lo[0]), c: rgb }, { l: t("r_max"), v: nf(hi[1]), s: when(hi[0]), c: rgb }, { l: t("r_avg"), v: nf(avg) },
+        { l: t("r_chg"), v: `${chg > 0 ? "+" : chg < 0 ? "−" : ""}${nf(Math.abs(chg))}` }, ...extra,
+      ])));
+      return out;
     }
   }
 

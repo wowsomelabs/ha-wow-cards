@@ -225,7 +225,7 @@ export const CARDS = [
     id: "badge",
     file: "wow-badge.js",
     tags: ["wow-badge", "wow-badge-editor"],
-    deps: ["core", "sheet"],
+    deps: ["core", "tariff", "sheet"],
     cards: [],
     // badges: entries for Home Assistant's badge picker (window.customBadges), for views and headings
     badges: [{ type: "wow-badge", name: "WOW Badge", description: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind." }],

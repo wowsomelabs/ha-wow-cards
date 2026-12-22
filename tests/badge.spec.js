@@ -134,6 +134,49 @@ test.describe("wow badge", () => {
     expect(text).toMatch(/Lowest\s*40 %/);
   });
 
+  test("the view compares with yesterday and tells how long a battery takes to fill", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.car_battery": [65, { device_class: "battery", unit_of_measurement: "%", friendly_name: "Car battery" }] },
+      hist: { "sensor.car_battery": [[2000, 48], [1500, 50], [1200, 52], [120, 45], [60, 55]] },
+      configs: [{ entity: "sensor.car_battery" }],
+    });
+    const text = await checkSheet(page, "wow-badge", { name: "badge-battery" });
+    expect(text).toMatch(/Now 65 %, 15 % more than this time yesterday/);
+    expect(text).toMatch(/Highest 65 % \(21:00\); lowest 45 % \(19:00\)/);
+    expect(text).toMatch(/full in 3 h 30 min/); // 10 % an hour, 35 % to go
+    expect(text).toMatch(/Yesterday/); // the dashed line of the period before
+    expect(text).toMatch(/Cycles\s*0[.,]2/);
+  });
+
+  test("power becomes energy in the view: what it used and when it peaked", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.home_power": [1000, { device_class: "power", unit_of_measurement: "W", friendly_name: "Home" }] },
+      hist: { "sensor.home_power": [[1440, 1000], [600, 3000], [540, 1000]] },
+      configs: [{ entity: "sensor.home_power" }],
+    });
+    const text = await checkSheet(page, "wow-badge", { name: "badge-power" });
+    expect(text).toMatch(/It used 26 kWh/); // 24 h at 1 kW, and one hour 2 kW more
+    expect(text).toMatch(/Peak\s*3 kW/);
+  });
+
+  test("a room's temperature counts its comfortable hours; a door, when it opens and when it last did", async ({ page }) => {
+    await badges(page, {
+      states: { "sensor.living": [21, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Living room" }] },
+      hist: { "sensor.living": [[1440, 18], [720, 21]] },
+      configs: [{ entity: "sensor.living" }],
+    });
+    let text = await checkSheet(page, "wow-badge", { name: "badge-room" });
+    expect(text).toMatch(/Comfortable \(20–24\.5°\) for 12 h/);
+    await badges(page, {
+      states: { "binary_sensor.door": ["off", { device_class: "door", friendly_name: "Door" }] },
+      hist: { "binary_sensor.door": [[1400, "off"], [600, "on"], [590, "off"], [300, "on"], [270, "off"]] },
+      configs: [{ entity: "binary_sensor.door" }],
+    });
+    text = await checkSheet(page, "wow-badge", { name: "badge-door" });
+    expect(text).toMatch(/On 2 times, 40 min in total/);
+    expect(text).toMatch(/Last time, 4 h 30 min ago, for 30 min/);
+  });
+
   test("Home Assistant's badge picker lists it", async ({ page }) => {
     expect(await page.evaluate(() => (window.customBadges || []).filter((b) => b.type === "wow-badge").length)).toBe(1);
   });
