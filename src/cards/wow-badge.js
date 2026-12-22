@@ -185,7 +185,7 @@
 .lt .b{background:linear-gradient(135deg,rgba(var(--rgb),.13),rgba(255,255,255,.6) 55%),#fff;border-color:rgba(15,23,42,.09);box-shadow:0 1px 6px rgba(15,23,42,.07);color:#0f172a}
 .sp{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 18%,#000 55%);mask-image:linear-gradient(90deg,transparent 18%,#000 55%)}
 .sp .a{fill:url(#g);stroke:none}
-.sp .l{fill:none;stroke:rgba(var(--rgb),.6);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.sp .l{fill:none;stroke:rgba(var(--rgb),.5);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--rgb),.16);color:rgb(var(--rgb))}
 .ic svg{width:19px;height:19px;overflow:visible}
 .ic ha-state-icon{--mdc-icon-size:17px}
@@ -200,7 +200,7 @@
 .flow{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 3.2;opacity:0}
 .on .flow{opacity:.8;animation:dash var(--spd,2s) linear infinite}
 .rev .flow{animation-direction:reverse}
-.wave{stroke-dasharray:30;animation:dash2 2.6s linear infinite}
+.wave{animation:hum 2.6s ease-in-out infinite}
 .car{animation:drive 1.8s ease-in-out infinite}
 .win{fill:#16181f;opacity:.55}
 .lt .win{fill:#fff}
@@ -229,7 +229,7 @@
 @keyframes breathe{50%{opacity:.6}}
 @keyframes zap{0%,100%{transform:scale(1);filter:none}50%{transform:scale(1.12);filter:drop-shadow(0 0 3px rgb(var(--rgb)))}}
 @keyframes dash{to{stroke-dashoffset:-10.4}}
-@keyframes dash2{to{stroke-dashoffset:-60}}
+@keyframes hum{50%{opacity:.55}}
 @keyframes drive{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px) translateY(-.4px)}}
 @keyframes ping{0%{opacity:.45;transform:scale(.55)}100%{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important}}
