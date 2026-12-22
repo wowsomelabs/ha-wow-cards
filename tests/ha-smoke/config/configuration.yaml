@@ -390,6 +390,24 @@ template:
         device_class: volume_storage
         state_class: measurement
         state: "{{ states('input_number.sim_rain_volume') | float(0) }}"
+      # EV lab: a car's battery and range, and the wallbox charging it
+      - name: Car battery
+        unique_id: wow_lab_car_battery
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "64"
+      - name: Car range
+        unique_id: wow_lab_car_range
+        unit_of_measurement: km
+        device_class: distance
+        state: "268"
+      - name: Wallbox charge power
+        unique_id: wow_lab_wallbox_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "7100"
       - name: Pellet silo
         unique_id: wow_lab_pellets
         unit_of_measurement: kg

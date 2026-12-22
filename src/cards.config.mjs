@@ -222,6 +222,13 @@ export const CARDS = [
     cards: [{ type: "room-wow-card", name: "Room WOW Card", description: "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off." }],
   },
   {
+    id: "ev",
+    file: "ev-wow-card.js",
+    tags: ["ev-wow-card", "ev-wow-editor"],
+    deps: ["layout", "sheet", "core", "tariff"],
+    cards: [{ type: "ev-wow-card", name: "EV WOW Card", description: "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail." }],
+  },
+  {
     id: "badge",
     file: "wow-badge.js",
     tags: ["wow-badge", "wow-badge-editor"],
