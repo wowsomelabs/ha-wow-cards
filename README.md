@@ -30,6 +30,11 @@
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
+<p align="center">
+  <img src="docs/images/wave.gif" alt="Arming the alarm sends a wave of light that seals every card; the open garage gets an amber warning" width="100%"><br>
+  <em>Arm the alarm and the whole home is sealed. What you left open says so.</em>
+</p>
+
 > **Language:** every card speaks English, Spanish and Catalan (Radar and Consumption also German, Dutch and Simplified Chinese). Cards follow your Home Assistant language, or the `language` option of each card, and fall back to English. Missing your language? [Ask or help translate here](https://github.com/wowsomelabs/ha-wow-cards/issues).
 
 ## The cards
@@ -348,13 +353,14 @@ If a contact sensor misses the door closing and stays open, its fullscreen view 
 | `default_mode` | `away` | Mode armed by the compact card's quick button |
 | `sensors` | – | Door and window `binary_sensor`s to warn about before arming |
 | `exit_delay` / `entry_delay` | – | Countdown seconds if your alarm doesn't report them (Alarmo does) |
+| `wave` | `full` | Wave of light when arming and disarming: `full`, `soft` (only the cards' edges) or `off` |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
 Only the buttons that do something are shown: no *Disarm* while it is disarmed, and the mode it is armed in stays marked.
 
 Tap the status for its fullscreen view: the card's own controls inside a 24-hour clock of when it was armed, how long and how often, protected nights, the usual time, alarms, a timetable of the last 7 or 30 days, which doors and windows opened (and which did while armed), what is open now, low sensor batteries, and the activity with who did it. Doors and windows are the ones in `sensors` or, without it, the house's own. `tap_action` can be `fullscreen` (default), `more-info` or `none`.
 
-Arming sends a wave of light from the shield over every WOW Card in sight, which seals each one as it passes, except a card with a door or window still open: that one gets an amber warning for five seconds, or until you shut it; disarming wakes them up in a warm colour. `wave: soft` keeps only the glow on the cards' edges, `wave: false` turns it off (both also in the editor), and it respects *reduce motion*.
+Arming sends a wave of light from the shield over every WOW Card in sight, which seals each one as it passes, except a card with a door or window still open: that one gets an amber warning for five seconds, or until you shut it; disarming wakes them up in a warm colour. `wave: soft` keeps only the glow on the cards' edges, `wave: off` turns it off (both also in the editor), and it respects *reduce motion*.
 
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 
@@ -675,6 +681,8 @@ area: living_room
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
 ### ev-wow-card
+
+<img src="docs/images/rewind.gif" alt="The fullscreen view of the car going back over two days: trips, a charge at night and the car parked" width="420">
 
 An electric car and its charger. Pick the car's battery level and nothing else: the card finds the rest of the car on its device (range, charging state, charge limit, doors, windows, boot, tyres, lock, sentry mode, temperatures, odometer) and the charger on its own (the one device with a plug or charging sensor and a power sensor). It works with any integration, Tesla, Kia, Volkswagen, Renault… and any charger, V2C, Wallbox, easee, Zaptec…
 

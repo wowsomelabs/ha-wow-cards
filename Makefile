@@ -66,6 +66,9 @@ baselines: ## Lower the security and size baselines after an intentional improve
 images: build ## Record the README animations into docs/images (needs ffmpeg): make images [ONLY="light hero"]
 	@node scripts/ops/readme-images.mjs $(ONLY)
 
+moments: build ## Record the README moments, the wave and going back in time (needs ffmpeg): make moments [ONLY="wave"]
+	@node scripts/ops/readme-moments.mjs $(ONLY)
+
 deploy: build ## Copy the development build to a Home Assistant instance: make deploy HA=root@homeassistant.local
 	@$(OPS)/deploy.sh "$(HA)"
 
