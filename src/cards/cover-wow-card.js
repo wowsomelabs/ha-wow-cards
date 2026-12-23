@@ -42,8 +42,8 @@ const store = {
 const capFirst = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
 const fMinOfDay = (m) => { const r = Math.round(m / 5) * 5; return `${Math.floor(r / 60) % 24}:${String(r % 60).padStart(2, "0")}`; };
 
-/* Registered properties so the illustration can animate: --o actual opening, --g target, --t slat tilt */
-["--o", "--g", "--t"].forEach((n) => { try { window.CSS.registerProperty({ name: n, syntax: "<number>", inherits: true, initialValue: n === "--t" ? "1" : "0" }); } catch (e) { /* already registered */ } });
+/* Registered properties so the illustration can animate: --cwo actual opening, --cwg target, --cwt slat tilt */
+["--cwo", "--cwg", "--cwt"].forEach((n) => { try { window.CSS.registerProperty({ name: n, syntax: "<number>", inherits: true, initialValue: n === "--cwt" ? "1" : "0" }); } catch (e) { /* already registered */ } });
 
 /* ---------- colors ---------- */
 const RGB = { open: "251,191,36", closed: "129,140,248", moving: "56,189,248", off: "148,163,184" };
@@ -240,7 +240,7 @@ const IC = {
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
 /* =====================================================================
- * Window illustration (viewBox 100). --o = actual opening (0-1), --g = target, --t = slat tilt
+ * Window illustration (viewBox 100). --cwo = actual opening (0-1), --cwg = target, --cwt = slat tilt
  * ===================================================================== */
 const GEO = {
   win: { x: 21, y: 15, w: 58, h: 60 },
@@ -328,22 +328,22 @@ function valueAt(type, opening, x, y) {
 }
 
 const WIN_CSS = `
-svg.win{display:block;width:100%;height:100%;overflow:visible;--x:var(--o);transition:--o var(--od,.6s) var(--oe,cubic-bezier(.4,0,.2,1)),--t .55s cubic-bezier(.4,0,.2,1)}
+svg.win{display:block;width:100%;height:100%;overflow:visible;--x:var(--cwo);transition:--cwo var(--od,.6s) var(--oe,cubic-bezier(.4,0,.2,1)),--cwt .55s cubic-bezier(.4,0,.2,1)}
 svg.win.nt{transition:none}
-.win .sh{--x:var(--o)}
-.win .gh,.win .ge{--x:var(--g)}
+.win .sh{--x:var(--cwo)}
+.win .gh,.win .ge{--x:var(--cwg)}
 .win .frm{fill:var(--frame);stroke:var(--line);stroke-width:.8}
 .win .mul{stroke:var(--frame);stroke-width:2.2}
 .win .stars{fill:#fff;opacity:0;transition:opacity .8s}
 .win.night .stars{opacity:.85}
-.win .lp{opacity:calc(var(--o) * var(--sun,1) * .9)}
+.win .lp{opacity:calc(var(--cwo) * var(--sun,1) * .9)}
 .win .fb{fill:var(--fab)}
 .win .fb.tr{fill-opacity:.97}
 .win .sl,.win .tx,.win .fold{fill:none;stroke:var(--ink);stroke-width:.7}
 .win .tx{opacity:.5}
 .win .fold{stroke-width:1.1}
 .win .ld{fill:none;stroke:var(--ink);stroke-width:.5}
-.win .sl2{fill:var(--fab);stroke:var(--ink);stroke-width:.35;transform-box:fill-box;transform-origin:center;transform:scaleY(calc(1 - var(--t) * .82))}
+.win .sl2{fill:var(--fab);stroke:var(--ink);stroke-width:.35;transform-box:fill-box;transform-origin:center;transform:scaleY(calc(1 - var(--cwt) * .82))}
 .win .bar{fill:var(--boxc);stroke:var(--line);stroke-width:.5}
 .win .box{fill:var(--boxc);stroke:var(--line);stroke-width:.7}
 .win .rod{stroke:var(--boxc);stroke-width:2.2;stroke-linecap:round}
@@ -353,11 +353,11 @@ svg.win.nt{transition:none}
 .win .cR{transform-origin:85px 0;transform:scaleX(calc(.16 + (1 - var(--x)) * .84))}
 .win .cL1{transform-origin:15px 0;transform:scaleX(calc(.16 + (1 - var(--x)) * .84))}
 .win .cR1{transform-origin:85px 0;transform:scaleX(calc(.16 + (1 - var(--x)) * .84))}
-.win .eY{transform:translateY(calc(var(--g) * -60px))}
-.win .eL{transform:translateX(calc((.16 + (1 - var(--g)) * .84) * 35px))}
-.win .eR{transform:translateX(calc((.16 + (1 - var(--g)) * .84) * -35px))}
-.win .eL1{transform:translateX(calc((.16 + (1 - var(--g)) * .84) * 70px))}
-.win .eR1{transform:translateX(calc((.16 + (1 - var(--g)) * .84) * -70px))}
+.win .eY{transform:translateY(calc(var(--cwg) * -60px))}
+.win .eL{transform:translateX(calc((.16 + (1 - var(--cwg)) * .84) * 35px))}
+.win .eR{transform:translateX(calc((.16 + (1 - var(--cwg)) * .84) * -35px))}
+.win .eL1{transform:translateX(calc((.16 + (1 - var(--cwg)) * .84) * 70px))}
+.win .eR1{transform:translateX(calc((.16 + (1 - var(--cwg)) * .84) * -70px))}
 .win .wall{fill:var(--wallc)}
 .win .stA{fill:var(--fab)}
 .win .stB{fill:var(--cream)}
@@ -365,9 +365,9 @@ svg.win.nt{transition:none}
 .win .awl{fill:none;stroke:var(--ink);stroke-width:.5}
 .win .awv{transform:translateY(calc(var(--x) * 52px))}
 .win .awe{stroke:var(--ink);stroke-width:.4}
-.win .eA{transform:translateY(calc(var(--g) * 52px))}
-.win .shd{fill:#000;opacity:calc(var(--o) * .45)}
-.win .gsh{fill:#000;opacity:calc(var(--o) * .28)}
+.win .eA{transform:translateY(calc(var(--cwg) * 52px))}
+.win .shd{fill:#000;opacity:calc(var(--cwo) * .45)}
+.win .gsh{fill:#000;opacity:calc(var(--cwo) * .28)}
 .win .gw{opacity:0;transition:opacity .2s}
 .win.g-on .gw{opacity:1}
 .win .ghf{fill:rgba(var(--gc),.16)}
@@ -936,12 +936,12 @@ class CoverWowCard extends HTMLElement {
       svg._k = k;
       svg.style.setProperty("--od", `${dur.toFixed(2)}s`);
       svg.style.setProperty("--oe", ease);
-      svg.style.setProperty("--o", o.toFixed(3));
+      svg.style.setProperty("--cwo", o.toFixed(3));
     }
     const g = this._drag && this._drag.v !== null ? this._drag.v : S.dir && S.pending ? S.goal : null;
     svg.classList.toggle("g-on", g !== null && !S.unavail);
-    if (g !== null) svg.style.setProperty("--g", (g / 100).toFixed(3));
-    svg.style.setProperty("--t", ((S.tiltV ?? 100) / 100).toFixed(3));
+    if (g !== null) svg.style.setProperty("--cwg", (g / 100).toFixed(3));
+    svg.style.setProperty("--cwt", ((S.tiltV ?? 100) / 100).toFixed(3));
   }
   _mkSvg(host, u, S) {
     host.innerHTML = winSvg(S.type, u, this._opening);
@@ -949,8 +949,8 @@ class CoverWowCard extends HTMLElement {
     const fab = /^#[0-9a-f]{3,8}$/i.test(this._config.fabric_color || "") ? this._config.fabric_color : S.T.fab;
     svg.style.setProperty("--fabc", fab);
     svg.classList.add("nt");
-    svg.style.setProperty("--o", ((S.dir ? S.est : S.pos) / 100).toFixed(3));
-    svg.style.setProperty("--t", ((S.tiltV ?? 100) / 100).toFixed(3));
+    svg.style.setProperty("--cwo", ((S.dir ? S.est : S.pos) / 100).toFixed(3));
+    svg.style.setProperty("--cwt", ((S.tiltV ?? 100) / 100).toFixed(3));
     svg._k = "init";
     requestAnimationFrame(() => requestAnimationFrame(() => { svg.classList.remove("nt"); svg._k = null; this._update(); this._dlg?.refresh(); }));
     return svg;
@@ -1458,8 +1458,8 @@ const ED_CSS = `
 .o:active{transform:scale(.96)}
 .o:focus-visible{box-shadow:0 0 0 2px var(--primary-color)}
 .o .pv{width:50px;height:50px}
-.o svg.win{--o:.75 !important;transition:--o .9s cubic-bezier(.4,0,.2,1)}
-.o:hover svg.win,.o:focus-visible svg.win{--o:.15 !important}
+.o svg.win{--cwo:.75 !important;transition:--cwo .9s cubic-bezier(.4,0,.2,1)}
+.o:hover svg.win,.o:focus-visible svg.win{--cwo:.15 !important}
 .o.on{border-color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 12%,transparent);box-shadow:inset 0 0 0 1px var(--primary-color)}
 .o small{font-size:10.5px;font-weight:400;color:var(--secondary-text-color);margin-top:-3px}
 .desc{font-size:12px;color:var(--secondary-text-color);margin-top:8px;min-height:16px}
@@ -1504,7 +1504,7 @@ class CoverWowEditor extends HTMLElement {
       this._grid.className = `grid ${dark ? "dk" : "lt"}`;
       const opts = [["auto", { label: "Auto", hint: T(lg, "auto_hint", { t: typeLabel(lg, guess).toLowerCase() }) }], ...Object.keys(TYPES).map((k) => [k, { label: typeLabel(lg, k), hint: T(lg, `th_${k}`) }])];
       this._grid.innerHTML = opts.map(([k, v], i) => `<button class="o${k === sel ? " on" : ""}" role="radio" aria-checked="${k === sel}" data-t="${k}" title="${v.hint}"><span class="pv">${winSvg(k === "auto" ? guess : k, `e${i}`, this._config.opening || "center")}</span>${v.label}${k === "auto" ? `<small>${typeLabel(lg, guess)}</small>` : ""}</button>`).join("");
-      this._grid.querySelectorAll("svg.win").forEach((s, i) => { const k = opts[i][0] === "auto" ? guess : opts[i][0]; s.classList.add("day"); s.style.setProperty("--fabc", TYPES[k].fab); s.style.setProperty("--t", ".6"); });
+      this._grid.querySelectorAll("svg.win").forEach((s, i) => { const k = opts[i][0] === "auto" ? guess : opts[i][0]; s.classList.add("day"); s.style.setProperty("--fabc", TYPES[k].fab); s.style.setProperty("--cwt", ".6"); });
       this._desc.textContent = opts.find(([k]) => k === sel)[1].hint;
     }
     const schema = [
