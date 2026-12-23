@@ -349,6 +349,8 @@ If a contact sensor misses the door closing and stays open, its fullscreen view 
 | `exit_delay` / `entry_delay` | – | Countdown seconds if your alarm doesn't report them (Alarmo does) |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
+Only the buttons that do something are shown: no *Disarm* while it is disarmed, and the mode it is armed in stays marked.
+
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 
 ### control-wow-card

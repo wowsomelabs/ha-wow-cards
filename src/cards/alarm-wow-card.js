@@ -683,12 +683,19 @@ class AlarmWowCard extends HTMLElement {
     if (I.na || I.missing || this._pend) return;
     const cur = I.kind === "off" ? "disarm" : I.kind === "armed" ? I.mode : null;
     if (k === cur) { if (btn) { btn.classList.remove("nudge"); void btn.offsetWidth; btn.classList.add("nudge"); } return; }
+    if (this._tooSoon(I)) return;
     if (this._needCode(I, k)) { this.openKp(I.id, k); return; }
     this.run(I.id, k);
   }
+  /* The buttons change with the state: for a second after acting, a second tap on the same spot is not another order. */
+  _tooSoon(I) {
+    if (I.kind !== "pending" && I.kind !== "triggered" && Date.now() - (this._actAt || 0) < 1000) return true;
+    this._actAt = Date.now();
+    return false;
+  }
   _quick() {
     const I = this.info(this._config.entity), q = this._quickAct(I);
-    if (!q || this._pend) return;
+    if (!q || this._pend || this._tooSoon(I)) return;
     if (this._needCode(I, q.a)) { this.openKp(I.id, q.a); return; }
     this.run(I.id, q.a);
   }
@@ -849,7 +856,8 @@ class AlarmWowCard extends HTMLElement {
     const dis = I.na || I.missing || I.kind === "disarming" || !!this._pend;
     const cur = I.kind === "off" ? "disarm" : I.kind === "armed" ? I.mode : null;
     const rd = this._ready[I.id];
-    const items = [["disarm", this._t("disarm"), "disarm"], ...I.modes.map((k) => [k, this._ml(k), MODES[k].ic])];
+    // Disarmed, a Disarm button would do nothing; armed, the active mode stays, marked, to see which one it is
+    const items = [...(I.kind === "off" ? [] : [["disarm", this._t("disarm"), "disarm"]]), ...I.modes.map((k) => [k, I.kind === "off" && I.modes.length === 1 ? this._t("arm_m", { m: this._ml(k) }) : this._ml(k), MODES[k].ic])];
     return `<div class="modes${items.length >= 4 ? " many" : ""}" role="group" aria-label="${this._t("modes_aria")}">${items.map(([k, l, ic]) => {
       const on = k === cur, tgt = (I.kind === "arming" && k === I.target) || (this._pend?.id === I.id && this._pend.action === k);
       const nr = rd && k !== "disarm" && rd[MODES[k].st] === false;
