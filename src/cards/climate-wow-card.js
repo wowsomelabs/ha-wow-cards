@@ -364,7 +364,7 @@ function parseRows(arr) {
   return out.sort((x, y) => x.t - y.t);
 }
 async function fetchRows(hass, ids, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false,
   });
@@ -1317,7 +1317,7 @@ class ClimateWowDialog extends HTMLElement {
   async _load() {
     const tok = ++this._tok, rg = RANGES[this._r], card = this._card, p = this._el.panel, id = card._config.entity, hid = card._config.heating_entity;
     p.classList.remove("enter");
-    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`;
+    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl);
     let out;
     try {
       const now = Date.now(), t0 = now - rg.ms;

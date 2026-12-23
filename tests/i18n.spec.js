@@ -59,7 +59,7 @@ const EXTRA_VIEWS = {
   },
   // The alarm panel opens from the card header.
   "alarm-wow-card": {
-    shown: "alarm-wow-dialog",
+    shown: "wow-sheet alarm-wow-card",
     open: (page) => page.locator("alarm-wow-card .hd[data-a='open']").first().click(),
   },
   // The review screen needs dashboards with cards to replace.

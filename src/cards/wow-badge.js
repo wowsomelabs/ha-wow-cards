@@ -34,7 +34,7 @@
   const I18N = {
     en: {
       card_desc: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind. For views and section headings.",
-      none: "Choose an entity", missing: "Not found", l_entity: "Entity", l_kind: "Drawing", l_show_name: "Show the name", l_graph: "Last 24 hours behind the value", l_color: "Colour", l_charging_entity: "Charging (optional)",
+      none: "Choose an entity", missing: "Not found", l_entity: "Entity", l_kind: "Drawing", l_show_name: "Show the name", l_graph: "Last 24 hours behind the value", l_color: "Colour", l_charging_entity: "Charging (optional)", l_spacing: "Space on the right, in pixels",
       k_auto: "Automatic (from the sensor)", k_battery: "Battery", k_temperature: "Temperature", k_humidity: "Humidity", k_power: "Power", k_energy: "Energy", k_electric: "Current or voltage", k_distance: "Range or distance", k_binary: "On and off", k_value: "Any value",
       c_auto: "Automatic", up: "rising", down: "falling", charging: "charging",
       r_ins: "Between <b>{a}</b> and <b>{b}</b>, <b>{m}</b> on average.", r_ins_bin: "On <b>{n}</b> times, <b>{d}</b> in total.", r_ins_none: "It was off the whole time.",
@@ -47,7 +47,7 @@
     },
     es: {
       card_desc: "Una insignia que dibuja lo que muestra: una batería que se llena, un termómetro con su color, la potencia que fluye, con las últimas 24 horas de fondo. Para vistas y títulos de sección.",
-      none: "Elige una entidad", missing: "No encontrada", l_entity: "Entidad", l_kind: "Dibujo", l_show_name: "Mostrar el nombre", l_graph: "Últimas 24 horas detrás del valor", l_color: "Color", l_charging_entity: "Cargando (opcional)",
+      none: "Elige una entidad", missing: "No encontrada", l_entity: "Entidad", l_kind: "Dibujo", l_show_name: "Mostrar el nombre", l_graph: "Últimas 24 horas detrás del valor", l_color: "Color", l_charging_entity: "Cargando (opcional)", l_spacing: "Espacio a la derecha, en píxeles",
       k_auto: "Automático (según el sensor)", k_battery: "Batería", k_temperature: "Temperatura", k_humidity: "Humedad", k_power: "Potencia", k_energy: "Energía", k_electric: "Corriente o tensión", k_distance: "Autonomía o distancia", k_binary: "Encendido y apagado", k_value: "Cualquier valor",
       c_auto: "Automático", up: "subiendo", down: "bajando", charging: "cargando",
       r_ins: "Entre <b>{a}</b> y <b>{b}</b>, con <b>{m}</b> de media.", r_ins_bin: "Se activó <b>{n}</b> veces, <b>{d}</b> en total.", r_ins_none: "Estuvo apagado todo el tiempo.",
@@ -60,7 +60,7 @@
     },
     ca: {
       card_desc: "Una insígnia que dibuixa el que mostra: una bateria que s'omple, un termòmetre amb el seu color, la potència que flueix, amb les últimes 24 hores al fons. Per a vistes i títols de secció.",
-      none: "Tria una entitat", missing: "No trobada", l_entity: "Entitat", l_kind: "Dibuix", l_show_name: "Mostra el nom", l_graph: "Últimes 24 hores darrere del valor", l_color: "Color", l_charging_entity: "Carregant (opcional)",
+      none: "Tria una entitat", missing: "No trobada", l_entity: "Entitat", l_kind: "Dibuix", l_show_name: "Mostra el nom", l_graph: "Últimes 24 hores darrere del valor", l_color: "Color", l_charging_entity: "Carregant (opcional)", l_spacing: "Espai a la dreta, en píxels",
       k_auto: "Automàtic (segons el sensor)", k_battery: "Bateria", k_temperature: "Temperatura", k_humidity: "Humitat", k_power: "Potència", k_energy: "Energia", k_electric: "Corrent o tensió", k_distance: "Autonomia o distància", k_binary: "Encès i apagat", k_value: "Qualsevol valor",
       c_auto: "Automàtic", up: "pujant", down: "baixant", charging: "carregant",
       r_ins: "Entre <b>{a}</b> i <b>{b}</b>, amb <b>{m}</b> de mitjana.", r_ins_bin: "S'ha activat <b>{n}</b> vegades, <b>{d}</b> en total.", r_ins_none: "Ha estat apagat tot el temps.",
@@ -73,7 +73,7 @@
     },
     de: {
       card_desc: "Ein Badge, das zeigt, was es misst: ein Akku, der sich füllt, ein Thermometer in seiner Farbe, fließende Leistung, dahinter die letzten 24 Stunden. Für Ansichten und Abschnittsüberschriften.",
-      none: "Wähle eine Entität", missing: "Nicht gefunden", l_entity: "Entität", l_kind: "Zeichnung", l_show_name: "Namen anzeigen", l_graph: "Letzte 24 Stunden hinter dem Wert", l_color: "Farbe", l_charging_entity: "Lädt (optional)",
+      none: "Wähle eine Entität", missing: "Nicht gefunden", l_entity: "Entität", l_kind: "Zeichnung", l_show_name: "Namen anzeigen", l_graph: "Letzte 24 Stunden hinter dem Wert", l_color: "Farbe", l_charging_entity: "Lädt (optional)", l_spacing: "Abstand rechts, in Pixeln",
       k_auto: "Automatisch (nach dem Sensor)", k_battery: "Akku", k_temperature: "Temperatur", k_humidity: "Luftfeuchte", k_power: "Leistung", k_energy: "Energie", k_electric: "Strom oder Spannung", k_distance: "Reichweite oder Strecke", k_binary: "An und aus", k_value: "Beliebiger Wert",
       c_auto: "Automatisch", up: "steigend", down: "fallend", charging: "lädt",
       r_ins: "Zwischen <b>{a}</b> und <b>{b}</b>, im Mittel <b>{m}</b>.", r_ins_bin: "<b>{n}</b> Mal an, insgesamt <b>{d}</b>.", r_ins_none: "Die ganze Zeit aus.",
@@ -86,7 +86,7 @@
     },
     nl: {
       card_desc: "Een badge die tekent wat hij toont: een batterij die zich vult, een thermometer in zijn kleur, vermogen dat stroomt, met de laatste 24 uur erachter. Voor weergaven en sectiekoppen.",
-      none: "Kies een entiteit", missing: "Niet gevonden", l_entity: "Entiteit", l_kind: "Tekening", l_show_name: "Naam tonen", l_graph: "Laatste 24 uur achter de waarde", l_color: "Kleur", l_charging_entity: "Laden (optioneel)",
+      none: "Kies een entiteit", missing: "Niet gevonden", l_entity: "Entiteit", l_kind: "Tekening", l_show_name: "Naam tonen", l_graph: "Laatste 24 uur achter de waarde", l_color: "Kleur", l_charging_entity: "Laden (optioneel)", l_spacing: "Ruimte rechts, in pixels",
       k_auto: "Automatisch (volgens de sensor)", k_battery: "Batterij", k_temperature: "Temperatuur", k_humidity: "Luchtvochtigheid", k_power: "Vermogen", k_energy: "Energie", k_electric: "Stroom of spanning", k_distance: "Actieradius of afstand", k_binary: "Aan en uit", k_value: "Elke waarde",
       c_auto: "Automatisch", up: "stijgend", down: "dalend", charging: "laadt",
       r_ins: "Tussen <b>{a}</b> en <b>{b}</b>, gemiddeld <b>{m}</b>.", r_ins_bin: "<b>{n}</b> keer aan, <b>{d}</b> in totaal.", r_ins_none: "Stond de hele tijd uit.",
@@ -99,7 +99,7 @@
     },
     "zh-Hans": {
       card_desc: "会画出自身数据的徽章：电池会充满，温度计显示对应颜色，功率在流动，背景是最近 24 小时。适用于视图和分区标题。",
-      none: "选择一个实体", missing: "未找到", l_entity: "实体", l_kind: "图形", l_show_name: "显示名称", l_graph: "数值背后显示最近 24 小时", l_color: "颜色", l_charging_entity: "充电中（可选）",
+      none: "选择一个实体", missing: "未找到", l_entity: "实体", l_kind: "图形", l_show_name: "显示名称", l_graph: "数值背后显示最近 24 小时", l_color: "颜色", l_charging_entity: "充电中（可选）", l_spacing: "右侧间距（像素）",
       k_auto: "自动（根据传感器）", k_battery: "电池", k_temperature: "温度", k_humidity: "湿度", k_power: "功率", k_energy: "能量", k_electric: "电流或电压", k_distance: "续航或距离", k_binary: "开和关", k_value: "任意数值",
       c_auto: "自动", up: "上升", down: "下降", charging: "充电中",
       r_ins: "在 <b>{a}</b> 到 <b>{b}</b> 之间，平均 <b>{m}</b>。", r_ins_bin: "开启 <b>{n}</b> 次，共 <b>{d}</b>。", r_ins_none: "一直是关闭的。",
@@ -214,7 +214,7 @@
   };
 
   const CSS = `
-:host{display:inline-block;--rgb:${GREY};-webkit-tap-highlight-color:transparent;max-width:100%}
+:host{display:inline-flex;vertical-align:middle;--rgb:${GREY};-webkit-tap-highlight-color:transparent;max-width:100%}
 .b{position:relative;display:inline-flex;align-items:center;gap:8px;height:var(--ha-badge-size,36px);padding:0 13px 0 5px;box-sizing:border-box;border-radius:var(--ha-badge-border-radius,18px);overflow:hidden;isolation:isolate;cursor:pointer;outline:none;
   background:linear-gradient(135deg,rgba(var(--rgb),.10),rgba(255,255,255,.02) 55%),#16181f;border:1px solid rgba(255,255,255,.08);box-shadow:0 2px 10px rgba(0,0,0,.25);color:#f3f4f6;
   font-family:var(--ha-font-family-body,var(--primary-font-family,inherit));-webkit-font-smoothing:antialiased;transition:border-color .3s,box-shadow .3s,transform .15s;white-space:nowrap;max-width:100%}
@@ -228,6 +228,7 @@
 .sp .l{fill:none;stroke:rgba(var(--rgb),.5);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--rgb),.16);color:rgb(var(--rgb))}
 .ic svg{width:19px;height:19px;overflow:visible}
+.ic svg,.ic ha-state-icon{display:flex;line-height:0}
 .ic ha-state-icon{--mdc-icon-size:17px}
 .ln{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .fc{fill:currentColor}
@@ -258,10 +259,14 @@
 .tr{font-style:normal;font-size:11px;font-weight:700;color:rgb(var(--rgb));margin-left:3px}
 .tr:empty{display:none}
 /* In a section heading: no pill, the size of Home Assistant's heading badges */
-:host(.inline) .b{height:auto;padding:2px 4px;gap:5px;background:none;border:none;box-shadow:none;border-radius:8px;color:var(--primary-text-color,#e5e7eb)}
-:host(.inline) .b:hover{background:rgba(var(--rgb),.08)}
-:host(.inline) .ic{width:20px;height:20px;background:none}
+:host(.inline){display:flex}
+:host(.inline) .w{display:flex;min-width:0}
+:host(.inline) .b{height:24px;line-height:1;padding:2px 0;gap:3px;background:none;border:none;box-shadow:none;border-radius:8px;color:var(--primary-text-color,#e5e7eb)}
+:host(.inline) .b:hover{background:rgba(var(--rgb),.08);box-shadow:0 0 0 3px rgba(var(--rgb),.08)}
+:host(.inline) .ic{width:18px;height:20px;background:none}
+:host(.inline) .thin{width:14px}
 :host(.inline) .ic svg{width:18px;height:18px}
+:host(.inline) .ic ha-state-icon{--mdc-icon-size:18px}
 :host(.inline) .sp,:host(.inline) .nm{display:none}
 :host(.inline) .v{font-size:var(--ha-font-size-m,14px);font-weight:500}
 .still *,.paused *{animation-play-state:paused !important}
@@ -336,6 +341,7 @@
       if (DRAW[kind] && !this._config.icon) {
         const s = svg("svg", { viewBox: "0 0 24 24" }, ic);
         parts = DRAW[kind](s);
+        ic.classList.toggle("thin", kind === "battery" || kind === "temperature"); // narrow drawings
       } else if (customElements.get("ha-state-icon")) {
         parts.icon = el("ha-state-icon", null, ic);
       } else parts.icon = svg("circle", { cx: 12, cy: 12, r: 5, class: "fc" }, svg("svg", { viewBox: "0 0 24 24" }, ic));
@@ -366,6 +372,7 @@
       if (!this._b || this._kind !== kind || this._icon !== c.icon) this._build(kind);
       const E = this._e, b = this._b, fl = WI.fmtLang(h, c);
       this._wrap.classList.toggle("lt", !isDark(h, c));
+      this.style.marginInlineEnd = +c.spacing ? `${Math.max(-8, Math.min(64, +c.spacing))}px` : "";
       b.classList.toggle("still", c.animations === false);
       E.nm.textContent = c.show_name ? (m.missing ? "" : m.name) : "";
       E.nm.hidden = !c.show_name;
@@ -507,7 +514,7 @@
       return {
         name: m.missing ? c.entity : m.name, sub: "", rgb: this._b?.style.getPropertyValue("--rgb") || GREY, light: !isDark(h, c),
         big: this._e?.num.textContent || "", unit: this._e?.u.textContent.trim() || "",
-        ranges: ["24h", "7d", "30d"], range: "24h", entity: m.missing ? null : m.id, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+        ranges: ["24h", "7d", "30d"], range: "24h", entity: m.missing ? null : m.id, control: true, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
       };
     }
     async _sheetBuild(k, t0, t1) {
@@ -515,7 +522,9 @@
       if (m.missing) return [SHV.empty(lg)];
       const span = t1 - t0, D = (ms) => WI.dur(ms, lg), rgb = this._b.style.getPropertyValue("--rgb") || GREY;
       // this period and the one before it, to compare with
-      const H = await SHV.hist(h, [m.id], t0 - span, t1), ALL = H[m.id] || [], P = ALL.filter((p) => p.t >= t0), before = ALL.filter((p) => p.t < t0);
+      // A sensor over a week or a month: its statistics by the hour, not every reading it ever sent
+      const longNum = span > DAY && m.v !== null && m.kind !== "binary" && m.a.state_class;
+      const H = longNum ? await SHV.mean(h, [m.id], t0 - span, t1, m.kind === "energy" ? ["state"] : undefined) : await SHV.hist(h, [m.id], t0 - span, t1), ALL = H[m.id] || [], P = ALL.filter((p) => p.t >= t0), before = ALL.filter((p) => p.t < t0);
       const atT = (list, tt) => { let v = null; for (const p of list) { if (p.t > tt) break; v = p; } return v; };
       const hourOf = (tt) => new Date(tt).getHours();
       const hourL = (hh) => new Intl.DateTimeFormat(fl, { hour: "numeric" }).format(new Date(2026, 0, 1, hh));
@@ -540,10 +549,10 @@
         out.push(SHV.box(t("r_sum"), SHV.stats([{ l: t("r_times"), v: String(sp.length), c: rgb }, { l: t("r_total"), v: D(tot) }, { l: t("r_long"), v: D(lng) }, last ? { l: t("r_last"), v: when(last[0]) } : null])));
         return out;
       }
-      const num = (list) => list.filter((p) => p.v !== null).map((p) => [p.t, p.v]);
+      const num = (list) => list.filter((p) => p.v !== null).map((p) => [p.t, p.v, p.lo ?? p.v, p.hi ?? p.v]);
       const pts = num(P), prev0 = atT(before.filter((p) => p.v !== null), t0);
-      if (prev0) pts.unshift([t0, prev0.v]);
-      if (m.v !== null && t1 >= Date.now() - MIN && (!pts.length || pts.at(-1)[0] < t1)) pts.push([t1, m.v]); // and now
+      if (prev0) pts.unshift([t0, prev0.v, prev0.v, prev0.v]);
+      if (m.v !== null && t1 >= Date.now() - MIN && (!pts.length || pts.at(-1)[0] < t1)) pts.push([t1, m.v, m.v, m.v]); // and now
       if (pts.length < 2) return [SHV.empty(lg)];
       const u = this._e.u.textContent.trim(), scale = u === "kW" && m.u === "W" ? 1e-3 : 1;
       // decimals by size: 0 for 100 and more or %, 2 for small kW, 1 otherwise
@@ -554,8 +563,8 @@
       const held = (fn) => { let s2 = 0; pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); if (b > a) s2 += fn(p[1]) * (b - a); }); return s2; };
       const sp2 = held(() => 1) || 1, avg = held((v) => v) / sp2;
       let iHi = 0, iLo = 0;
-      pts.forEach((p, i) => { if (p[1] > pts[iHi][1]) iHi = i; if (p[1] < pts[iLo][1]) iLo = i; });
-      const hi = pts[iHi], lo = pts[iLo], chg = pts.at(-1)[1] - pts[0][1], cur = m.v ?? pts.at(-1)[1];
+      pts.forEach((p, i) => { if (p[3] > pts[iHi][3]) iHi = i; if (p[2] < pts[iLo][2]) iLo = i; });
+      const hi = [pts[iHi][0], pts[iHi][3]], lo = [pts[iLo][0], pts[iLo][2]], chg = pts.at(-1)[1] - pts[0][1], cur = m.v ?? pts.at(-1)[1];
       // the same moment of the period before
       const prevPts = num(before).map(([tt, v]) => [tt + span, v]), back = atT(before.filter((p) => p.v !== null), t1 - span);
       let ins;
@@ -592,7 +601,7 @@
         const pc = `${Math.round(p * 100)} %`;
         ins += t("r_humok", { p: pc }); extra.push({ l: t("r_healthy"), v: pc, c: GREEN });
         bands = [{ a: 40, b: 60, rgb: GREEN }];
-      } else if (m.kind === "power" || m.kind === "energy") {
+      } else if ((m.kind === "power" || m.kind === "energy") && !/^(input_)?number\./.test(m.id)) { // a limit you set uses nothing
         // kWh: from power, each reading held until the next; from a meter, what it counted
         const w = m.u === "kW" ? 1e3 : m.u === "MW" ? 1e6 : m.u === "kWh" ? 1e3 : m.u === "MWh" ? 1e6 : 1, price = priceFn(h);
         let used = 0, exp = 0, cost = 0;
@@ -648,6 +657,7 @@
       { type: "grid", name: "", flatten: true, schema: [{ name: "show_name", selector: { boolean: {} } }, { name: "graph", selector: { boolean: {} } }] },
       { name: "charging_entity", selector: { entity: { domain: ["binary_sensor", "sensor", "switch"] } } },
       { name: "color", selector: sel([["auto", T(lg, "c_auto")], ...Object.keys(TONE).map((k) => [k, k])]) },
+      { name: "spacing", selector: { number: { min: -8, max: 32, step: 1, mode: "slider", unit_of_measurement: "px" } } },
       { name: "tap_action", selector: SHV.tapSel(lg) },
       { type: "grid", name: "", flatten: true, schema: [
         { name: "theme", selector: sel([["auto", T(lg, "o_auto_theme")], ["light", T(lg, "o_light")], ["dark", T(lg, "o_dark")]]) },

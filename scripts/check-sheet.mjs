@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { CARDS } from "../src/cards.config.mjs";
 
 // Cards whose tap does something else on purpose, with the reason.
-const OWN_TAP = { alarm: "its tap opens the keypad" };
+const OWN_TAP = {};
 const NOT_CARDS = new Set(["settings", "migrator"]);
 
 const bad = [];

@@ -7,9 +7,12 @@
  *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
  *          electricity price by the hour, for the energy cards and the settings; "layout"
  *          (wow-layout.js) the row, compact, medium, wide and full formats; "sheet"
- *          (wow-sheet.js) the fullscreen view the newer cards open on a tap; "bms"
+ *          (wow-sheet.js) the fullscreen view the newer cards open on a tap; "view"
+ *          (wow-view.js) what every fullscreen view shares: history in pieces with its
+ *          progress, the gear and the controls; "device" (wow-device.js) a format per
+ *          device, for every card with several; "bms"
  *          (wow-bms.js) which sensor of a battery goes to which Battery Health field. Besides
- *          that, energy provides the light theme, per-device layout and editor to climate/weather, and
+ *          that, energy provides
  *          the fullscreen view to consumption; radar reuses the door and light
  *          dialogs; the migrator needs all of them. Most of these go away once a
  *          shared wow-core module exists.
@@ -39,13 +42,27 @@ export const CARDS = [
     id: "layout",
     file: "wow-layout.js",
     tags: [],
-    deps: ["core"],
+    deps: ["device", "core"],
     cards: [],
   },
   {
     id: "sheet",
     file: "wow-sheet.js",
     tags: ["wow-sheet"],
+    deps: ["view", "core"],
+    cards: [],
+  },
+  {
+    id: "view",
+    file: "wow-view.js",
+    tags: [],
+    deps: ["core"],
+    cards: [],
+  },
+  {
+    id: "device",
+    file: "wow-device.js",
+    tags: [],
     deps: ["core"],
     cards: [],
   },
@@ -60,7 +77,7 @@ export const CARDS = [
     id: "energy",
     file: "energy-wow-card.js",
     tags: ["energy-wow-card", "battery-wow-card", "energy-flow-wow-card", "battery-health-wow-card", "energy-wow-dialog", "energy-wow-editor"],
-    deps: ["bms", "tariff", "core"],
+    deps: ["bms", "tariff", "view", "device", "core"],
     cards: [
       { type: "energy-wow-card", name: "Energy WOW Card", description: "Live power with glow, particles and a 24 h chart. Tap for fullscreen history." },
       { type: "battery-wow-card", name: "Battery WOW Card", description: "Battery with an animated liquid level, status and estimated runtime. Tap for fullscreen history." },
@@ -79,28 +96,28 @@ export const CARDS = [
     id: "climate",
     file: "climate-wow-card.js",
     tags: ["climate-wow-card", "climate-wow-dialog", "climate-wow-editor"],
-    deps: ["core"],
+    deps: ["view", "core"],
     cards: [{ type: "climate-wow-card", name: "Climate WOW Card", description: "Thermostat and hot water with a dial, modes and fullscreen history." }],
   },
   {
     id: "weather",
     file: "weather-wow-card.js",
     tags: ["weather-wow-card", "weather-wow-card-editor", "weather-wow-dialog"],
-    deps: ["core"],
+    deps: ["view", "core"],
     cards: [{ type: "weather-wow-card", name: "Weather WOW Card", description: "Animated weather with a live scene. Automatic or 2, 3 or 4-row layouts per device, and a fullscreen view with 9 panels." }],
   },
   {
     id: "temperature",
     file: "temperature-wow-card.js",
     tags: ["temperature-wow-card", "temperature-wow-dialog", "temperature-wow-editor"],
-    deps: ["core"],
+    deps: ["view", "device", "core"],
     cards: [{ type: "temperature-wow-card", name: "Temperature WOW Card", description: "Temperature sensor coloured by degree, with trend, daily min/max and fullscreen history." }],
   },
   {
     id: "light",
     file: "light-wow-card.js",
     tags: ["light-wow-card", "light-wow-dialog", "light-wow-editor", "scene-wow-card", "scene-wow-editor"],
-    deps: ["core"],
+    deps: ["view", "core"],
     cards: [
       { type: "light-wow-card", name: "Light WOW Card", description: "Lights that glow in the illustration with their real colour and brightness. Swipe to dim, long-press for colour and scenes." },
       { type: "scene-wow-card", name: "Scene WOW Card", description: "Scenes shown in the colours of their lights, which cascade on when tapped; the card knows whether the scene is still active. With several, a room mood selector." },
@@ -110,7 +127,7 @@ export const CARDS = [
     id: "cover",
     file: "cover-wow-card.js",
     tags: ["cover-wow-card", "cover-wow-dialog", "cover-wow-editor", "cover-wow-group-card", "cover-wow-group-editor"],
-    deps: ["core"],
+    deps: ["view", "device", "core"],
     cards: [
       { type: "cover-wow-card", name: "Cover WOW Card", description: "Roller shutters, blinds, venetians, curtains and awnings: drag the illustration and it moves at its real speed." },
       { type: "cover-wow-group-card", name: "Cover WOW Group", description: "Every shutter, blind or curtain in a room on one facade. In linked mode, dragging one moves them all." },
@@ -120,21 +137,21 @@ export const CARDS = [
     id: "door",
     file: "door-wow-card.js",
     tags: ["door-wow-card", "door-wow-dialog", "door-wow-editor"],
-    deps: ["core"],
+    deps: ["view", "device", "core"],
     cards: [{ type: "door-wow-card", name: "Door WOW Card", description: "Doors, gates and barriers that open in the illustration, with left-open warnings and history." }],
   },
   {
     id: "alarm",
     file: "alarm-wow-card.js",
     tags: ["alarm-wow-card", "alarm-wow-dialog", "alarm-wow-editor"],
-    deps: ["core"],
+    deps: ["device", "sheet", "core"],
     cards: [{ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes." }],
   },
   {
     id: "control",
     file: "control-wow-card.js",
     tags: ["control-wow-card", "control-wow-dialog", "control-wow-editor", "control-wow-button", "control-wow-button-editor"],
-    deps: ["core"],
+    deps: ["view", "device", "core"],
     cards: [
       { type: "control-wow-card", name: "Control WOW Card", description: "Switches, buttons, scripts and timers that drain live down to zero." },
       { type: "control-wow-button", name: "Control WOW Button", description: "A single switch, button, script or timer at full size: large button, row or wide." },
@@ -144,7 +161,7 @@ export const CARDS = [
     id: "person",
     file: "person-wow-card.js",
     tags: ["person-wow-card", "person-wow-dialog", "person-wow-editor"],
-    deps: ["core"],
+    deps: ["view", "device", "core"],
     cards: [{ type: "person-wow-card", name: "Person WOW Card", description: "Who is home at a glance: a ring that closes on arrival and opens with distance, plus each person's day." }],
   },
   {
@@ -153,7 +170,7 @@ export const CARDS = [
     tags: ["radar-wow-card", "radar-wow-dialog", "radar-wow-editor"],
     // Tapping a door or light opens the Door WOW or Light WOW dialog, but only if
     // that element is already defined (customElements.get), so both are preloaded.
-    deps: ["door", "light", "core"],
+    deps: ["door", "light", "view", "core"],
     cards: [{ type: "radar-wow-card", name: "Radar WOW Card", description: "What is happening at home right now: open doors and windows, presence, leaks or lights on, in a live list." }],
   },
   {

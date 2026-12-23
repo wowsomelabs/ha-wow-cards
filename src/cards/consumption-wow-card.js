@@ -614,7 +614,7 @@ async function cwUmUpdate(hass, entryId, tpl, T) {
 }
 
 async function cwHistory(hass, ids, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false,
   });

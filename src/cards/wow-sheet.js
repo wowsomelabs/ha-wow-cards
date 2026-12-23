@@ -7,29 +7,39 @@
  *
  * globalThis.__wowSheet
  *   open(card)      opens the view of a card. The card gives `_sheet()`, which returns
- *                   { name, sub, rgb, light, big, unit, chips, ranges, range, entity, build }:
+ *                   { name, sub, rgb, light, big, unit, chips, ranges, range, entity, art, control, build }:
  *                   build(range, t0, t1) resolves to the boxes to show, in order.
+ *                   art() gives a drawing for the top, which the card keeps alive; control: true adds
+ *                   the entity's own control (a slider, a list, a switch) and, for a door sensor that
+ *                   stayed open, closing it by hand (wow-view.js).
  *                   card._sheetView is the open view; its refresh() redraws the head.
  *   tap(card, e)    the card's click: opens it unless tap_action says otherwise, or the click was on
  *                   one of the card's own controls.
+ *                   A chip is [text or nodes, class, colour]; big: false leaves the value out.
+ *                   rewind: { ids, mean, to(hass, t) } adds the time slider: moving it (or a finger on a
+ *                   chart) gives `to` the home as it was at t, to draw it, and it returns the card that tells
+ *                   the head; to(null) goes back to now. ids and mean are the entities it needs, from hist and mean.
  *   box, stats, ins, list, leg, empty, line, bars, lanes   DOM pieces for build(), which resolves to
  *                   an array of them. Texts only ever go in as text; <b>…</b> in a translation is bold.
  *   hist(hass, ids, t0, t1)             history as { id: [{ t, v, s }] } (v is the number, s the state).
  *   stat(hass, ids, t0, t1, period)     long-term statistics (hour, day, week or month).
+ *   mean(hass, ids, t0, t1)             the same shape as hist, from the statistics (every 5 minutes up to
+ *                   8 days, every hour beyond), for sensors that report every few seconds: { t, v, lo, hi },
+ *                   where v holds from t. The ones without statistics come from their history.
  *   day(t)          the start of that day.
  *   tapSel(lang)    the selector for the editors' tap_action.
  */
 (() => {
-  const WI = globalThis.__wowI18n; // from wow-core.js
+  const WI = globalThis.__wowI18n, V = globalThis.__wowView; // from wow-core.js and wow-view.js
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const RG = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY, "90d": 90 * DAY, "1y": 365 * DAY };
   const I18N = {
-    en: { r_30d_long: "the last 30 days", r_90d_long: "the last 90 days", r_1y_long: "the last year", r_30d: "30 days", r_90d: "90 days", r_1y: "1 year", no_data: "Nothing recorded in this period yet.", chart: "Chart. Move across it to see each value." },
-    es: { r_30d_long: "los últimos 30 días", r_90d_long: "los últimos 90 días", r_1y_long: "el último año", r_30d: "30 días", r_90d: "90 días", r_1y: "1 año", no_data: "Aún no hay nada guardado en este periodo.", chart: "Gráfica. Pasa el dedo por encima para ver cada valor." },
-    ca: { r_30d_long: "els últims 30 dies", r_90d_long: "els últims 90 dies", r_1y_long: "l'últim any", r_30d: "30 dies", r_90d: "90 dies", r_1y: "1 any", no_data: "Encara no hi ha res desat en aquest període.", chart: "Gràfic. Passa-hi el dit per sobre per veure cada valor." },
-    de: { r_30d_long: "den letzten 30 Tagen", r_90d_long: "den letzten 90 Tagen", r_1y_long: "dem letzten Jahr", r_30d: "30 Tage", r_90d: "90 Tage", r_1y: "1 Jahr", no_data: "Für diesen Zeitraum ist noch nichts gespeichert.", chart: "Diagramm. Fahre darüber, um jeden Wert zu sehen." },
-    nl: { r_30d_long: "de laatste 30 dagen", r_90d_long: "de laatste 90 dagen", r_1y_long: "het laatste jaar", r_30d: "30 dagen", r_90d: "90 dagen", r_1y: "1 jaar", no_data: "Voor deze periode is nog niets bewaard.", chart: "Grafiek. Beweeg erover om elke waarde te zien." },
-    "zh-Hans": { r_30d_long: "过去 30 天", r_90d_long: "过去 90 天", r_1y_long: "过去一年", r_30d: "30 天", r_90d: "90 天", r_1y: "1 年", no_data: "这段时间还没有记录。", chart: "图表。在上面移动即可查看每个数值。" },
+    en: { rw: "Slide back in time", play: "Play", pause: "Pause", now: "Now", r_30d_long: "the last 30 days", r_90d_long: "the last 90 days", r_1y_long: "the last year", r_30d: "30 days", r_90d: "90 days", r_1y: "1 year", no_data: "Nothing recorded in this period yet.", chart: "Chart. Move across it to see each value." },
+    es: { rw: "Desliza para volver atrás", play: "Reproducir", pause: "Pausa", now: "Ahora", r_30d_long: "los últimos 30 días", r_90d_long: "los últimos 90 días", r_1y_long: "el último año", r_30d: "30 días", r_90d: "90 días", r_1y: "1 año", no_data: "Aún no hay nada guardado en este periodo.", chart: "Gráfica. Pasa el dedo por encima para ver cada valor." },
+    ca: { rw: "Llisca per tornar enrere", play: "Reprodueix", pause: "Pausa", now: "Ara", r_30d_long: "els últims 30 dies", r_90d_long: "els últims 90 dies", r_1y_long: "l'últim any", r_30d: "30 dies", r_90d: "90 dies", r_1y: "1 any", no_data: "Encara no hi ha res desat en aquest període.", chart: "Gràfic. Passa-hi el dit per sobre per veure cada valor." },
+    de: { rw: "Zurück in der Zeit schieben", play: "Abspielen", pause: "Pause", now: "Jetzt", r_30d_long: "den letzten 30 Tagen", r_90d_long: "den letzten 90 Tagen", r_1y_long: "dem letzten Jahr", r_30d: "30 Tage", r_90d: "90 Tage", r_1y: "1 Jahr", no_data: "Für diesen Zeitraum ist noch nichts gespeichert.", chart: "Diagramm. Fahre darüber, um jeden Wert zu sehen." },
+    nl: { rw: "Schuif terug in de tijd", play: "Afspelen", pause: "Pauze", now: "Nu", r_30d_long: "de laatste 30 dagen", r_90d_long: "de laatste 90 dagen", r_1y_long: "het laatste jaar", r_30d: "30 dagen", r_90d: "90 dagen", r_1y: "1 jaar", no_data: "Voor deze periode is nog niets bewaard.", chart: "Grafiek. Beweeg erover om elke waarde te zien." },
+    "zh-Hans": { rw: "滑动回到过去", play: "播放", pause: "暂停", now: "现在", r_30d_long: "过去 30 天", r_90d_long: "过去 90 天", r_1y_long: "过去一年", r_30d: "30 天", r_90d: "90 天", r_1y: "1 年", no_data: "这段时间还没有记录。", chart: "图表。在上面移动即可查看每个数值。" },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
   const f1 = (x) => (Math.round(x * 10) / 10).toString();
@@ -58,11 +68,21 @@
 .big{display:flex;align-items:flex-start;font-size:clamp(60px,18vw,112px);font-weight:300;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(var(--rgb),.55)}
 .big.w{font-size:clamp(34px,9vw,58px);letter-spacing:-.02em;font-weight:400}
 .big .u{font-size:.36em;margin:.12em 0 0 .12em;font-weight:400;color:rgb(var(--rgb));letter-spacing:0}
+.hero.pic{margin-top:4px}.hero.pic .big{font-size:clamp(48px,12vw,76px)}
 .chipsx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .pill.c{background:rgba(var(--rgb),.16);color:rgb(var(--rgb));font-weight:600}
 .pill.warn{background:rgba(245,158,11,.18);color:rgb(251,191,36);font-weight:600}
-.rgs{position:sticky;top:0;z-index:3;display:flex;gap:6px;padding:10px 16px;margin:14px -16px 0;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);background:rgba(10,12,17,.82)}
+.rw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-top:14px}
+.rw output{grid-column:1/-1;text-align:center;font-size:13px;line-height:20px;opacity:.65;font-variant-numeric:tabular-nums}
+.past .rw output{opacity:1;font-weight:600;font-size:15px;color:rgb(251,191,36)}.lt.past .rw output{color:#92400e}
+.rw input{all:unset;height:38px;cursor:pointer;touch-action:pan-y;--f:calc(var(--p,1)*100%);background:linear-gradient(90deg,rgb(var(--rgb)) var(--f),rgba(128,136,150,.3) 0) center/100% 5px no-repeat}
+.rw input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--rgb),.4),0 2px 8px rgba(0,0,0,.4)}
+.rw input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--rgb),.4)}
+.rw input:focus-visible{outline:2px solid rgb(var(--rgb));outline-offset:2px;border-radius:12px}
+.rw .btn{visibility:hidden}.past .rw .btn{visibility:visible}
+.aur{transition:filter .5s}.past .aur{filter:saturate(.35) brightness(.8)}
+.rgs{position:sticky;top:8px;z-index:3;display:flex;gap:6px;padding:5px;margin:18px -5px 0;border-radius:999px;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);background:rgba(10,12,17,.5)}
 .rg{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 0;border-radius:999px;background:rgba(255,255,255,.07);font-size:13.5px;font-weight:500;transition:background .3s,color .3s,transform .2s}
 .rg:active{transform:scale(.95)}
 .rg.on{background:rgb(var(--rgb));color:var(--on,#0b0d12);box-shadow:0 0 20px rgba(var(--rgb),.45)}
@@ -92,6 +112,7 @@
 .li b{font-weight:500;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li span{font-size:12.5px;opacity:.65;grid-column:2}
 .li em{font-style:normal;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;grid-column:3;grid-row:1/3;text-align:right}
+.lx{grid-column:2/-1;font-size:12.5px;line-height:1.5}
 .li em small{display:block;font-size:12px;font-weight:400;opacity:.65}
 .chart{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .chart svg{display:block;width:100%;overflow:visible}
@@ -123,7 +144,7 @@
 .lt .pill{background:rgba(255,255,255,.75);box-shadow:0 1px 2px rgba(15,23,42,.06)}
 .lt .pill.c{background:rgba(var(--rgb),.16);box-shadow:none}
 .lt .pill.warn{color:#92400e}.lt .ins .warn{color:#b45309}.lt .ins .ok{color:#15803d}
-.lt .rgs{background:rgba(243,245,249,.85)}
+.lt .rgs{background:rgba(243,245,249,.7)}
 .lt .rg.on{background:rgb(var(--rgb));color:var(--on,#0b0d12)}
 .lt .card{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.07);box-shadow:0 1px 3px rgba(15,23,42,.05)}
 .lt .st{background:rgba(15,23,42,.04)}
@@ -162,14 +183,14 @@
   const leg = (items) => E("span", "leg", items.map(([c, t, cls]) => E("span", null, [E("b", cls || "", null, { style: `background:${c}` }), t])));
   const box = (title, body, legend) => E("div", "card", [title ? E("h3", null, [title, legend || null]) : null, ...[].concat(body)]);
   const stats = (items) => E("div", "stats", items.filter(Boolean).map((x) => E("div", "st", [E("div", "l", x.l), E("div", "v", x.v), x.s ? E("div", "s", x.s) : null], x.c ? { style: `--c:${x.c}` } : null)));
-  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null])], r.c ? { style: `--c:${r.c}` } : null)));
+  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [r.icon || E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null]), r.x ? E("div", "lx", r.x) : null], r.c ? { style: `--c:${r.c}` } : null)));
   const ins = (str) => box("", E("div", "ins", rich(str)));
   const empty = (lg) => box("", E("div", "empty", T(lg, "no_data")));
   const chart = (kind, spec) => { const d = E("div", "chart"); d._chart = [kind, spec]; return d; };
   const line = (spec) => chart("line", spec), bars = (spec) => chart("bars", spec), lanes = (spec) => chart("lanes", spec);
 
   async function hist(hass, ids, t0, t1) {
-    const r = await hass.callWS({ type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
+    const r = await V.ws(hass, { type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
     const out = {};
     for (const id of ids) {
       out[id] = (r?.[id] || []).map((x) => {
@@ -179,7 +200,17 @@
     }
     return out;
   }
-  const stat = (hass, ids, t0, t1, period, extra) => hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period, types: ["mean", "min", "max", "change"], ...(extra || {}) }).then((r) => r || {});
+  const stat = (hass, ids, t0, t1, period, extra) => V.ws(hass, { type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period, types: ["mean", "min", "max", "change"], ...(extra || {}) });
+  async function mean(hass, ids, t0, t1, types = ["mean", "min", "max"]) {
+    const short = t1 - t0 <= 8 * DAY, num = (x) => (x == null ? null : Number(x)), out = {};
+    const r = ids.length ? await stat(hass, ids, t0, t1, short ? "5minute" : "hour", { types }).catch(() => ({})) : {};
+    for (const id of ids) {
+      out[id] = (r[id] || []).map((x) => { const v = num(x.mean ?? x.state); return { t: typeof x.start === "number" ? x.start : Date.parse(x.start), v, lo: num(x.min) ?? v, hi: num(x.max) ?? v, s: String(v) }; }).filter((x) => x.v !== null);
+    }
+    const rest = ids.filter((id) => !out[id].length); // no statistics
+    if (rest.length) { const h = await hist(hass, rest, t0, t1); for (const id of rest) out[id] = h[id].map((p) => ({ ...p, lo: p.v, hi: p.v })); }
+    return out;
+  }
 
   /* Axis ticks: about n round numbers between lo and hi. */
   function ticks(lo, hi, n, int, cap) {
@@ -219,7 +250,7 @@
     const x = E("button", "x"), ic = S("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round" }, x);
     S("path", { d: "M6 6l12 12M18 6L6 18" }, ic);
     const top = E("div", "top", [E("div", null, [E("div", "nm", null, { id: "sh-nm" }), E("div", "dt")]), x]);
-    const inner = E("div", "in", [top, E("div", "hero", [E("div", "big"), E("div", "chipsx")]), E("nav", "rgs"), E("div", "panel"), E("div", "foot", [E("span", "upd"), E("button", "btn mi")])]);
+    const inner = E("div", "in", [top, E("div", "hero", [E("div", "big"), E("div", "chipsx")]), E("div", "rw"), E("nav", "rgs"), E("div", "panel"), E("div", "foot", [E("span", "upd"), E("button", "btn mi")])]);
     return E("div", "ov", [E("div", "aur", [E("i"), E("i")]), E("div", "grid"), E("div", "scroll", inner)], { role: "dialog", "aria-modal": "true", "aria-labelledby": "sh-nm" });
   }
 
@@ -259,6 +290,11 @@
       this._ro.observe(this._e.panel);
       this._prev = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
+      const art = Sp.art?.(), ctl = Sp.control && Sp.entity ? [V.control(card._hass, Sp.entity, lg), V.stuck(card._hass, Sp.entity, lg)].filter(Boolean) : [];
+      if (art) { $(".hero").classList.add("pic"); $(".hero").prepend(art); }
+      $(".hero").append(...ctl);
+      this._ctl = ctl;
+      if (Sp.rewind) this._rwUI($(".rw")); else $(".rw").remove();
       this.refresh();
       this.range(this._r, true);
       setTimeout(() => $(".x")?.focus({ preventScroll: true }), 60);
@@ -273,6 +309,7 @@
     close() {
       if (this._closing) return;
       this._closing = true;
+      if (this._rw) this.now();
       const done = () => {
         this._ro?.disconnect();
         document.removeEventListener("keydown", this._onKey);
@@ -289,18 +326,90 @@
     /* The head: name, value, chips and colours, from the card as it is now. */
     refresh() {
       if (this._closing) return;
-      const Sp = this._card._sheet(), e = this._e, lg = this.lg;
+      const Sp = (this.past || this._card)._sheet(), e = this._e, lg = this.lg;
       const [cr, cg, cb] = Sp.rgb.split(",").map(Number);
       e.ov.style.setProperty("--rgb", Sp.rgb);
       e.ov.style.setProperty("--acc", `rgb(${Math.round(cr * 0.6)},${Math.round(cg * 0.6)},${Math.round(cb * 0.6)})`);
       e.ov.style.setProperty("--on", 0.2126 * cr + 0.7152 * cg + 0.0722 * cb > 150 ? "#0b0d12" : "#fff");
       e.ov.classList.toggle("lt", !!Sp.light);
       e.nm.textContent = Sp.name;
-      e.dt.textContent = [Sp.sub, new Date().toLocaleDateString(lg, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ");
+      e.dt.textContent = [Sp.sub, new Date(this._t || Date.now()).toLocaleDateString(lg, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ");
+      e.big.style.display = Sp.big === false ? "none" : "";
       e.big.classList.toggle("w", !Sp.unit && String(Sp.big ?? "").length > 4);
       e.big.replaceChildren(Sp.big || "–", ...(Sp.unit ? [E("span", "u", Sp.unit)] : []));
-      e.chips.replaceChildren(...(Sp.chips || []).filter((x) => x && x[0]).map(([t, cls]) => E("span", `pill ${cls || ""}`, t)));
+      e.chips.replaceChildren(...(Sp.chips || []).filter((x) => x && x[0]).map(([t, cls, rgb]) => E("span", `pill ${rgb ? "c" : cls || ""}`, t, rgb ? { style: `--rgb:${rgb};--acc:color-mix(in srgb,rgb(${rgb}) 45%,#000)` } : null)));
       e.upd.textContent = Sp.foot || "";
+      this._ctl.forEach((c) => c.set(this._card._hass));
+    }
+    /* ---------- the time slider ---------- */
+    _rwUI(el) {
+      const lg = this.lg, play = E("button", "x"), out = E("output"), now = E("button", "btn", T(lg, "now")), max = 2000;
+      const inp = E("input", "", null, { type: "range", min: 0, max, value: max, "aria-label": T(lg, "rw") });
+      const icon = S("path", {}, S("svg", { viewBox: "0 0 24 24", fill: "currentColor" }, play));
+      el.append(out, play, inp, now);
+      const u = (this._rw = { inp, out, held: null, max, show: (on) => { icon.setAttribute("d", on ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.500z" : "M8 5l11 7-11 7z"); play.setAttribute("aria-label", T(lg, on ? "pause" : "play")); } });
+      u.show(false);
+      out.textContent = T(lg, "rw");
+      const at = () => u.t0 + (inp.value / max) * (u.t1 - u.t0);
+      inp.addEventListener("input", () => { this._stop(); u.held = +inp.value >= max ? null : at(); this._to(u.held); });
+      now.addEventListener("click", () => { this.now(); inp.focus({ preventScroll: true }); });
+      play.addEventListener("click", () => {
+        if (u.run) { this._stop(); return; }
+        if (!u.H) return;
+        // The whole range in fourteen seconds, from where it is or from the start
+        let last = performance.now(), t = u.held ?? u.t0;
+        const step = (n) => {
+          t += ((n - last) / 14e3) * (u.t1 - u.t0); last = n;
+          if (t >= u.t1 || this._closing) { this.now(); return; }
+          this._to((u.held = t));
+          u.run = requestAnimationFrame(step);
+        };
+        u.show(true);
+        u.run = requestAnimationFrame(step);
+      });
+    }
+    _stop() { const u = this._rw; cancelAnimationFrame(u.run); u.run = 0; u.show(false); }
+    now() { this._stop(); this._rw.held = null; this._to(null); }
+    /* A finger on a chart: that moment while it is there, then back to where the slider was. */
+    _peek(t) { const u = this._rw; if (u?.H && !u.run) this._to(t === null || t > u.t1 ? u.held : Math.max(t, u.t0)); }
+    async _rwLoad(t0, t1) {
+      const u = this._rw, R = this._card._sheet().rewind, h = this._card._hass, tok = this._tok, has = (l) => [...new Set(l)].filter((x) => h.states[x]);
+      this.now();
+      u.H = null;
+      const [a, b] = await Promise.all([hist(h, has(R.ids), t0, t1), mean(h, has(R.mean || []), t0, t1, ["mean"])]).catch(() => []);
+      if (!a || tok !== this._tok || this._closing) return;
+      Object.assign(u, { H: { ...a, ...b }, t0, t1 });
+    }
+    /* The home as it was at t, or null for now. After a minute untouched it goes back to now by itself. */
+    _to(t) {
+      const u = this._rw, R = this._card._sheet().rewind;
+      clearTimeout(u.idle);
+      if (t !== null && !u.H) { t = u.held = null; u.inp.value = u.max; }
+      if (t === null && !this.past) { u.inp.style.setProperty("--p", 1); return; }
+      this._t = t;
+      this.past = t === null ? (R.to(null), null) : R.to(this._then(t), t);
+      const txt = t === null ? T(this.lg, "rw") : this._when(t, 2 * DAY), p = t === null ? 1 : (t - u.t0) / (u.t1 - u.t0);
+      u.inp.value = Math.round(p * u.max);
+      u.inp.style.setProperty("--p", p.toFixed(4));
+      u.inp.setAttribute("aria-valuetext", t === null ? T(this.lg, "now") : txt);
+      u.out.textContent = txt;
+      this._e.ov.classList.toggle("past", t !== null);
+      this.refresh();
+      if (t !== null) u.idle = setTimeout(() => this.now(), 6e4);
+    }
+    _then(t) {
+      const h = this._card._hass, states = { ...h.states }, H = this._rw.H;
+      for (const id in H) {
+        const L = H[id];
+        let a = 0, b = L.length;
+        while (a < b) { const i = (a + b) >> 1; if (L[i].t > t) b = i; else a = i + 1; }
+        let i = Math.max(0, a - 1);
+        const s = L[i]?.s ?? "unknown";
+        while (i && L[i - 1].s === s) i--;
+        const when = new Date(L[i]?.t || t).toISOString();
+        states[id] = { ...h.states[id], state: s, last_changed: when, last_updated: when, first: !i }; // first: since before the range
+      }
+      return { ...h, states };
     }
     range(k, first) {
       this._r = k;
@@ -308,10 +417,11 @@
       if (!first) { const t = this._e.nav.offsetTop; if (this._e.scroll.scrollTop > t) this._e.scroll.scrollTo({ top: t, behavior: "smooth" }); }
       this._load();
     }
-    async _load() {
+    /* quiet: the same range again, because something changed while it is open. */
+    async _load(quiet) {
       const tok = ++this._tok, p = this._e.panel, now = Date.now(), lg = this.lg, sk = (c) => E("div", "card", E("div", c));
       p.classList.remove("enter");
-      p.replaceChildren(sk("skel s"), sk("skel"), sk("skel s"));
+      if (!quiet) { p.replaceChildren(sk("skel s"), sk("skel"), sk("skel s")); V.show(p, lg); }
       let out;
       try {
         out = await this._card._sheet().build(this._r, now - RG[this._r], now);
@@ -321,9 +431,10 @@
       }
       if (tok !== this._tok || this._closing) return;
       p.replaceChildren(...out.filter(Boolean));
-      if (this._card._config.animations !== false) { void p.offsetWidth; p.classList.add("enter"); }
+      if (!quiet && this._card._config.animations !== false) { void p.offsetWidth; p.classList.add("enter"); }
       this._lw = p.clientWidth;
       this._mount();
+      if (this._rw && !(quiet && this.past)) this._rwLoad(now - RG[this._r], now);
     }
     _mount() {
       for (const h of this._e.panel.querySelectorAll(".chart")) {
@@ -406,6 +517,7 @@
       const cur = S("line", { class: "cur", x1: 0, x2: 0, y1: top - 4, y2: top + ph, visibility: "hidden" }, svg);
       const show = (e) => {
         const r = svg.getBoundingClientRect(), x = clamp(e.clientX - r.left, pl, W - pr), t = t0 + ((x - pl) / pw) * (t1 - t0);
+        this._peek(t);
         cur.setAttribute("x1", f1(x)); cur.setAttribute("x2", f1(x)); cur.setAttribute("visibility", "visible");
         const items = [];
         sp.series.forEach((se) => {
@@ -418,10 +530,10 @@
         if (m) items.push([null, m.tip]);
         this._tipAt(tip, this._when(t, t1 - t0), items, x, W);
       };
-      this._hover(host, show, () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; });
+      this._hover(host, show, () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; this._peek(null); });
     }
 
-    /* Bars: cats [{ l, v, rgb, tip }] in order; fmt(v) for the axis; avg, a dashed line. */
+    /* Bars: cats [{ l, v, rgb, tip, parts }] in order (parts [[v, rgb]] stacks it); fmt(v) for the axis; avg, a dashed line. */
     _bars(host, sp) {
       const W = host.clientWidth, n = sp.cats.length;
       if (W < 80) return;
@@ -434,7 +546,13 @@
       const els = sp.cats.map((c, i) => {
         const x = pl + cw * i + (cw - bw) / 2, y = Y(c.v);
         if (!(i % every)) stext(svg, { class: "xl", x: f1(x + bw / 2), y: H - 5, "text-anchor": "middle" }, c.l);
-        return S("rect", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s`, x: f1(x), y: f1(y), width: f1(bw), height: f1(Math.max(c.v > 0 ? 2 : 0, top + ph - y)), rx: f1(Math.min(6, bw / 2)), fill: `rgb(${c.rgb || sp.rgb})` }, svg);
+        if (c.parts?.length > 1) { // one piece on top of the other, with its colour
+          const g = S("g", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s` }, svg);
+          let a = 0;
+          c.parts.forEach(([v, rgb]) => { const b = Y(a), t = Y((a += v)); S("rect", { x: f1(x), y: f1(t), width: f1(bw), height: f1(Math.max(1, b - t - 1)), rx: 2, fill: `rgb(${rgb})` }, g); });
+          return g;
+        }
+        return S("rect", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s`, x: f1(x), y: f1(y), width: f1(bw), height: f1(Math.max(c.v > 0 ? 2 : 0, top + ph - y)), rx: f1(Math.min(6, bw / 2)), fill: `rgb(${c.parts?.[0]?.[1] || c.rgb || sp.rgb})` }, svg);
       });
       if (sp.avg) S("line", { x1: pl, x2: W - pr, y1: f1(Y(sp.avg)), y2: f1(Y(sp.avg)), stroke: "currentColor", "stroke-dasharray": "4 4", opacity: ".45" }, svg);
       const show = (e) => {
@@ -449,23 +567,24 @@
     _lanes(host, sp) {
       const W = host.clientWidth;
       if (W < 80) return;
-      const { t0, t1 } = sp, n = sp.rows.length, lh = 30, top = 4, H = top + n * lh + 22, pl = Math.min(150, W * 0.34), pr = 8, pw = W - pl - pr;
+      const { t0, t1 } = sp, n = sp.rows.length, lh = sp.lh || 30, by = (lh - 14) / 2, top = 4, H = top + n * lh + 22, pl = Math.min(150, W * 0.34), pr = 8, pw = W - pl - pr;
       const X = (t) => pl + ((clamp(t, t0, t1) - t0) / (t1 - t0)) * pw;
       const { svg, tip } = this._svg(host, W, H);
       this._xAxis(svg, t0, t1, X, top, n * lh, H);
       sp.rows.forEach((r, i) => {
         const y = top + i * lh;
-        stext(svg, { class: "xl", x: 0, y: y + 19 }, r.name.length > 22 ? `${r.name.slice(0, 21)}…` : r.name);
-        S("rect", { x: pl, y: y + 8, width: f1(pw), height: 14, rx: 7, fill: "currentColor", opacity: ".06" }, svg);
-        r.segs.forEach((g) => S("rect", { class: "bar", x: f1(X(g.a)), y: y + 8, width: f1(Math.max(5, X(g.b) - X(g.a))), height: 14, rx: 7, fill: `rgb(${g.rgb})` }, svg));
+        stext(svg, { class: "xl", x: 0, y: y + lh / 2 + 4 }, r.name.length > 22 ? `${r.name.slice(0, 21)}…` : r.name);
+        S("rect", { x: pl, y: y + by, width: f1(pw), height: 14, rx: 7, fill: "currentColor", opacity: ".06" }, svg);
+        r.segs.forEach((g) => S("rect", { class: "bar", x: f1(X(g.a)), y: y + by, width: f1(Math.max(5, X(g.b) - X(g.a))), height: 14, rx: f1(clamp((X(g.b) - X(g.a)) / 2, 2.5, 7)), fill: `rgb(${g.rgb})` }, svg));
       });
       const show = (e) => {
         const r = svg.getBoundingClientRect(), x = e.clientX - r.left, row = sp.rows[Math.floor((e.clientY - r.top - top) / lh)];
+        if (row && x >= pl) this._peek(t0 + ((x - pl) / pw) * (t1 - t0) - (row.off || 0)); // off: a day drawn on top of another
         const g = row?.segs.find((q) => x >= X(q.a) - 5 && x <= Math.max(X(q.b), X(q.a) + 5) + 5);
         if (!g) { tip.hidden = true; return; }
         this._tipAt(tip, row.name, [[g.rgb, g.tip]], x, W);
       };
-      this._hover(host, show, () => { tip.hidden = true; });
+      this._hover(host, show, () => { tip.hidden = true; this._peek(null); });
     }
   }
   if (!customElements.get("wow-sheet")) customElements.define("wow-sheet", WowSheet);
@@ -534,5 +653,5 @@
     return out;
   }
 
-  globalThis.__wowSheet = { v: 1, open: (card) => tap(card), tap, bind, E, box, stats, ins, list, leg, empty, line, bars, lanes, watch, rich, rl, hist, stat, day, tapSel, MIN, HR, DAY };
+  globalThis.__wowSheet = { v: 1, open: (card) => tap(card), tap, bind, E, box, stats, ins, list, leg, empty, line, bars, lanes, watch, rich, rl, hist, stat, mean, day, tapSel, MIN, HR, DAY };
 })();

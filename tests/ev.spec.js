@@ -77,8 +77,8 @@ test.describe("ev card", () => {
     await expect(card(page).locator(".chip")).toHaveText("Charging");
     await expect(card(page).locator(".sm")).toHaveText("7.1 kW · +49 km/h"); // the wallbox's power, the car's pace
     await expect(note(page).locator("b")).toHaveText("90 % at 23:00");
-    await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun"); // the sun left by the home (900 W), which is free
-    await expect(card(page).locator(".tag")).toHaveText(["Locked", "Inside 17.9°", "Tyres 2.9 bar"]);
+    await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun · Grid €0.20/kWh"); // the sun left by the home (900 W), which is free
+    await expect(card(page).locator(".tag")).toHaveText(["Inside 17.9°", "Outside 15.5°", "Locked", "Tyres 2.9 bar"]);
     // Drawn: the cable, energy flowing green (more than half from the sun), the battery at 64 % and the limit at 90 %.
     const ha = card(page).locator("ha-card");
     await expect(ha).toHaveClass(/chg/);
@@ -103,12 +103,19 @@ test.describe("ev card", () => {
   test("parked below its limit, it says when it would be full if plugged in at off-peak hours", async ({ page }) => {
     await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
     await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 55 }, config: { battery_capacity: 60, charge_power: 7 } });
-    await expect(note(page).locator("b")).toHaveText("Parked");
-    await expect(note(page).locator("span")).toHaveText("Plug it in: off-peak from 00:00, at 90 % by 03:00"); // 21 kWh at 7 kW
+    await expect(card(page).locator(".chip")).toHaveText("Parked"); // said once: the note goes straight to the advice
+    await expect(note(page).locator("b")).toHaveText("Plug it in: off-peak from 00:00, at 90 % by 03:00"); // 21 kWh at 7 kW
+    // The car says it is done, a little under its limit: nothing to advise
+    await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 86, "sensor.titan_charging": "complete", "binary_sensor.wallbox_connected": "on" } });
+    await expect(card(page).locator(".chip")).toHaveText("Charged");
+    await expect(note(page)).toBeHidden();
+    // With nothing to advise, the medium format shows the temperatures instead of a gap
+    await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 86, "sensor.titan_charging": "complete", "binary_sensor.wallbox_connected": "on" }, config: { layout: "tile" } });
+    await expect(card(page).locator(".ctl")).toBeVisible();
     // Plugged in and waiting for the off-peak hours
     await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 55, "binary_sensor.wallbox_connected": "on" }, config: { battery_capacity: 60, charge_power: 7 } });
     await expect(card(page).locator(".chip")).toHaveText("Plugged in, not charging");
-    await expect(note(page).locator("span")).toHaveText("Waiting for off-peak at 00:00: at 90 % by 03:00");
+    await expect(note(page).locator("b")).toHaveText("Waiting for off-peak at 00:00: at 90 % by 03:00");
   });
 
   test("the fullscreen view: every charge with its energy, sun and cost, and the cost per 100 km against petrol", async ({ page }) => {
@@ -132,6 +139,127 @@ test.describe("ev card", () => {
     expect(text).toMatch(/7 kWh · 3\.5 kW · 50 % from the sun · 60 → 72 %/);
     expect(text).toMatch(/\+140 km/);
     expect(text).toMatch(/Saved\s*€13\.70/);
+    expect(text).toMatch(/Lock\s*Locked\s*Sentry mode\s*Off\s*Inside\s*17\.9 °C\s*Outside\s*15\.5 °C\s*Odometer\s*33,276 km/);
+  });
+
+  test("each charge says how much came from the home battery and from the grid, in which period and at what price", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07, currency: "EUR" } }));
+    const night = {
+      // from 23:00 to 01:00 at 7 kW: an hour in the flat period, another off-peak
+      "sensor.wallbox_charge_power": [[23, 0], [22, 7000], [20, 0]],
+      "sensor.wallbox_photovoltaic_power": [[23, 0]],
+      "sensor.wallbox_house_power": [[23, 500], [22, 7500], [20, 500]],
+      "sensor.titan_battery_level": [[23, 60], [20, 78]],
+      // the battery gives 2 kW for the first hour: 0.5 are the home's, 1.5 go to the car
+      "sensor.wallbox_battery": [[23, 0], [22, 2000], [21, 0]],
+    };
+    await car(page, { s: PARKED, hist: night, config: { battery_discharge_entity: "sensor.wallbox_battery" } });
+    await page.evaluate(() => { const c = window.__card, h = c._hass; c.hass = { ...h, states: { ...h.states, "sensor.wallbox_battery": { ...h.states["sensor.wallbox_house_power"], entity_id: "sensor.wallbox_battery", state: "0" } } }; });
+    const text = await checkSheet(page, "ev-wow-card", { name: "ev-sources" });
+    expect(text).toMatch(/11 % from the battery/);
+    expect(text).toMatch(/Battery · 1\.5 kWh at €0\.07\/kWh = €0\.1[01]/); // worth the off-peak price, when it is filled
+    expect(text).toMatch(/Grid · Standard · 5\.5 kWh at €0\.12\/kWh = €0\.66/);
+    expect(text).toMatch(/Grid · Off-peak · 7 kWh at €0\.07\/kWh = €0\.49/);
+    // each line under its charge, on one line and over nothing else
+    await card(page).click();
+    await page.locator("wow-sheet .lx").waitFor();
+    expect(await page.locator("wow-sheet .lx > div").first().evaluate((e) => e.offsetWidth - [...e.children].reduce((x, y) => x + y.offsetWidth, 0))).toBeLessThan(8); // the bar is full
+    const box = await page.locator("wow-sheet .lx").evaluate((e) => [getComputedStyle(e).position, e.getBoundingClientRect().height, [...e.children].at(-1).getBoundingClientRect().height]);
+    expect(box[0]).toBe("static");
+    expect(box[1]).toBeGreaterThan(50);
+    expect(box[2]).toBeLessThan(25);
+    expect(text).toMatch(/Average price\s*€0\.090\/kWh/);
+  });
+
+  test("while it charges, the battery's part and the period's price are said; the sign of the battery can be turned", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07, currency: "EUR" } }));
+    const now = async (config) => {
+      await car(page, { s: { "sensor.wallbox_photovoltaic_power": 0 }, config });
+      await page.evaluate(() => { const c = window.__card, h = c._hass; c.hass = { ...h, states: { ...h.states, "sensor.bat": { ...h.states["sensor.wallbox_house_power"], entity_id: "sensor.bat", state: "-4450" } } }; });
+    };
+    await now({ battery_power_entity: "sensor.bat" }); // it discharges 4.45 kW: 0.9 for the home, 3.55 for the car
+    await expect(note(page)).toContainText("50 % from the battery · Peak €0.18/kWh");
+    await now({ battery_power_entity: "sensor.bat", battery_power_invert: true, battery_price: 0.05 });
+    await expect(note(page)).not.toContainText("battery");
+  });
+
+  test("its body: a Model Y is recognised, other makes are the compact, and the one chosen wins", async ({ page }) => {
+    const as = async (device, config = {}) => {
+      await car(page, { config });
+      await page.evaluate((d) => { const c = window.__card, h = c._hass; c.hass = { ...h, devices: { ...h.devices, car: { ...h.devices.car, ...d } } }; }, device);
+      await page.waitForTimeout(100);
+      return (await card(page).locator(".art").getAttribute("class")).trim();
+    };
+    expect(await as({})).toBe("art b-saloon"); // nothing to go by
+    expect(await as({ manufacturer: "Tesla", model: "Model Y" })).toBe("art b-suv");
+    expect(await as({ manufacturer: "Tesla", serial_number: "XP7YGCEK0PB000000" })).toBe("art b-suv");
+    expect(await as({ manufacturer: "Tesla", model: "Model 3" })).toBe("art b-saloon");
+    expect(await as({ manufacturer: "Kia", model: "EV3" })).toBe("art b-compact");
+    expect(await as({ manufacturer: "Kia", model: "EV3" }, { body: "suv" })).toBe("art b-suv");
+    await expect(card(page).locator(".art")).toHaveCount(1);
+  });
+
+  test("the editor shows the cars in the chosen paint, and a tap picks one", async ({ page }) => {
+    await car(page);
+    await page.evaluate(() => {
+      const e = document.createElement("ev-wow-editor");
+      window.__out = [];
+      e.addEventListener("config-changed", (x) => { window.__out.push(x.detail.config); });
+      e.setConfig({ type: "custom:ev-wow-card", entity: "sensor.titan_battery_level" });
+      e.style.cssText = "display:block;background:#1c1c1c;--primary-text-color:#e1e1e1;--card-background-color:#1c1c1c";
+      document.querySelector("#slot").append(e);
+      e.hass = window.__card._hass;
+    });
+    const look = page.locator("ev-wow-look"), last = () => page.evaluate(() => window.__out.at(-1));
+    await expect(look.locator(".car")).toHaveText([/Saloon\s*like a Model 3/, /SUV\s*like a Model Y/, /Compact\s*any electric car/]);
+    await expect(look.getByRole("button", { name: "Automatic" })).toHaveAttribute("aria-pressed", "true");
+    await look.locator(".car").nth(1).click();
+    expect((await last()).body).toBe("suv");
+    await look.getByRole("button", { name: "Red" }).click();
+    expect(await last()).toMatchObject({ body: "suv", color: "#b3202c" });
+    await look.getByLabel("Another colour").fill("#123456");
+    await expect.poll(async () => (await last()).color).toBe("#123456");
+    await look.getByRole("button", { name: "Automatic" }).click();
+    expect((await last()).body).toBeUndefined();
+    const axe = await new AxeBuilder({ page }).include("ev-wow-look").analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`)).toEqual([]);
+  });
+
+  test("on top of its fullscreen view: the range and both temperatures, each with its icon and colour", async ({ page }) => {
+    await car(page);
+    await card(page).click();
+    const p = page.locator("wow-sheet .pill:has(svg)");
+    await expect(p).toHaveText([/\d+ km$/, "Inside 17.9°", "Outside 15.5°"]);
+    expect(new Set(await p.evaluateAll((x) => x.map((e) => getComputedStyle(e).color))).size).toBe(3);
+  });
+
+  test("back in time: the slider, play and a finger on a chart draw the car as it was; Now brings it back", async ({ page }) => {
+    await car(page, { s: PARKED, hist: { "sensor.wallbox_charge_power": [[48, 0], [44, 7000], [41, 0]], "sensor.titan_battery_level": [[48, 50], [44, 50], [42.5, 60], [41, 85], [20, 40]] } });
+    const now = await card(page).locator(".big").textContent();
+    await card(page).click();
+    const v = page.locator("wow-sheet"), big = v.locator(".big"), stage = v.locator(".stage");
+    await expect.poll(() => page.evaluate(() => !!document.querySelector("wow-sheet")._rw.H)).toBe(true);
+    const head = await big.textContent();
+    await v.locator(".rw input").evaluate((i, f) => { i.value = i.max * f; i.dispatchEvent(new Event("input")); }, 1 - 42 / 168); // 42 hours ago, charging
+    await expect(big).toHaveText("60%");
+    await expect(stage).toHaveClass(/chg/);
+    await expect(v.locator(".pill", { hasText: "kW" })).toHaveText("7 kW");
+    expect(await card(page).locator(".big").textContent()).toBe(now); // the card behind stays in the present
+    await v.getByRole("button", { name: "Now", exact: true }).click();
+    await expect(big).toHaveText(head);
+    await expect(stage).not.toHaveClass(/chg/);
+    const c = v.locator(".chart").first();
+    await c.scrollIntoViewIfNeeded();
+    const b = await c.boundingBox();
+    await page.mouse.move(b.x + b.width * 0.93, b.y + b.height / 2);
+    await expect(big).toHaveText("40%");
+    await page.mouse.move(5, 5);
+    await expect(big).toHaveText(head);
+    await v.getByRole("button", { name: "Play" }).click();
+    await expect(v.locator(".ov")).toHaveClass(/past/);
+    await v.getByRole("button", { name: "Pause" }).click();
+    const axe = await new AxeBuilder({ page }).include("wow-sheet").analyze();
+    expect(axe.violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 140)}`)).toEqual([]);
   });
 
   test("temperature and tyre pressure over time, only when the car has a history of them", async ({ page }) => {
@@ -145,6 +273,7 @@ test.describe("ev card", () => {
     expect(text).toMatch(/Front left[\s\S]*Front right[\s\S]*Rear left[\s\S]*Rear right/);
     expect(text).toMatch(/2\.\d+ bar/);
     // Without a history: no empty chart, the tyres still show their pressure now.
+    await openCard(page, { card: "ev-wow-card", lang: "en" }); // a new page: the days already asked for are kept
     await car(page, { s: PARKED });
     await card(page).click();
     const sheet = page.locator("wow-sheet");
@@ -175,7 +304,69 @@ test.describe("ev card", () => {
     ]);
   });
 
+  test("the charger's meter decides at once, however old the car's own report is", async ({ page }) => {
+    const chip = card(page).locator(".chip"), at = (min) => new Date(NOW - min * 60e3).toISOString();
+    // The car, asked ten minutes ago, says stopped; the meter already gives 7 kW.
+    await car(page, { s: { "sensor.titan_charging": "stopped", "binary_sensor.wallbox_charging": "off", "sensor.titan_charger_power": 0 } });
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator("ha-card")).toHaveClass(/chg/);
+    // The other way round: the car still says charging, and the meter stopped a moment ago.
+    await car(page, { s: { "sensor.wallbox_charge_power": 0 } });
+    const set = (id, changed, updated) => page.evaluate(([id, changed, updated]) => {
+      const h = window.__card._hass;
+      window.__card.hass = { ...h, states: { ...h.states, [id]: { ...h.states[id], last_changed: changed, last_updated: updated } } };
+    }, [id, changed, updated]);
+    await set("sensor.wallbox_charge_power", at(1), at(1));
+    await expect(chip).toHaveText("Plugged in, not charging");
+    await expect(card(page).locator("ha-card")).not.toHaveClass(/chg/);
+    // At a charger elsewhere: the home's meter has been still for hours and the car, asked just now, says charging.
+    await set("sensor.wallbox_charge_power", at(300), at(300));
+    await set("sensor.titan_charging", at(60), at(2));
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator(".sm")).toHaveText("7 kW · +49 km/h"); // the car's own power
+  });
+
+  test("any power sensor can be the charging meter, and without one the car's report counts", async ({ page }) => {
+    const chip = card(page).locator(".chip");
+    const off = { "sensor.titan_charging": "stopped", "binary_sensor.wallbox_charging": "off", "sensor.titan_charger_power": 0 };
+    await car(page, { s: { ...off, "sensor.wallbox_charge_power": 0, "sensor.wallbox_house_power": 6900 }, config: { power_meter: "sensor.wallbox_house_power" } });
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator(".sm")).toContainText("6.9 kW");
+    for (const [state, says] of [["charging", "Charging"], ["stopped", "Plugged in, not charging"]]) {
+      await car(page, { s: { "sensor.wallbox_charge_power": "unavailable", "binary_sensor.wallbox_charging": state === "charging" ? "on" : "off", "sensor.titan_charging": state } });
+      await expect(chip).toHaveText(says);
+    }
+  });
+
   for (const theme of ["dark", "light"]) {
+    test(`with room to spare the car takes it, and it is drawn on top of its view too · ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await car(page, { config: { theme } });
+      for (const [layout, w, h] of [["full", 760, 0], ["full", 1040, 0], ["wide", 760, 120], ["full", 380, 0]]) {
+        await page.evaluate(([layout, w, h]) => {
+          const slot = document.querySelector("#slot");
+          slot.style.width = `${w}px`; slot.style.height = h ? `${h}px` : "auto";
+          window.__card.setConfig({ ...window.__card._config, layout });
+        }, [layout, w, h]);
+        await page.waitForTimeout(150);
+        if (process.env.LOOK) await card(page).screenshot({ path: `${process.env.LOOK}/ev-${layout}-${w}-${theme}.png` });
+        const m = await card(page).evaluate((c) => { const r = (q) => c.shadowRoot.querySelector(q).getBoundingClientRect(), k = c.shadowRoot.querySelector(".in"); return { art: r(".art"), row: r(".row"), all: r("ha-card"), spill: k.scrollHeight - k.clientHeight }; });
+        expect(m.spill, `${layout} ${w}`).toBeLessThanOrEqual(1);
+        if (layout === "full" && w > 700) {
+          expect(m.art.width / m.all.width).toBeGreaterThan(0.5); // the car is the protagonist
+          expect(m.row.left).toBeGreaterThan(m.art.right); // and what it says is beside it
+        }
+        const r = await new AxeBuilder({ page }).include("ev-wow-card").analyze();
+        expect(r.violations.map((v) => `${layout} ${w}: ${v.id}`)).toEqual([]);
+      }
+      const pic = page.locator("wow-sheet .stage");
+      await card(page).click();
+      await expect(pic).toHaveClass(/chg/);
+      await expect(pic.locator("svg #car")).toBeVisible();
+      await page.waitForTimeout(900);
+      if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ev-view-${theme}.png` });
+    });
+
     test(`every format fits, without axe problems · ${theme}`, async ({ page }) => {
       await car(page, { config: { theme } });
       for (const [layout, rows] of [["row", 1], ["compact", 2], ["tile", 3], ["wide", 2], ["full", 0]]) {

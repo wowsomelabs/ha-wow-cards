@@ -588,7 +588,7 @@ ${LY.CSS}
       if (!id || !this._power) { this._key = null; this._update(); return; }
       try {
         const now = Date.now();
-        const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(now - 30 * DAY).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        const r = await globalThis.__wowView.ws(h, { type: "history/history_during_period", start_time: new Date(now - 30 * DAY).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }, { bg: true });
         const pts = [];
         for (const x of r?.[id] || []) {
           const t = x.lu != null ? x.lu * 1000 : Date.parse(x.last_updated || x.last_changed);
@@ -889,7 +889,7 @@ ${LY.CSS}
         this.append(this._form);
       }
       this._form.hass = this._hass;
-      this._form.schema = edSchema(lg);
+      globalThis.__wowDevice.form(this._form, edSchema(lg), lg);
       this._form.data = WS.edIn({ ...ED_DEF, ...this._config });
       WS.edLink(this); // «WOW Cards settings» at the top of every editor
     }
@@ -897,6 +897,7 @@ ${LY.CSS}
 
   if (!customElements.get("appliance-wow-editor")) customElements.define("appliance-wow-editor", ApplianceWowEditor);
   if (!customElements.get("appliance-wow-card")) {
+    globalThis.__wowDevice.card(ApplianceWowCard); // a format per device
     customElements.define("appliance-wow-card", ApplianceWowCard);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "appliance-wow-card", name: "Appliance WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
