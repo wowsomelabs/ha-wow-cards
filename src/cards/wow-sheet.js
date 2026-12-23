@@ -15,6 +15,7 @@
  *                   card._sheetView is the open view; its refresh() redraws the head.
  *   tap(card, e)    the card's click: opens it unless tap_action says otherwise, or the click was on
  *                   one of the card's own controls.
+ *                   A chip is [text or nodes, class, colour]; big: false leaves the value out.
  *   box, stats, ins, list, leg, empty, line, bars, lanes   DOM pieces for build(), which resolves to
  *                   an array of them. Texts only ever go in as text; <b>…</b> in a translation is bold.
  *   hist(hass, ids, t0, t1)             history as { id: [{ t, v, s }] } (v is the number, s the state).
@@ -69,7 +70,7 @@
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .pill.c{background:rgba(var(--rgb),.16);color:rgb(var(--rgb));font-weight:600}
 .pill.warn{background:rgba(245,158,11,.18);color:rgb(251,191,36);font-weight:600}
-.rgs{position:sticky;top:0;z-index:3;display:flex;gap:6px;padding:10px 16px;margin:14px -16px 0;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);background:rgba(10,12,17,.82)}
+.rgs{position:sticky;top:8px;z-index:3;display:flex;gap:6px;padding:5px;margin:18px -5px 0;border-radius:999px;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);background:rgba(10,12,17,.5)}
 .rg{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 0;border-radius:999px;background:rgba(255,255,255,.07);font-size:13.5px;font-weight:500;transition:background .3s,color .3s,transform .2s}
 .rg:active{transform:scale(.95)}
 .rg.on{background:rgb(var(--rgb));color:var(--on,#0b0d12);box-shadow:0 0 20px rgba(var(--rgb),.45)}
@@ -131,7 +132,7 @@
 .lt .pill{background:rgba(255,255,255,.75);box-shadow:0 1px 2px rgba(15,23,42,.06)}
 .lt .pill.c{background:rgba(var(--rgb),.16);box-shadow:none}
 .lt .pill.warn{color:#92400e}.lt .ins .warn{color:#b45309}.lt .ins .ok{color:#15803d}
-.lt .rgs{background:rgba(243,245,249,.85)}
+.lt .rgs{background:rgba(243,245,249,.7)}
 .lt .rg.on{background:rgb(var(--rgb));color:var(--on,#0b0d12)}
 .lt .card{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.07);box-shadow:0 1px 3px rgba(15,23,42,.05)}
 .lt .st{background:rgba(15,23,42,.04)}
@@ -170,7 +171,7 @@
   const leg = (items) => E("span", "leg", items.map(([c, t, cls]) => E("span", null, [E("b", cls || "", null, { style: `background:${c}` }), t])));
   const box = (title, body, legend) => E("div", "card", [title ? E("h3", null, [title, legend || null]) : null, ...[].concat(body)]);
   const stats = (items) => E("div", "stats", items.filter(Boolean).map((x) => E("div", "st", [E("div", "l", x.l), E("div", "v", x.v), x.s ? E("div", "s", x.s) : null], x.c ? { style: `--c:${x.c}` } : null)));
-  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null]), r.x ? E("div", "lx", r.x) : null], r.c ? { style: `--c:${r.c}` } : null)));
+  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [r.icon || E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null]), r.x ? E("div", "lx", r.x) : null], r.c ? { style: `--c:${r.c}` } : null)));
   const ins = (str) => box("", E("div", "ins", rich(str)));
   const empty = (lg) => box("", E("div", "empty", T(lg, "no_data")));
   const chart = (kind, spec) => { const d = E("div", "chart"); d._chart = [kind, spec]; return d; };
@@ -319,9 +320,10 @@
       e.ov.classList.toggle("lt", !!Sp.light);
       e.nm.textContent = Sp.name;
       e.dt.textContent = [Sp.sub, new Date().toLocaleDateString(lg, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ");
+      e.big.style.display = Sp.big === false ? "none" : "";
       e.big.classList.toggle("w", !Sp.unit && String(Sp.big ?? "").length > 4);
       e.big.replaceChildren(Sp.big || "–", ...(Sp.unit ? [E("span", "u", Sp.unit)] : []));
-      e.chips.replaceChildren(...(Sp.chips || []).filter((x) => x && x[0]).map(([t, cls]) => E("span", `pill ${cls || ""}`, t)));
+      e.chips.replaceChildren(...(Sp.chips || []).filter((x) => x && x[0]).map(([t, cls, rgb]) => E("span", `pill ${rgb ? "c" : cls || ""}`, t, rgb ? { style: `--rgb:${rgb};--acc:color-mix(in srgb,rgb(${rgb}) 45%,#000)` } : null)));
       e.upd.textContent = Sp.foot || "";
       this._ctl.forEach((c) => c.set(this._card._hass));
     }
@@ -331,11 +333,11 @@
       if (!first) { const t = this._e.nav.offsetTop; if (this._e.scroll.scrollTop > t) this._e.scroll.scrollTo({ top: t, behavior: "smooth" }); }
       this._load();
     }
-    async _load() {
+    /* quiet: the same range again, because something changed while it is open. */
+    async _load(quiet) {
       const tok = ++this._tok, p = this._e.panel, now = Date.now(), lg = this.lg, sk = (c) => E("div", "card", E("div", c));
       p.classList.remove("enter");
-      p.replaceChildren(sk("skel s"), sk("skel"), sk("skel s"));
-      V.show(p, lg);
+      if (!quiet) { p.replaceChildren(sk("skel s"), sk("skel"), sk("skel s")); V.show(p, lg); }
       let out;
       try {
         out = await this._card._sheet().build(this._r, now - RG[this._r], now);
@@ -345,7 +347,7 @@
       }
       if (tok !== this._tok || this._closing) return;
       p.replaceChildren(...out.filter(Boolean));
-      if (this._card._config.animations !== false) { void p.offsetWidth; p.classList.add("enter"); }
+      if (!quiet && this._card._config.animations !== false) { void p.offsetWidth; p.classList.add("enter"); }
       this._lw = p.clientWidth;
       this._mount();
     }
@@ -479,15 +481,15 @@
     _lanes(host, sp) {
       const W = host.clientWidth;
       if (W < 80) return;
-      const { t0, t1 } = sp, n = sp.rows.length, lh = 30, top = 4, H = top + n * lh + 22, pl = Math.min(150, W * 0.34), pr = 8, pw = W - pl - pr;
+      const { t0, t1 } = sp, n = sp.rows.length, lh = sp.lh || 30, by = (lh - 14) / 2, top = 4, H = top + n * lh + 22, pl = Math.min(150, W * 0.34), pr = 8, pw = W - pl - pr;
       const X = (t) => pl + ((clamp(t, t0, t1) - t0) / (t1 - t0)) * pw;
       const { svg, tip } = this._svg(host, W, H);
       this._xAxis(svg, t0, t1, X, top, n * lh, H);
       sp.rows.forEach((r, i) => {
         const y = top + i * lh;
-        stext(svg, { class: "xl", x: 0, y: y + 19 }, r.name.length > 22 ? `${r.name.slice(0, 21)}…` : r.name);
-        S("rect", { x: pl, y: y + 8, width: f1(pw), height: 14, rx: 7, fill: "currentColor", opacity: ".06" }, svg);
-        r.segs.forEach((g) => S("rect", { class: "bar", x: f1(X(g.a)), y: y + 8, width: f1(Math.max(5, X(g.b) - X(g.a))), height: 14, rx: 7, fill: `rgb(${g.rgb})` }, svg));
+        stext(svg, { class: "xl", x: 0, y: y + lh / 2 + 4 }, r.name.length > 22 ? `${r.name.slice(0, 21)}…` : r.name);
+        S("rect", { x: pl, y: y + by, width: f1(pw), height: 14, rx: 7, fill: "currentColor", opacity: ".06" }, svg);
+        r.segs.forEach((g) => S("rect", { class: "bar", x: f1(X(g.a)), y: y + by, width: f1(Math.max(5, X(g.b) - X(g.a))), height: 14, rx: f1(clamp((X(g.b) - X(g.a)) / 2, 2.5, 7)), fill: `rgb(${g.rgb})` }, svg));
       });
       const show = (e) => {
         const r = svg.getBoundingClientRect(), x = e.clientX - r.left, row = sp.rows[Math.floor((e.clientY - r.top - top) / lh)];

@@ -183,6 +183,56 @@ test.describe("ev card", () => {
     await expect(note(page)).not.toContainText("battery");
   });
 
+  test("its body: a Model Y is recognised, other makes are the compact, and the one chosen wins", async ({ page }) => {
+    const as = async (device, config = {}) => {
+      await car(page, { config });
+      await page.evaluate((d) => { const c = window.__card, h = c._hass; c.hass = { ...h, devices: { ...h.devices, car: { ...h.devices.car, ...d } } }; }, device);
+      await page.waitForTimeout(100);
+      return (await card(page).locator(".art").getAttribute("class")).trim();
+    };
+    expect(await as({})).toBe("art b-saloon"); // nothing to go by
+    expect(await as({ manufacturer: "Tesla", model: "Model Y" })).toBe("art b-suv");
+    expect(await as({ manufacturer: "Tesla", serial_number: "XP7YGCEK0PB000000" })).toBe("art b-suv");
+    expect(await as({ manufacturer: "Tesla", model: "Model 3" })).toBe("art b-saloon");
+    expect(await as({ manufacturer: "Kia", model: "EV3" })).toBe("art b-compact");
+    expect(await as({ manufacturer: "Kia", model: "EV3" }, { body: "suv" })).toBe("art b-suv");
+    await expect(card(page).locator(".art")).toHaveCount(1);
+  });
+
+  test("the editor shows the cars in the chosen paint, and a tap picks one", async ({ page }) => {
+    await car(page);
+    await page.evaluate(() => {
+      const e = document.createElement("ev-wow-editor");
+      window.__out = [];
+      e.addEventListener("config-changed", (x) => { window.__out.push(x.detail.config); });
+      e.setConfig({ type: "custom:ev-wow-card", entity: "sensor.titan_battery_level" });
+      e.style.cssText = "display:block;background:#1c1c1c;--primary-text-color:#e1e1e1;--card-background-color:#1c1c1c";
+      document.querySelector("#slot").append(e);
+      e.hass = window.__card._hass;
+    });
+    const look = page.locator("ev-wow-look"), last = () => page.evaluate(() => window.__out.at(-1));
+    await expect(look.locator(".car")).toHaveText([/Saloon\s*like a Model 3/, /SUV\s*like a Model Y/, /Compact\s*any electric car/]);
+    await expect(look.getByRole("button", { name: "Automatic" })).toHaveAttribute("aria-pressed", "true");
+    await look.locator(".car").nth(1).click();
+    expect((await last()).body).toBe("suv");
+    await look.getByRole("button", { name: "Red" }).click();
+    expect(await last()).toMatchObject({ body: "suv", color: "#b3202c" });
+    await look.getByLabel("Another colour").fill("#123456");
+    await expect.poll(async () => (await last()).color).toBe("#123456");
+    await look.getByRole("button", { name: "Automatic" }).click();
+    expect((await last()).body).toBeUndefined();
+    const axe = await new AxeBuilder({ page }).include("ev-wow-look").analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`)).toEqual([]);
+  });
+
+  test("on top of its fullscreen view: the range and both temperatures, each with its icon and colour", async ({ page }) => {
+    await car(page);
+    await card(page).click();
+    const p = page.locator("wow-sheet .pill:has(svg)");
+    await expect(p).toHaveText([/\d+ km$/, "Inside 17.9°", "Outside 15.5°"]);
+    expect(new Set(await p.evaluateAll((x) => x.map((e) => getComputedStyle(e).color))).size).toBe(3);
+  });
+
   test("temperature and tyre pressure over time, only when the car has a history of them", async ({ page }) => {
     const tyre = (p, a, b) => [`sensor.titan_tyre_pressure_${p}`, [[100, a], [30, b]]];
     await car(page, { s: PARKED, hist: {

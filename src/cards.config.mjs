@@ -144,7 +144,7 @@ export const CARDS = [
     id: "alarm",
     file: "alarm-wow-card.js",
     tags: ["alarm-wow-card", "alarm-wow-dialog", "alarm-wow-editor"],
-    deps: ["device", "core"],
+    deps: ["device", "sheet", "core"],
     cards: [{ type: "alarm-wow-card", name: "Alarm WOW Card", description: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes." }],
   },
   {

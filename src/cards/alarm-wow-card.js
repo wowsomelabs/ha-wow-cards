@@ -16,6 +16,7 @@
 (() => {
 const AWC_VERSION = "1.2.0";
 const WI = globalThis.__wowI18n; // from wow-core.js (deps: ["core"])
+const SHV = globalThis.__wowSheet, V = globalThis.__wowView; // the fullscreen view and its history requests
 
 const num = (v) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch (e) { /* vibration not supported */ } };
@@ -41,12 +42,19 @@ const MODES = {
   vacation: { st: "armed_vacation", svc: "alarm_arm_vacation", f: 32, ic: "vacation", alarmo: "vacation" },
   custom: { st: "armed_custom_bypass", svc: "alarm_arm_custom_bypass", f: 16, ic: "custom", alarmo: "custom" },
 };
+/* In the fullscreen view each mode has its own colour, so a week can be read at a glance. */
+const MRGB = { away: "52,211,153", home: "96,165,250", night: "167,139,250", vacation: "45,212,191", custom: "244,114,182" };
 const MODE_OF = Object.fromEntries(Object.entries(MODES).map(([k, v]) => [v.st, k]));
 const isAlarmo = (st) => !!st && "arm_mode" in (st.attributes || {}) && "next_state" in (st.attributes || {});
 
 /* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
 const A_I18N = {
   en: {
+    l_tap_action: "On tap", v_open: "Open now: {s}", v_closed: { one: "The door is closed", other: "All {n} closed" }, v_batt: "Low battery: {s}",
+    v_sum: "Armed for <b>{t}</b> in {r}, <b>{p}</b> of the time. ", v_sum0: "Not armed once in {r}. ", v_calm: "<o>It didn't go off</o>. ", v_trig: { one: "<w>It went off once</w>: {when}. ", other: "<w>It went off {n} times</w>, the last one {when}. " },
+    v_nights: "<b>{a} of {n}</b> nights protected. ", v_usual: "You usually arm it in {m} around <b>{t}</b>.",
+    v_time: "Time armed", v_of: "{p} of the time", v_n: "Times armed", v_most: "Mostly {m}", v_alarms: "Alarms", v_none: "None: all quiet", v_long: "Longest stretch", v_hour: "Usual time", v_night: "Protected nights", v_who: "Who uses it most", v_times: { one: "{n} time", other: "{n} times" },
+    v_day: "Day by day", v_line: "The last 24 hours", v_hours: "Hours armed each day", v_rout: "At what time", v_arm: "Arming", v_disarm: "Disarming", v_areas: "Area by area", v_doors: "Doors and windows", v_o: "Open", v_oa: "Open while armed", v_dnone: { one: "It didn't open in {r}.", other: "None of the {n} opened in {r}." }, v_ops: "Openings", v_opa: "{n} while armed", v_act: "Activity", v_went: "Alarm", v_now: "now",
     and: "{a} and {b}", and_more: "{a} and {n} more",
     m_away: "Away", m_home: "Home", m_night: "Night", m_vacation: "Vacation", m_custom: "Custom",
     alarm: "Alarm", whole_home: "Whole home",
@@ -82,6 +90,11 @@ const A_I18N = {
     card_desc: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes.",
   },
   es: {
+    l_tap_action: "Al tocar", v_open: "Abierto ahora: {s}", v_closed: { one: "Puerta cerrada", other: "Todo cerrado ({n})" }, v_batt: "Pila baja: {s}",
+    v_sum: "Armada <b>{t}</b> en {r}, el <b>{p}</b> del tiempo. ", v_sum0: "No se ha armado ninguna vez en {r}. ", v_calm: "<o>No ha saltado</o>. ", v_trig: { one: "<w>Ha saltado una vez</w>: {when}. ", other: "<w>Ha saltado {n} veces</w>, la última {when}. " },
+    v_nights: "<b>{a} de {n}</b> noches protegidas. ", v_usual: "Sueles ponerla en {m} sobre las <b>{t}</b>.",
+    v_time: "Tiempo armada", v_of: "{p} del tiempo", v_n: "Veces armada", v_most: "Sobre todo, {m}", v_alarms: "Saltos de alarma", v_none: "Ninguno: todo tranquilo", v_long: "Racha más larga", v_hour: "Hora habitual", v_night: "Noches protegidas", v_who: "Quién la usa más", v_times: { one: "{n} vez", other: "{n} veces" },
+    v_day: "Día a día", v_line: "Las últimas 24 horas", v_hours: "Horas armada cada día", v_rout: "A qué hora", v_arm: "Se arma", v_disarm: "Se desarma", v_areas: "Zona por zona", v_doors: "Puertas y ventanas", v_o: "Abierta", v_oa: "Abierta con la alarma puesta", v_dnone: { one: "No se ha abierto en {r}.", other: "Ninguna de las {n} se ha abierto en {r}." }, v_ops: "Aperturas", v_opa: "{n} con la alarma puesta", v_act: "Actividad", v_went: "Saltó la alarma", v_now: "ahora",
     and: "{a} y {b}", and_more: "{a} y {n} más",
     m_away: "Ausente", m_home: "En casa", m_night: "Noche", m_vacation: "Viaje", m_custom: "Personal",
     alarm: "Alarma", whole_home: "Toda la casa",
@@ -117,6 +130,11 @@ const A_I18N = {
     card_desc: "Alarma con cuenta atrás en el escudo, todas las áreas en una tarjeta y teclado solo cuando hace falta. Compacta, baja, mediana y completa.",
   },
   ca: {
+    l_tap_action: "En tocar", v_open: "Obert ara: {s}", v_closed: { one: "Porta tancada", other: "Tot tancat ({n})" }, v_batt: "Pila baixa: {s}",
+    v_sum: "Armada <b>{t}</b> en {r}, el <b>{p}</b> del temps. ", v_sum0: "No s'ha armat cap vegada en {r}. ", v_calm: "<o>No ha saltat</o>. ", v_trig: { one: "<w>Ha saltat una vegada</w>: {when}. ", other: "<w>Ha saltat {n} vegades</w>, l'última {when}. " },
+    v_nights: "<b>{a} de {n}</b> nits protegides. ", v_usual: "La sols posar en {m} cap a les <b>{t}</b>.",
+    v_time: "Temps armada", v_of: "{p} del temps", v_n: "Vegades armada", v_most: "Sobretot, {m}", v_alarms: "Salts d'alarma", v_none: "Cap: tot tranquil", v_long: "Ratxa més llarga", v_hour: "Hora habitual", v_night: "Nits protegides", v_who: "Qui la fa servir més", v_times: { one: "{n} vegada", other: "{n} vegades" },
+    v_day: "Dia a dia", v_line: "Les últimes 24 hores", v_hours: "Hores armada cada dia", v_rout: "A quina hora", v_arm: "S'arma", v_disarm: "Es desarma", v_areas: "Zona per zona", v_doors: "Portes i finestres", v_o: "Oberta", v_oa: "Oberta amb l'alarma posada", v_dnone: { one: "No s'ha obert en {r}.", other: "Cap de les {n} s'ha obert en {r}." }, v_ops: "Obertures", v_opa: "{n} amb l'alarma posada", v_act: "Activitat", v_went: "Va saltar l'alarma", v_now: "ara",
     and: "{a} i {b}", and_more: "{a} i {n} més",
     m_away: "Fora", m_home: "A casa", m_night: "Nit", m_vacation: "Viatge", m_custom: "Personalitzat",
     alarm: "Alarma", whole_home: "Tota la casa",
@@ -177,6 +195,16 @@ const IC = {
   sealed: `<path d="${SH}"/><path d="m8.8 12 2.3 2.3 4.3-4.4"/>`,
 };
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
+
+/* The same icons as elements, for the view: on their own or, with `disc`, inside a tinted circle. */
+function icN(k, size, rgb, disc) {
+  const e = document.createElement("span");
+  e.append(new DOMParser().parseFromString(ico(k).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml").documentElement);
+  e.firstChild.style.cssText = `display:block;width:${size}px;height:${size}px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round`;
+  e.querySelectorAll(".f").forEach((x) => { x.style.cssText = "fill:currentColor;stroke:none"; });
+  e.style.cssText = `${disc ? `display:grid;place-items:center;width:${disc}px;height:${disc}px;border-radius:50%;background:rgba(${rgb},.16);grid-column:1;grid-row:1/3;opacity:1;` : "display:inline-block;vertical-align:-2px;"}${rgb ? `color:rgb(${rgb})` : ""}`;
+  return e;
+}
 
 function isDark(hass, cfg) {
   const t = cfg?.theme;
@@ -371,6 +399,18 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 .key.ok:disabled{opacity:.3;cursor:default}
 .key.ok.busy .ico{animation:pulse .9s ease-in-out infinite}
 
+/* ----- on top of the fullscreen view: no card around it, and the last 24 hours as a clock around the shield ----- */
+.view{background:none!important;border:0;box-shadow:none;overflow:visible;height:auto}
+.view :is(.bg,.glow,.top,.foot,.grow){display:none}
+.view .full{min-height:0;padding:0;gap:16px}
+.view .full .ring{--rs:148px;margin:38px 0 46px}
+.view .full .lab{margin:0;font-size:32px}
+.ring>.dial{inset:-38px;width:calc(100% + 76px);height:calc(100% + 76px);transform:none;animation:none}
+.dial circle,.dial path{fill:none;stroke-width:6;stroke-linecap:butt}.dial circle{stroke:rgba(var(--ink),.09)}.dial path{stroke:rgb(var(--c));animation:fadein .8s}
+.dial .nw{fill:rgb(var(--ink));stroke:rgba(var(--ink),.25);stroke-width:5}
+.dial text{fill:var(--mut);font-size:9px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.view:has(.kp){min-height:460px}.view:has(.kp) .main{visibility:hidden}.view .kp{background:none}
+
 /* ----- performance and accessibility states ----- */
 .paused,.paused *{animation-play-state:paused !important}
 .noanim,.noanim *{animation:none !important;transition:none !important}
@@ -417,6 +457,7 @@ class AlarmWowCard extends HTMLElement {
     if (this._hass) this._render();
   }
   /* _lang: number and date locale · _tl: UI string language · _t(): translate */
+  get _lg() { return this._tl; }
   get _lang() { return WI.fmtLang(this._hass, this._config); }
   get _tl() { return WI.lang(this._hass, this._config); }
   _t(k, v) { return T(this._tl, k, v); }
@@ -441,6 +482,7 @@ class AlarmWowCard extends HTMLElement {
     const ids = [this._config.entity, ...this._areas(), ...(this._config.sensors || [])];
     if (!old || ids.some((i) => old.states[i] !== h.states[i]) || this._ul !== this._tl) { this._ul = this._tl; this._checkPend(); this._render(); }
     if (this._dlg) this._dlg.hass = h;
+    if (this._sheetView) { if (this._vc) this._vc.hass = h; this._sheetView.refresh(); this._viewLive(); }
   }
 
   connectedCallback() {
@@ -450,7 +492,7 @@ class AlarmWowCard extends HTMLElement {
     document.addEventListener("visibilitychange", this._onVis);
     try { this._mq = window.matchMedia("(prefers-color-scheme: dark)"); this._onMq = () => this._theme(); this._mq.addEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     this._onKey = (e) => this._key(e);
-    document.addEventListener("keydown", this._onKey);
+    document.addEventListener("keydown", this._onKey, true); // before the view's own, so Escape closes the keypad and not the view
     this._slow = setInterval(() => { if (!document.hidden && this._visible) this._render(); }, 30e3);
     if (this._hass && !this._subd) this._subscribe();
     this._render();
@@ -458,7 +500,7 @@ class AlarmWowCard extends HTMLElement {
   disconnectedCallback() {
     this._io?.disconnect();
     document.removeEventListener("visibilitychange", this._onVis);
-    document.removeEventListener("keydown", this._onKey);
+    document.removeEventListener("keydown", this._onKey, true);
     try { this._mq?.removeEventListener("change", this._onMq); } catch (e) { /* matchMedia not available */ }
     clearInterval(this._slow); clearInterval(this._fast); this._fast = null;
     clearTimeout(this._pendT); clearTimeout(this._msgT);
@@ -488,7 +530,7 @@ class AlarmWowCard extends HTMLElement {
         if (e.target.matches?.(".disp input") && this._kp) { this._kp.code = e.target.value; this._kp.err = ""; this._kpUpd(true); }
       });
     }
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="L-${this._lay}"><div class="bg"></div><div class="glow"></div><div class="main"></div><div class="kph"></div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="L-${this._lay}${this._config._view ? " view" : ""}"><div class="bg"></div><div class="glow"></div><div class="main"></div><div class="kph"></div></ha-card>`;
     this._card = this.shadowRoot.querySelector("ha-card");
     this._el = { main: this.shadowRoot.querySelector(".main"), kph: this.shadowRoot.querySelector(".kph") };
     this._card.classList.toggle("noanim", this._config?.animations === false);
@@ -709,7 +751,7 @@ class AlarmWowCard extends HTMLElement {
   _click(e) {
     const t = e.target.closest("[data-a],[data-k]");
     if (!t) {
-      if (this._lay === "compact" && !this._config._dlg && e.target.closest(".cmp")) this._openDlg();
+      if (!this._config._dlg && e.target.closest(this._lay === "full" ? ".hero" : ".cmp")) this._openDlg(this._lay === "full" ? this._sel : null);
       return;
     }
     e.stopPropagation();
@@ -719,7 +761,7 @@ class AlarmWowCard extends HTMLElement {
       case "open": if (!this._config._dlg) this._openDlg(arg || this._config.entity); break;
       case "m": this._tapMode(arg, t); break;
       case "q": this._quick(); break;
-      case "sel": if (arg !== this._sel) { this._sel = arg; vibrate(5); this._render(); } break;
+      case "sel": if (arg !== this._sel) { this._sel = arg; vibrate(5); this._render(); this._onSel?.(arg); } break;
       case "kp-x": this._closeKp(); if (this._config._autoClose) this.dispatchEvent(new CustomEvent("awc-close", { bubbles: true, composed: true })); break;
       case "force": {
         const f = this._m?.force;
@@ -732,7 +774,6 @@ class AlarmWowCard extends HTMLElement {
       }
       case "skip": this._hass?.callService("alarmo", "skip_delay", { entity_id: this._sel }).catch?.(() => this._msg({ id: this._sel, kind: "err", text: this._t("skip_fail") })); vibrate(10); break;
       case "close": this.dispatchEvent(new CustomEvent("awc-close", { bubbles: true, composed: true })); break;
-      case "mi": this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._sel } })); break;
     }
   }
 
@@ -801,7 +842,7 @@ class AlarmWowCard extends HTMLElement {
   _key(e) {
     if (this._kp) {
       const inInput = e.composedPath?.()[0]?.tagName === "INPUT";
-      if (e.key === "Escape") { e.preventDefault(); this._click({ target: this.shadowRoot.querySelector("[data-a='kp-x']"), stopPropagation() {} }); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this._click({ target: this.shadowRoot.querySelector("[data-a='kp-x']"), stopPropagation() {} }); return; }
       if (e.key === "Enter") { e.preventDefault(); this._kpSubmit(); return; }
       if (inInput) return;
       if (/^[0-9]$/.test(e.key)) { e.preventDefault(); this._kpKey(e.key, this.shadowRoot.querySelector(`.key[data-k='${e.key}']`)); }
@@ -850,7 +891,7 @@ class AlarmWowCard extends HTMLElement {
     }
     const off = I.kind === "off" || I.kind === "na" ? 100 : 0;
     const prg = I.cd ? `data-end="${I.cd.end}" data-total="${I.cd.total}"` : `style="--off:${off}"`;
-    return `<div class="ring${spin ? " spin" : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" ${prg}/></svg><span class="rip"></span><span class="rip r2"></span><span class="core">${core}</span></div>`;
+    return `<div class="ring${spin ? " spin" : ""}">${this._dial || ""}<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" ${prg}/></svg><span class="rip"></span><span class="rip r2"></span><span class="core">${core}</span></div>`;
   }
   _modesH(I) {
     const dis = I.na || I.missing || I.kind === "disarming" || !!this._pend;
@@ -921,7 +962,7 @@ ${m ? this._msgH(m) : ""}${areas}</div>`;
     const foot = I.st ? `${this._t("foot", { d: new Date(I.since).toLocaleDateString(lang, { day: "numeric", month: "short" }).replace(".", ""), t: WI.time(I.since, lang) })}${I.by ? ` · ${esc(I.by)}` : ""}` : "";
     const urgent = I.kind === "pending" || I.kind === "triggered";
     return `<div class="full">
-<div class="top"><div class="name">${esc(this._title)}</div>${c._dlg ? `<button class="ib" data-a="close" aria-label="${this._t("close")}">${ico("x")}</button>` : `<button class="ib" data-a="mi" aria-label="${this._t("more_info")}" title="${this._t("more_info")}">${ico("dots")}</button>`}</div>
+<div class="top"><div class="name">${esc(this._title)}</div>${c._dlg ? `<button class="ib" data-a="close" aria-label="${this._t("close")}">${ico("x")}</button>` : `<button class="ib" data-a="open|${I.id}" aria-label="${this._t("aria_open", { n: esc(this._title) })}">${ico("dots")}</button>`}</div>
 ${tabs}
 <div class="hero">${this._ring(I)}<div class="lab" aria-live="polite">${esc(I.label)}</div><div class="sub">${this._sub(I)}</div></div>
 ${ctas}
@@ -977,16 +1018,193 @@ ${urgent ? "" : this._modesH(I)}
   }
 
   _openDlg(sel, kp) {
+    if (!kp) { if (!this._config._dlg) { this._vsel = sel || this._config.entity; SHV.open(this); } return; } // a code to type stays a small dialog
     if (this._dlg || this._config._dlg) return;
     const d = document.createElement("alarm-wow-dialog");
     this._dlg = d;
     d.addEventListener("awc-closed", () => { this._dlg = null; });
     d.open(this, { ...this._config, layout: "full", _dlg: true, _sel: sel || this._config.entity, _kp: kp || null, _autoClose: !!kp });
   }
+
+  /* ---------- the fullscreen view (wow-sheet.js) ---------- */
+  _sheet() {
+    const h = this._hass, id = this._vsel || this._config.entity, I = this.info(id), O = this._contacts();
+    const ic = (k, t) => [icN(k, 15), t], open = O.filter((x) => h.states[x].state === "on"), low = this._lowBatt(O);
+    return {
+      name: this._title, sub: this._areasList?.length ? I.name : "", rgb: RGB[I.kind], light: !isDark(h, this._config), big: false,
+      chips: [
+        O.length && (open.length ? [ic("alert", this._t("v_open", { s: joinNames(open.map((x) => this._sensorName(x)), this._tl) })), "", RGB.pending] : [ic("ok", this._t("v_closed", { n: O.length })), "", RGB.armed]),
+        low.length && [ic("alert", this._t("v_batt", { s: joinNames(low.map(([x, v]) => `${this._sensorName(x)} ${v} %`), this._tl) })), "", RGB.arming],
+      ],
+      ranges: ["24h", "7d", "30d"], range: "7d", entity: id, art: () => this._viewArt(id), build: (k, t0, t1) => this._viewBuild(k, t0, t1),
+    };
+  }
+  /* The card itself on top, alive: the modes, the areas and the keypad are the same as always. */
+  _viewArt(id) {
+    const host = document.createElement("div"), c = document.createElement("alarm-wow-card");
+    host.style.cssText = "width:100%;max-width:460px";
+    c.setConfig({ ...this._config, layout: "full", _dlg: true, _view: true, _sel: id });
+    c._onSel = (x) => { this._vsel = x; this._sheetView?.refresh(); this._sheetView?._load(true); this._viewDial(); };
+    c.hass = this._hass;
+    this._vc = c;
+    this._vk = this._hass.states[id]?.last_changed;
+    host.append(c);
+    this._viewDial();
+    return host;
+  }
+  /* Something changed with the view open: its history follows, without starting over. */
+  _viewLive() {
+    const k = this._hass.states[this._vsel]?.last_changed, was = this._vk;
+    this._vk = k;
+    if (!was || was === k) return;
+    clearTimeout(this._vt);
+    this._vt = setTimeout(() => { if (this._sheetView) { this._sheetView._load(true); this._viewDial(); } }, 900);
+  }
+  /* The last 24 hours around the shield, as a clock with midnight on top. */
+  async _viewDial() {
+    const c = this._vc, id = this._vsel, t1 = Date.now(), t0 = t1 - SHV.DAY;
+    const L = (await this._segs([id], t0, t1).catch(() => ({})))[id] || [];
+    if (c !== this._vc || id !== this._vsel) return;
+    const at = (t, r) => { const a = ((t - SHV.day(t)) / SHV.DAY) * 2 * Math.PI; return `${(112 + r * Math.sin(a)).toFixed(1)} ${(112 - r * Math.cos(a)).toFixed(1)}`; };
+    const arcs = L.filter((g) => g.rgb && g.b - g.a > 3e4).map((g) => `<path d="M${at(g.a, 90)}A90 90 0 ${g.b - g.a > SHV.DAY / 2 ? 1 : 0} 1 ${at(Math.min(g.b, g.a + SHV.DAY - 6e4), 90)}" style="--c:${g.rgb}"/>`).join("");
+    const [x, y] = at(t1, 90).split(" ");
+    c._dial = `<svg class="dial" viewBox="0 0 224 224" aria-hidden="true"><circle cx="112" cy="112" r="90"/>${arcs}<circle class="nw" cx="${x}" cy="${y}" r="4"/>${[0, 6, 12, 18].map((q) => { const a = (q / 12) * Math.PI; return `<text x="${(112 + 105 * Math.sin(a)).toFixed(0)}" y="${(112 - 105 * Math.cos(a)).toFixed(0)}">${q}</text>`; }).join("")}</svg>`;
+    c._render();
+  }
+  /* Doors and windows: the ones of the card or, without them, the house's (not a car's). */
+  _contacts() {
+    const h = this._hass, c = this._config, E = h.entities || {};
+    if (c.sensors?.length) return c.sensors.filter((i) => h.states[i]);
+    if (this._cK === E && this._cL?.every((i) => h.states[i])) return this._cL;
+    const dev = (i) => E[i]?.device_id, cars = new Set(Object.keys(h.states).filter((i) => i.startsWith("device_tracker.") || h.states[i].attributes?.device_class === "distance").map(dev).filter(Boolean));
+    this._cK = E;
+    return (this._cL = Object.keys(h.states).filter((i) => i.startsWith("binary_sensor.") && ["door", "window", "garage_door", "opening"].includes(h.states[i].attributes?.device_class) && !E[i]?.hidden && !E[i]?.entity_category && !cars.has(dev(i))).slice(0, 60));
+  }
+  _lowBatt(ids) {
+    const h = this._hass, E = h.entities || {}, by = {};
+    for (const i of ids) if (E[i]?.device_id) by[E[i].device_id] = i;
+    return Object.keys(E).filter((i) => i.startsWith("sensor.") && by[E[i].device_id] && h.states[i]?.attributes?.device_class === "battery" && num(h.states[i].state) !== null && +h.states[i].state <= 20).map((i) => [by[E[i].device_id], Math.round(+h.states[i].state)]);
+  }
+  /* What each panel was and when: { id: [{ a, b, s, kind, mode, rgb, at }] }, up to this very moment. */
+  async _segs(ids, t0, t1) {
+    const h = this._hass, out = {};
+    const R = await V.ws(h, { type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false });
+    for (const id of ids) {
+      const P = (R[id] || []).map((x) => ({ t: x.lu != null ? x.lu * 1000 : Date.parse(x.last_updated || x.last_changed), s: x.s ?? x.state, at: x.a || x.attributes || {} })).filter((p) => p.s && !isNaN(p.t)).sort((a, b) => a.t - b.t);
+      const st = h.states[id], lc = Date.parse(st?.last_changed);
+      if (st && st.state !== P.at(-1)?.s && lc <= t1) P.push({ t: Math.max(lc, P.at(-1)?.t || 0), s: st.state, at: st.attributes || {} }); // not saved yet
+      const L = (out[id] = []);
+      for (const p of P) {
+        const l = L.at(-1), a = Math.max(t0, p.t);
+        if (l && l.s === p.s) { l.at = { ...l.at, ...p.at }; continue; }
+        if (l) l.b = a;
+        const mode = MODE_OF[p.s] || null, kind = mode ? "armed" : p.s === "disarmed" ? "off" : ["triggered", "arming", "pending", "disarming"].includes(p.s) ? p.s : "na";
+        L.push({ a, b: t1, s: p.s, kind, mode, first: p.t <= t0 + 1000, at: p.at, rgb: mode ? MRGB[mode] : kind === "triggered" ? RGB.triggered : kind === "arming" || kind === "pending" ? RGB.arming : null });
+      }
+    }
+    return out;
+  }
+  /* Who did it: the panel's own user, the Home Assistant person or the automation. */
+  async _who(ids, t0, t1) {
+    const h = this._hass, P = {}, W = {};
+    for (const i in h.states) if (i.startsWith("person.") && h.states[i].attributes?.user_id) P[h.states[i].attributes.user_id] = h.states[i].attributes.friendly_name;
+    const L = await V.ws(h, { type: "logbook/get_events", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids }).catch(() => []);
+    for (const e of Array.isArray(L) ? L : []) {
+      const n = P[e.context_user_id] || (e.context_event_type === "automation_triggered" ? e.context_name : null);
+      if (n && e.entity_id) (W[e.entity_id] = W[e.entity_id] || []).push([e.when * 1000, n]);
+    }
+    return (id, t) => W[id]?.find(([w]) => Math.abs(w - t) < 2000)?.[1];
+  }
+  async _viewBuild(k, t0, t1) {
+    const lg = this._tl, fl = this._lang, t = (x, v) => this._t(x, v), { box, stats, list, lanes, bars, ins, leg, day, DAY, HR } = SHV;
+    const id = this._vsel, all = [this._config.entity, ...(this._areasList || [])], O = this._contacts();
+    const [G, who, D] = await Promise.all([this._segs(all, t0, t1), this._who([id], t0, t1), O.length ? SHV.hist(this._hass, O, t0, t1).catch(() => ({})) : {}]);
+    const L = G[id];
+    if (!L.length) return [SHV.empty(lg)];
+    const r = SHV.rl(lg, k), D1 = (x) => (x > 2 * DAY ? `${Math.round(x / HR)} h` : WI.dur(x, lg)), pct = (x) => new Intl.NumberFormat(fl, { style: "percent", maximumFractionDigits: 0 }).format(x), clock = (x) => WI.time(x, fl);
+    const dl = (x, o) => new Date(x).toLocaleDateString(fl, o), when = (x) => `${dl(x, { weekday: "short", day: "numeric", month: "short" })}, ${clock(x)}`;
+    const ON = L.filter((g) => g.kind === "armed"), sumOf = (a) => a.reduce((m, g) => m + g.b - g.a, 0), on = sumOf(ON), seen = t1 - L[0].a || 1, TR = L.filter((g) => g.kind === "triggered");
+    const cut = (list, a, b) => list.filter((g) => g.b > a && g.a < b).map((g) => ({ ...g, a: Math.max(a, g.a), b: Math.min(b, g.b) }));
+    const isOn = (x) => ON.some((g) => g.a <= x && g.b > x);
+
+    // What happened, one line per change that matters, with who did it
+    const EV = [];
+    let kind = null, hand = null;
+    for (const g of L) {
+      const w = who(id, g.a) || (g.kind === "triggered" ? null : g.at.changed_by) || null;
+      if (g.kind === "arming" || g.kind === "pending" || g.kind === "disarming") { hand = w; continue; }
+      if (g.kind === "na" || (g.kind === "off" && kind === "off")) continue;
+      kind = g.kind;
+      if (!g.first) EV.push({ ...g, who: g.kind === "triggered" ? Object.keys(g.at.open_sensors || {}).map((x) => this._sensorName(x)).join(", ") : w || (g.kind === "armed" ? hand : null) });
+      hand = null;
+    }
+    const ARM = EV.filter((g) => g.kind === "armed"), top = (list) => { const n = {}; list.forEach((x) => { if (x) n[x] = (n[x] || 0) + 1; }); return Object.entries(n).sort((a, b) => b[1] - a[1])[0]; };
+    const fav = top(ARM.map((g) => g.mode)), boss = top(EV.filter((g) => g.kind !== "triggered").map((g) => g.who)), long = ON.reduce((m, g) => (!m || g.b - g.a > m.b - m.a ? g : m), null);
+    // The usual time: the middle one, counting from noon so that 23:50 and 0:10 are neighbours
+    const mins = ARM.filter((g) => g.mode === fav?.[0]).map((g) => ((g.a - day(g.a)) / 6e4 + 720) % 1440).sort((a, b) => a - b), usual = mins.length > 2 ? clock(day(t1) + ((mins[mins.length >> 1] + 720) % 1440) * 6e4) : null;
+    const days = [];
+    for (let d = day(t1); d + DAY > Math.max(t0, L[0].a); d = day(d - 12 * HR)) days.push([d, day(d + 26 * HR)]);
+    const nights = days.map(([d]) => d + 3 * HR).filter((x) => x > L[0].a && x < t1), safe = nights.filter(isOn).length, week = k !== "24h";
+    const ml = (m) => this._ml(m), lastT = TR.at(-1);
+
+    // Doors and windows: when each one opened, apart if the alarm was on
+    const rows = O.map((x) => {
+      const segs = [];
+      for (const p of D[x] || []) { const l = segs.at(-1); if (p.s === "on") { if (!l || l.b) segs.push({ a: Math.max(t0, p.t) }); } else if (l && !l.b) l.b = p.t; }
+      segs.forEach((g) => { g.b = g.b || t1; g.on = isOn(g.a); g.rgb = g.on ? "251,146,60" : "125,211,252"; g.tip = `${when(g.a)} · ${D1(g.b - g.a)}`; });
+      return { name: this._sensorName(x), segs };
+    }).filter((x) => x.segs.length).sort((a, b) => b.segs.length - a.segs.length), ops = rows.flatMap((x) => x.segs);
+
+    const out = [ins((on ? t("v_sum", { t: D1(on), r, p: pct(on / seen) }) : t("v_sum0", { r })) + (TR.length ? t("v_trig", { n: TR.length, when: when(lastT.a) }) : t("v_calm")) + (week && nights.length && safe ? t("v_nights", { a: safe, n: nights.length }) : "") + (usual ? t("v_usual", { m: ml(fav[0]).toLowerCase(), t: usual }) : ""))];
+    const K = (ic, l, v, s, c) => ({ l: [icN(ic, 14, c), ` ${l}`], v, s, c });
+    const kpi = stats([
+      K("shield", t("v_time"), D1(on), t("v_of", { p: pct(on / seen) }), RGB.armed),
+      K(fav ? MODES[fav[0]].ic : "disarm", t("v_n"), String(ARM.length), fav ? t("v_most", { m: ml(fav[0]).toLowerCase() }) : "", fav ? MRGB[fav[0]] : RGB.off),
+      K("alert", t("v_alarms"), String(TR.length), TR.length ? when(lastT.a) : t("v_none"), TR.length ? RGB.triggered : RGB.armed),
+      week && nights.length ? K("night", t("v_night"), `${safe} / ${nights.length}`, pct(safe / nights.length), MRGB.night) : null,
+      long ? K(MODES[long.mode].ic, t("v_long"), D1(long.b - long.a), `${ml(long.mode)} · ${when(long.a)}`, MRGB[long.mode]) : null,
+      usual ? K(MODES[fav[0]].ic, t("v_hour"), usual, ml(fav[0]), MRGB[fav[0]]) : null,
+      boss ? K("disarm", t("v_who"), boss[0], t("v_times", { n: boss[1] }), RGB.disarming) : null,
+      O.length ? K("home", t("v_ops"), String(ops.length), t("v_opa", { n: ops.filter((g) => g.on).length }), "125,211,252") : null,
+    ]);
+    kpi.style.gridTemplateColumns = `repeat(auto-fit,minmax(max(130px,${kpi.childElementCount % 4 ? 31 : 23}%),1fr))`; // no lonely tile in the last row
+    out.push(box("", kpi));
+
+    // The week as a timetable: a row per day, midnight to midnight
+    const used = [...new Set(ON.map((g) => g.mode))], keys = (all = true) => leg([...used.map((m) => [`rgb(${MRGB[m]})`, ml(m), "blk"]), ...(all && TR.length ? [[`rgb(${RGB.triggered})`, t("v_went"), "blk"]] : [])]);
+    const name = (g) => (g.mode ? ml(g.mode) : g.kind === "triggered" ? t("v_went") : t(g.kind === "pending" ? "st_pending" : "sh_arming"));
+    const seg = (g, off = 0) => ({ a: g.a + off, b: g.b + off, rgb: g.rgb, tip: `${name(g)} · ${clock(g.a)} – ${g.b >= t1 - 1000 ? t("v_now") : clock(g.b)} · ${D1(g.b - g.a)}` }), COL = L.filter((g) => g.rgb), ref = day(t1);
+    if (week) out.push(box(t("v_day"), lanes({ t0: ref, t1: ref + DAY, lh: k === "30d" ? 19 : 28, rows: days.map(([a, b]) => ({ name: cap(dl(a, { weekday: "short", day: "numeric" })), segs: cut(COL, a, b).map((g) => seg(g, ref - a)) })) }), keys()));
+    else out.push(box(t("v_line"), lanes({ t0, t1, rows: [{ name: this._name(id), segs: COL.map((g) => seg(g)) }] }), keys()));
+    if (all.length > 1) out.push(box(t("v_areas"), lanes({ t0, t1, rows: all.map((x) => ({ name: this._name(x), segs: (G[x] || []).filter((g) => g.rgb).map((g) => seg(g)) })) }), keys()));
+    if (week && on) {
+      const hrs = (x) => new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(x);
+      out.push(box(t("v_hours"), bars({ rgb: RGB.armed, fmt: (v) => `${hrs(v)} h`, cats: days.slice().reverse().map(([a, b]) => {
+        const c = cut(ON, a, b), parts = used.map((m) => [sumOf(c.filter((g) => g.mode === m)) / HR, MRGB[m]]).filter((p) => p[0] > 0.01);
+        return { l: dl(a, k === "7d" ? { weekday: "short" } : { day: "numeric" }), v: sumOf(c) / HR, parts, tip: `${cap(dl(a, { weekday: "long", day: "numeric" }))} · ${D1(sumOf(c))}` };
+      }) }), keys(false)));
+      const at = (list, q) => list.filter((g) => new Date(g.a).getHours() === q).length, OFF = EV.filter((g) => g.kind === "off");
+      if (EV.length > 3) out.push(box(t("v_rout"), bars({ h: 150, rgb: RGB.armed, fmt: (v) => String(v), cats: Array.from({ length: 24 }, (_, q) => {
+        const a = at(ARM, q), b = at(OFF, q), h0 = ref + q * HR;
+        return { l: String(q), v: a + b, parts: [[a, RGB.armed], [b, RGB.disarming]].filter((p) => p[0]), tip: `${clock(h0)} · ${t("v_arm")}: ${a} · ${t("v_disarm")}: ${b}` };
+      }) }), leg([[`rgb(${RGB.armed})`, t("v_arm"), "blk"], [`rgb(${RGB.disarming})`, t("v_disarm"), "blk"]])));
+    }
+
+    if (O.length) {
+      out.push(rows.length ? box(t("v_doors"), lanes({ t0, t1, rows: rows.slice(0, 10) }), leg([["rgb(125,211,252)", t("v_o"), "blk"], ["rgb(251,146,60)", t("v_oa"), "blk"]])) : box(t("v_doors"), SHV.E("div", "empty", t("v_dnone", { n: O.length, r }))));
+    }
+    if (EV.length) {
+      out.push(box(t("v_act"), list(EV.slice(-15).reverse().map((g) => {
+        const c = g.mode ? MRGB[g.mode] : g.kind === "triggered" ? RGB.triggered : RGB.off;
+        return { icon: icN(g.mode ? MODES[g.mode].ic : g.kind === "triggered" ? "alert" : "disarm", 18, c, 34), b: g.mode ? t("st_armed", { m: ml(g.mode) }) : g.kind === "triggered" ? t("v_went") : t("st_off"), s: [when(g.a), g.who].filter(Boolean).join(" · "), v: D1(g.b - g.a), c };
+      }))));
+    }
+    return out;
+  }
 }
 
 /* =====================================================================
- * Dialog: full view opened from the compact or medium layouts
+ * Dialog: the keypad, opened from the layouts without room for it
  * ===================================================================== */
 const DLG_CSS = `
 :host{position:fixed;inset:0;z-index:10000;display:block}
@@ -1052,6 +1270,7 @@ const eSchema = (lg) => {
       { name: "exit_delay", selector: { number: { min: 0, max: 600, step: 1, mode: "box", unit_of_measurement: "s" } } },
       { name: "entry_delay", selector: { number: { min: 0, max: 600, step: 1, mode: "box", unit_of_measurement: "s" } } },
     ] },
+    { name: "tap_action", selector: SHV.tapSel(lg) },
     { name: "show_areas", selector: { boolean: {} } },
     { name: "theme", selector: SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
     { name: "language", selector: SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
@@ -1078,7 +1297,7 @@ const ED_CSS = `
 .o svg rect:first-child{fill:color-mix(in srgb,var(--primary-text-color) 6%,transparent);stroke:color-mix(in srgb,var(--primary-text-color) 30%,transparent);stroke-width:1}
 .o .a{fill:#34D399}.o .t{fill:color-mix(in srgb,var(--primary-text-color) 45%,transparent)}.o .b{fill:color-mix(in srgb,var(--primary-text-color) 16%,transparent)}
 `;
-const ED_DEF = { language: "auto", layout: "medium", show_areas: true, animations: "auto", theme: "auto" };
+const ED_DEF = { tap_action: "fullscreen", language: "auto", layout: "medium", show_areas: true, animations: "auto", theme: "auto" };
 class AlarmWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }

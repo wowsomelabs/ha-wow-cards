@@ -38,7 +38,8 @@
       lg_sun: "Sun", lg_grid: "Grid", lg_off: "Off-peak", lg_peak: "Peak", lg_flat: "Standard", r_src: "Where it came from", s_avg: "Average price", r_batp: ", <b>{p}</b> from the battery", bat: "{p} from the battery", src_at: "{e} at {p}", l_battery_discharge_entity: "Home battery, discharging power (to know what it gives the car)", l_battery_power_entity: "Or home battery with a sign (+ charging)", l_battery_power_invert: "Invert the battery sign", l_battery_price: "Price of a kWh from the battery (empty: the off-peak price)", per100: "/100 km",
       c_start: "Charge now", c_stop: "Stop charging", c_sure: "Sure? Tap again", c_limit: "Charge limit", c_amps: "Charging current", c_dec: "Lower {w}", c_inc: "Raise {w}",
       n_lock: "Lock", n_sentry: "Sentry mode", n_in: "Inside", n_out: "Outside", n_odo: "Odometer", v_on: "On", v_off: "Off",
-      l_entity: "Battery level of the car", l_charger: "Charger, any of its entities (empty: found on its own)", l_power_meter: "Meter that shows the charging power live (empty: the charger's own)", l_fuel_consumption: "Petrol car to compare: litres per 100 km", l_fuel_price: "Petrol price per litre", l_battery_capacity: "Battery in kWh (empty: estimated)", l_charge_power: "Charging power in kW (empty: 7)", l_color: "Paint colour (empty: grey)",
+      l_entity: "Battery level of the car", l_charger: "Charger, any of its entities (empty: found on its own)", l_power_meter: "Meter that shows the charging power live (empty: the charger's own)", l_fuel_consumption: "Petrol car to compare: litres per 100 km", l_fuel_price: "Petrol price per litre", l_battery_capacity: "Battery in kWh (empty: estimated)", l_charge_power: "Charging power in kW (empty: 7)",
+      e_car: "Car", e_auto: "Automatic", e_saloon: "Saloon|like a Model 3", e_suv: "SUV|like a Model Y", e_compact: "Compact|any electric car", e_paint: "Paint", e_colors: "Grey|White|Silver|Black|Blue|Red|Green|Orange|Another colour",
       card_desc: "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail.",
     },
     es: {
@@ -54,7 +55,8 @@
       lg_sun: "Sol", lg_grid: "Red", lg_off: "Valle", lg_peak: "Punta", lg_flat: "Llano", r_src: "De dónde vino", s_avg: "Precio medio", r_batp: ", <b>{p}</b> de la batería", bat: "{p} de la batería", src_at: "{e} a {p}", l_battery_discharge_entity: "Batería de casa, potencia de descarga (para saber cuánto le da al coche)", l_battery_power_entity: "O batería de casa con signo (+ carga)", l_battery_power_invert: "Invertir signo de la batería", l_battery_price: "Precio del kWh de la batería (vacío: el del valle)", per100: "/100 km",
       c_start: "Cargar ahora", c_stop: "Parar la carga", c_sure: "¿Seguro? Toca otra vez", c_limit: "Límite de carga", c_amps: "Intensidad de carga", c_dec: "Bajar {w}", c_inc: "Subir {w}",
       n_lock: "Cerradura", n_sentry: "Modo centinela", n_in: "Dentro", n_out: "Fuera", n_odo: "Cuentakilómetros", v_on: "Activado", v_off: "Desactivado",
-      l_entity: "Nivel de batería del coche", l_charger: "Cargador, cualquiera de sus entidades (vacío: lo encuentra solo)", l_power_meter: "Medidor que da la potencia de carga en directo (vacío: el del cargador)", l_fuel_consumption: "Coche de gasolina con el que comparar: litros cada 100 km", l_fuel_price: "Precio de la gasolina por litro", l_battery_capacity: "Batería en kWh (vacío: estimada)", l_charge_power: "Potencia de carga en kW (vacío: 7)", l_color: "Color de la pintura (vacío: gris)",
+      l_entity: "Nivel de batería del coche", l_charger: "Cargador, cualquiera de sus entidades (vacío: lo encuentra solo)", l_power_meter: "Medidor que da la potencia de carga en directo (vacío: el del cargador)", l_fuel_consumption: "Coche de gasolina con el que comparar: litros cada 100 km", l_fuel_price: "Precio de la gasolina por litro", l_battery_capacity: "Batería en kWh (vacío: estimada)", l_charge_power: "Potencia de carga en kW (vacío: 7)",
+      e_car: "Coche", e_auto: "Automático", e_saloon: "Berlina|tipo Model 3", e_suv: "SUV|tipo Model Y", e_compact: "Compacto|cualquier eléctrico", e_paint: "Pintura", e_colors: "Gris|Blanco|Plata|Negro|Azul|Rojo|Verde|Naranja|Otro color",
       card_desc: "Tu coche eléctrico en vivo: el nivel de la batería, la energía que entra del sol o de la red, cuándo estará lleno y cuánto cuesta, y cada carga al detalle.",
     },
     ca: {
@@ -70,7 +72,8 @@
       lg_sun: "Sol", lg_grid: "Xarxa", lg_off: "Vall", lg_peak: "Punta", lg_flat: "Pla", r_src: "D'on va venir", s_avg: "Preu mitjà", r_batp: ", <b>{p}</b> de la bateria", bat: "{p} de la bateria", src_at: "{e} a {p}", l_battery_discharge_entity: "Bateria de casa, potència de descàrrega (per saber quant dona al cotxe)", l_battery_power_entity: "O bateria de casa amb signe (+ càrrega)", l_battery_power_invert: "Invertir el signe de la bateria", l_battery_price: "Preu del kWh de la bateria (buit: el de la vall)", per100: "/100 km",
       c_start: "Carregar ara", c_stop: "Aturar la càrrega", c_sure: "Segur? Toca un altre cop", c_limit: "Límit de càrrega", c_amps: "Intensitat de càrrega", c_dec: "Abaixar {w}", c_inc: "Pujar {w}",
       n_lock: "Pany", n_sentry: "Mode sentinella", n_in: "A dins", n_out: "A fora", n_odo: "Comptaquilòmetres", v_on: "Activat", v_off: "Desactivat",
-      l_entity: "Nivell de bateria del cotxe", l_charger: "Carregador, qualsevol de les seves entitats (buit: el troba sol)", l_power_meter: "Mesurador que dona la potència de càrrega en directe (buit: el del carregador)", l_fuel_consumption: "Cotxe de gasolina amb què comparar: litres cada 100 km", l_fuel_price: "Preu de la gasolina per litre", l_battery_capacity: "Bateria en kWh (buit: estimada)", l_charge_power: "Potència de càrrega en kW (buit: 7)", l_color: "Color de la pintura (buit: gris)",
+      l_entity: "Nivell de bateria del cotxe", l_charger: "Carregador, qualsevol de les seves entitats (buit: el troba sol)", l_power_meter: "Mesurador que dona la potència de càrrega en directe (buit: el del carregador)", l_fuel_consumption: "Cotxe de gasolina amb què comparar: litres cada 100 km", l_fuel_price: "Preu de la gasolina per litre", l_battery_capacity: "Bateria en kWh (buit: estimada)", l_charge_power: "Potència de càrrega en kW (buit: 7)",
+      e_car: "Cotxe", e_auto: "Automàtic", e_saloon: "Berlina|tipus Model 3", e_suv: "SUV|tipus Model Y", e_compact: "Compacte|qualsevol elèctric", e_paint: "Pintura", e_colors: "Gris|Blanc|Plata|Negre|Blau|Vermell|Verd|Taronja|Un altre color",
       card_desc: "El teu cotxe elèctric en viu: el nivell de la bateria, l'energia que entra del sol o de la xarxa, quan serà ple i quant costa, i cada càrrega al detall.",
     },
     de: {
@@ -86,7 +89,8 @@
       lg_sun: "Sonne", lg_grid: "Netz", lg_off: "Niedertarif", lg_peak: "Hochtarif", lg_flat: "Normaltarif", r_src: "Woher der Strom kam", s_avg: "Durchschnittspreis", r_batp: ", <b>{p}</b> aus dem Hausspeicher", bat: "{p} aus dem Hausspeicher", src_at: "{e} zu {p}", l_battery_discharge_entity: "Hausspeicher, Entladeleistung (was er dem Auto gibt)", l_battery_power_entity: "Oder Hausspeicher mit Vorzeichen (+ Laden)", l_battery_power_invert: "Vorzeichen des Speichers umkehren", l_battery_price: "Preis je kWh aus dem Speicher (leer: Niedertarif)", per100: "/100 km",
       c_start: "Jetzt laden", c_stop: "Laden stoppen", c_sure: "Sicher? Nochmal tippen", c_limit: "Ladelimit", c_amps: "Ladestrom", c_dec: "{w} senken", c_inc: "{w} erhöhen",
       n_lock: "Schloss", n_sentry: "Wächtermodus", n_in: "Innen", n_out: "Außen", n_odo: "Kilometerstand", v_on: "An", v_off: "Aus",
-      l_entity: "Akkustand des Autos", l_charger: "Wallbox, eine ihrer Entitäten (leer: wird gefunden)", l_power_meter: "Zähler mit der Ladeleistung in Echtzeit (leer: der der Wallbox)", l_fuel_consumption: "Benziner zum Vergleich: Liter pro 100 km", l_fuel_price: "Benzinpreis pro Liter", l_battery_capacity: "Akku in kWh (leer: geschätzt)", l_charge_power: "Ladeleistung in kW (leer: 7)", l_color: "Lackfarbe (leer: grau)",
+      l_entity: "Akkustand des Autos", l_charger: "Wallbox, eine ihrer Entitäten (leer: wird gefunden)", l_power_meter: "Zähler mit der Ladeleistung in Echtzeit (leer: der der Wallbox)", l_fuel_consumption: "Benziner zum Vergleich: Liter pro 100 km", l_fuel_price: "Benzinpreis pro Liter", l_battery_capacity: "Akku in kWh (leer: geschätzt)", l_charge_power: "Ladeleistung in kW (leer: 7)",
+      e_car: "Auto", e_auto: "Automatisch", e_saloon: "Limousine|wie ein Model 3", e_suv: "SUV|wie ein Model Y", e_compact: "Kompaktwagen|jedes E-Auto", e_paint: "Lack", e_colors: "Grau|Weiß|Silber|Schwarz|Blau|Rot|Grün|Orange|Andere Farbe",
       card_desc: "Dein Elektroauto lebendig: der Akkustand, Energie von der Sonne oder aus dem Netz, wann er voll ist und was es kostet, und jede Ladung im Detail.",
     },
     nl: {
@@ -102,7 +106,8 @@
       lg_sun: "Zon", lg_grid: "Net", lg_off: "Daltarief", lg_peak: "Piektarief", lg_flat: "Normaal tarief", r_src: "Waar het vandaan kwam", s_avg: "Gemiddelde prijs", r_batp: ", <b>{p}</b> uit de thuisbatterij", bat: "{p} uit de thuisbatterij", src_at: "{e} voor {p}", l_battery_discharge_entity: "Thuisbatterij, ontlaadvermogen (wat die aan de auto geeft)", l_battery_power_entity: "Of thuisbatterij met teken (+ laden)", l_battery_power_invert: "Teken van de batterij omkeren", l_battery_price: "Prijs per kWh uit de batterij (leeg: het daltarief)", per100: "/100 km",
       c_start: "Nu laden", c_stop: "Laden stoppen", c_sure: "Zeker? Tik nog eens", c_limit: "Laadlimiet", c_amps: "Laadstroom", c_dec: "{w} lager", c_inc: "{w} hoger",
       n_lock: "Slot", n_sentry: "Schildwachtmodus", n_in: "Binnen", n_out: "Buiten", n_odo: "Kilometerstand", v_on: "Aan", v_off: "Uit",
-      l_entity: "Batterijniveau van de auto", l_charger: "Laadpaal, een van zijn entiteiten (leeg: zelf gevonden)", l_power_meter: "Meter met het actuele laadvermogen (leeg: die van de laadpaal)", l_fuel_consumption: "Benzineauto om mee te vergelijken: liter per 100 km", l_fuel_price: "Benzineprijs per liter", l_battery_capacity: "Batterij in kWh (leeg: geschat)", l_charge_power: "Laadvermogen in kW (leeg: 7)", l_color: "Lakkleur (leeg: grijs)",
+      l_entity: "Batterijniveau van de auto", l_charger: "Laadpaal, een van zijn entiteiten (leeg: zelf gevonden)", l_power_meter: "Meter met het actuele laadvermogen (leeg: die van de laadpaal)", l_fuel_consumption: "Benzineauto om mee te vergelijken: liter per 100 km", l_fuel_price: "Benzineprijs per liter", l_battery_capacity: "Batterij in kWh (leeg: geschat)", l_charge_power: "Laadvermogen in kW (leeg: 7)",
+      e_car: "Auto", e_auto: "Automatisch", e_saloon: "Sedan|zoals een Model 3", e_suv: "SUV|zoals een Model Y", e_compact: "Compact|elke elektrische auto", e_paint: "Lak", e_colors: "Grijs|Wit|Zilver|Zwart|Blauw|Rood|Groen|Oranje|Andere kleur",
       card_desc: "Je elektrische auto levend: het batterijniveau, energie van de zon of het net, wanneer hij vol is en wat het kost, en elke laadbeurt in detail.",
     },
     "zh-Hans": {
@@ -118,7 +123,8 @@
       lg_sun: "太阳能", lg_grid: "电网", lg_off: "谷电", lg_peak: "峰电", lg_flat: "平电", r_src: "电能来源", s_avg: "平均电价", r_batp: "，<b>{p}</b> 来自家用电池", bat: "{p} 来自家用电池", src_at: "{e}，{p}", l_battery_discharge_entity: "家用电池放电功率（用于计算供给车辆的电量）", l_battery_power_entity: "或带正负号的家用电池功率（正为充电）", l_battery_power_invert: "反转电池正负号", l_battery_price: "家用电池每 kWh 价格（留空：谷电价格）", per100: "/100 公里",
       c_start: "立即充电", c_stop: "停止充电", c_sure: "确定吗？再点一次", c_limit: "充电上限", c_amps: "充电电流", c_dec: "降低{w}", c_inc: "提高{w}",
       n_lock: "车锁", n_sentry: "哨兵模式", n_in: "车内", n_out: "车外", n_odo: "里程", v_on: "开", v_off: "关",
-      l_entity: "车辆电量", l_charger: "充电桩的任一实体（留空：自动查找）", l_power_meter: "实时充电功率表（留空：使用充电桩自带的）", l_fuel_consumption: "对比的汽油车：每 100 公里升数", l_fuel_price: "每升汽油价格", l_battery_capacity: "电池容量 kWh（留空：估算）", l_charge_power: "充电功率 kW（留空：7）", l_color: "车漆颜色（留空：灰色）",
+      l_entity: "车辆电量", l_charger: "充电桩的任一实体（留空：自动查找）", l_power_meter: "实时充电功率表（留空：使用充电桩自带的）", l_fuel_consumption: "对比的汽油车：每 100 公里升数", l_fuel_price: "每升汽油价格", l_battery_capacity: "电池容量 kWh（留空：估算）", l_charge_power: "充电功率 kW（留空：7）",
+      e_car: "车型", e_auto: "自动", e_saloon: "轿车|类似 Model 3", e_suv: "SUV|类似 Model Y", e_compact: "紧凑型|任何电动车", e_paint: "车漆", e_colors: "灰色|白色|银色|黑色|蓝色|红色|绿色|橙色|其他颜色",
       card_desc: "生动呈现你的电动车：电池电量，电能来自太阳或电网，何时充满、花费多少，每次充电的细节。",
     },
   };
@@ -276,14 +282,59 @@
     return `${i * 10}%{opacity:${i % 10 ? 1 : 0};transform:translate(${(((x - 12) / 24) * 100 - 50).toFixed(0)}%,${(((y - 14) / 8) * 100 - 50).toFixed(0)}%) rotate(${((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI).toFixed(0)}deg)}`;
   }).join("");
 
-  function art() {
-    const wrap = el("div", "art");
+  /*
+   * The bodies. The saloon is the drawing as it is; the others bend it, point by point (f), and change its details:
+   * zoom (about the charging port, so the cable always reaches it), clad (dark arches and sills), metal (a painted
+   * roof, not glass), wheel (its size), spokes, and their own lights.
+   */
+  const ease = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+  const BODIES = {
+    saloon: {},
+    // A tall family car: a long, high roof, a short bonnet and dark arches
+    suv: { zoom: 0.93, len: 0.93, clad: true, wheel: 1.07, f: (x, y) => { const up = ease(-y, -168, -84), back = ease(-x, -330, -200); return [x + 8 * up * back + 16 * up * ease(x, 520, 600) * ease(-x, -720, -640), y - up * (30 - 6 * back - 13 * ease(x, 600, 740))]; } },
+    // A short city car: upright tail, a painted roof, short overhangs
+    compact: {
+      zoom: 0.96, len: 0.87, metal: true, spokes: 5, axle: -34, pack: 0.86,
+      f: (x, y) => { const up = ease(-y, -165, -90), back = ease(-x, -340, -190); return [x - 34 * ease(x, 430, 612) - 16 * ease(x, 735, 782) + up * (20 * back + 20 * ease(x, 500, 610) * ease(-x, -735, -650)), y - up * (20 + 13 * back - 2 * ease(x, 600, 740))]; },
+      tail: ["M171 118C178 118 186 122 192 130L196 166C188 168 180 164 176 156C172 144 170 130 171 118Z", "M176 124C178 138 182 150 188 160"],
+    },
+  };
+  /* The body for a car: the one chosen, else by its device (Tesla says its model, or its serial number does), else the saloon. */
+  function bodyOf(c, d) {
+    if (BODIES[c?.body]) return c.body;
+    const w = `${d?.manufacturer || ""} ${d?.model || ""} ${d?.model_id || ""}`.toLowerCase(), vin = /^(?:5YJ|7SA|LRW|XP7|SFZ)([3YSXC])/i.exec(d?.serial_number || "")?.[1]?.toUpperCase();
+    if (/model\s*[yx]\b/.test(w) || vin === "Y" || vin === "X") return "suv";
+    if (/tesla|model\s*[3s]\b/.test(w) || vin) return "saloon";
+    return /audi|bmw|byd|citro|cupra|dacia|fiat|ford|honda|hyundai|jaguar|kia|leapmotor|lexus|mazda|mercedes|\bmg\b|mini|nissan|opel|peugeot|polestar|porsche|renault|seat|skoda|škoda|smart|subaru|toyota|volkswagen|volvo|vauxhall|xpeng|zeekr/.test(w) ? "compact" : "saloon";
+  }
+  const carOf = (h, c) => h.devices?.[h.entities?.[c.entity]?.device_id];
+  /* A path with its points moved by f; relative pieces (handles, small arcs) keep their shape. */
+  function bend(d, f) {
+    if (!f) return d;
+    let x = 0, y = 0;
+    const r = (p) => p.map((v) => v.toFixed(1)).join(" ");
+    return d.replace(/([A-Za-z])([^A-Za-z]*)/g, (all, c, rest) => {
+      if (!"MLCQHV".includes(c)) return all;
+      const n = (rest.match(/-?[\d.]+/g) || []).map(Number);
+      if (c === "H") { x = n[0]; return `L${r(f(x, y))}`; }
+      if (c === "V") { y = n[0]; return `L${r(f(x, y))}`; }
+      let out = c;
+      for (let i = 0; i < n.length; i += 2) { [x, y] = [n[i], n[i + 1]]; out += `${i ? " " : ""}${r(f(x, y))}`; }
+      return out;
+    });
+  }
+
+  function art(kind) {
+    const B = BODIES[kind] || BODIES.saloon;
+    const wrap = el("div", `art b-${kind}`);
     const s = sv("svg", { viewBox: "12 14 790 330", "aria-hidden": "true" });
     wrap.append(s);
     const defs = sv("defs", {}, s);
     const mix = (n, c) => `color-mix(in srgb,var(--paint) ${n}%,${c})`;
     const grad = (id, x2, y2, ...stops) => { const g = sv("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); stops.forEach(([o, c, a = 1]) => sv("stop", { offset: o, style: `stop-color:${c};stop-opacity:${a}` }, g)); };
     const P = (g, d, cls, at) => sv("path", { d, class: cls, ...at }, g);
+    const at = (x, y) => { const [cx, cy] = B.f ? B.f(x, y) : [x, y]; return { cx, cy }; };
+    const K = (g, d, cls, at) => P(g, bend(d, B.f), cls, at); // a piece of the body
     const clip = (id, d) => P(sv("clipPath", { id }, defs), d);
     // Metallic paint in the car's own colour: bright at the shoulder, dark at the sill.
     grad("pt", 0, 1, [0, mix(40, "#fff")], [0.5, mix(80, "#fff")], [0.68, "var(--paint)"], [1, mix(38, "#05060a")]);
@@ -302,67 +353,71 @@
     const ROOF = "M210 108C206 96 212 86 224 78C300 46 370 37.5 420 37.5C500 38.5 545 58 603 90C625 100 640 115 642 124C638 138 630 146 622 150C600 140 560 108 528 97C490 86 450 83 410 83C350 84 300 96 262 107C240 113 220 113 210 108Z";
     const HOOD = "M607 91C660 93 695 99 713 110C745 125 768 148 777 170C750 171 722 158 690 154C665 151 645 153 628 150C643 138 645 125 640 115C630 102 618 95 607 91Z";
     const DECK = "M168 112C166 97 176 88 190 84L226 77C212 86 205 97 210 108C222 114 240 113 262 107C240 122 215 136 195 140C180 138 169 125 168 112Z";
-    clip("cb", BODY); clip("cd", SIDE); clip("cr", ROOF);
+    for (const [id, d] of [["cb", BODY], ["cd", SIDE], ["cr", ROOF]]) clip(id, bend(d, B.f));
 
     // The floor: light under the car in the energy's colour, its shadow, and car and post reflected.
-    sv("ellipse", { cx: 474, cy: 266, rx: 320, ry: 16, class: "ug", filter: "url(#b13)" }, s);
+    const len = B.len || 1, fit = len < 1 ? { transform: `translate(${172 * (1 - len)} 0) scale(${len} 1)` } : {};
+    sv("ellipse", { cx: 474, cy: 266, rx: 320, ry: 16, class: "ug", filter: "url(#b13)", ...fit }, s);
     const mir = (id, m, y) => sv("use", { href: `#${id}`, transform: `matrix(1 0 0 -1 0 ${y})` }, sv("g", { mask: `url(#${m})`, class: "refl" }, s));
     mir("car", "mk", 553); mir("post", "mp", 436);
-    P(s, "M200 240L240 268L330 278H640L740 266L772 236Z", "sh", { filter: "url(#b7)" });
-    const car = sv("g", { id: "car" }, s);
-    P(car, "M225 180H345V262H262ZM612 180H738L712 262H612ZM330 246H630L622 262H345Z", "k");
+    P(s, "M200 240L240 268L330 278H640L740 266L772 236Z", "sh", { filter: "url(#b7)", ...fit });
+    const car = sv("g", { transform: B.zoom ? `translate(${172 * (1 - B.zoom)} ${277 * (1 - B.zoom)}) scale(${B.zoom})` : "" }, sv("g", { id: "car" }, s));
+    K(car, "M225 180H345V262H262ZM612 180H738L712 262H612ZM330 246H630L622 262H345Z", "k");
 
     // The body: paint, then light and shade in soft layers that stay inside it.
-    P(car, BODY, "pt");
+    K(car, BODY, "pt");
     const b = sv("g", { "clip-path": "url(#cb)" }, car);
-    const soft = (d, w, o, f = 2, c = "wl") => P(b, d, c, { "stroke-width": w, opacity: o, ...(f ? { filter: `url(#b${f})` } : {}) });
-    P(b, "M150 182C230 172 260 176 330 184C420 176 520 186 600 188C660 176 720 190 790 204V270H150Z", "k", { opacity: 0.4, filter: "url(#b7)" });
+    const soft = (d, w, o, f = 2, c = "wl") => K(b, d, c, { "stroke-width": w, opacity: o, ...(f ? { filter: `url(#b${f})` } : {}) });
+    K(b, "M150 182C230 172 260 176 330 184C420 176 520 186 600 188C660 176 720 190 790 204V270H150Z", "k", { opacity: 0.4, filter: "url(#b7)" });
     soft("M300 146C400 158 500 164 604 166C650 158 690 160 722 172", 9, 0.55);
     soft("M222 176C240 160 270 152 300 158", 16, 0.35, 7);
     soft("M352 226C440 233 540 235 612 231", 3, 0.35);
-    P(b, "M340 240H621V252H340Z", "k", { opacity: 0.5 });
+    K(b, "M340 240H621V252H340Z", "k", { opacity: 0.5 });
     soft("M232 236C236 200 264 181 292 182C324 184 341 210 343 250M619 250C620 206 648 182 680 183C710 184 730 208 732 246", 2, 0.2, 0);
     soft("M165 200C180 222 205 234 236 240", 9, 0.5, 2, "kl");
-    P(b, "M738 230C756 228 772 221 784 212V219C770 228 755 234 737 236Z", "k", { opacity: 0.6 });
+    K(b, "M738 230C756 228 772 221 784 212V219C770 228 755 234 737 236Z", "k", { opacity: 0.6 });
     soft("M738 224C755 222 772 214 784 204M736 240C755 238 772 230 784 222", 1.6, 0.35, 0);
 
     // Bonnet and boot lid; open, they lift over a dark gap with an orange edge.
-    P(car, DECK, "dk"); P(car, HOOD, "hd");
-    P(car, "M169 112C171 126 182 137 195 140M634 151C665 152 690 155 712 163C735 171 755 173 777 170", "seam");
-    P(car, "M171 104C174 94 182 89 192 86L222 79", "wl", { "stroke-width": 2, opacity: 0.7, filter: "url(#b2)" });
-    P(car, "M660 106C700 114 733 136 752 156", "wl", { "stroke-width": 7, opacity: 0.35, filter: "url(#b7)" });
+    K(car, DECK, "dk"); K(car, HOOD, "hd");
+    K(car, "M169 112C171 126 182 137 195 140M634 151C665 152 690 155 712 163C735 171 755 173 777 170", "seam");
+    K(car, "M171 104C174 94 182 89 192 86L222 79", "wl", { "stroke-width": 2, opacity: 0.7, filter: "url(#b2)" });
+    K(car, "M660 106C700 114 733 136 752 156", "wl", { "stroke-width": 7, opacity: 0.35, filter: "url(#b7)" });
     // The glass roof, from the boot to the bonnet, with the sky along its edge and the painted arch below.
-    P(car, ROOF, "gl");
+    K(car, ROOF, B.metal ? "dk" : "gl");
     const r = sv("g", { "clip-path": "url(#cr)" }, car);
-    P(r, "M505 45L528 100", "kl", { "stroke-width": 14, opacity: 0.5 });
-    P(r, "M225 84C300 52 370 44 420 44C495 45 540 62 600 94", "wl", { "stroke-width": 9, opacity: 0.4, filter: "url(#b2)" });
-    P(r, "M560 74C600 94 622 112 630 128L618 142C600 122 580 98 548 80ZM330 52L372 45L340 92L290 98Z", "w", { opacity: 0.08 });
-    P(car, "M607 91C628 100 643 114 643 125C640 138 632 146 624 150", "kl", { "stroke-width": 3.5 });
-    P(car, "M262 109C300 97 350 86 410 85.5C450 85 490 88 528 99C560 111 598 142 618 152", "rail");
+    if (B.metal) K(r, "M506 20L530 102L560 170H700V20ZM190 20H236L222 74L214 130H190Z", "gl"); // windscreen and rear window
+    K(r, "M505 45L528 100", "kl", { "stroke-width": 14, opacity: 0.5 });
+    K(r, "M225 84C300 52 370 44 420 44C495 45 540 62 600 94", "wl", { "stroke-width": 9, opacity: 0.4, filter: "url(#b2)" });
+    K(r, "M560 74C600 94 622 112 630 128L618 142C600 122 580 98 548 80ZM330 52L372 45L340 92L290 98Z", "w", { opacity: 0.08 });
+    K(car, "M607 91C628 100 643 114 643 125C640 138 632 146 624 150", "kl", { "stroke-width": 3.5 });
+    K(car, "M262 109C300 97 350 86 410 85.5C450 85 490 88 528 99C560 111 598 142 618 152", "rail");
     // The side windows: the light of the far side, seats, steering wheel and pillars behind tinted glass.
-    P(car, SIDE, "wn");
+    K(car, SIDE, "wn");
     const g = sv("g", { "clip-path": "url(#cd)" }, car);
-    P(g, "M348 104L414 98V118L392 122L372 104ZM462 100L505 108L520 120H462Z", "far");
-    P(g, "M320 106C334 104 342 110 346 122L362 142L330 140C324 128 318 116 320 106ZM370 143C376 135 398 134 406 141L404 150H370ZM440 104C452 106 460 124 464 146L470 156H448C444 140 438 120 440 104ZM474 150C482 140 506 140 514 146L516 156H474Z", "seat");
-    P(g, "M524 128a10 12-20 1 1-4 20", "kl", { "stroke-width": 3 });
-    const wr = P(g, "M257 90H417L441 160H257Z", "win"), wf = P(g, "M437 88H600V160H456Z", "win");
-    P(g, "M417 88H437L456 154H441ZM311 100L319 99L318 140H306Z", "k");
-    P(g, "M270 112L330 94L300 140ZM480 90L520 104L494 156H462Z", "w", { opacity: 0.07 });
+    K(g, "M348 104L414 98V118L392 122L372 104ZM462 100L505 108L520 120H462Z", "far");
+    K(g, "M320 106C334 104 342 110 346 122L362 142L330 140C324 128 318 116 320 106ZM370 143C376 135 398 134 406 141L404 150H370ZM440 104C452 106 460 124 464 146L470 156H448C444 140 438 120 440 104ZM474 150C482 140 506 140 514 146L516 156H474Z", "seat");
+    K(g, "M524 128a10 12-20 1 1-4 20", "kl", { "stroke-width": 3 });
+    const wr = K(g, "M257 90H417L441 160H257Z", "win"), wf = K(g, "M437 88H600V160H456Z", "win");
+    K(g, "M417 88H437L456 154H441ZM311 100L319 99L318 140H306Z", "k");
+    K(g, "M270 112L330 94L300 140ZM480 90L520 104L494 156H462Z", "w", { opacity: 0.07 });
     // Seams, handles, mirror.
-    P(car, "M303 138L296 155C305 172 318 184 326 196C340 218 354 232 378 239M442 151L448 180L447 246M598 154C604 166 606 180 604 200L600 244", "seam");
-    P(car, "M304.5 138L297.5 155C306 172 319 184 327 196M443.5 151L449.5 180L448.5 246M599.5 154C605.5 166 607.5 180 605.5 200", "wl", { "stroke-width": 0.8, opacity: 0.22 });
-    P(car, "M319 161h20q6 0 7 4h-22q-5 0-5-4zM458 166h20q6 0 7 4h-22q-5 0-5-4z", "k", { opacity: 0.85 });
+    K(car, "M303 138L296 155C305 172 318 184 326 196C340 218 354 232 378 239M442 151L448 180L447 246M598 154C604 166 606 180 604 200L600 244", "seam");
+    K(car, "M304.5 138L297.5 155C306 172 319 184 327 196M443.5 151L449.5 180L448.5 246M599.5 154C605.5 166 607.5 180 605.5 200", "wl", { "stroke-width": 0.8, opacity: 0.22 });
+    K(car, "M319 161h20q6 0 7 4h-22q-5 0-5-4zM458 166h20q6 0 7 4h-22q-5 0-5-4z", "k", { opacity: 0.85 });
     // Lights: dark lenses with a strip of light.
-    P(car, "M170 141C178 140 186 145 192 147L226 149C222 158 214 164 197 168C188 164 176 156 170 141Z", "k");
-    const TL = "M173 143C184 146 190 154 194 165", HL = "M722 181C738 178 754 176.5 771 176.5";
-    P(car, TL, "tl", { "stroke-width": 7, opacity: 0.6, filter: "url(#b2)" }); P(car, TL, "tl"); P(car, "M198 155L215 154.5L209 160L198 163Z", "tf");
-    P(car, "M716 181C730 177 750 174 775 174C773 183 762 189 748 190C736 190 726 187 716 181Z", "k");
-    P(car, HL, "hl hg", { filter: "url(#b7)" }); P(car, HL, "hl");
-    sv("circle", { cx: 752, cy: 183.5, r: 3, class: "len" }, car); sv("circle", { cx: 742, cy: 184, r: 2.4, class: "len", opacity: 0.6 }, car);
-    const sen = sv("circle", { cx: 617, cy: 184, r: 3, class: "sen" }, car);
+    K(car, B.tail?.[0] || "M170 141C178 140 186 145 192 147L226 149C222 158 214 164 197 168C188 164 176 156 170 141Z", "k");
+    const TL = B.tail?.[1] || "M173 143C184 146 190 154 194 165", HL = "M722 181C738 178 754 176.5 771 176.5";
+    K(car, TL, "tl", { "stroke-width": 7, opacity: 0.6, filter: "url(#b2)" }); K(car, TL, "tl"); if (!B.tail) K(car, "M198 155L215 154.5L209 160L198 163Z", "tf");
+    K(car, "M716 181C730 177 750 174 775 174C773 183 762 189 748 190C736 190 726 187 716 181Z", "k");
+    K(car, HL, "hl hg", { filter: "url(#b7)" }); K(car, HL, "hl");
+    sv("circle", { ...at(752, 183.5), r: 3, class: "len" }, car); sv("circle", { ...at(742, 184), r: 2.4, class: "len", opacity: 0.6 }, car);
+    const sen = sv("circle", { ...at(617, 184), r: 3, class: "sen" }, car);
+
+    if (B.clad) K(car, "M232 245C235 205 262 185 292 186C322 188 338 212 340 250H621C622 210 648 186 680 187C708 188 727 210 729 248", "clad");
 
     // The battery under the floor, as an X-ray: twelve cells that light up to its level, and the limit.
-    const pack = sv("g", { class: "pack" }, car);
+    const pack = sv("g", { class: "pack", ...(B.pack ? { transform: `translate(${346 * (1 - B.pack)} 0) scale(${B.pack} 1)` } : {}) }, car);
     P(pack, `M349 226l12-17h${PW + 4}l-11 17v10h-${PW + 5}z`, "pk");
     const cells = Array.from({ length: CELLS }, (_, i) => {
       const w = PW / CELLS, c = sv("g", { class: "cell" }, pack), x = PX + 0.5 + i * w;
@@ -372,17 +427,18 @@
     const lim = P(pack, "M0 239V226L12 207", "lim");
 
     // Doors, bonnet and boot when open: the gap they leave and the panel, swung out.
-    const open = (cls, d, lid = d) => { const o = sv("g", { class: cls }, car); P(o, d, "k"); P(o, lid, "pan"); return o; };
+    const open = (cls, d, lid = d) => { const o = sv("g", { class: cls }, car); K(o, d, "k"); K(o, lid, "pan"); return o; };
     const dr = open("door dr", "M305 136C340 141 400 146 441 150L448 180L447 238H376C354 232 340 218 326 196C318 184 305 172 296 155Z");
     const df = open("door df", "M443 150C500 153 560 156 597 157C604 168 606 180 604 200L601 238H448L449 180Z");
     const fr = open("lid frunk", HOOD), tr = open("lid trunk", DECK, "M222 80C208 64 188 50 166 45C160 50 160 58 166 63C184 70 200 84 210 104C214 96 218 88 222 80Z");
-    P(car, "M551 163C551 152 556 145 565 144C574 145 578 150 577 157C573 163 562 165 551 163Z", "dk mr");
+    K(car, "M551 163C551 152 556 145 565 144C574 145 578 150 577 157C573 163 562 165 551 163Z", "dk mr");
 
-    const wheels = [287, 677].map((x) => {
-      const w = sv("g", { class: "wh", transform: `translate(${x} 235)` }, car);
+    const wheels = [287, 677 + (B.axle || 0)].map((x) => {
+      const w = sv("g", { class: "wh", transform: `translate(${x} 235) scale(${B.wheel || 1})` }, car);
       const C = (rr, cls, at) => sv("circle", { r: rr, class: cls, ...at }, w);
       C(41, "k", { cx: -7, cy: -2 }); C(42, "tyre"); C(40, "ring"); C(34, "k"); C(32.5, "rim");
-      for (let k = 0; k < 7; k++) P(w, "M-2.5-8L-6-28Q0-32 8-28.5L2-8Z", "bl", { transform: `rotate(${(k * 360) / 7})` });
+      const N = B.spokes || 7;
+      for (let k = 0; k < N; k++) P(w, N < 7 ? "M-4-8L-11-28Q0-33 11-28L4-8Z" : "M-2.5-8L-6-28Q0-32 8-28.5L2-8Z", "bl", { transform: `rotate(${(k * 360) / N})` });
       C(8, "hub");
       return w;
     });
@@ -406,7 +462,10 @@
     const fx = el("div", "fx", wrap);
     el("i", "br", fx);
     for (let i = 0; i < 4; i++) el("i", "bead", fx).style.animationDelay = `calc(var(--spd) * ${-i / 4})`;
-    el("i", null, el("i", "sw", fx));
+    const sw = el("i", "sw", fx), z = B.zoom || 1, p = B.pack || 1;
+    el("i", null, sw);
+    // over the cells, wherever this body has them
+    if (z < 1) sw.style.cssText = `left:${((172 * (1 - z) + z * (346 * (1 - p) + 352 * p) - 12) / 7.9).toFixed(1)}%;top:${((277 * (1 - z) + z * 208 - 14) / 3.3).toFixed(1)}%;width:calc(${((PW * p * z) / 7.9).toFixed(1)}% * var(--lvl))`;
     return { svg: wrap, lim, wf, wr, df, dr, fr, tr, sen, wheels, cells, ring };
   }
 
@@ -455,6 +514,7 @@ ha-card,.stage{--rgb:${GREY};--acc:rgb(var(--rgb));--bat:${TEAL};--flow:${AMBER}
 .pan{fill:url(#pt);stroke:rgb(${ORANGE});stroke-width:2.5;transform-box:fill-box;transform-origin:100% 0;transition:transform .8s cubic-bezier(.4,1.3,.5,1)}
 .o .pan{transform:translate(-3px,5px) scaleX(.8) skewY(-7deg)}.frunk .pan{fill:url(#hd);transform-origin:0 0}.trunk .pan{fill:url(#dk);transform-origin:100% 100%;transform:rotate(-40deg)}
 .frunk.o .pan{transform:rotate(-24deg)}.trunk.o .pan{transform:none}
+.clad{fill:none;stroke:#15171b;stroke-width:9;stroke-linejoin:round}
 .tyre{fill:#101216;stroke:#050608}.wh.o .tyre{stroke:rgb(${ORANGE});stroke-width:4}.ring,.ring3,.rim,.pr{fill:none;stroke:rgba(255,255,255,.12)}.rim{stroke:#878d98;stroke-width:1.6}.hub{fill:#23262d;stroke:rgba(255,255,255,.25)}
 .base{fill:#5d636e}.wb{fill:url(#bx);stroke:rgba(255,255,255,.28)}.ring3{stroke-width:3}
 .led{fill:none;stroke:#64748b;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1s,stroke .6s}.bolt{fill:#64748b}.bar{stroke:#64748b;stroke-width:2;stroke-linecap:round}
@@ -612,7 +672,7 @@ ${LY.CSS}
       const adv = el("div", "adv", hd);
       const chip = el("div", "chip", hd);
       const big = el("div", "big", hd);
-      const a = art();
+      const a = art("saloon");
       const row = el("div", "row", inner);
       const info = el("div", "info", row);
       const side = el("div", "side", inner);
@@ -630,7 +690,7 @@ ${LY.CSS}
       const h = this._hass, c = this._config;
       if (!h || !this._card) return;
       const m = this._model(), ids = m ? m.ids : [];
-      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, c.battery_price, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
+      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, bodyOf(c, carOf(h, c)), c.battery_price, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
         ...ids.map((id) => `${h.states[id]?.state}/${h.states[id]?.last_changed}`)].join("|");
       if (key === this._key) return;
       this._key = key;
@@ -642,6 +702,12 @@ ${LY.CSS}
       const dark = isDark(h, c), L = LY.of(c), t = (k, v) => this._t(k, v);
       const nf = (v, d = 0) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
       const at = (ms) => WI.time(ms, fl);
+      const body = bodyOf(c, carOf(h, c));
+      if (this._body !== body) { // another car: its drawing takes the place of the one there was
+        this._body = body;
+        const was = E.a; E.a = art(body); was.svg.replaceWith(E.a.svg);
+        if (this._pic) { const a = art(body); this._pic.a.svg.replaceWith(a.svg); this._pic.a = a; }
+      }
       if (this._L !== L) this._place(L);
       E.note.hidden = true; E.ctl.replaceChildren();
       if (!m) {
@@ -737,7 +803,7 @@ ${LY.CSS}
       host.classList.toggle("still", c.animations === false || reduceMotion());
     }
     _art() {
-      const host = el("div"), root = host.attachShadow({ mode: "open" }), a = art();
+      const host = el("div"), root = host.attachShadow({ mode: "open" }), a = art(this._body);
       host.style.cssText = "width:100%;max-width:600px";
       el("style", null, root, CSS);
       const stage = el("div", "stage", root);
@@ -765,11 +831,12 @@ ${LY.CSS}
 
     _sheet() {
       const h = this._hass, c = this._config, E = this._e, m = this._model();
-      const warn = !E.note.hidden && E.note.classList.contains("warn");
+      const warn = !E.note.hidden && E.note.classList.contains("warn"), deg = (v) => new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 1 }).format(v);
+      const ic = (k, x) => { const s = sv("svg", { viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }); sv("path", { d: ICO[k] }, s); return [s, x]; };
       return {
         name: E.tt.textContent, sub: E.chip.hidden ? "" : E.chip.textContent, rgb: this._card.style.getPropertyValue("--rgb") || GREY, light: !isDark(h, c),
         big: m?.soc !== null && m?.soc !== undefined ? new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.soc) : "—", unit: "%",
-        chips: [m?.range !== null && m?.range !== undefined && [`${new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.range)} ${m.rangeU}`], E.sm.textContent && [E.sm.textContent, "c"], warn && [E.nb.textContent, "warn"]].filter(Boolean),
+        chips: [m?.range !== null && m?.range !== undefined && [ic("odo", `${new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.range)} ${m.rangeU}`), "", TEAL], E.sm.textContent && [E.sm.textContent, "c"], m && m.tin !== null && [ic("temp", this._t("t_in", { v: `${deg(m.tin)}°` })), "", ORANGE], m && m.tout !== null && [ic("temp", this._t("t_out", { v: `${deg(m.tout)}°` })), "", BLUE], warn && [E.nb.textContent, "warn"]].filter(Boolean),
         ranges: ["24h", "7d", "30d"], range: "7d", entity: c.entity, art: m ? () => this._art() : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
       };
     }
@@ -985,7 +1052,6 @@ ${LY.CSS}
       { name: "battery_power_entity", selector: { entity: { filter: { domain: "sensor", device_class: "power" } } } },
       { type: "grid", name: "", schema: [{ name: "battery_power_invert", selector: { boolean: {} } }, { name: "battery_price", selector: { number: { min: 0, max: 5, step: 0.001, mode: "box" } } }] },
       { name: "name", selector: { text: {} } },
-      { name: "color", selector: { color_rgb: {} } },
       { name: "layout", selector: sel(LY.opts(lg)) },
       { type: "grid", name: "", schema: [
         { name: "fuel_consumption", selector: { number: { min: 2, max: 20, step: 0.1, mode: "box" } } },
@@ -999,6 +1065,59 @@ ${LY.CSS}
       { name: "language", selector: sel([["auto", T(lg, "o_auto_lang")], ...WI.LANGS.map((l) => [l, WI.NAMES[l]])]) },
     ];
   };
+
+  /* The car and its paint, chosen by eye: every body drawn in the colour picked, and the colours as dots. */
+  const PAINTS = ["#7d828d", "#e8eaee", "#b9bec7", "#1d1f24", "#2f4f9a", "#b3202c", "#2f5d50", "#d9772b"];
+  const LOOK_CSS = `:host{display:block;margin:4px 0 20px;color:var(--primary-text-color)}h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:14px;font-weight:500;min-height:32px}
+button,.any{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,.any:focus-within{outline:2px solid var(--primary-color,#03a9f4);outline-offset:3px}
+.auto{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--divider-color,#8884)}.auto[aria-pressed=true]{background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);border-color:transparent}
+.cars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}.car{padding:10px 6px;border-radius:14px;text-align:center;background:linear-gradient(#1a1b1f,#0b0b0d);color:#fff;border:2px solid transparent}.car[aria-pressed=true]{border-color:var(--primary-color,#03a9f4)}
+.car b,.car small{display:block;font-size:13px;font-weight:600;line-height:1.3}.car small{font-size:11.5px;font-weight:400;opacity:.7}
+.dots{display:grid;grid-template-columns:repeat(9,minmax(0,40px));justify-content:space-between;gap:6px}.dot{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.65),transparent 42%),var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.4),inset 0 -6px 10px rgba(0,0,0,.25)}
+.on{box-shadow:0 0 0 3px var(--card-background-color,#1c1c1c),0 0 0 5px var(--primary-color,#03a9f4)}.any{background:conic-gradient(#f43f5e,#f59e0b,#84cc16,#06b6d4,#6366f1,#d946ef,#f43f5e)}.any.on{background:var(--c)}.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}`;
+  class EvWowLook extends HTMLElement {
+    set(h, c, emit) {
+      const lg = WI.lang(h, c), t = (k) => T(lg, k), col = paint(c.color).toLowerCase(), key = [lg, c.body, col, bodyOf({}, carOf(h, c))].join();
+      this._emit = emit;
+      if (key === this._key) return;
+      this._key = key;
+      if (!this.shadowRoot) this._build();
+      const auto = !BODIES[c.body], cur = bodyOf(c, carOf(h, c)), names = t("e_colors").split("|"), i = col ? PAINTS.indexOf(col) : 0;
+      this._h[0].textContent = t("e_car"); this._h[1].textContent = t("e_paint"); this._auto.textContent = t("e_auto");
+      this._auto.setAttribute("aria-pressed", auto);
+      for (const [k, x] of Object.entries(this._cars)) {
+        const [a, b] = t(`e_${k}`).split("|");
+        x.b.textContent = a; x.s.textContent = b;
+        x.el.setAttribute("aria-pressed", k === cur);
+        x.stage.style.setProperty("--paint", col || PAINTS[0]);
+      }
+      this._dots.forEach((d, n) => { d.setAttribute("aria-label", names[n]); d.title = names[n]; d.setAttribute("aria-pressed", n === i); d.classList.toggle("on", n === i); });
+      this._any.title = names[8]; this._any.firstChild.setAttribute("aria-label", names[8]);
+      this._any.classList.toggle("on", i < 0); this._any.style.setProperty("--c", col);
+      if (/^#[0-9a-f]{6}$/.test(col)) this._any.firstChild.value = col;
+    }
+    _build() {
+      const r = this.attachShadow({ mode: "open" }), btn = (cls, p, fn) => { const b = el("button", cls, p); b.type = "button"; b.addEventListener("click", fn); return b; };
+      el("style", null, r, LOOK_CSS);
+      const h1 = el("h4", null, r), n1 = el("span", null, h1), cars = el("div", "cars", r);
+      this._auto = btn("auto", h1, () => this._emit({ body: undefined }));
+      this._cars = Object.fromEntries(Object.keys(BODIES).map((k) => {
+        const e = btn("car", cars, () => this._emit({ body: k })), box = el("div", null, e), root = box.attachShadow({ mode: "open" });
+        el("style", null, root, CSS);
+        const stage = el("div", "stage still", root);
+        stage.append(art(k).svg);
+        return [k, { el: e, stage, b: el("b", null, e), s: el("small", null, e) }];
+      }));
+      const h2 = el("h4", null, r), dots = el("div", "dots", r);
+      this._h = [n1, el("span", null, h2)];
+      this._dots = PAINTS.map((c, i) => { const b = btn("dot", dots, () => this._emit({ color: i ? c : undefined })); b.style.setProperty("--c", c); return b; });
+      this._any = el("label", "dot any", dots);
+      const inp = el("input", null, this._any);
+      inp.type = "color";
+      inp.addEventListener("input", () => { clearTimeout(this._t); this._t = setTimeout(() => this._emit({ color: inp.value }), 60); });
+    }
+  }
+  if (!customElements.get("ev-wow-look")) customElements.define("ev-wow-look", EvWowLook);
 
   /* Editor: the standard Home Assistant form, with the link to the shared settings on top. */
   class EvWowEditor extends HTMLElement {
@@ -1021,8 +1140,10 @@ ${LY.CSS}
         this._form.computeLabel = (s) => (s.name === "layout" ? LY.label(WI.lang(this._hass, this._config)) : T(WI.lang(this._hass, this._config), `l_${s.name}`));
         this._form.computeHelper = (s) => (s.name === "layout" ? LY.help(WI.lang(this._hass, this._config)) : undefined);
         this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this._emit({ ...ev.detail.value }); });
-        this.append(this._form);
+        this._look = document.createElement("ev-wow-look");
+        this.append(this._look, this._form);
       }
+      this._look.set(this._hass, this._config, (x) => this._emit({ ...this._config, ...x }));
       this._form.hass = this._hass;
       globalThis.__wowDevice.form(this._form, edSchema(lg), lg);
       this._form.data = WS.edIn({ ...ED_DEF, ...this._config });
