@@ -349,6 +349,10 @@ If a contact sensor misses the door closing and stays open, its fullscreen view 
 | `exit_delay` / `entry_delay` | – | Countdown seconds if your alarm doesn't report them (Alarmo does) |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
 
+Only the buttons that do something are shown: no *Disarm* while it is disarmed, and the mode it is armed in stays marked.
+
+Tap the status for its fullscreen view: the card's own controls inside a 24-hour clock of when it was armed, how long and how often, protected nights, the usual time, alarms, a timetable of the last 7 or 30 days, which doors and windows opened (and which did while armed), what is open now, low sensor batteries, and the activity with who did it. Doors and windows are the ones in `sensors` or, without it, the house's own. `tap_action` can be `fullscreen` (default), `more-info` or `none`.
+
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 
 ### control-wow-card
@@ -671,7 +675,7 @@ area: living_room
 
 An electric car and its charger. Pick the car's battery level and nothing else: the card finds the rest of the car on its device (range, charging state, charge limit, doors, windows, boot, tyres, lock, sentry mode, temperatures, odometer) and the charger on its own (the one device with a plug or charging sensor and a power sensor). It works with any integration, Tesla, Kia, Volkswagen, Renault… and any charger, V2C, Wallbox, easee, Zaptec…
 
-- **The car, drawn alive:** an illustrated electric saloon in **your car's colour**, with its glass roof, seats, lights and wheels. The battery shows through the floor, twelve cells lit up to its level, with a mark at the charge limit. While it charges, energy runs down the cable, faster with more kilowatts: **green** when most of it comes from your solar panels, **blue** in off-peak hours and **amber** from the grid. A ring of light on the charger shows the level too. A door, the bonnet, the boot or a window left open is drawn open, and a soft tyre turns orange.
+- **The car, drawn alive:** an illustrated electric saloon, SUV or compact in **your car's colour**, with its glass roof, seats, lights and wheels. The battery shows through the floor, twelve cells lit up to its level, with a mark at the charge limit. While it charges, energy runs down the cable, faster with more kilowatts: **green** when most of it comes from your solar panels, **blue** in off-peak hours and **amber** from the grid. A ring of light on the charger shows the level too. A door, the bonnet, the boot or a window left open is drawn open, and a soft tyre turns orange.
 - **What matters now:** «7.1 kW · +49 km/h», «90 % at 06:58», what this charge has cost so far and how much came from the sun. Parked, when it would be full if you plug it in, or in the next off-peak hours with a time-of-use tariff.
 - **It warns** about an open door, boot or window, low tyre pressure, and the car left unlocked with nobody inside.
 - **The nerd view** (tap): every charge with its energy, peak power, cost and the battery and range it gained, **split by where it came from**: the sun, the home battery and the grid, in which tariff period and at what price; the battery over time, when it charged and how much each day; kilometres driven, kWh per 100 km, cost per 100 km and **what the same kilometres would have cost in petrol**; the temperature inside and outside and the pressure of each tyre over time, when the car reports them; and charging controls.
@@ -690,7 +694,8 @@ entity: sensor.my_car_battery_level
 | `battery_discharge_entity` | – | The home battery's discharging power, to tell how much of each charge came from it |
 | `battery_power_entity`, `battery_power_invert` | –, `false` | The same with a single signed sensor (+ charging); `battery_power_invert` turns the sign |
 | `battery_price` | the off-peak price | What a kWh from the home battery is worth |
-| `color` | grey | The car's paint, from the colour picker, or a CSS colour such as `"#1d3a6e"` or `white` |
+| `body` | `auto` | The car that is drawn: `saloon` (like a Model 3), `suv` (like a Model Y) or `compact` (any electric car). `auto` recognises a Tesla by its device, draws other makes as the compact and starts from the saloon |
+| `color` | grey | The car's paint, chosen from the editor's dots, or a CSS colour such as `"#1d3a6e"` or `white` |
 | `fuel_consumption` | `6` | Litres per 100 km of the petrol car to compare with |
 | `fuel_price` | `1.55` | Petrol price per litre, in your currency |
 | `battery_capacity` | estimated | Usable battery in kWh, for the «full at» time when the car does not say it; estimated from the range |
