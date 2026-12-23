@@ -77,7 +77,7 @@ test.describe("ev card", () => {
     await expect(card(page).locator(".chip")).toHaveText("Charging");
     await expect(card(page).locator(".sm")).toHaveText("7.1 kW · +49 km/h"); // the wallbox's power, the car's pace
     await expect(note(page).locator("b")).toHaveText("90 % at 23:00");
-    await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun"); // the sun left by the home (900 W), which is free
+    await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun · Grid €0.20/kWh"); // the sun left by the home (900 W), which is free
     await expect(card(page).locator(".tag")).toHaveText(["Inside 17.9°", "Outside 15.5°", "Locked", "Tyres 2.9 bar"]);
     // Drawn: the cable, energy flowing green (more than half from the sun), the battery at 64 % and the limit at 90 %.
     const ha = card(page).locator("ha-card");
@@ -139,6 +139,47 @@ test.describe("ev card", () => {
     expect(text).toMatch(/7 kWh · 3\.5 kW · 50 % from the sun · 60 → 72 %/);
     expect(text).toMatch(/\+140 km/);
     expect(text).toMatch(/Saved\s*€13\.70/);
+  });
+
+  test("each charge says how much came from the home battery and from the grid, in which period and at what price", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07, currency: "EUR" } }));
+    const night = {
+      // from 23:00 to 01:00 at 7 kW: an hour in the flat period, another off-peak
+      "sensor.wallbox_charge_power": [[23, 0], [22, 7000], [20, 0]],
+      "sensor.wallbox_photovoltaic_power": [[23, 0]],
+      "sensor.wallbox_house_power": [[23, 500], [22, 7500], [20, 500]],
+      "sensor.titan_battery_level": [[23, 60], [20, 78]],
+      // the battery gives 2 kW for the first hour: 0.5 are the home's, 1.5 go to the car
+      "sensor.wallbox_battery": [[23, 0], [22, 2000], [21, 0]],
+    };
+    await car(page, { s: PARKED, hist: night, config: { battery_discharge_entity: "sensor.wallbox_battery" } });
+    await page.evaluate(() => { const c = window.__card, h = c._hass; c.hass = { ...h, states: { ...h.states, "sensor.wallbox_battery": { ...h.states["sensor.wallbox_house_power"], entity_id: "sensor.wallbox_battery", state: "0" } } }; });
+    const text = await checkSheet(page, "ev-wow-card", { name: "ev-sources" });
+    expect(text).toMatch(/11 % from the battery/);
+    expect(text).toMatch(/Battery · 1\.5 kWh at €0\.07\/kWh = €0\.1[01]/); // worth the off-peak price, when it is filled
+    expect(text).toMatch(/Grid · Standard · 5\.5 kWh at €0\.12\/kWh = €0\.66/);
+    expect(text).toMatch(/Grid · Off-peak · 7 kWh at €0\.07\/kWh = €0\.49/);
+    // each line under its charge, on one line and over nothing else
+    await card(page).click();
+    await page.locator("wow-sheet .lx").waitFor();
+    expect(await page.locator("wow-sheet .lx > div").first().evaluate((e) => e.offsetWidth - [...e.children].reduce((x, y) => x + y.offsetWidth, 0))).toBeLessThan(8); // the bar is full
+    const box = await page.locator("wow-sheet .lx").evaluate((e) => [getComputedStyle(e).position, e.getBoundingClientRect().height, [...e.children].at(-1).getBoundingClientRect().height]);
+    expect(box[0]).toBe("static");
+    expect(box[1]).toBeGreaterThan(50);
+    expect(box[2]).toBeLessThan(25);
+    expect(text).toMatch(/Average price\s*€0\.090\/kWh/);
+  });
+
+  test("while it charges, the battery's part and the period's price are said; the sign of the battery can be turned", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.18, price_flat: 0.12, price_valley: 0.07, currency: "EUR" } }));
+    const now = async (config) => {
+      await car(page, { s: { "sensor.wallbox_photovoltaic_power": 0 }, config });
+      await page.evaluate(() => { const c = window.__card, h = c._hass; c.hass = { ...h, states: { ...h.states, "sensor.bat": { ...h.states["sensor.wallbox_house_power"], entity_id: "sensor.bat", state: "-4450" } } }; });
+    };
+    await now({ battery_power_entity: "sensor.bat" }); // it discharges 4.45 kW: 0.9 for the home, 3.55 for the car
+    await expect(note(page)).toContainText("50 % from the battery · Peak €0.18/kWh");
+    await now({ battery_power_entity: "sensor.bat", battery_power_invert: true, battery_price: 0.05 });
+    await expect(note(page)).not.toContainText("battery");
   });
 
   test("temperature and tyre pressure over time, only when the car has a history of them", async ({ page }) => {
