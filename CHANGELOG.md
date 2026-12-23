@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.6.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.0...v1.6.1) (2026-12-23)
+
+
+### Features
+
+* a format per device, live EV charging, controls and progress in the fullscreen views ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* choose the car that is drawn, and a fullscreen view for the alarm ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* **ev:** where each charge came from, with its tariff period and price ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* go back in time in the car's and the alarm's fullscreen views, and a wave of light when arming that warns about what is still open ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+
+
+### Bug fixes
+
+* **cover:** buttons you can hit and names you can read on a narrow card ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* publish 1.6 with its files, and never before they are built ([#88](https://github.com/wowsomelabs/ha-wow-cards/issues/88)) ([de89ba5](https://github.com/wowsomelabs/ha-wow-cards/commit/de89ba5328ab8d5aafd54f394eb73ba848e3207a))
+
 ## [1.6.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.1...v1.6.0) (2026-12-23)
 
 
