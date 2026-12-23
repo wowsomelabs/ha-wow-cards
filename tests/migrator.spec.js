@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { openCard } from "./helpers.js";
@@ -182,6 +183,15 @@ test.describe("migrator · rooms", () => {
 });
 
 /* View badges and heading badges go to WOW Badge, the older plain entity ids too. */
+/* A target the loader has not brought yet reads «not installed» and cannot be ticked: the migrator's deps must bring them all. */
+test("migrator · every card it can turn yours into is loaded with it", async ({ page }) => {
+  const src = readFileSync(new URL("../src/cards/wow-migrator-card.js", import.meta.url), "utf8");
+  const tags = [...src.matchAll(/^ {2}"([\w-]+)": \{ label: "[^"]+", file: "/gm)].map((m) => m[1]);
+  expect(tags).toEqual(expect.arrayContaining(["energy-wow-card", "room-wow-card", "wow-badge"]));
+  await openCard(page, { card: "wow-migrator-card", lang: "en" });
+  expect(await page.evaluate((t) => t.filter((x) => !customElements.get(x)), tags)).toEqual([]);
+});
+
 test.describe("migrator · badges", () => {
   test("view and heading badges become WOW Badges with their name, icon and colour, and are saved in place", async ({ page }) => {
     await openCard(page, { card: "wow-migrator-card", lang: "en" });
@@ -203,7 +213,6 @@ test.describe("migrator · badges", () => {
         return base.callWS(m);
       } };
     });
-    await page.evaluate(() => customElements.whenDefined("wow-badge")); // loaded, as on a dashboard that shows one
     await page.locator("wow-migrator-card button[data-a='scan']").click();
     const items = () => page.locator("wow-migrator-card").evaluate((e) => e.s.dash.flatMap((d) => d.items.map((it) => ({ cat: it.cat, what: it.what, low: !!it.low, card: it.cards[0] }))));
     await expect.poll(async () => (await items()).length).toBe(4);
