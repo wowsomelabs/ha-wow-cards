@@ -12,6 +12,17 @@ title=$(gh pr view -R "$SLUG" "$num" --json title -q .title)
 ok "$title  ${D}$(gh pr view -R "$SLUG" "$num" --json url -q .url)${N}"
 echo; gh pr view -R "$SLUG" "$num" --json body -q .body | sed -n '1,40p'; echo
 
+# The Release workflow builds dist/ and commits it to the pull request after the other checks have
+# started, so they can go green on a commit without it. Merging then tags a release with no files (1.6.0).
+step "Built files"
+busy=$(gh run list -R "$SLUG" --workflow release.yml --branch main --limit 5 --json status -q '[.[] | select(.status != "completed")] | length')
+[[ "$busy" == 0 ]] || die "The Release workflow is still building dist/ for this pull request. Wait (make watch) and run this again."
+branch=$(gh pr view -R "$SLUG" "$num" --json headRefName -q .headRefName)
+want=${title##* }
+built=$(gh api "repos/$SLUG/contents/dist/manifest.json?ref=$branch" -q .content | base64 --decode | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).version')
+[[ "$built" == "$want" ]] || die "dist/ in the pull request is $built, not $want. Run: gh workflow run release.yml --ref main"
+ok "dist/ is built for $want"
+
 step "Checks"
 gh pr checks -R "$SLUG" "$num" --required >/dev/null 2>&1 || {
   gh pr checks -R "$SLUG" "$num" || true
