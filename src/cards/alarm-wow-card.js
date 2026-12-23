@@ -50,7 +50,7 @@ const isAlarmo = (st) => !!st && "arm_mode" in (st.attributes || {}) && "next_st
 /* ---------- UI strings (en · es · ca); shared ones live in wow-core.js ---------- */
 const A_I18N = {
   en: {
-    l_tap_action: "On tap", v_open: "Open now: {s}", v_closed: { one: "The door is closed", other: "All {n} closed" }, v_batt: "Low battery: {s}",
+    l_tap_action: "On tap", l_wave: "Wave of light when arming and disarming", wv_full: "Full: the wave and its shields", wv_soft: "Soft: only the cards' edges", wv_off: "Off", v_open: "Open now: {s}", v_closed: { one: "The door is closed", other: "All {n} closed" }, v_batt: "Low battery: {s}",
     v_sum: "Armed for <b>{t}</b> in {r}, <b>{p}</b> of the time. ", v_sum0: "Not armed once in {r}. ", v_calm: "<o>It didn't go off</o>. ", v_trig: { one: "<w>It went off once</w>: {when}. ", other: "<w>It went off {n} times</w>, the last one {when}. " },
     v_nights: "<b>{a} of {n}</b> nights protected. ", v_usual: "You usually arm it in {m} around <b>{t}</b>.",
     v_time: "Time armed", v_of: "{p} of the time", v_n: "Times armed", v_most: "Mostly {m}", v_alarms: "Alarms", v_none: "None: all quiet", v_long: "Longest stretch", v_hour: "Usual time", v_night: "Protected nights", v_who: "Who uses it most", v_times: { one: "{n} time", other: "{n} times" },
@@ -90,7 +90,7 @@ const A_I18N = {
     card_desc: "Alarm panel with a countdown on the shield, every area in one card and a keypad only when needed. Compact, low, medium and full sizes.",
   },
   es: {
-    l_tap_action: "Al tocar", v_open: "Abierto ahora: {s}", v_closed: { one: "Puerta cerrada", other: "Todo cerrado ({n})" }, v_batt: "Pila baja: {s}",
+    l_tap_action: "Al tocar", l_wave: "Ola de luz al armar y desarmar", wv_full: "Completa: la onda y sus escudos", wv_soft: "Suave: solo el borde de las tarjetas", wv_off: "Desactivada", v_open: "Abierto ahora: {s}", v_closed: { one: "Puerta cerrada", other: "Todo cerrado ({n})" }, v_batt: "Pila baja: {s}",
     v_sum: "Armada <b>{t}</b> en {r}, el <b>{p}</b> del tiempo. ", v_sum0: "No se ha armado ninguna vez en {r}. ", v_calm: "<o>No ha saltado</o>. ", v_trig: { one: "<w>Ha saltado una vez</w>: {when}. ", other: "<w>Ha saltado {n} veces</w>, la última {when}. " },
     v_nights: "<b>{a} de {n}</b> noches protegidas. ", v_usual: "Sueles ponerla en {m} sobre las <b>{t}</b>.",
     v_time: "Tiempo armada", v_of: "{p} del tiempo", v_n: "Veces armada", v_most: "Sobre todo, {m}", v_alarms: "Saltos de alarma", v_none: "Ninguno: todo tranquilo", v_long: "Racha más larga", v_hour: "Hora habitual", v_night: "Noches protegidas", v_who: "Quién la usa más", v_times: { one: "{n} vez", other: "{n} veces" },
@@ -130,7 +130,7 @@ const A_I18N = {
     card_desc: "Alarma con cuenta atrás en el escudo, todas las áreas en una tarjeta y teclado solo cuando hace falta. Compacta, baja, mediana y completa.",
   },
   ca: {
-    l_tap_action: "En tocar", v_open: "Obert ara: {s}", v_closed: { one: "Porta tancada", other: "Tot tancat ({n})" }, v_batt: "Pila baixa: {s}",
+    l_tap_action: "En tocar", l_wave: "Onada de llum en armar i desarmar", wv_full: "Completa: l'onada i els seus escuts", wv_soft: "Suau: només la vora de les targetes", wv_off: "Desactivada", v_open: "Obert ara: {s}", v_closed: { one: "Porta tancada", other: "Tot tancat ({n})" }, v_batt: "Pila baixa: {s}",
     v_sum: "Armada <b>{t}</b> en {r}, el <b>{p}</b> del temps. ", v_sum0: "No s'ha armat cap vegada en {r}. ", v_calm: "<o>No ha saltat</o>. ", v_trig: { one: "<w>Ha saltat una vegada</w>: {when}. ", other: "<w>Ha saltat {n} vegades</w>, l'última {when}. " },
     v_nights: "<b>{a} de {n}</b> nits protegides. ", v_usual: "La sols posar en {m} cap a les <b>{t}</b>.",
     v_time: "Temps armada", v_of: "{p} del temps", v_n: "Vegades armada", v_most: "Sobretot, {m}", v_alarms: "Salts d'alarma", v_none: "Cap: tot tranquil", v_long: "Ratxa més llarga", v_hour: "Hora habitual", v_night: "Nits protegides", v_who: "Qui la fa servir més", v_times: { one: "{n} vegada", other: "{n} vegades" },
@@ -197,9 +197,10 @@ const IC = {
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
 
 /* The same icons as elements, for the view: on their own or, with `disc`, inside a tinted circle. */
+const svgN = (s) => new DOMParser().parseFromString(s.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml").documentElement;
 function icN(k, size, rgb, disc) {
   const e = document.createElement("span");
-  e.append(new DOMParser().parseFromString(ico(k).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml").documentElement);
+  e.append(svgN(ico(k)));
   e.firstChild.style.cssText = `display:block;width:${size}px;height:${size}px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round`;
   e.querySelectorAll(".f").forEach((x) => { x.style.cssText = "fill:currentColor;stroke:none"; });
   e.style.cssText = `${disc ? `display:grid;place-items:center;width:${disc}px;height:${disc}px;border-radius:50%;background:rgba(${rgb},.16);grid-column:1;grid-row:1/3;opacity:1;` : "display:inline-block;vertical-align:-2px;"}${rgb ? `color:rgb(${rgb})` : ""}`;
@@ -407,6 +408,7 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 .view .full .lab{margin:0;font-size:32px}
 .ring>.dial{inset:-38px;width:calc(100% + 76px);height:calc(100% + 76px);transform:none;animation:none}
 .dial circle,.dial path{fill:none;stroke-width:6;stroke-linecap:butt}.dial circle{stroke:rgba(var(--ink),.09)}.dial path{stroke:rgb(var(--c));animation:fadein .8s}
+.dial.still path{animation:none}
 .dial .nw{fill:rgb(var(--ink));stroke:rgba(var(--ink),.25);stroke-width:5}
 .dial text{fill:var(--mut);font-size:9px;font-weight:600;text-anchor:middle;dominant-baseline:central}
 .view:has(.kp){min-height:460px}.view:has(.kp) .main{visibility:hidden}.view .kp{background:none}
@@ -431,6 +433,56 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 @keyframes blink{50%{opacity:0}}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 `;
+
+/* ---------- the wave: arming seals the house, card by card; disarming wakes it up ---------- */
+let waveAt = 0, waveEnd = null;
+const WARN = 5000; // how long the warning on an open door or window stays
+/* A card about doors or windows with one open: sealing it would be a lie. */
+const isOpen = (h, e) => {
+  const c = e._config || {}, open = (i) => ["on", "open"].includes(h.states[i]?.state) && ["door", "window", "garage_door", "opening", "garage", "gate"].includes(h.states[i].attributes?.device_class);
+  if (/^radar/.test(e.localName)) return c.preset === "doors" && (c.entities?.length ? c.entities.map((x) => x?.entity || x) : Object.keys(h.states)).some(open);
+  return [c.entity, ...(Array.isArray(c.entities) ? c.entities : [])].some((x) => open(x?.entity || x));
+};
+function wave(ring, sheet, arm, h, soft) {
+  if (!arm) waveEnd?.(); // disarmed: nothing left to warn about
+  const o = ring?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  if (!o?.width || document.hidden || Date.now() - waveAt < 1500 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  waveAt = Date.now();
+  waveEnd?.();
+  const x = o.left + o.width / 2, y = o.top + o.height / 2, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), base = arm ? RGB.armed : "253,186,116", MS = 1000;
+  const cards = [], warns = [], look = (root) => { for (const e of root.querySelectorAll("*")) if (e.shadowRoot) { const c = /wow/.test(e.localName) && (e.localName === "wow-badge" ? e : e.shadowRoot.querySelector("ha-card")); if (c) cards.push([c, arm && isOpen(h, e), e]); else look(e.shadowRoot); } };
+  if (sheet) cards.push(...[...sheet.shadowRoot.querySelectorAll(".card")].map((c) => [c])); else look(document);
+  const layer = document.createElement("div"), put = (css, frames, opt) => { const d = document.createElement("i"); d.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;${css}`; layer.append(d); d.animate(frames, { fill: "both", ...opt }); return d; };
+  layer.className = "wow-wave";
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.cssText = "position:fixed;inset:0;z-index:10001;overflow:hidden;pointer-events:none;contain:strict";
+  document.body.append(layer);
+  if (!soft) put(`left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;background:radial-gradient(closest-side,transparent 55%,rgba(${base},.1) 72%,rgba(${base},.42) 95%,rgba(255,255,255,.5) 98%,transparent)`,
+    [{ transform: "scale(.02)", opacity: 1 }, { opacity: 0.9, offset: 0.7 }, { transform: "scale(1)", opacity: 0 }], { duration: MS });
+  for (const [c, open, e] of cards) {
+    const rgb = open ? RGB.arming : base, r = c.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
+    const far = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y), d = put(`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${c.localName === "wow-badge" ? "99px" : getComputedStyle(c).borderRadius};display:grid;place-items:center;color:rgb(${rgb});box-shadow:0 0 0 ${soft ? 1.5 : 2}px rgb(${rgb})${soft ? "" : `,0 0 30px rgba(${rgb},.6),inset 0 0 46px rgba(${rgb},.45)`}`,
+      open ? [0, 1, 0.55, 1, 0.55, 1, 1, 0].map((opacity, i) => ({ opacity, offset: [0, 0.04, 0.2, 0.36, 0.52, 0.68, 0.93, 1][i] })) : [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)", offset: 0.25 }, { opacity: 0 }], { duration: open ? WARN : 800, delay: (far / R) * MS });
+    if (open) warns.push([d, c, e]);
+    if (arm && !soft && r.height > 50 && !c.contains(ring)) { // a shield that clicks shut on each one, or a warning on what is still open
+      const k = icN(open ? "alert" : "sealed", Math.min(44, r.height * 0.5), rgb, Math.min(76, r.height * 0.86));
+      k.style.background = "rgba(6,18,15,.72)"; k.style.margin = 0; k.style.gridArea = "auto";
+      d.append(k);
+      // The warning lands in the middle, then moves to the corner: what is open can be read meanwhile.
+      const corner = `translate(${r.width / 2 - 9}px,${9 - r.height / 2}px) scale(.5)`;
+      k.animate(open ? [{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: 0.05 }, { transform: "scale(1)", offset: 0.08 }, { transform: "scale(1)", offset: 0.2, easing: "ease-in-out" }, { transform: corner, offset: 0.28 }, { transform: corner }]
+        : [{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: 0.3 }, { transform: "scale(1)", offset: 0.45 }, { transform: "scale(1)" }], { duration: open ? WARN : 800, delay: (far / R) * MS, fill: "both" });
+    }
+  }
+  // A warning follows its card on scroll, and goes as soon as the door is shut, the card leaves or something is tapped.
+  const follow = () => { for (const [d, c, e] of warns) { const r = c.getBoundingClientRect(); if (!c.isConnected || !r.width || !isOpen(e._hass || h, e)) d.remove(); else { d.style.left = `${r.left}px`; d.style.top = `${r.top}px`; } } };
+  const tick = warns.length && setInterval(follow, 250);
+  const end = () => { clearInterval(tick); clearTimeout(last); removeEventListener("scroll", follow, true); removeEventListener("click", end, true); layer.remove(); if (waveEnd === end) waveEnd = null; };
+  const last = setTimeout(end, MS + (warns.length ? WARN : 900));
+  if (warns.length) { addEventListener("scroll", follow, true); addEventListener("click", end, true); }
+  waveEnd = end;
+}
 
 /* =====================================================================
  * Card
@@ -482,7 +534,11 @@ class AlarmWowCard extends HTMLElement {
     const ids = [this._config.entity, ...this._areas(), ...(this._config.sensors || [])];
     if (!old || ids.some((i) => old.states[i] !== h.states[i]) || this._ul !== this._tl) { this._ul = this._tl; this._checkPend(); this._render(); }
     if (this._dlg) this._dlg.hass = h;
-    if (this._sheetView) { if (this._vc) this._vc.hass = h; this._sheetView.refresh(); this._viewLive(); }
+    if (this._sheetView) { 
+      if (old && old.states[this._vsel]?.state !== h.states[this._vsel]?.state && this._sheetView.past) this._sheetView.now(); // what happens now comes first
+      if (this._vc && !this._sheetView.past) this._vc.hass = h;
+      this._sheetView.refresh(); this._viewLive();
+    }
   }
 
   connectedCallback() {
@@ -602,7 +658,7 @@ class AlarmWowCard extends HTMLElement {
 
   _sub(I) {
     // Returns HTML: translated strings are static and every Home Assistant value is escaped.
-    const now = Date.now(), lang = this._lang, tl = this._tl, T2 = (k, v) => this._t(k, v);
+    const now = this._at || Date.now(), lang = this._lang, tl = this._tl, T2 = (k, v) => this._t(k, v);
     if (I.missing) return T2("missing", { id: esc(I.id) });
     switch (I.kind) {
       case "na": return T2("na_hint");
@@ -611,6 +667,7 @@ class AlarmWowCard extends HTMLElement {
       case "triggered": return `${I.open.length ? T2("trig_by", { s: esc(joinNames(I.open.map((s) => this._sensorName(s)), tl)) }) : T2("trig")} · ${WI.ago(now - I.since, tl)}`;
       case "disarming": return T2("one_moment");
       default: {
+        if (I.st.first) return ""; // from before what is loaded
         let t = T2("since", { t: WI.time(I.since, lang) });
         if (now - I.since > 20 * 3600e3) t = cap(WI.ago(now - I.since, tl));
         if (I.by) t += ` · ${esc(I.by)}`;
@@ -749,6 +806,7 @@ class AlarmWowCard extends HTMLElement {
   }
 
   _click(e) {
+    if (this._at) return; // looking at the past: nothing to press
     const t = e.target.closest("[data-a],[data-k]");
     if (!t) {
       if (!this._config._dlg && e.target.closest(this._lay === "full" ? ".hero" : ".cmp")) this._openDlg(this._lay === "full" ? this._sel : null);
@@ -891,10 +949,10 @@ class AlarmWowCard extends HTMLElement {
     }
     const off = I.kind === "off" || I.kind === "na" ? 100 : 0;
     const prg = I.cd ? `data-end="${I.cd.end}" data-total="${I.cd.total}"` : `style="--off:${off}"`;
-    return `<div class="ring${spin ? " spin" : ""}">${this._dial || ""}<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" ${prg}/></svg><span class="rip"></span><span class="rip r2"></span><span class="core">${core}</span></div>`;
+    return `<div class="ring${spin ? " spin" : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" ${prg}/></svg><span class="rip"></span><span class="rip r2"></span><span class="core">${core}</span></div>`;
   }
   _modesH(I) {
-    const dis = I.na || I.missing || I.kind === "disarming" || !!this._pend;
+    const dis = I.na || I.missing || I.kind === "disarming" || !!this._pend || !!this._at;
     const cur = I.kind === "off" ? "disarm" : I.kind === "armed" ? I.mode : null;
     const rd = this._ready[I.id];
     // Disarmed, a Disarm button would do nothing; armed, the active mode stays, marked, to see which one it is
@@ -991,6 +1049,7 @@ ${urgent ? "" : this._modesH(I)}
       this._html = html;
       if (foc) this._el.main.querySelector(`[data-a="${foc}"]`)?.focus({ preventScroll: true });
     }
+    if (this._dial && this._dial.getRootNode() !== this.shadowRoot) { this._el.main.querySelector(".dial")?.remove(); this._el.main.querySelector(".ring")?.prepend(this._dial); }
     // Seal animation shown when arming completes.
     const prev = this._kind[I.id];
     this._kind[I.id] = I.kind;
@@ -999,6 +1058,8 @@ ${urgent ? "" : this._modesH(I)}
       r?.classList.add("seal");
       setTimeout(() => r?.classList.remove("seal"), 900);
     }
+    // The house is told: a wave of light from the shield, over every WOW card in sight.
+    if (I.id === c.entity && !c._dlg && c.wave !== false && c.wave !== "off" && c.animations !== false && ((I.kind === "armed" && ["off", "arming"].includes(prev)) || (I.kind === "off" && ["armed", "arming", "pending", "triggered"].includes(prev)))) wave((this._sheetView ? this._vc : this)._el.main.querySelector(".ring"), this._sheetView, I.kind === "armed", this._hass, c.wave === "soft");
     this._tick();
     const needFast = !!this._el.main.querySelector("[data-end]");
     if (needFast && !this._fast) this._fast = setInterval(() => this._tick(), 250);
@@ -1036,7 +1097,7 @@ ${urgent ? "" : this._modesH(I)}
         O.length && (open.length ? [ic("alert", this._t("v_open", { s: joinNames(open.map((x) => this._sensorName(x)), this._tl) })), "", RGB.pending] : [ic("ok", this._t("v_closed", { n: O.length })), "", RGB.armed]),
         low.length && [ic("alert", this._t("v_batt", { s: joinNames(low.map(([x, v]) => `${this._sensorName(x)} ${v} %`), this._tl) })), "", RGB.arming],
       ],
-      ranges: ["24h", "7d", "30d"], range: "7d", entity: id, art: () => this._viewArt(id), build: (k, t0, t1) => this._viewBuild(k, t0, t1),
+      ranges: ["24h", "7d", "30d"], range: "7d", entity: id, rewind: this._rewind([this._config.entity, ...(this._areasList || []), ...O, ...low.map(([, , x]) => x)]), art: () => this._viewArt(id), build: (k, t0, t1) => this._viewBuild(k, t0, t1),
     };
   }
   /* The card itself on top, alive: the modes, the areas and the keypad are the same as always. */
@@ -1065,11 +1126,33 @@ ${urgent ? "" : this._modesH(I)}
     const c = this._vc, id = this._vsel, t1 = Date.now(), t0 = t1 - SHV.DAY;
     const L = (await this._segs([id], t0, t1).catch(() => ({})))[id] || [];
     if (c !== this._vc || id !== this._vsel) return;
-    const at = (t, r) => { const a = ((t - SHV.day(t)) / SHV.DAY) * 2 * Math.PI; return `${(112 + r * Math.sin(a)).toFixed(1)} ${(112 - r * Math.cos(a)).toFixed(1)}`; };
-    const arcs = L.filter((g) => g.rgb && g.b - g.a > 3e4).map((g) => `<path d="M${at(g.a, 90)}A90 90 0 ${g.b - g.a > SHV.DAY / 2 ? 1 : 0} 1 ${at(Math.min(g.b, g.a + SHV.DAY - 6e4), 90)}" style="--c:${g.rgb}"/>`).join("");
-    const [x, y] = at(t1, 90).split(" ");
-    c._dial = `<svg class="dial" viewBox="0 0 224 224" aria-hidden="true"><circle cx="112" cy="112" r="90"/>${arcs}<circle class="nw" cx="${x}" cy="${y}" r="4"/>${[0, 6, 12, 18].map((q) => { const a = (q / 12) * Math.PI; return `<text x="${(112 + 105 * Math.sin(a)).toFixed(0)}" y="${(112 - 105 * Math.cos(a)).toFixed(0)}">${q}</text>`; }).join("")}</svg>`;
+    c._dial = this._dialOf(L, t1);
     c._render();
+  }
+  _dialOf(L, t1, still) {
+    const t0 = t1 - SHV.DAY, at = (t, r) => { const a = ((t - SHV.day(t)) / SHV.DAY) * 2 * Math.PI; return `${(112 + r * Math.sin(a)).toFixed(1)} ${(112 - r * Math.cos(a)).toFixed(1)}`; };
+    const arcs = L.filter((g) => g.rgb && g.b > t0 && g.a < t1).map((g) => [Math.max(g.a, t0 + 6e4), Math.min(g.b, t1), g.rgb]).filter(([a, b]) => b - a > 3e4).map(([a, b, c]) => `<path d="M${at(a, 90)}A90 90 0 ${b - a > SHV.DAY / 2 ? 1 : 0} 1 ${at(b, 90)}" style="--c:${c}"/>`).join("");
+    const [x, y] = at(t1, 90).split(" ");
+    return svgN(`<svg class="dial${still ? " still" : ""}" viewBox="0 0 224 224" aria-hidden="true"><circle cx="112" cy="112" r="90"/>${arcs}<circle class="nw" cx="${x}" cy="${y}" r="4"/>${[0, 6, 12, 18].map((q) => { const a = (q / 12) * Math.PI; return `<text x="${(112 + 105 * Math.sin(a)).toFixed(0)}" y="${(112 - 105 * Math.cos(a)).toFixed(0)}">${q}</text>`; }).join("")}</svg>`);
+  }
+  /* The alarm as it was at t: the card on top gets that moment's states, and its buttons rest. */
+  _rewind(ids) {
+    return {
+      ids,
+      to: (h, t) => {
+        const c = this._vc, id = this._vsel;
+        c._at = t;
+        if (!h) { c._hass = this._hass; c._dial = null; c._render(); this._viewDial(); return null; }
+        const states = h.states;
+        for (const x of [this._config.entity, ...(this._areasList || [])]) if (states[x]) { const { changed_by, open_sensors, bypassed_sensors, delay, next_state, ...a } = states[x].attributes; states[x].attributes = { ...a, ...(next_state === undefined ? {} : { next_state: null }) }; } // eslint-disable-line no-unused-vars -- today's, not of that moment
+        c._hass = h;
+        c._dial = this._dialOf(this._G?.[id] || [], t, true);
+        c._render();
+        const g = this._ghost || (this._ghost = document.createElement("alarm-wow-card"));
+        Object.assign(g, { _config: this._config, _hass: h, _vsel: id, _areasList: this._areasList });
+        return g;
+      },
+    };
   }
   /* Doors and windows: the ones of the card or, without them, the house's (not a car's). */
   _contacts() {
@@ -1083,7 +1166,7 @@ ${urgent ? "" : this._modesH(I)}
   _lowBatt(ids) {
     const h = this._hass, E = h.entities || {}, by = {};
     for (const i of ids) if (E[i]?.device_id) by[E[i].device_id] = i;
-    return Object.keys(E).filter((i) => i.startsWith("sensor.") && by[E[i].device_id] && h.states[i]?.attributes?.device_class === "battery" && num(h.states[i].state) !== null && +h.states[i].state <= 20).map((i) => [by[E[i].device_id], Math.round(+h.states[i].state)]);
+    return Object.keys(E).filter((i) => i.startsWith("sensor.") && by[E[i].device_id] && h.states[i]?.attributes?.device_class === "battery" && num(h.states[i].state) !== null && +h.states[i].state <= 20).map((i) => [by[E[i].device_id], Math.round(+h.states[i].state), i]);
   }
   /* What each panel was and when: { id: [{ a, b, s, kind, mode, rgb, at }] }, up to this very moment. */
   async _segs(ids, t0, t1) {
@@ -1120,6 +1203,7 @@ ${urgent ? "" : this._modesH(I)}
     const id = this._vsel, all = [this._config.entity, ...(this._areasList || [])], O = this._contacts();
     const [G, who, D] = await Promise.all([this._segs(all, t0, t1), this._who([id], t0, t1), O.length ? SHV.hist(this._hass, O, t0, t1).catch(() => ({})) : {}]);
     const L = G[id];
+    this._G = G;
     if (!L.length) return [SHV.empty(lg)];
     const r = SHV.rl(lg, k), D1 = (x) => (x > 2 * DAY ? `${Math.round(x / HR)} h` : WI.dur(x, lg)), pct = (x) => new Intl.NumberFormat(fl, { style: "percent", maximumFractionDigits: 0 }).format(x), clock = (x) => WI.time(x, fl);
     const dl = (x, o) => new Date(x).toLocaleDateString(fl, o), when = (x) => `${dl(x, { weekday: "short", day: "numeric", month: "short" })}, ${clock(x)}`;
@@ -1174,7 +1258,7 @@ ${urgent ? "" : this._modesH(I)}
     const used = [...new Set(ON.map((g) => g.mode))], keys = (all = true) => leg([...used.map((m) => [`rgb(${MRGB[m]})`, ml(m), "blk"]), ...(all && TR.length ? [[`rgb(${RGB.triggered})`, t("v_went"), "blk"]] : [])]);
     const name = (g) => (g.mode ? ml(g.mode) : g.kind === "triggered" ? t("v_went") : t(g.kind === "pending" ? "st_pending" : "sh_arming"));
     const seg = (g, off = 0) => ({ a: g.a + off, b: g.b + off, rgb: g.rgb, tip: `${name(g)} · ${clock(g.a)} – ${g.b >= t1 - 1000 ? t("v_now") : clock(g.b)} · ${D1(g.b - g.a)}` }), COL = L.filter((g) => g.rgb), ref = day(t1);
-    if (week) out.push(box(t("v_day"), lanes({ t0: ref, t1: ref + DAY, lh: k === "30d" ? 19 : 28, rows: days.map(([a, b]) => ({ name: cap(dl(a, { weekday: "short", day: "numeric" })), segs: cut(COL, a, b).map((g) => seg(g, ref - a)) })) }), keys()));
+    if (week) out.push(box(t("v_day"), lanes({ t0: ref, t1: ref + DAY, lh: k === "30d" ? 19 : 28, rows: days.map(([a, b]) => ({ name: cap(dl(a, { weekday: "short", day: "numeric" })), off: ref - a, segs: cut(COL, a, b).map((g) => seg(g, ref - a)) })) }), keys()));
     else out.push(box(t("v_line"), lanes({ t0, t1, rows: [{ name: this._name(id), segs: COL.map((g) => seg(g)) }] }), keys()));
     if (all.length > 1) out.push(box(t("v_areas"), lanes({ t0, t1, rows: all.map((x) => ({ name: this._name(x), segs: (G[x] || []).filter((g) => g.rgb).map((g) => seg(g)) })) }), keys()));
     if (week && on) {
@@ -1272,6 +1356,7 @@ const eSchema = (lg) => {
     ] },
     { name: "tap_action", selector: SHV.tapSel(lg) },
     { name: "show_areas", selector: { boolean: {} } },
+    { name: "wave", selector: SEL(["full", "soft", "off"].map((k) => [k, O(`wv_${k}`)])) },
     { name: "theme", selector: SEL([["auto", O("o_auto_theme")], ["light", O("o_light")], ["dark", O("o_dark")]]) },
     { name: "language", selector: SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
     { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
@@ -1297,7 +1382,7 @@ const ED_CSS = `
 .o svg rect:first-child{fill:color-mix(in srgb,var(--primary-text-color) 6%,transparent);stroke:color-mix(in srgb,var(--primary-text-color) 30%,transparent);stroke-width:1}
 .o .a{fill:#34D399}.o .t{fill:color-mix(in srgb,var(--primary-text-color) 45%,transparent)}.o .b{fill:color-mix(in srgb,var(--primary-text-color) 16%,transparent)}
 `;
-const ED_DEF = { tap_action: "fullscreen", language: "auto", layout: "medium", show_areas: true, animations: "auto", theme: "auto" };
+const ED_DEF = { wave: "full", tap_action: "fullscreen", language: "auto", layout: "medium", show_areas: true, animations: "auto", theme: "auto" };
 class AlarmWowEditor extends HTMLElement {
   setConfig(c) { this._config = { ...c }; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
