@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.6.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.1...v1.6.0) (2026-12-23)
+
+
+### Features
+
+* add the room card, a whole room from its area ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **control:** real fans and humidifiers, with speed and target on a slide ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **ev:** electric car card, with its charger found on its own ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** move Home Assistant's area cards to the room card ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** move the electric car to its card, and load every card it offers ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** turn view and heading badges into WOW Badges ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* swipe down to close every fullscreen view, as on an iPhone ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* WOW badges for views and section headings ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+
+
+### Bug fixes
+
+* sign the catalogue commit with the GitHub noreply address ([#79](https://github.com/wowsomelabs/ha-wow-cards/issues/79)) ([57c8915](https://github.com/wowsomelabs/ha-wow-cards/commit/57c8915bc1dc3f9e1374de249f4bdd311c2cc557))
+* the car, room and person cards keep their colours next to a cover card ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+
 ## [1.5.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.0...v1.5.1) (2026-12-21)
 
 
