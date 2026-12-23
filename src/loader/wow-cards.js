@@ -44,6 +44,11 @@ if (!g.__wowLoader) {
   });
   window.customCards = list;
   list.push(...MANIFEST.cards.map((c) => ({ preview: true, documentationURL: MANIFEST.docs + c.type, ...c })));
+  /* Badge picker: the same, for the badges of views and section headings */
+  const blist = Array.isArray(window.customBadges) ? window.customBadges : [];
+  Object.defineProperty(blist, "push", { configurable: true, writable: true, value: list.push });
+  window.customBadges = blist;
+  blist.push(...(MANIFEST.badges || []).map((c) => ({ preview: true, documentationURL: MANIFEST.docs + c.type, ...c })));
 
   const load = (id) => {
     if (state.loaded.has(id)) return Promise.resolve();

@@ -169,7 +169,7 @@ export const CARDS = [
     tags: ["wow-migrator-card", "wow-migrator-editor"],
     // Requires every card to be defined; otherwise it reports them as not installed.
     // It is a one-off tool, so the extra download size is acceptable.
-    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "tank", "bms", "sheet", "core"],
+    deps: ["energy", "consumption", "climate", "weather", "temperature", "light", "cover", "door", "alarm", "control", "person", "radar", "safety", "water", "meter", "appliance", "air", "tank", "room", "ev", "badge", "bms", "sheet", "core"],
     cards: [{ type: "wow-migrator-card", name: "WOW Migrator", description: "Replace dashboard cards with WOW cards, with preview, backup and undo.", preview: false }],
   },
   {
@@ -213,5 +213,28 @@ export const CARDS = [
     tags: ["tank-wow-card", "tank-wow-editor"],
     deps: ["layout", "sheet", "core"],
     cards: [{ type: "tank-wow-card", name: "Tank WOW Card", description: "Tanks of water, rainwater, heating oil, gas or pellets and pools: the level as a liquid, the days left, refills and rain, and when to order." }],
+  },
+  {
+    id: "room",
+    file: "room-wow-card.js",
+    tags: ["room-wow-card"],
+    deps: ["layout", "sheet", "core"],
+    cards: [{ type: "room-wow-card", name: "Room WOW Card", description: "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off." }],
+  },
+  {
+    id: "ev",
+    file: "ev-wow-card.js",
+    tags: ["ev-wow-card", "ev-wow-editor"],
+    deps: ["layout", "sheet", "core", "tariff"],
+    cards: [{ type: "ev-wow-card", name: "EV WOW Card", description: "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail." }],
+  },
+  {
+    id: "badge",
+    file: "wow-badge.js",
+    tags: ["wow-badge", "wow-badge-editor"],
+    deps: ["core", "tariff", "sheet"],
+    cards: [],
+    // badges: entries for Home Assistant's badge picker (window.customBadges), for views and headings
+    badges: [{ type: "wow-badge", name: "WOW Badge", description: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind." }],
   },
 ];

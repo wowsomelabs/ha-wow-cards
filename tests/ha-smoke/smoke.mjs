@@ -84,11 +84,13 @@ const DASH = {
   "cover-wow-group-card": { entities: ["cover.office_blind"] },
   "door-wow-card": { entity: "binary_sensor.garage_door", control_entity: "input_boolean.door_relay" },
   "alarm-wow-card": { entity: "alarm_control_panel.home" },
-  "control-wow-card": { entities: ["input_boolean.lamp", "script.press", "timer.oven"] },
+  "control-wow-card": { entities: ["input_boolean.lamp", "fan.bedroom_fan", "script.press", "timer.oven"] },
   "control-wow-button": { entity: "input_boolean.lamp" },
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "room-wow-card": { area: "Living room" },
+  "ev-wow-card": { entity: "sensor.car_battery" },
   "tank-wow-card": { entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
   "air-wow-card": { entity: "sensor.bedroom_co2", outdoor_entity: "sensor.city_air_pm2_5_outdoor", window_entity: "binary_sensor.bedroom_window" },
   "appliance-wow-card": { entity: "sensor.washing_machine_plug_power" },
@@ -186,7 +188,7 @@ const tanks = { title: "Tanks", path: "tanks", type: "sections", max_columns: 2,
 // A sections view, as Home Assistant creates today: cards keep their own size and can be resized and
 // edited by hand. Two columns at most, so a half-width card has room on a laptop screen. A card missing from GROUPS still goes in, in the last section.
 const GROUPS = [
-  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card"]],
+  ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card", "ev-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
   ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "air-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
@@ -196,13 +198,17 @@ const placed = new Set(GROUPS.flatMap(([, g]) => g));
 GROUPS.at(-1)[1].push(...types.filter((t) => !placed.has(t)));
 const sections = GROUPS.map(([heading, g]) => ({
   type: "grid",
-  cards: [{ type: "heading", heading }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
+  // The first heading carries WOW badges, as Home Assistant's heading badges
+  cards: [{ type: "heading", heading, ...(heading === GROUPS[0][0] ? { badges: [{ type: "custom:wow-badge", entity: "sensor.living_room_temperature" }, { type: "custom:wow-badge", entity: "sensor.battery_soc" }] } : {}) }, ...g.filter((t) => types.includes(t)).map((t) => ({ type: "custom:" + t, ...(DASH[t] || {}) }))],
 }));
 // The bedroom's sensors and window in one area, so the air card finds the particles next to the CO₂.
 const areaList = await conn.call({ type: "config/area_registry/list" });
 const bedroom = areaList.find((a) => a.name === "Bedroom") || (await conn.call({ type: "config/area_registry/create", name: "Bedroom" }));
 for (const id of ["sensor.bedroom_co2", "sensor.bedroom_pm2_5", "binary_sensor.bedroom_window"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: bedroom.area_id });
-await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections }, doors, safety, appliances, air, tanks] } });
+// The living room's lamp and temperature in their area, for the room card (which takes the area by its name).
+const living = areaList.find((a) => a.name === "Living room") || (await conn.call({ type: "config/area_registry/create", name: "Living room" }));
+for (const id of ["light.living_room_lamp", "sensor.living_room_temperature"]) await conn.call({ type: "config/entity_registry/update", entity_id: id, area_id: living.area_id });
+await conn.call({ type: "lovelace/config/save", url_path: "wow-test", config: { title: "WOW", views: [{ title: "WOW", path: "wow", type: "sections", max_columns: 2, sections, badges: [{ type: "custom:wow-badge", entity: "sensor.battery_soc" }, { type: "custom:wow-badge", entity: "sensor.living_room_temperature", name: "Living room", show_name: true }, { type: "custom:wow-badge", entity: "sensor.solar_power" }] }, doors, safety, appliances, air, tanks] } });
 conn.close();
 
 const browser = await chromium.launch();
@@ -251,6 +257,58 @@ const settingsOk = settings.status === "home" && settings.before === true && set
   && settings.stored?.price?.tariff === "2.0td" && settings.stored?.price?.price_peak === 0.18; // the Energy Flow price moved to the home
 report.push(`${settingsOk ? "✓" : "✗"} settings in the system store ${JSON.stringify(settings)}`);
 if (!settingsOk) fail = true;
+// The fan: the Control card shows its speed, and the arrow keys change it through fan.set_percentage
+const fan = await page.evaluate(async () => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const hass = () => document.querySelector("home-assistant")?.hass;
+  const card = deep(document, "control-wow-card").find((c) => c._rows?.some((r) => r.entity === "fan.bedroom_fan"));
+  const i = card?._rows.findIndex((r) => r.entity === "fan.bedroom_fan");
+  const row = card?._rowEls?.[i];
+  if (!row) return { error: "the fan row was not found" };
+  const before = { sub: row.q.sb.textContent, level: row.classList.contains("lv"), spins: row.querySelector(".fi .bl") !== null };
+  row.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  for (let k = 0; k < 30 && hass()?.states["fan.bedroom_fan"]?.attributes.percentage !== 76; k++) await new Promise((r) => setTimeout(r, 200));
+  const after = hass()?.states["fan.bedroom_fan"]?.attributes.percentage;
+  await hass().callService("fan", "set_percentage", { entity_id: "fan.bedroom_fan", percentage: 66 });
+  return { ...before, after };
+});
+const fanOk = fan.level && fan.spins && /66 %/.test(fan.sub || "") && fan.after === 76;
+report.push(`${fanOk ? "✓" : "✗"} fan speed from the Control card ${JSON.stringify(fan)}`);
+if (!fanOk) fail = true;
+// WOW badges: drawn as pills in the view's badges and inline in the heading
+const badgesSeen = await page.evaluate(() => {
+  const deep = (root, sel) => {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deep(el.shadowRoot, sel));
+    return out;
+  };
+  const all = deep(document, "wow-badge");
+  return { pill: all.filter((b) => !b.classList.contains("inline") && b.shadowRoot?.querySelector(".v")?.textContent).length, inline: all.filter((b) => b.classList.contains("inline") && b.shadowRoot?.querySelector(".v")?.textContent).length, picker: (window.customBadges || []).some((b) => b.type === "wow-badge") };
+});
+const badgesOk = badgesSeen.pill === 3 && badgesSeen.inline === 2 && badgesSeen.picker;
+report.push(`${badgesOk ? "✓" : "✗"} WOW badges in the view and the heading ${JSON.stringify(badgesSeen)}`);
+if (!badgesOk) fail = true;
+// The migrator draws a badge as it is now with Home Assistant's own helpers, inside the dashboard
+// (the badge's value comes from the dashboard's context, so it is drawn where the migrator is)
+const oldBadge = await page.evaluate(async () => {
+  const deep = (root, sel) => root.querySelector(sel) || [...root.querySelectorAll("*")].reduce((f, el) => f || (el.shadowRoot && deep(el.shadowRoot, sel)), null);
+  const h = await window.loadCardHelpers?.(), card = deep(document, "wow-migrator-card");
+  if (typeof h?.createBadgeElement !== "function") return "no createBadgeElement";
+  const el = h.createBadgeElement({ type: "entity", entity: "sensor.battery_soc" });
+  el.hass = document.querySelector("home-assistant").hass;
+  card.shadowRoot.append(el);
+  await new Promise((r) => setTimeout(r, 1500));
+  const text = (r) => (r ? r.textContent + [...r.querySelectorAll("*")].map((x) => text(x.shadowRoot)).join("") : "");
+  const txt = text(el.shadowRoot);
+  el.remove();
+  return /\d/.test(txt) ? "ok" : `${el.tagName} without a value`;
+});
+report.push(`${oldBadge === "ok" ? "✓" : "✗"} the migrator's preview of a Home Assistant badge: ${oldBadge}`);
+if (oldBadge !== "ok") fail = true;
 const errCards = await page.locator("hui-error-card").count();
 // Print the first error card so CI logs explain the failure without the screenshot.
 if (errCards) report.push("First error card: " + (await page.locator("hui-error-card").first().innerText()).replace(/\s+/g, " ").slice(0, 300));

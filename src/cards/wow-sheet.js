@@ -242,6 +242,7 @@
       this._e = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), nm: $(".nm"), dt: $(".dt"), big: $(".big"), chips: $(".chipsx"), rgs, nav: $(".rgs"), upd: $(".upd") };
       this._e.ov.classList.toggle("still", still);
       $(".x").addEventListener("click", () => this.close());
+      globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
       $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: card._sheet().entity } })); this.close(); });
       rgs.forEach((b) => b.addEventListener("click", () => this.range(b.dataset.r)));
       let sx = null, sy = 0;

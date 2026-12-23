@@ -849,6 +849,7 @@ class PersonWowDialog extends HTMLElement {
     this._el = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), hero: $(".hero"), av: $(".hero .av"), hn: $(".hn"), hst: $(".hst"), hsince: $(".hsince"), pills: $(".pills"), rgs: [...r.querySelectorAll(".rg")], nav: $(".rgs"), upd: $(".upd"), sps: [...r.querySelectorAll(".sp")] };
     this._el.ov.classList.toggle("noanim", c.animations === false);
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this.it.entity } })); this.close(); });
     this._el.sps.forEach((b) => b.addEventListener("click", () => this.setPerson(Number(b.dataset.j))));
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));

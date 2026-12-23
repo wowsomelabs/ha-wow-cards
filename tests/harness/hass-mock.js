@@ -75,6 +75,21 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     // electricity price sensors for the settings' sensor search
     st("sensor.pvpc", "0.142", { unit_of_measurement: "€/kWh", friendly_name: "PVPC" }),
     st("sensor.octopus_export", "0.065", { unit_of_measurement: "€/kWh", friendly_name: "Octopus export" }),
+    // an electric car (one device) and its charger (another), for the EV card
+    st("sensor.car_battery", 64, { unit_of_measurement: "%", device_class: "battery", friendly_name: "Car Battery" }),
+    st("sensor.car_range", 268, { unit_of_measurement: "km", device_class: "distance", friendly_name: "Car Range" }),
+    st("sensor.car_odometer", 33276, { unit_of_measurement: "km", device_class: "distance", friendly_name: "Car Odometer" }),
+    st("sensor.car_charging", "charging", { device_class: "enum", options: ["charging", "complete", "disconnected", "stopped"], friendly_name: "Car Charging" }),
+    st("number.car_charge_limit", 90, { unit_of_measurement: "%", device_class: "battery", min: 50, max: 100, friendly_name: "Car Charge limit" }),
+    st("sensor.car_charge_rate", 49, { unit_of_measurement: "km/h", device_class: "speed", friendly_name: "Car Charge rate" }),
+    st("lock.car_lock", "locked", { friendly_name: "Car Lock" }),
+    st("binary_sensor.car_front_driver_door", "off", { device_class: "door", friendly_name: "Car Front driver door" }),
+    st("switch.car_charge", "on", { friendly_name: "Car Charge" }),
+    st("sensor.wallbox_charge_power", 7100, { unit_of_measurement: "W", device_class: "power", friendly_name: "Wallbox Charge power" }),
+    st("sensor.wallbox_photovoltaic_power", 4000, { unit_of_measurement: "W", device_class: "power", friendly_name: "Wallbox Photovoltaic power" }),
+    st("binary_sensor.wallbox_charging", "on", { device_class: "battery_charging", friendly_name: "Wallbox Charging" }),
+    st("sensor.wallbox_charge_energy", 4.2, { unit_of_measurement: "kWh", device_class: "energy", friendly_name: "Wallbox Charge energy" }),
+    st("number.wallbox_intensity", 32, { unit_of_measurement: "A", device_class: "current", min: 6, max: 32, friendly_name: "Wallbox Intensity" }),
     st("sun.sun", "above_horizon", { next_rising: now, next_setting: now, elevation: 30, azimuth: 180 }),
   ]);
   const user = { id: "u1", name: "Test", is_admin: !globalThis.__notAdmin }; // __notAdmin: a regular user from the start
@@ -108,9 +123,13 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     callApi: async () => ({}),
     callService: async () => {},
     connection,
-    entities: {},
-    areas: {},
-    devices: {},
+    // The living room for the room card; the other cards read no area from here.
+    entities: {
+      ...Object.fromEntries(["light.l", "binary_sensor.win", "sensor.h", "climate.c", "sensor.p"].map((id) => [id, { entity_id: id, area_id: "living_room" }])),
+      ...Object.fromEntries(Object.keys(states).filter((id) => /\.(car|wallbox)_/.test(id)).map((id) => [id, { entity_id: id, device_id: id.includes(".car_") ? "car" : "wallbox" }])),
+    },
+    areas: { living_room: { area_id: "living_room", name } },
+    devices: { car: { id: "car", name: "Car" }, wallbox: { id: "wallbox", name: "Wallbox" } },
     formatEntityState: (s) => s.state,
     formatEntityAttributeValue: (s, a) => String(s.attributes[a] ?? ""),
     formatEntityAttributeName: (s, a) => a,
@@ -120,6 +139,7 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
 
 /* Minimal configuration for each card to render against the simulated Home Assistant. */
 export const CONFIGS = {
+  "wow-badge": { entity: "sensor.soc" },
   "energy-wow-card": { entity: "sensor.p" },
   "battery-wow-card": { entity: "sensor.soc", power_entity: "sensor.batt_p" },
   "energy-flow-wow-card": { solar_entity: "sensor.p", grid_buy_entity: "sensor.total", grid_sell_entity: "sensor.grid_out", battery_power_entity: "sensor.batt_p", battery_soc_entity: "sensor.soc" },
@@ -146,4 +166,6 @@ export const CONFIGS = {
   "appliance-wow-card": { entity: "sensor.p" },
   "air-wow-card": { entity: "sensor.co2" },
   "tank-wow-card": { entity: "sensor.t" },
+  "room-wow-card": { area: "living_room" },
+  "ev-wow-card": { entity: "sensor.car_battery" },
 };

@@ -1678,6 +1678,7 @@ class RadarWowDialog extends HTMLElement {
     const $ = (s) => r.querySelector(s);
     this._el = { ov: $(".ov"), scroll: $(".scroll"), panel: $(".panel"), nm: $(".nm"), dt: $(".dt"), orb: $(".orb"), hst: $(".hst"), hsince: $(".hsince"), act: $(".bigact"), rgs: [...r.querySelectorAll(".rg")], nav: $(".rgs"), upd: $(".upd") };
     $(".x").addEventListener("click", () => this.close());
+    globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: id } })); this.close(); });
     this._el.act.addEventListener("click", () => this._toggle());
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));

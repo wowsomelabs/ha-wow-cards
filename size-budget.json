@@ -1,5 +1,5 @@
 {
-  "core": 4.7,
+  "core": 5.5,
   "tariff": 1.5,
   "layout": 1.5,
   "sheet": 12,
@@ -16,12 +16,15 @@
   "control": 36,
   "person": 24,
   "radar": 48,
-  "migrator": 31,
+  "migrator": 32,
   "settings": 16.5,
   "safety": 12,
   "water": 14,
   "meter": 13.5,
   "appliance": 18.5,
   "air": 17.5,
-  "tank": 19
+  "tank": 19,
+  "room": 16,
+  "ev": 24,
+  "badge": 17
 }
