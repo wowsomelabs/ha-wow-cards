@@ -123,6 +123,15 @@
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
+  /* The drawings of «Right now», 24 × 24, in one stroke. */
+  const BOX = "M7.5 11h9a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-5A2.5 2.5 0 0 1 7.5 11zM12 15v2";
+  const ICO = {
+    lock: `${BOX}M8 11V7.5a4 4 0 0 1 8 0V11`, open: `${BOX}M8 11V7a4 4 0 0 1 7.7-1.5`,
+    sentry: "M12 3l7.5 2.8v5.4c0 4.6-3.2 7.9-7.5 9.8-4.3-1.9-7.5-5.2-7.5-9.8V5.8zM12 9.8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+    car: "M4 17v-4.5l2.1-5.6A2.2 2.2 0 0 1 8.2 5.5h7.6a2.2 2.2 0 0 1 2.1 1.4l2.1 5.6V17zM4.2 12h15.6M6.5 17v2M17.5 17v2M7.5 14.6h1M15.5 14.6h1",
+    temp: "M10 13.6V5.5a2 2 0 0 1 4 0v8.1a4 4 0 1 1-4 0zM12 9v8.5",
+    odo: "M5.2 18.5a9 9 0 1 1 13.6 0M12 13.5l3.8-4.5M12 6.5v.01M6 12.5h.01M18 12.5h.01",
+  };
   const PER = { peak: ["lg_peak", ROSE], flat: ["lg_flat", AMBER], valley: ["lg_off", BLUE] }; // the tariff's periods: name and colour
 
   const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -875,15 +884,24 @@ ${LY.CSS}
       const ctl = this._controls(m);
       if (ctl) out.push(SHV.box(t("r_ctl"), ctl));
       // Right now: lock, sentry, temperatures and the odometer.
-      const fmt = (id) => { const st = h.states[id]; return h.formatEntityState ? h.formatEntityState(st) : st.state; };
+      const deg = (id, v) => `${nf(v, 1)} ${h.states[id].attributes?.unit_of_measurement || "°"}`;
       const rows = [
-        r.lock && { b: t("n_lock"), v: fmt(r.lock), c: m.locked ? GREEN : ORANGE },
-        r.sentry && { b: t("n_sentry"), v: t(m.sentry ? "v_on" : "v_off"), c: m.sentry ? RED : GREY },
-        m.tin !== null && { b: t("n_in"), v: fmt(r.tin), c: GREY },
-        m.tout !== null && { b: t("n_out"), v: fmt(r.tout), c: GREY },
-        m.odo !== null && { b: t("n_odo"), v: `${nf(m.odo)} ${kmU}`, c: TEAL },
+        r.lock && { b: t("n_lock"), v: t(m.locked ? "t_locked" : "t_unlocked"), c: m.locked ? GREEN : ORANGE, i: m.locked ? ICO.lock : ICO.open },
+        r.sentry && { b: t("n_sentry"), v: t(m.sentry ? "v_on" : "v_off"), c: m.sentry ? RED : GREY, i: ICO.sentry },
+        m.tin !== null && { b: t("n_in"), v: deg(r.tin, m.tin), c: ORANGE, i: ICO.car },
+        m.tout !== null && { b: t("n_out"), v: deg(r.tout, m.tout), c: BLUE, i: ICO.temp },
+        m.odo !== null && { b: t("n_odo"), v: `${nf(m.odo)} ${kmU}`, c: TEAL, i: ICO.odo },
       ].filter(Boolean);
-      if (rows.length) out.push(SHV.box(t("r_now"), SHV.list(rows)));
+      if (rows.length) {
+        const now = SHV.list(rows);
+        // Each line with its drawing instead of the dot
+        now.querySelectorAll("i").forEach((x, i) => {
+          x.style.cssText = "display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:rgb(var(--c));background:rgba(var(--c),.16);box-shadow:none";
+          x.nextSibling.style.gridRow = "1/3"; // the name centred: there is no second line
+          sv("path", { d: rows[i].i }, sv("svg", { viewBox: "0 0 24 24", width: 21, height: 21, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, x));
+        });
+        out.push(SHV.box(t("r_now"), now));
+      }
       return out;
     }
 

@@ -139,6 +139,7 @@ test.describe("ev card", () => {
     expect(text).toMatch(/7 kWh · 3\.5 kW · 50 % from the sun · 60 → 72 %/);
     expect(text).toMatch(/\+140 km/);
     expect(text).toMatch(/Saved\s*€13\.70/);
+    expect(text).toMatch(/Lock\s*Locked\s*Sentry mode\s*Off\s*Inside\s*17\.9 °C\s*Outside\s*15\.5 °C\s*Odometer\s*33,276 km/);
   });
 
   test("each charge says how much came from the home battery and from the grid, in which period and at what price", async ({ page }) => {
