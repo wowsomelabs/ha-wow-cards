@@ -435,7 +435,8 @@ ha-card.dk{--wc:rgb(${RGB.pending})}ha-card.lt{--wc:color-mix(in srgb,rgb(${RGB.
 `;
 
 /* ---------- the wave: arming seals the house, card by card; disarming wakes it up ---------- */
-let waveAt = 0;
+let waveAt = 0, waveEnd = null;
+const WARN = 5000; // how long the warning on an open door or window stays
 /* A card about doors or windows with one open: sealing it would be a lie. */
 const isOpen = (h, e) => {
   const c = e._config || {}, open = (i) => ["on", "open"].includes(h.states[i]?.state) && ["door", "window", "garage_door", "opening", "garage", "gate"].includes(h.states[i].attributes?.device_class);
@@ -443,11 +444,13 @@ const isOpen = (h, e) => {
   return [c.entity, ...(Array.isArray(c.entities) ? c.entities : [])].some((x) => open(x?.entity || x));
 };
 function wave(ring, sheet, arm, h, soft) {
+  if (!arm) waveEnd?.(); // disarmed: nothing left to warn about
   const o = ring?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
   if (!o?.width || document.hidden || Date.now() - waveAt < 1500 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   waveAt = Date.now();
+  waveEnd?.();
   const x = o.left + o.width / 2, y = o.top + o.height / 2, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), base = arm ? RGB.armed : "253,186,116", MS = 1000;
-  const cards = [], look = (root) => { for (const e of root.querySelectorAll("*")) if (e.shadowRoot) { const c = /wow/.test(e.localName) && (e.localName === "wow-badge" ? e : e.shadowRoot.querySelector("ha-card")); if (c) cards.push([c, arm && isOpen(h, e)]); else look(e.shadowRoot); } };
+  const cards = [], warns = [], look = (root) => { for (const e of root.querySelectorAll("*")) if (e.shadowRoot) { const c = /wow/.test(e.localName) && (e.localName === "wow-badge" ? e : e.shadowRoot.querySelector("ha-card")); if (c) cards.push([c, arm && isOpen(h, e), e]); else look(e.shadowRoot); } };
   if (sheet) cards.push(...[...sheet.shadowRoot.querySelectorAll(".card")].map((c) => [c])); else look(document);
   const layer = document.createElement("div"), put = (css, frames, opt) => { const d = document.createElement("i"); d.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;${css}`; layer.append(d); d.animate(frames, { fill: "both", ...opt }); return d; };
   layer.className = "wow-wave";
@@ -456,19 +459,29 @@ function wave(ring, sheet, arm, h, soft) {
   document.body.append(layer);
   if (!soft) put(`left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;background:radial-gradient(closest-side,transparent 55%,rgba(${base},.1) 72%,rgba(${base},.42) 95%,rgba(255,255,255,.5) 98%,transparent)`,
     [{ transform: "scale(.02)", opacity: 1 }, { opacity: 0.9, offset: 0.7 }, { transform: "scale(1)", opacity: 0 }], { duration: MS });
-  for (const [c, open] of cards) {
+  for (const [c, open, e] of cards) {
     const rgb = open ? RGB.arming : base, r = c.getBoundingClientRect();
     if (!r.width || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
     const far = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y), d = put(`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${c.localName === "wow-badge" ? "99px" : getComputedStyle(c).borderRadius};display:grid;place-items:center;color:rgb(${rgb});box-shadow:0 0 0 ${soft ? 1.5 : 2}px rgb(${rgb})${soft ? "" : `,0 0 30px rgba(${rgb},.6),inset 0 0 46px rgba(${rgb},.45)`}`,
-      [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)", offset: 0.25 }, { opacity: 0 }], { duration: 800, delay: (far / R) * MS });
+      open ? [0, 1, 0.55, 1, 0.55, 1, 1, 0].map((opacity, i) => ({ opacity, offset: [0, 0.04, 0.2, 0.36, 0.52, 0.68, 0.93, 1][i] })) : [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)", offset: 0.25 }, { opacity: 0 }], { duration: open ? WARN : 800, delay: (far / R) * MS });
+    if (open) warns.push([d, c, e]);
     if (arm && !soft && r.height > 50 && !c.contains(ring)) { // a shield that clicks shut on each one, or a warning on what is still open
       const k = icN(open ? "alert" : "sealed", Math.min(44, r.height * 0.5), rgb, Math.min(76, r.height * 0.86));
       k.style.background = "rgba(6,18,15,.72)"; k.style.margin = 0; k.style.gridArea = "auto";
       d.append(k);
-      k.animate([{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: 0.3 }, { transform: "scale(1)", offset: 0.45 }, { transform: "scale(1)" }], { duration: 800, delay: (far / R) * MS, fill: "both" });
+      // The warning lands in the middle, then moves to the corner: what is open can be read meanwhile.
+      const corner = `translate(${r.width / 2 - 9}px,${9 - r.height / 2}px) scale(.5)`;
+      k.animate(open ? [{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: 0.05 }, { transform: "scale(1)", offset: 0.08 }, { transform: "scale(1)", offset: 0.2, easing: "ease-in-out" }, { transform: corner, offset: 0.28 }, { transform: corner }]
+        : [{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: 0.3 }, { transform: "scale(1)", offset: 0.45 }, { transform: "scale(1)" }], { duration: open ? WARN : 800, delay: (far / R) * MS, fill: "both" });
     }
   }
-  setTimeout(() => layer.remove(), MS + 900);
+  // A warning follows its card on scroll, and goes as soon as the door is shut, the card leaves or something is tapped.
+  const follow = () => { for (const [d, c, e] of warns) { const r = c.getBoundingClientRect(); if (!c.isConnected || !r.width || !isOpen(e._hass || h, e)) d.remove(); else { d.style.left = `${r.left}px`; d.style.top = `${r.top}px`; } } };
+  const tick = warns.length && setInterval(follow, 250);
+  const end = () => { clearInterval(tick); clearTimeout(last); removeEventListener("scroll", follow, true); removeEventListener("click", end, true); layer.remove(); if (waveEnd === end) waveEnd = null; };
+  const last = setTimeout(end, MS + (warns.length ? WARN : 900));
+  if (warns.length) { addEventListener("scroll", follow, true); addEventListener("click", end, true); }
+  waveEnd = end;
 }
 
 /* =====================================================================

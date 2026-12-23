@@ -185,6 +185,37 @@ test.describe("alarm card", () => {
     expect(seen).toEqual(["rgb(52, 211, 153)", "rgb(251, 191, 36)", "rgb(251, 191, 36)"]);
   });
 
+  test("the warning on an open door stays about five seconds, and goes sooner if it is shut, tapped or disarmed", async ({ page }) => {
+    const I = "alarm_control_panel.a", D = "binary_sensor.ajar";
+    const set = (id, state) => page.evaluate(([id, state]) => { const h = window.__card._hass, at = new Date().toISOString(), n = { ...h, states: { ...h.states, [id]: { ...h.states[id], state, last_changed: at, last_updated: at } } }; document.querySelector("door-wow-card").hass = n; window.__card.hass = n; }, [id, state]);
+    const warns = () => page.evaluate(() => [...document.querySelectorAll(".wow-wave > i")].filter((d) => d.style.color === "rgb(251, 191, 36)" && +getComputedStyle(d).opacity > 0.4).length);
+    await alarm(page, "disarmed", { layout: "medium" });
+    await page.evaluate(async (D) => {
+      await customElements.whenDefined("door-wow-card");
+      const h = window.__card._hass, at = new Date().toISOString(), n = { ...h, states: { ...h.states, [D]: { entity_id: D, state: "on", attributes: { device_class: "door", friendly_name: "Door" }, last_changed: at, last_updated: at } } };
+      const d = document.createElement("door-wow-card"); d.style.cssText = "display:block;height:184px"; d.setConfig({ type: "custom:door-wow-card", entity: D }); document.querySelector("#slot").append(d); d.hass = n; window.__card.hass = n;
+    }, D);
+    const arm = async () => { await page.waitForTimeout(1600); await set(I, "armed_away"); await expect.poll(warns).toBe(1); };
+    await arm();
+    const t0 = Date.now();
+    await page.waitForTimeout(3500);
+    expect(await warns()).toBe(1); // the seals are long gone
+    await expect(page.locator(".wow-wave")).toHaveCount(0, { timeout: 8000 });
+    expect(Date.now() - t0).toBeGreaterThan(4000);
+    await set(I, "disarmed");
+    await arm();
+    await set(D, "off");
+    await expect.poll(warns, { timeout: 1500 }).toBe(0);
+    await set(I, "disarmed"); await set(D, "on");
+    await arm();
+    await page.mouse.click(2, 2);
+    expect(await warns()).toBe(0);
+    await set(I, "disarmed");
+    await arm();
+    await set(I, "disarmed"); // at once, even right after arming
+    expect(await warns()).toBe(0);
+  });
+
   test("the soft wave lights the cards' edges only: no ring, no shields; off, nothing", async ({ page }) => {
     const parts = (wave) => page.evaluate((wave) => {
       document.querySelector(".wow-wave")?.remove();

@@ -354,7 +354,7 @@ Only the buttons that do something are shown: no *Disarm* while it is disarmed, 
 
 Tap the status for its fullscreen view: the card's own controls inside a 24-hour clock of when it was armed, how long and how often, protected nights, the usual time, alarms, a timetable of the last 7 or 30 days, which doors and windows opened (and which did while armed), what is open now, low sensor batteries, and the activity with who did it. Doors and windows are the ones in `sensors` or, without it, the house's own. `tap_action` can be `fullscreen` (default), `more-info` or `none`.
 
-Arming sends a wave of light from the shield over every WOW Card in sight, which seals each one as it passes, except a card with a door or window still open: that one gets an amber warning; disarming wakes them up in a warm colour. `wave: soft` keeps only the glow on the cards' edges, `wave: false` turns it off (both also in the editor), and it respects *reduce motion*.
+Arming sends a wave of light from the shield over every WOW Card in sight, which seals each one as it passes, except a card with a door or window still open: that one gets an amber warning for five seconds, or until you shut it; disarming wakes them up in a warm colour. `wave: soft` keeps only the glow on the cards' edges, `wave: false` turns it off (both also in the editor), and it respects *reduce motion*.
 
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 
