@@ -674,7 +674,7 @@ An electric car and its charger. Pick the car's battery level and nothing else: 
 - **The car, drawn alive:** an illustrated electric saloon in **your car's colour**, with its glass roof, seats, lights and wheels. The battery shows through the floor, twelve cells lit up to its level, with a mark at the charge limit. While it charges, energy runs down the cable, faster with more kilowatts: **green** when most of it comes from your solar panels, **blue** in off-peak hours and **amber** from the grid. A ring of light on the charger shows the level too. A door, the bonnet, the boot or a window left open is drawn open, and a soft tyre turns orange.
 - **What matters now:** «7.1 kW · +49 km/h», «90 % at 06:58», what this charge has cost so far and how much came from the sun. Parked, when it would be full if you plug it in, or in the next off-peak hours with a time-of-use tariff.
 - **It warns** about an open door, boot or window, low tyre pressure, and the car left unlocked with nobody inside.
-- **The nerd view** (tap): every charge with its energy, peak power, sun, cost and the battery and range it gained; the battery over time, when it charged and how much each day; kilometres driven, kWh per 100 km, cost per 100 km and **what the same kilometres would have cost in petrol**; the temperature inside and outside and the pressure of each tyre over time, when the car reports them; and charging controls.
+- **The nerd view** (tap): every charge with its energy, peak power, cost and the battery and range it gained, **split by where it came from**: the sun, the home battery and the grid, in which tariff period and at what price; the battery over time, when it charged and how much each day; kilometres driven, kWh per 100 km, cost per 100 km and **what the same kilometres would have cost in petrol**; the temperature inside and outside and the pressure of each tyre over time, when the car reports them; and charging controls.
 - **Controls that never fire by accident:** charge now or stop, the charge limit and the charger's current, only in the full view and each with a second tap to confirm. Never doors or the boot.
 
 ```yaml
@@ -687,6 +687,9 @@ entity: sensor.my_car_battery_level
 | `entity` | required | The car's battery level (%); the rest of the car is found on its device |
 | `charger` | found on its own | Any entity of the charger, when there is more than one or it is not found |
 | `power_meter` | the charger's | A power sensor that shows the charge live. It decides at once whether the car is charging, however long ago the car last reported; without a meter, the car's and the charger's own state count |
+| `battery_discharge_entity` | – | The home battery's discharging power, to tell how much of each charge came from it |
+| `battery_power_entity`, `battery_power_invert` | –, `false` | The same with a single signed sensor (+ charging); `battery_power_invert` turns the sign |
+| `battery_price` | the off-peak price | What a kWh from the home battery is worth |
 | `color` | grey | The car's paint, from the colour picker, or a CSS colour such as `"#1d3a6e"` or `white` |
 | `fuel_consumption` | `6` | Litres per 100 km of the petrol car to compare with |
 | `fuel_price` | `1.55` | Petrol price per litre, in your currency |
@@ -699,7 +702,7 @@ entity: sensor.my_car_battery_level
 | `animations` | `true` | Energy running down the cable and over the battery; off keeps it still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
 
-The electricity price comes from the WOW Cards settings (fixed, time-of-use or a sensor); charging from the sun counts as free. The sun a charge gets is what your panels make once the rest of the home is served, when the charger measures the home; without that measurement, all they make.
+The electricity price comes from the WOW Cards settings (fixed, time-of-use or a sensor); charging from the sun counts as free. The sun a charge gets is what your panels make once the rest of the home is served, when the charger measures the home; without that measurement, all they make. The home battery follows the same rule, the home first, and the grid gives the rest: it is worked out from the power readings, minute by minute (hour by hour over 30 days).
 
 ### wow-badge
 

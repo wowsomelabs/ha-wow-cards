@@ -99,6 +99,7 @@
 .li b{font-weight:500;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li span{font-size:12.5px;opacity:.65;grid-column:2}
 .li em{font-style:normal;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;grid-column:3;grid-row:1/3;text-align:right}
+.lx{grid-column:2/-1;font-size:12.5px;line-height:1.5}
 .li em small{display:block;font-size:12px;font-weight:400;opacity:.65}
 .chart{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .chart svg{display:block;width:100%;overflow:visible}
@@ -169,7 +170,7 @@
   const leg = (items) => E("span", "leg", items.map(([c, t, cls]) => E("span", null, [E("b", cls || "", null, { style: `background:${c}` }), t])));
   const box = (title, body, legend) => E("div", "card", [title ? E("h3", null, [title, legend || null]) : null, ...[].concat(body)]);
   const stats = (items) => E("div", "stats", items.filter(Boolean).map((x) => E("div", "st", [E("div", "l", x.l), E("div", "v", x.v), x.s ? E("div", "s", x.s) : null], x.c ? { style: `--c:${x.c}` } : null)));
-  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null])], r.c ? { style: `--c:${r.c}` } : null)));
+  const list = (rows) => E("div", "lst", rows.map((r) => E("div", "li", [E("i"), E("b", null, r.b), E("span", null, r.s || ""), E("em", null, [r.v || "", r.v2 ? E("small", null, r.v2) : null]), r.x ? E("div", "lx", r.x) : null], r.c ? { style: `--c:${r.c}` } : null)));
   const ins = (str) => box("", E("div", "ins", rich(str)));
   const empty = (lg) => box("", E("div", "empty", T(lg, "no_data")));
   const chart = (kind, spec) => { const d = E("div", "chart"); d._chart = [kind, spec]; return d; };
@@ -444,7 +445,7 @@
       this._hover(host, show, () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; });
     }
 
-    /* Bars: cats [{ l, v, rgb, tip }] in order; fmt(v) for the axis; avg, a dashed line. */
+    /* Bars: cats [{ l, v, rgb, tip, parts }] in order (parts [[v, rgb]] stacks it); fmt(v) for the axis; avg, a dashed line. */
     _bars(host, sp) {
       const W = host.clientWidth, n = sp.cats.length;
       if (W < 80) return;
@@ -457,7 +458,13 @@
       const els = sp.cats.map((c, i) => {
         const x = pl + cw * i + (cw - bw) / 2, y = Y(c.v);
         if (!(i % every)) stext(svg, { class: "xl", x: f1(x + bw / 2), y: H - 5, "text-anchor": "middle" }, c.l);
-        return S("rect", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s`, x: f1(x), y: f1(y), width: f1(bw), height: f1(Math.max(c.v > 0 ? 2 : 0, top + ph - y)), rx: f1(Math.min(6, bw / 2)), fill: `rgb(${c.rgb || sp.rgb})` }, svg);
+        if (c.parts?.length > 1) { // one piece on top of the other, with its colour
+          const g = S("g", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s` }, svg);
+          let a = 0;
+          c.parts.forEach(([v, rgb]) => { const b = Y(a), t = Y((a += v)); S("rect", { x: f1(x), y: f1(t), width: f1(bw), height: f1(Math.max(1, b - t - 1)), rx: 2, fill: `rgb(${rgb})` }, g); });
+          return g;
+        }
+        return S("rect", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s`, x: f1(x), y: f1(y), width: f1(bw), height: f1(Math.max(c.v > 0 ? 2 : 0, top + ph - y)), rx: f1(Math.min(6, bw / 2)), fill: `rgb(${c.parts?.[0]?.[1] || c.rgb || sp.rgb})` }, svg);
       });
       if (sp.avg) S("line", { x1: pl, x2: W - pr, y1: f1(Y(sp.avg)), y2: f1(Y(sp.avg)), stroke: "currentColor", "stroke-dasharray": "4 4", opacity: ".45" }, svg);
       const show = (e) => {

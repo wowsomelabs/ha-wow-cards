@@ -19,7 +19,7 @@
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
   const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"]): off-peak hours and what it cost
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
-  const GREEN = "74,222,128", AMBER = "251,191,36", BLUE = "96,165,250", TEAL = "45,212,191", ORANGE = "251,146,60", RED = "248,113,113", GREY = "148,163,184";
+  const GREEN = "74,222,128", AMBER = "251,191,36", BLUE = "96,165,250", TEAL = "45,212,191", ORANGE = "251,146,60", RED = "248,113,113", GREY = "148,163,184", VIOLET = "167,139,250", ROSE = "251,113,133";
   const TYRE = [TEAL, BLUE, AMBER, "192,132,252"]; // a colour for each wheel
   const ON_W = 300; // a charge: the charger above 300 W
   const KWH_KM = 0.16; // to guess the battery from the range when it is not given: about 16 kWh per 100 km
@@ -35,7 +35,7 @@
       r_ins: "<b>{km}</b> driven and <b>{kwh}</b> charged in <b>{n}</b> charges", r_sun: ", <b>{p}</b> from the sun", r_cost: ". It cost about <b>{c}</b>, <b>{p}</b> per 100 km", r_fuel: "; in petrol, <b>{f}</b>: <o>{s}</o> saved", r_eff: ". It uses <b>{e}</b> per 100 km.", r_none: "It did not charge in this period.",
       r_bat: "Battery", r_days: "Charged each day", r_when: "When it charged", r_ses: "Charges", r_sum: "Summary", r_tyres: "Tyres", r_temp: "Temperature", r_pos: "Front left|Front right|Rear left|Rear right", r_ctl: "Controls", r_now: "Right now",
       s_km: "Driven", s_kwh: "Charged", s_eff: "Uses", s_cost: "Cost", s_p100: "Per 100 km", s_fuel: "In petrol", s_saved: "Saved", s_sun: "From the sun", s_ses: "Charges",
-      lg_sun: "Sun", lg_grid: "Grid", lg_off: "Off-peak", per100: "/100 km",
+      lg_sun: "Sun", lg_grid: "Grid", lg_off: "Off-peak", lg_peak: "Peak", lg_flat: "Standard", r_src: "Where it came from", s_avg: "Average price", r_batp: ", <b>{p}</b> from the battery", bat: "{p} from the battery", src_at: "{e} at {p}", l_battery_discharge_entity: "Home battery, discharging power (to know what it gives the car)", l_battery_power_entity: "Or home battery with a sign (+ charging)", l_battery_power_invert: "Invert the battery sign", l_battery_price: "Price of a kWh from the battery (empty: the off-peak price)", per100: "/100 km",
       c_start: "Charge now", c_stop: "Stop charging", c_sure: "Sure? Tap again", c_limit: "Charge limit", c_amps: "Charging current", c_dec: "Lower {w}", c_inc: "Raise {w}",
       n_lock: "Lock", n_sentry: "Sentry mode", n_in: "Inside", n_out: "Outside", n_odo: "Odometer", v_on: "On", v_off: "Off",
       l_entity: "Battery level of the car", l_charger: "Charger, any of its entities (empty: found on its own)", l_power_meter: "Meter that shows the charging power live (empty: the charger's own)", l_fuel_consumption: "Petrol car to compare: litres per 100 km", l_fuel_price: "Petrol price per litre", l_battery_capacity: "Battery in kWh (empty: estimated)", l_charge_power: "Charging power in kW (empty: 7)", l_color: "Paint colour (empty: grey)",
@@ -51,7 +51,7 @@
       r_ins: "<b>{km}</b> recorridos y <b>{kwh}</b> cargados en <b>{n}</b> cargas", r_sun: ", <b>{p}</b> del sol", r_cost: ". Costó unos <b>{c}</b>, <b>{p}</b> cada 100 km", r_fuel: "; en gasolina, <b>{f}</b>: <o>{s}</o> ahorrados", r_eff: ". Gasta <b>{e}</b> cada 100 km.", r_none: "En este periodo no cargó.",
       r_bat: "Batería", r_days: "Cargado cada día", r_when: "Cuándo cargó", r_ses: "Cargas", r_sum: "Resumen", r_tyres: "Ruedas", r_temp: "Temperatura", r_pos: "Del. izq.|Del. der.|Tras. izq.|Tras. der.", r_ctl: "Mandos", r_now: "Ahora mismo",
       s_km: "Recorrido", s_kwh: "Cargado", s_eff: "Gasta", s_cost: "Coste", s_p100: "Cada 100 km", s_fuel: "En gasolina", s_saved: "Ahorrado", s_sun: "Del sol", s_ses: "Cargas",
-      lg_sun: "Sol", lg_grid: "Red", lg_off: "Valle", per100: "/100 km",
+      lg_sun: "Sol", lg_grid: "Red", lg_off: "Valle", lg_peak: "Punta", lg_flat: "Llano", r_src: "De dónde vino", s_avg: "Precio medio", r_batp: ", <b>{p}</b> de la batería", bat: "{p} de la batería", src_at: "{e} a {p}", l_battery_discharge_entity: "Batería de casa, potencia de descarga (para saber cuánto le da al coche)", l_battery_power_entity: "O batería de casa con signo (+ carga)", l_battery_power_invert: "Invertir signo de la batería", l_battery_price: "Precio del kWh de la batería (vacío: el del valle)", per100: "/100 km",
       c_start: "Cargar ahora", c_stop: "Parar la carga", c_sure: "¿Seguro? Toca otra vez", c_limit: "Límite de carga", c_amps: "Intensidad de carga", c_dec: "Bajar {w}", c_inc: "Subir {w}",
       n_lock: "Cerradura", n_sentry: "Modo centinela", n_in: "Dentro", n_out: "Fuera", n_odo: "Cuentakilómetros", v_on: "Activado", v_off: "Desactivado",
       l_entity: "Nivel de batería del coche", l_charger: "Cargador, cualquiera de sus entidades (vacío: lo encuentra solo)", l_power_meter: "Medidor que da la potencia de carga en directo (vacío: el del cargador)", l_fuel_consumption: "Coche de gasolina con el que comparar: litros cada 100 km", l_fuel_price: "Precio de la gasolina por litro", l_battery_capacity: "Batería en kWh (vacío: estimada)", l_charge_power: "Potencia de carga en kW (vacío: 7)", l_color: "Color de la pintura (vacío: gris)",
@@ -67,7 +67,7 @@
       r_ins: "<b>{km}</b> recorreguts i <b>{kwh}</b> carregats en <b>{n}</b> càrregues", r_sun: ", <b>{p}</b> del sol", r_cost: ". Va costar uns <b>{c}</b>, <b>{p}</b> cada 100 km", r_fuel: "; en gasolina, <b>{f}</b>: <o>{s}</o> estalviats", r_eff: ". Gasta <b>{e}</b> cada 100 km.", r_none: "En aquest període no va carregar.",
       r_bat: "Bateria", r_days: "Carregat cada dia", r_when: "Quan va carregar", r_ses: "Càrregues", r_sum: "Resum", r_tyres: "Rodes", r_temp: "Temperatura", r_pos: "Dav. esq.|Dav. dreta|Darr. esq.|Darr. dreta", r_ctl: "Comandaments", r_now: "Ara mateix",
       s_km: "Recorregut", s_kwh: "Carregat", s_eff: "Gasta", s_cost: "Cost", s_p100: "Cada 100 km", s_fuel: "En gasolina", s_saved: "Estalviat", s_sun: "Del sol", s_ses: "Càrregues",
-      lg_sun: "Sol", lg_grid: "Xarxa", lg_off: "Vall", per100: "/100 km",
+      lg_sun: "Sol", lg_grid: "Xarxa", lg_off: "Vall", lg_peak: "Punta", lg_flat: "Pla", r_src: "D'on va venir", s_avg: "Preu mitjà", r_batp: ", <b>{p}</b> de la bateria", bat: "{p} de la bateria", src_at: "{e} a {p}", l_battery_discharge_entity: "Bateria de casa, potència de descàrrega (per saber quant dona al cotxe)", l_battery_power_entity: "O bateria de casa amb signe (+ càrrega)", l_battery_power_invert: "Invertir el signe de la bateria", l_battery_price: "Preu del kWh de la bateria (buit: el de la vall)", per100: "/100 km",
       c_start: "Carregar ara", c_stop: "Aturar la càrrega", c_sure: "Segur? Toca un altre cop", c_limit: "Límit de càrrega", c_amps: "Intensitat de càrrega", c_dec: "Abaixar {w}", c_inc: "Pujar {w}",
       n_lock: "Pany", n_sentry: "Mode sentinella", n_in: "A dins", n_out: "A fora", n_odo: "Comptaquilòmetres", v_on: "Activat", v_off: "Desactivat",
       l_entity: "Nivell de bateria del cotxe", l_charger: "Carregador, qualsevol de les seves entitats (buit: el troba sol)", l_power_meter: "Mesurador que dona la potència de càrrega en directe (buit: el del carregador)", l_fuel_consumption: "Cotxe de gasolina amb què comparar: litres cada 100 km", l_fuel_price: "Preu de la gasolina per litre", l_battery_capacity: "Bateria en kWh (buit: estimada)", l_charge_power: "Potència de càrrega en kW (buit: 7)", l_color: "Color de la pintura (buit: gris)",
@@ -83,7 +83,7 @@
       r_ins: "<b>{km}</b> gefahren und <b>{kwh}</b> geladen in <b>{n}</b> Ladungen", r_sun: ", <b>{p}</b> von der Sonne", r_cost: ". Kosten etwa <b>{c}</b>, <b>{p}</b> pro 100 km", r_fuel: "; mit Benzin <b>{f}</b>: <o>{s}</o> gespart", r_eff: ". Verbrauch <b>{e}</b> pro 100 km.", r_none: "In diesem Zeitraum wurde nicht geladen.",
       r_bat: "Akku", r_days: "Geladen pro Tag", r_when: "Wann geladen wurde", r_ses: "Ladungen", r_sum: "Übersicht", r_tyres: "Reifen", r_temp: "Temperatur", r_pos: "Vorne links|Vorne rechts|Hinten links|Hinten rechts", r_ctl: "Steuerung", r_now: "Gerade jetzt",
       s_km: "Gefahren", s_kwh: "Geladen", s_eff: "Verbrauch", s_cost: "Kosten", s_p100: "Pro 100 km", s_fuel: "Mit Benzin", s_saved: "Gespart", s_sun: "Von der Sonne", s_ses: "Ladungen",
-      lg_sun: "Sonne", lg_grid: "Netz", lg_off: "Niedertarif", per100: "/100 km",
+      lg_sun: "Sonne", lg_grid: "Netz", lg_off: "Niedertarif", lg_peak: "Hochtarif", lg_flat: "Normaltarif", r_src: "Woher der Strom kam", s_avg: "Durchschnittspreis", r_batp: ", <b>{p}</b> aus dem Hausspeicher", bat: "{p} aus dem Hausspeicher", src_at: "{e} zu {p}", l_battery_discharge_entity: "Hausspeicher, Entladeleistung (was er dem Auto gibt)", l_battery_power_entity: "Oder Hausspeicher mit Vorzeichen (+ Laden)", l_battery_power_invert: "Vorzeichen des Speichers umkehren", l_battery_price: "Preis je kWh aus dem Speicher (leer: Niedertarif)", per100: "/100 km",
       c_start: "Jetzt laden", c_stop: "Laden stoppen", c_sure: "Sicher? Nochmal tippen", c_limit: "Ladelimit", c_amps: "Ladestrom", c_dec: "{w} senken", c_inc: "{w} erhöhen",
       n_lock: "Schloss", n_sentry: "Wächtermodus", n_in: "Innen", n_out: "Außen", n_odo: "Kilometerstand", v_on: "An", v_off: "Aus",
       l_entity: "Akkustand des Autos", l_charger: "Wallbox, eine ihrer Entitäten (leer: wird gefunden)", l_power_meter: "Zähler mit der Ladeleistung in Echtzeit (leer: der der Wallbox)", l_fuel_consumption: "Benziner zum Vergleich: Liter pro 100 km", l_fuel_price: "Benzinpreis pro Liter", l_battery_capacity: "Akku in kWh (leer: geschätzt)", l_charge_power: "Ladeleistung in kW (leer: 7)", l_color: "Lackfarbe (leer: grau)",
@@ -99,7 +99,7 @@
       r_ins: "<b>{km}</b> gereden en <b>{kwh}</b> geladen in <b>{n}</b> laadbeurten", r_sun: ", <b>{p}</b> van de zon", r_cost: ". Het kostte ongeveer <b>{c}</b>, <b>{p}</b> per 100 km", r_fuel: "; op benzine <b>{f}</b>: <o>{s}</o> bespaard", r_eff: ". Verbruik <b>{e}</b> per 100 km.", r_none: "In deze periode werd niet geladen.",
       r_bat: "Batterij", r_days: "Geladen per dag", r_when: "Wanneer er geladen werd", r_ses: "Laadbeurten", r_sum: "Overzicht", r_tyres: "Banden", r_temp: "Temperatuur", r_pos: "Linksvoor|Rechtsvoor|Linksachter|Rechtsachter", r_ctl: "Bediening", r_now: "Nu",
       s_km: "Gereden", s_kwh: "Geladen", s_eff: "Verbruik", s_cost: "Kosten", s_p100: "Per 100 km", s_fuel: "Op benzine", s_saved: "Bespaard", s_sun: "Van de zon", s_ses: "Laadbeurten",
-      lg_sun: "Zon", lg_grid: "Net", lg_off: "Daltarief", per100: "/100 km",
+      lg_sun: "Zon", lg_grid: "Net", lg_off: "Daltarief", lg_peak: "Piektarief", lg_flat: "Normaal tarief", r_src: "Waar het vandaan kwam", s_avg: "Gemiddelde prijs", r_batp: ", <b>{p}</b> uit de thuisbatterij", bat: "{p} uit de thuisbatterij", src_at: "{e} voor {p}", l_battery_discharge_entity: "Thuisbatterij, ontlaadvermogen (wat die aan de auto geeft)", l_battery_power_entity: "Of thuisbatterij met teken (+ laden)", l_battery_power_invert: "Teken van de batterij omkeren", l_battery_price: "Prijs per kWh uit de batterij (leeg: het daltarief)", per100: "/100 km",
       c_start: "Nu laden", c_stop: "Laden stoppen", c_sure: "Zeker? Tik nog eens", c_limit: "Laadlimiet", c_amps: "Laadstroom", c_dec: "{w} lager", c_inc: "{w} hoger",
       n_lock: "Slot", n_sentry: "Schildwachtmodus", n_in: "Binnen", n_out: "Buiten", n_odo: "Kilometerstand", v_on: "Aan", v_off: "Uit",
       l_entity: "Batterijniveau van de auto", l_charger: "Laadpaal, een van zijn entiteiten (leeg: zelf gevonden)", l_power_meter: "Meter met het actuele laadvermogen (leeg: die van de laadpaal)", l_fuel_consumption: "Benzineauto om mee te vergelijken: liter per 100 km", l_fuel_price: "Benzineprijs per liter", l_battery_capacity: "Batterij in kWh (leeg: geschat)", l_charge_power: "Laadvermogen in kW (leeg: 7)", l_color: "Lakkleur (leeg: grijs)",
@@ -115,7 +115,7 @@
       r_ins: "行驶 <b>{km}</b>，充电 <b>{kwh}</b>，共 <b>{n}</b> 次", r_sun: "，<b>{p}</b> 来自太阳能", r_cost: "。花费约 <b>{c}</b>，每 100 公里 <b>{p}</b>", r_fuel: "；若用汽油需 <b>{f}</b>：节省 <o>{s}</o>", r_eff: "。每 100 公里耗电 <b>{e}</b>。", r_none: "这段时间没有充电。",
       r_bat: "电池", r_days: "每天充电量", r_when: "充电时间", r_ses: "充电记录", r_sum: "概览", r_tyres: "轮胎", r_temp: "温度", r_pos: "左前|右前|左后|右后", r_ctl: "控制", r_now: "现在",
       s_km: "行驶", s_kwh: "充电", s_eff: "能耗", s_cost: "费用", s_p100: "每 100 公里", s_fuel: "汽油费用", s_saved: "节省", s_sun: "太阳能", s_ses: "次数",
-      lg_sun: "太阳能", lg_grid: "电网", lg_off: "谷电", per100: "/100 公里",
+      lg_sun: "太阳能", lg_grid: "电网", lg_off: "谷电", lg_peak: "峰电", lg_flat: "平电", r_src: "电能来源", s_avg: "平均电价", r_batp: "，<b>{p}</b> 来自家用电池", bat: "{p} 来自家用电池", src_at: "{e}，{p}", l_battery_discharge_entity: "家用电池放电功率（用于计算供给车辆的电量）", l_battery_power_entity: "或带正负号的家用电池功率（正为充电）", l_battery_power_invert: "反转电池正负号", l_battery_price: "家用电池每 kWh 价格（留空：谷电价格）", per100: "/100 公里",
       c_start: "立即充电", c_stop: "停止充电", c_sure: "确定吗？再点一次", c_limit: "充电上限", c_amps: "充电电流", c_dec: "降低{w}", c_inc: "提高{w}",
       n_lock: "车锁", n_sentry: "哨兵模式", n_in: "车内", n_out: "车外", n_odo: "里程", v_on: "开", v_off: "关",
       l_entity: "车辆电量", l_charger: "充电桩的任一实体（留空：自动查找）", l_power_meter: "实时充电功率表（留空：使用充电桩自带的）", l_fuel_consumption: "对比的汽油车：每 100 公里升数", l_fuel_price: "每升汽油价格", l_battery_capacity: "电池容量 kWh（留空：估算）", l_charge_power: "充电功率 kW（留空：7）", l_color: "车漆颜色（留空：灰色）",
@@ -123,6 +123,16 @@
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
+  /* The drawings of «Right now», 24 × 24, in one stroke. */
+  const BOX = "M7.5 11h9a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-5A2.5 2.5 0 0 1 7.5 11zM12 15v2";
+  const ICO = {
+    lock: `${BOX}M8 11V7.5a4 4 0 0 1 8 0V11`, open: `${BOX}M8 11V7a4 4 0 0 1 7.7-1.5`,
+    sentry: "M12 3l7.5 2.8v5.4c0 4.6-3.2 7.9-7.5 9.8-4.3-1.9-7.5-5.2-7.5-9.8V5.8zM12 9.8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+    car: "M4 17v-4.5l2.1-5.6A2.2 2.2 0 0 1 8.2 5.5h7.6a2.2 2.2 0 0 1 2.1 1.4l2.1 5.6V17zM4.2 12h15.6M6.5 17v2M17.5 17v2M7.5 14.6h1M15.5 14.6h1",
+    temp: "M10 13.6V5.5a2 2 0 0 1 4 0v8.1a4 4 0 1 1-4 0zM12 9v8.5",
+    odo: "M5.2 18.5a9 9 0 1 1 13.6 0M12 13.5l3.8-4.5M12 6.5v.01M6 12.5h.01M18 12.5h.01",
+  };
+  const PER = { peak: ["lg_peak", ROSE], flat: ["lg_flat", AMBER], valley: ["lg_off", BLUE] }; // the tariff's periods: name and colour
 
   const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -154,14 +164,17 @@
   const paint = (c) => (Array.isArray(c) && c.length === 3 ? `rgb(${c.map((x) => clamp(Number(x) || 0, 0, 255)).join(",")})` : typeof c === "string" && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(c.trim()) ? c.trim() : "");
 
   /* The home's electricity price at a time, from the WOW Cards settings (fixed, by period or a sensor), or null. */
-  function priceFn(h) {
+  function priceFn(h, past) {
     const p = WS.home?.price;
     if (!p || !p.tariff) return null;
     if (p.tariff === "tou" || p.tariff === "2.0td") { const u = TOU.of(p); return TOU.ok(u) ? (t) => TOU.px(u, t) : null; }
-    if (p.tariff === "sensor") { const st = h.states[p.buy_price_entity], v = num(st?.state) ?? num(p.buy_price), u = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return v === null ? null : () => v * (/mwh/.test(u) ? 0.001 : /kwh/.test(u) ? 1 : /wh/.test(u) ? 1000 : 1); }
+    if (p.tariff === "sensor") { const st = h.states[p.buy_price_entity], v = num(st?.state) ?? num(p.buy_price), u = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return v === null ? null : (t) => (past?.(t) ?? v) * (/mwh/.test(u) ? 0.001 : /kwh/.test(u) ? 1 : /wh/.test(u) ? 1000 : 1); }
     const v = num(p.buy_price);
     return v === null ? null : () => v;
   }
+  /* What a kWh of the home's battery is worth: the price given, else the off-peak one (when it is usually filled), else the grid's. */
+  const batPrice = (c, price, op) => { const v = num(c.battery_price) ?? num(op?.u.prices[op.low]); return v === null ? price : () => v; };
+  const perKwh = (v, lg, cur) => WI.money(v, lg, cur, Math.abs(v * 100 - Math.round(v * 100)) < 0.01 ? 0 : 1); // €0.07, €0.074
   /* Off-peak hours of a time-of-use tariff: the cheapest period, its next start, and whether it is on now. */
   function offPeak(t) {
     const p = WS.home?.price, u = p && (p.tariff === "tou" || p.tariff === "2.0td") ? TOU.of(p) : null;
@@ -237,10 +250,19 @@
     return r;
   }
   /*
-   * The part of the charge that comes from the sun: what the panels make once the rest of the home is served.
+   * Where a charge of w watts comes from, as parts of one. The home is served first: from the panels, then from its
+   * battery (out: what it gives). What is left of each goes to the car, the sun first, and the grid gives the rest.
    * Chargers that measure the home include the car in it (V2C does); below the charge itself, it does not.
    */
-  const sunPart = (w, pv, home) => clamp((pv - (home >= w ? home - w : home)) / w, 0, 1);
+  const split = (w, pv, home, out) => {
+    const own = home >= w ? home - w : home, sun = clamp((pv - own) / w, 0, 1), bat = clamp((out - Math.max(0, own - pv)) / w, 0, 1 - sun);
+    return { sun, bat, grid: Math.max(0, 1 - sun - bat) };
+  };
+  /* The home battery's discharge in watts, from a reader of entities, or null without one. */
+  const batOut = (c, get) => {
+    if (c.battery_discharge_entity) return Math.max(0, get(c.battery_discharge_entity) || 0);
+    return c.battery_power_entity ? Math.max(0, (get(c.battery_power_entity) || 0) * (c.battery_power_invert ? 1 : -1)) : null;
+  };
   const pw = (st) => { const v = num(st?.state); if (v === null) return null; const u = st.attributes?.unit_of_measurement; return u === "kW" ? v * 1e3 : u === "MW" ? v * 1e6 : v; };
 
   /* The drawing: a charger on the wall, its cable, and a car seen from the side, its battery a liquid. */
@@ -559,19 +581,20 @@ ${LY.CSS}
       const cap = num(c.battery_capacity) || (range && soc ? clamp(((range / soc) * 100 * KWH_KM), 20, 130) : 60);
       const kwNow = watts && watts > ON_W ? watts / 1e3 : num(c.charge_power) || 7;
       const pv = pw(S(q.pv));
-      const sun = charging && !away && pv !== null && watts ? sunPart(watts, pv, pw(S(q.house)) || 0) : null;
+      const out = batOut(c, (x) => pw(S(x)));
+      const from = charging && !away && watts && (pv !== null || out !== null) ? split(watts, pv || 0, pw(S(q.house)) || 0, out || 0) : null, sun = from && pv !== null ? from.sun : null;
       const tFull = (() => { const t = Date.parse(S(r.full)?.state); return t > now ? t : null; })();
       const toLimit = soc !== null ? Math.max(0, ((limit ?? 100) - soc) / 100) * cap : 0;
       const nm = (x) => { const f = String(S(x)?.attributes?.friendly_name || x), d = this._found.name; return d && f.toLowerCase().startsWith(d.toLowerCase()) && f.length > d.length + 1 ? f.slice(d.length).trim().replace(/^./, (y) => y.toUpperCase()) : f; };
       const tyres = r.tyres.map((x) => ({ id: x, v: num(S(x).state), u: S(x).attributes?.unit_of_measurement || "" }));
       return {
-        r, q, kwId, soc, range, rangeU: S(r.range)?.attributes?.unit_of_measurement || "km", limit, watts, charging, plugged, status, cap, kwNow, sun, toLimit,
+        r, q, kwId, soc, range, rangeU: S(r.range)?.attributes?.unit_of_measurement || "km", limit, watts, charging, plugged, status, cap, kwNow, sun, from, toLimit,
         tFull: tFull || (charging && watts > ON_W ? now + (toLimit / (watts / 1e3)) * HR : null),
         rate: num(S(r.rate)?.state), rateU: S(r.rate)?.attributes?.unit_of_measurement || "km/h", session: num(S(q.kwh || r.added)?.state),
         doors: r.doors.filter(on).map(nm), wins: r.wins.filter(on).map(nm), trunk: S(r.trunk)?.state === "open", frunk: S(r.frunk)?.state === "open",
         locked: r.lock ? S(r.lock).state === "locked" : null, user: r.user ? on(r.user) : null, unlockedFor: r.lock && S(r.lock).state === "unlocked" ? now - (Date.parse(S(r.lock).last_changed) || now) : 0,
         sentry: on(r.sentry), tyres, tpms: r.tpms.some(on), tin: num(S(r.tin)?.state), tout: num(S(r.tout)?.state), odo: num(S(r.odo)?.state), name: this._found.name, nm,
-        ids: [...new Set([r.soc, r.range, r.limit, r.state, r.kw, r.full, r.rate, r.added, r.lock, r.sentry, r.user, r.trunk, r.frunk, r.port, r.tin, r.tout, ...r.doors, ...r.wins, ...r.tpms, ...r.tyres, kwId, q.pv, q.kwh, q.charging, q.plug, r.plug, r.charging].filter(Boolean))],
+        ids: [...new Set([r.soc, r.range, r.limit, r.state, r.kw, r.full, r.rate, r.added, r.lock, r.sentry, r.user, r.trunk, r.frunk, r.port, r.tin, r.tout, ...r.doors, ...r.wins, ...r.tpms, ...r.tyres, kwId, ...(charging ? [c.battery_discharge_entity || c.battery_power_entity] : []), q.pv, q.kwh, q.charging, q.plug, r.plug, r.charging].filter(Boolean))],
       };
     }
 
@@ -607,7 +630,7 @@ ${LY.CSS}
       const h = this._hass, c = this._config;
       if (!h || !this._card) return;
       const m = this._model(), ids = m ? m.ids : [];
-      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
+      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, c.battery_price, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
         ...ids.map((id) => `${h.states[id]?.state}/${h.states[id]?.last_changed}`)].join("|");
       if (key === this._key) return;
       this._key = key;
@@ -633,7 +656,7 @@ ${LY.CSS}
       el("small", null, E.big, "%");
       if (m.range !== null) el("span", "km", E.big, `${nf(m.range)} ${m.rangeU}`);
       // The energy's colour: the sun, off-peak hours or the grid.
-      const op = offPeak(now), flow = m.sun !== null && m.sun >= 0.5 ? GREEN : op?.now ? BLUE : AMBER;
+      const op = offPeak(now), flow = m.sun !== null && m.sun >= 0.5 ? GREEN : m.from?.bat >= 0.5 ? VIOLET : op?.now ? BLUE : AMBER;
       const kw = m.watts && m.watts > ON_W ? `${nf(m.watts / 1e3, 1)} kW` : "";
       const lim = m.limit !== null ? `${nf(m.limit)} %` : "100 %";
       const sub = [];
@@ -655,8 +678,10 @@ ${LY.CSS}
       const price = priceFn(h), cur$ = WI.currency(h, c);
       if (warn.length) note = { warn: true, b: warn[0], s: warn.slice(1).join(" · ") };
       else if (m.charging) {
-        const cost = price && m.session ? m.session * price(now) * (1 - (m.sun || 0)) : null;
-        const bits = [cost !== null && cost >= 0.01 ? t("so_far", { v: WI.money(cost, lg, cur$) }) : m.session ? t("so_far", { v: `${nf(m.session, 1)} kWh` }) : "", m.sun >= 0.05 ? t("sun", { p: `${nf(m.sun * 100)} %` }) : ""].filter(Boolean);
+        const f = m.from || { sun: 0, bat: 0, grid: 1 }, per = op && TOU.key(op.u, TOU.at(op.u, now));
+        const cost = price && m.session ? m.session * (f.grid * price(now) + f.bat * batPrice(c, price, op)(now)) : null;
+        const bits = [cost !== null && cost >= 0.01 ? t("so_far", { v: WI.money(cost, lg, cur$) }) : m.session ? t("so_far", { v: `${nf(m.session, 1)} kWh` }) : "", m.sun >= 0.05 ? t("sun", { p: `${nf(m.sun * 100)} %` }) : "",
+          f.bat >= 0.05 ? t("bat", { p: `${nf(f.bat * 100)} %` }) : "", price && f.grid >= 0.05 ? `${t(per ? PER[per][0] : "lg_grid")} ${perKwh(price(now), lg, cur$)}/kWh` : ""].filter(Boolean);
         if (m.tFull) bits.unshift(t("full_at", { l: lim, t: at(m.tFull) }).replace(/^./, (x) => x.toUpperCase()));
         if (bits.length) note = { b: bits[0], s: bits.slice(1).join(" · ") };
       } else if (m.toLimit > 0.5 && m.status !== "complete") {
@@ -754,47 +779,59 @@ ${LY.CSS}
       if (!m) return [SHV.empty(lg)];
       const { r, q } = m, powId = m.kwId || r.kw;
       const track = [r.soc, r.odo, r.range, powId, r.tin, r.tout, ...r.tyres].filter(Boolean);
-      const [H, HS] = await Promise.all([SHV.hist(h, track, t0, t1), SHV.mean(h, [q.pv, q.house].filter(Boolean), t0, t1, ["mean"])]);
+      const batId = c.battery_discharge_entity || c.battery_power_entity, pp = WS.home?.price, prId = pp?.tariff === "sensor" && h.states[pp.buy_price_entity] ? pp.buy_price_entity : null;
+      if (prId) track.push(prId); // a price that changes: what it was at the time
+      const [H, HS] = await Promise.all([SHV.hist(h, track, t0, t1), SHV.mean(h, [q.pv, q.house, batId].filter((x) => h.states[x]), t0, t1, ["mean"])]);
       Object.assign(H, HS);
       const nf = (v, d = 0) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
       const kwh = (v) => `${nf(v, v < 10 ? 1 : 0)} kWh`;
-      const price = priceFn(h), cur$ = WI.currency(h, c), money = (v) => WI.money(v, lg, cur$);
+      const cur$ = WI.currency(h, c), money = (v) => WI.money(v, lg, cur$);
       const when = (x) => `${new Date(x).toLocaleDateString(fl, { weekday: "short", day: "numeric" })} · ${WI.time(x, fl)}`;
       const D = (ms) => WI.dur(ms, lg);
       const series = (id) => (H[id] || []).filter((p) => p.v !== null);
       const valAt = (list, x) => { let a = 0, b = list.length; while (a < b) { const i = (a + b) >> 1; if (list[i].t > x) b = i; else a = i + 1; } return a ? list[a - 1].v : null; };
       // Charges: the power above 300 W, gaps under 15 minutes joined; each with its energy, sun, cost and the battery it gained.
-      const P = series(powId), PV = series(q.pv), HOME = series(q.house), SOC = series(r.soc), RNG = series(r.range);
-      const [unitW, pvW, homeW] = [powId, q.pv, q.house].map((x) => (h.states[x]?.attributes?.unit_of_measurement === "kW" ? 1e3 : 1));
+      const P = series(powId), PV = series(q.pv), HOME = series(q.house), SOC = series(r.soc), RNG = series(r.range), PR = prId ? series(prId) : [];
+      const price = priceFn(h, (x) => valAt(PR, x)), tou = offPeak(t1), batP = price && batPrice(c, price, tou);
+      const unit = (x) => ({ kW: 1e3, MW: 1e6 })[h.states[x]?.attributes?.unit_of_measurement] || 1, unitW = unit(powId), pvW = unit(q.pv), homeW = unit(q.house), batW = unit(batId);
+      const BAT = batId ? series(batId) : [];
       const ses = [];
+      // Each source of energy, in the order it is shown: its name and its colour
+      const SRC = { sun: ["lg_sun", GREEN], bat: ["r_bat", VIOLET], valley: PER.valley, flat: PER.flat, peak: PER.peak, grid: ["lg_grid", AMBER] };
+      const add = (o, k2, e, cost) => { const x = (o.src[k2] ??= { e: 0, c: 0 }); x.e += e; x.c += cost; o.cost += cost; };
+      const parts = (o) => Object.keys(SRC).filter((x) => o.src[x]?.e >= Math.max(0.03, 0.01 * o.e)).map((x) => ({ k: x, ...o.src[x], name: t(SRC[x][0]), rgb: SRC[x][1], long: PER[x] ? `${t("lg_grid")} · ${t(SRC[x][0])}` : t(SRC[x][0]) }));
       let cur = null;
       P.forEach((p, i) => {
         const a = Math.max(p.t, t0), b = Math.min(P[i + 1]?.t ?? t1, t1), w = p.v * unitW;
         if (b <= a) return;
         if (w > ON_W) {
-          if (!cur || a - cur.b > 15 * MIN) { cur = { a, b, e: 0, sun: 0, cost: 0, max: 0, off: 0 }; ses.push(cur); }
+          if (!cur || a - cur.b > 15 * MIN) { cur = { a, b, e: 0, cost: 0, max: 0, src: {} }; ses.push(cur); }
           // in steps of up to a minute, so the price and the sun follow the hour
           for (let x = a; x < b; x += MIN) {
-            const y = Math.min(b, x + MIN), e = (w * (y - x)) / HR / 1e3, s = PV.length ? sunPart(w, (valAt(PV, x) || 0) * pvW, (valAt(HOME, x) || 0) * homeW) : 0, pr = price ? price(x) : null;
-            cur.e += e; cur.sun += e * s; if (pr !== null) cur.cost += e * (1 - s) * pr;
-            const op = offPeak(x); if (op?.now) cur.off += e;
+            const y = Math.min(b, x + MIN), e = (w * (y - x)) / HR / 1e3, per = tou ? TOU.key(tou.u, TOU.at(tou.u, x)) : "grid";
+            const f = split(w, (valAt(PV, x) || 0) * pvW, (valAt(HOME, x) || 0) * homeW, batOut(c, () => (valAt(BAT, x) || 0) * batW) || 0);
+            cur.e += e;
+            for (const [k2, part, p2] of [["sun", f.sun, null], ["bat", f.bat, batP], [per, f.grid, price]]) if (part > 0) add(cur, k2, e * part, p2 ? e * part * p2(x) : 0);
           }
           cur.b = b; cur.max = Math.max(cur.max, w);
         }
       });
       const list = ses.filter((s) => s.e >= 0.2);
       list.forEach((s) => { s.s0 = valAt(SOC, s.a); s.s1 = valAt(SOC, s.b + MIN); s.r0 = valAt(RNG, s.a); s.r1 = valAt(RNG, s.b + MIN); });
-      const E = list.reduce((x, s) => x + s.e, 0), SUN = list.reduce((x, s) => x + s.sun, 0), COST = list.reduce((x, s) => x + s.cost, 0);
+      const E = list.reduce((x, s) => x + s.e, 0), ALL = { e: E, src: {}, cost: 0 };
+      for (const s of list) for (const x in s.src) add(ALL, x, s.src[x].e, s.src[x].c);
+      const SUN = ALL.src.sun?.e || 0, COST = ALL.cost, from = parts(ALL);
       const ODO = series(r.odo), km = ODO.length > 1 ? Math.max(0, ODO.at(-1).v - ODO[0].v) : null;
       const fuelL = num(c.fuel_consumption) ?? 6, fuelP = num(c.fuel_price) ?? 1.55, fuel = km ? (km / 100) * fuelL * fuelP : null;
       const kmU = h.states[r.odo]?.attributes?.unit_of_measurement || m.rangeU;
-      const colour = (s) => (s.sun / s.e >= 0.5 ? GREEN : s.off / s.e >= 0.5 ? BLUE : AMBER);
+      const colour = (s) => parts(s).reduce((x, y) => (y.e > x.e + 1e-6 ? y : x)).rgb; // the source that gave the most
       // The story.
       let ins;
       if (!list.length) ins = t("r_none");
       else {
         ins = t("r_ins", { km: km !== null ? `${nf(km)} ${kmU}` : "—", kwh: kwh(E), n: list.length });
         if (PV.length) ins += t("r_sun", { p: `${nf((SUN / E) * 100)} %` });
+        if (ALL.src.bat) ins += t("r_batp", { p: `${nf((ALL.src.bat.e / E) * 100)} %` });
         if (price && km) ins += t("r_cost", { c: money(COST), p: money((COST / km) * 100) }) + (fuel ? t("r_fuel", { f: money(fuel), s: money(Math.max(0, fuel - COST)) }) : "");
         ins += km ? t("r_eff", { e: `${nf((E / km) * 100, 1)} kWh` }) : ".";
       }
@@ -802,27 +839,33 @@ ${LY.CSS}
       // The battery over time, with every charge marked.
       if (SOC.length > 1) out.push(SHV.box(t("r_bat"), SHV.line({ t0, t1, min: 0, max: 100, h: 200, fmt: (v) => `${nf(v)} %`, series: [{ pts: SOC.map((p) => [p.t, p.v]), rgb: TEAL, area: true }], bands: m.limit ? [{ a: m.limit, b: 100, rgb: GREY }] : [], marks: list.map((s) => ({ t: s.a, v: s.s0, rgb: colour(s), tip: `${when(s.a)} · ${kwh(s.e)}` })) })));
       if (list.length) {
-        const legend = SHV.leg([[`rgb(${GREEN})`, t("lg_sun")], [`rgb(${BLUE})`, t("lg_off")], [`rgb(${AMBER})`, t("lg_grid")]]);
+        const legend = SHV.leg(from.map((x) => [`rgb(${x.rgb})`, x.name]));
+        const bar = (o) => SHV.E("div", null, parts(o).map((x) => SHV.E("div", null, null, { style: `flex:${((x.e / o.e) * 1e3).toFixed(0)};background:rgb(${x.rgb})` })), { style: "display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;margin:6px 0", "aria-hidden": "true" });
+        const cost = (x) => (x.k !== "sun" && price && x.e > 0 ? { p: perKwh(x.c / x.e, lg, cur$), c: money(x.c) } : null);
         out.push(SHV.box(t("r_when"), SHV.lanes({ t0, t1, rows: [{ name: t("r_ses"), segs: list.map((s) => ({ a: s.a, b: s.b, rgb: colour(s), tip: `${when(s.a)} · ${kwh(s.e)}` })) }] }), legend));
         if (k !== "24h") {
           const days = new Map();
-          for (const s of list) { const d = SHV.day(s.a), o = days.get(d) || { e: 0, sun: 0, off: 0 }; o.e += s.e; o.sun += s.sun; o.off += s.off; days.set(d, o); }
+          for (const s of list) { const d = SHV.day(s.a), o = days.get(d) || { e: 0, src: {}, cost: 0 }; o.e += s.e; for (const x in s.src) add(o, x, s.src[x].e, s.src[x].c); days.set(d, o); }
           const cats = [];
-          for (let d = SHV.day(t0); d <= t1; d += DAY) { const o = days.get(SHV.day(d)) || { e: 0, sun: 0, off: 0 }; cats.push({ l: new Date(d).toLocaleDateString(fl, k === "7d" ? { weekday: "short" } : { day: "numeric" }), v: o.e, rgb: o.e ? colour(o) : GREY, tip: `${new Date(d).toLocaleDateString(fl, { weekday: "long", day: "numeric", month: "short" })} · ${kwh(o.e)}` }); }
+          for (let d = SHV.day(t0); d <= t1; d += DAY) { const o = days.get(SHV.day(d)) || { e: 0, src: {} }, ps = parts(o); cats.push({ l: new Date(d).toLocaleDateString(fl, k === "7d" ? { weekday: "short" } : { day: "numeric" }), v: o.e, rgb: GREY, parts: ps.map((x) => [x.e, x.rgb]), tip: `${new Date(d).toLocaleDateString(fl, { weekday: "long", day: "numeric", month: "short" })} · ${kwh(o.e)}${ps.length > 1 ? ` (${ps.map((x) => `${x.name} ${nf(x.e, 1)}`).join(", ")})` : ""}` }); }
           out.push(SHV.box(t("r_days"), SHV.bars({ cats, fmt: (v) => nf(v) }), legend.cloneNode(true)));
         }
         // Every charge, the newest first.
         out.push(SHV.box(t("r_ses"), SHV.list(list.slice().reverse().slice(0, 30).map((s) => ({
           b: `${when(s.a)}–${WI.time(s.b, fl)}`,
-          s: [kwh(s.e), `${nf(s.max / 1e3, 1)} kW`, PV.length && s.sun / s.e >= 0.05 ? t("sun", { p: `${nf((s.sun / s.e) * 100)} %` }) : "", s.s0 !== null && s.s1 !== null ? `${nf(s.s0)} → ${nf(s.s1)} %` : ""].filter(Boolean).join(" · "),
+          s: [kwh(s.e), `${nf(s.max / 1e3, 1)} kW`, s.src.sun?.e / s.e >= 0.05 ? t("sun", { p: `${nf((s.src.sun.e / s.e) * 100)} %` }) : "", s.s0 !== null && s.s1 !== null ? `${nf(s.s0)} → ${nf(s.s1)} %` : ""].filter(Boolean).join(" · "),
           v: price ? money(s.cost) : "", v2: s.r0 !== null && s.r1 !== null && s.r1 > s.r0 ? `+${nf(s.r1 - s.r0)} ${m.rangeU}` : "", c: colour(s),
+          x: [bar(s), ...parts(s).filter((x, i, l) => x.e >= 0.05 && (x.k !== "sun" || l.length > 1)).map((x) => { const y = cost(x); return SHV.E("div", null, [SHV.E("u", null, null, { style: `display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:rgb(${x.rgb})` }), `${x.long} · ${y ? `${t("src_at", { e: kwh(x.e), p: `${y.p}/kWh` })} = ${y.c}` : kwh(x.e)}`]); })],
         })))));
+        // Where the energy of the whole period came from, and what each source cost.
+        out.push(SHV.box(t("r_src"), [bar(ALL), SHV.list(from.map((x) => { const y = cost(x); return { b: x.long, s: [`${nf((x.e / E) * 100)} %`, y && `${y.p}/kWh`].filter(Boolean).join(" · "), v: kwh(x.e), v2: x.k === "sun" && price ? money(0) : y?.c, c: x.rgb }; }))]));
         out.push(SHV.box(t("r_sum"), SHV.stats([
           km !== null ? { l: t("s_km"), v: `${nf(km)} ${kmU}`, c: TEAL } : null,
           { l: t("s_kwh"), v: kwh(E), s: `${list.length} ${t("r_ses").toLowerCase()} · ${D(list.reduce((x, s) => x + s.b - s.a, 0))}`, c: AMBER },
           km ? { l: t("s_eff"), v: `${nf((E / km) * 100, 1)} kWh`, s: t("per100") } : null,
           PV.length ? { l: t("s_sun"), v: `${nf((SUN / E) * 100)} %`, s: km ? `≈ ${nf((km * SUN) / E)} ${kmU}` : "", c: GREEN } : null,
           price ? { l: t("s_cost"), v: money(COST), s: km ? `${money((COST / km) * 100)}${t("per100")}` : "" } : null,
+          price ? { l: t("s_avg"), v: `${perKwh(COST / E, lg, cur$)}/kWh` } : null,
           fuel ? { l: t("s_fuel"), v: money(fuel), s: `${nf(fuelL, 1)} l · ${money(fuelP)}` } : null,
           fuel && price ? { l: t("s_saved"), v: money(Math.max(0, fuel - COST)), c: GREEN } : null,
         ])));
@@ -841,15 +884,24 @@ ${LY.CSS}
       const ctl = this._controls(m);
       if (ctl) out.push(SHV.box(t("r_ctl"), ctl));
       // Right now: lock, sentry, temperatures and the odometer.
-      const fmt = (id) => { const st = h.states[id]; return h.formatEntityState ? h.formatEntityState(st) : st.state; };
+      const deg = (id, v) => `${nf(v, 1)} ${h.states[id].attributes?.unit_of_measurement || "°"}`;
       const rows = [
-        r.lock && { b: t("n_lock"), v: fmt(r.lock), c: m.locked ? GREEN : ORANGE },
-        r.sentry && { b: t("n_sentry"), v: t(m.sentry ? "v_on" : "v_off"), c: m.sentry ? RED : GREY },
-        m.tin !== null && { b: t("n_in"), v: fmt(r.tin), c: GREY },
-        m.tout !== null && { b: t("n_out"), v: fmt(r.tout), c: GREY },
-        m.odo !== null && { b: t("n_odo"), v: `${nf(m.odo)} ${kmU}`, c: TEAL },
+        r.lock && { b: t("n_lock"), v: t(m.locked ? "t_locked" : "t_unlocked"), c: m.locked ? GREEN : ORANGE, i: m.locked ? ICO.lock : ICO.open },
+        r.sentry && { b: t("n_sentry"), v: t(m.sentry ? "v_on" : "v_off"), c: m.sentry ? RED : GREY, i: ICO.sentry },
+        m.tin !== null && { b: t("n_in"), v: deg(r.tin, m.tin), c: ORANGE, i: ICO.car },
+        m.tout !== null && { b: t("n_out"), v: deg(r.tout, m.tout), c: BLUE, i: ICO.temp },
+        m.odo !== null && { b: t("n_odo"), v: `${nf(m.odo)} ${kmU}`, c: TEAL, i: ICO.odo },
       ].filter(Boolean);
-      if (rows.length) out.push(SHV.box(t("r_now"), SHV.list(rows)));
+      if (rows.length) {
+        const now = SHV.list(rows);
+        // Each line with its drawing instead of the dot
+        now.querySelectorAll("i").forEach((x, i) => {
+          x.style.cssText = "display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:rgb(var(--c));background:rgba(var(--c),.16);box-shadow:none";
+          x.nextSibling.style.gridRow = "1/3"; // the name centred: there is no second line
+          sv("path", { d: rows[i].i }, sv("svg", { viewBox: "0 0 24 24", width: 21, height: 21, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, x));
+        });
+        out.push(SHV.box(t("r_now"), now));
+      }
       return out;
     }
 
@@ -929,6 +981,9 @@ ${LY.CSS}
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", device_class: "battery" } } } },
       { name: "charger", selector: { entity: {} } },
       { name: "power_meter", selector: { entity: { filter: { domain: "sensor", device_class: "power" } } } },
+      { name: "battery_discharge_entity", selector: { entity: { filter: { domain: "sensor", device_class: "power" } } } },
+      { name: "battery_power_entity", selector: { entity: { filter: { domain: "sensor", device_class: "power" } } } },
+      { type: "grid", name: "", schema: [{ name: "battery_power_invert", selector: { boolean: {} } }, { name: "battery_price", selector: { number: { min: 0, max: 5, step: 0.001, mode: "box" } } }] },
       { name: "name", selector: { text: {} } },
       { name: "color", selector: { color_rgb: {} } },
       { name: "layout", selector: sel(LY.opts(lg)) },
