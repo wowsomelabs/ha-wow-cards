@@ -26,6 +26,7 @@
 - **A format for each device.** Every card with several formats lets you pick one for the phone, another for the tablet and another for the desktop, on the same dashboard.
 - **Visual editor for everything.** *Edit dashboard → Add card → search "WOW"*. YAML works too.
 - **Only what you use is downloaded.** One tiny loader (≈1.5 KB) knows every card; each dashboard downloads only the cards it shows.
+- **Go back in time.** In the fullscreen view of the car and the alarm, press play, move the slider or put a finger on a chart: the drawing on top lives that moment again, then returns to now.
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
@@ -352,6 +353,8 @@ If a contact sensor misses the door closing and stays open, its fullscreen view 
 Only the buttons that do something are shown: no *Disarm* while it is disarmed, and the mode it is armed in stays marked.
 
 Tap the status for its fullscreen view: the card's own controls inside a 24-hour clock of when it was armed, how long and how often, protected nights, the usual time, alarms, a timetable of the last 7 or 30 days, which doors and windows opened (and which did while armed), what is open now, low sensor batteries, and the activity with who did it. Doors and windows are the ones in `sensors` or, without it, the house's own. `tap_action` can be `fullscreen` (default), `more-info` or `none`.
+
+Arming sends a wave of light from the shield over every WOW Card in sight, which seals each one as it passes, except a card with a door or window still open: that one gets an amber warning; disarming wakes them up in a warm colour. `wave: soft` keeps only the glow on the cards' edges, `wave: false` turns it off (both also in the editor), and it respects *reduce motion*.
 
 Uses only the standard `alarm_control_panel` services and respects each integration's `code_format` and `code_arm_required`. With Alarmo it adds the exact countdown, *Arm now*, who armed it, the sensor that triggered it and *Arm anyway*.
 

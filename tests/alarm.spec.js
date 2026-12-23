@@ -128,4 +128,75 @@ test.describe("alarm card", () => {
     await page.locator("alarm-wow-card .hd").click();
     await expect(view(page)).toHaveCount(0);
   });
+
+  const slide = (page, f) => view(page).locator(".rw input").evaluate((i, f) => { i.value = i.max * f; i.dispatchEvent(new Event("input")); }, f);
+  const loaded = (page) => expect.poll(() => page.evaluate(() => !!document.querySelector("wow-sheet")?._rw?.H)).toBe(true);
+
+  test("back in time: the shield as it was, with its buttons at rest; what happens now brings it back", async ({ page }) => {
+    await week(page);
+    await page.locator("alarm-wow-card .hd").click();
+    await loaded(page);
+    const v = view(page), lab = v.locator("alarm-wow-card .lab");
+    const f = await page.evaluate(() => { const u = document.querySelector("wow-sheet")._rw, d = new Date(); d.setHours(2, 0, 0, 0); d.setDate(d.getDate() - 2); return (d.getTime() - u.t0) / (u.t1 - u.t0); });
+    await slide(page, f); // 2 in the morning, two days ago
+    await expect(lab).toHaveText("Armed · Night");
+    await expect(v.locator("alarm-wow-card .dial.still")).toHaveCount(1);
+    await expect(v.locator(".rw output")).toContainText(/0?[12]:\d\d/);
+    await v.locator("alarm-wow-card .m").first().click({ force: true });
+    expect(await calls(page)).toEqual([]);
+    await expect(page.locator("#slot alarm-wow-card .lab, alarm-wow-card .med .lab").first()).toHaveText("Disarmed"); // the card behind stays in the present
+    await page.evaluate(() => { const c = window.__card, h = c._hass, I = "alarm_control_panel.a"; c.hass = { ...h, states: { ...h.states, [I]: { ...h.states[I], state: "triggered", last_changed: new Date().toISOString() } } }; });
+    await expect(lab).toHaveText("Alarm triggered!");
+    await expect(v.locator(".ov")).not.toHaveClass(/past/);
+  });
+
+  test("the wave: on arming and disarming, over the cards in sight; not with wave: false, nor with reduced motion", async ({ page }) => {
+    const waves = () => page.evaluate(() => window.__waves);
+    const arm = async (s) => { await page.evaluate((s) => { const c = window.__card, h = c._hass, I = "alarm_control_panel.a"; c.hass = { ...h, states: { ...h.states, [I]: { ...h.states[I], state: s, last_changed: new Date().toISOString() } } }; }, s); await page.waitForTimeout(1600); };
+    await page.evaluate(() => { window.__waves = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.className === "wow-wave") window.__waves.push(n.childElementCount); }))).observe(document.body, { childList: true }); });
+    await alarm(page, "disarmed", { layout: "medium" });
+    await arm("armed_away");
+    await arm("armed_home"); // still armed: nothing new to tell
+    await arm("disarmed");
+    expect((await waves()).length).toBe(2);
+    expect((await waves())[0]).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(600);
+    await expect(page.locator(".wow-wave")).toHaveCount(0);
+    await alarm(page, "disarmed", { layout: "medium", wave: false });
+    await arm("armed_away");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await alarm(page, "disarmed", { layout: "medium" });
+    await arm("armed_away");
+    expect((await waves()).length).toBe(2);
+  });
+
+  test("the wave does not seal a door that is open: it warns", async ({ page }) => {
+    await alarm(page, "disarmed", { layout: "medium" });
+    const seen = await page.evaluate(async () => {
+      const c = window.__card, h = c._hass, I = "alarm_control_panel.a", mk = (id, state) => ({ entity_id: id, state, attributes: { device_class: "door", friendly_name: id }, last_changed: new Date().toISOString(), last_updated: new Date().toISOString() });
+      const states = { ...h.states, "binary_sensor.shut": mk("binary_sensor.shut", "off"), "binary_sensor.ajar": mk("binary_sensor.ajar", "on"), "cover.garage": { ...mk("cover.garage", "open"), attributes: { device_class: "garage", friendly_name: "Garage" } } };
+      await customElements.whenDefined("door-wow-card");
+      for (const id of ["binary_sensor.shut", "binary_sensor.ajar", "cover.garage"]) { const d = document.createElement("door-wow-card"); d.style.cssText = "display:block;height:184px"; d.setConfig({ type: "custom:door-wow-card", entity: id }); document.querySelector("#slot").append(d); d.hass = { ...h, states }; }
+      await new Promise((r) => setTimeout(r, 300));
+      c.hass = { ...h, states: { ...states, [I]: { ...states[I], state: "armed_away", last_changed: new Date().toISOString() } } };
+      const w = document.querySelector(".wow-wave");
+      return [...w.children].slice(-3).map((d) => d.style.color);
+    });
+    expect(seen).toEqual(["rgb(52, 211, 153)", "rgb(251, 191, 36)", "rgb(251, 191, 36)"]);
+  });
+
+  test("the soft wave lights the cards' edges only: no ring, no shields; off, nothing", async ({ page }) => {
+    const parts = (wave) => page.evaluate((wave) => {
+      document.querySelector(".wow-wave")?.remove();
+      const c = window.__card, I = "alarm_control_panel.a", go = (state) => { const h = c._hass; c.hass = { ...h, states: { ...h.states, [I]: { ...h.states[I], state, last_changed: new Date().toISOString() } } }; };
+      c.setConfig({ ...c._config, wave });
+      go("armed_away");
+      const w = document.querySelector(".wow-wave"), out = w && [w.querySelectorAll(":scope > i").length, w.querySelectorAll("span").length];
+      return new Promise((r) => setTimeout(() => { const keep = c._config; c._config = { ...keep, wave: "off" }; go("disarmed"); r(out); }, 1600));
+    }, wave);
+    await alarm(page, "disarmed", { layout: "medium" });
+    expect(await parts("full")).toEqual([2, 0]); // the ring and this card, which needs no shield of its own
+    expect(await parts("soft")).toEqual([1, 0]);
+    expect(await parts("off")).toBeNull();
+  });
 });

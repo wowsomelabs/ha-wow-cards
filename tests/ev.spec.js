@@ -233,6 +233,35 @@ test.describe("ev card", () => {
     expect(new Set(await p.evaluateAll((x) => x.map((e) => getComputedStyle(e).color))).size).toBe(3);
   });
 
+  test("back in time: the slider, play and a finger on a chart draw the car as it was; Now brings it back", async ({ page }) => {
+    await car(page, { s: PARKED, hist: { "sensor.wallbox_charge_power": [[48, 0], [44, 7000], [41, 0]], "sensor.titan_battery_level": [[48, 50], [44, 50], [42.5, 60], [41, 85], [20, 40]] } });
+    const now = await card(page).locator(".big").textContent();
+    await card(page).click();
+    const v = page.locator("wow-sheet"), big = v.locator(".big"), stage = v.locator(".stage");
+    await expect.poll(() => page.evaluate(() => !!document.querySelector("wow-sheet")._rw.H)).toBe(true);
+    const head = await big.textContent();
+    await v.locator(".rw input").evaluate((i, f) => { i.value = i.max * f; i.dispatchEvent(new Event("input")); }, 1 - 42 / 168); // 42 hours ago, charging
+    await expect(big).toHaveText("60%");
+    await expect(stage).toHaveClass(/chg/);
+    await expect(v.locator(".pill", { hasText: "kW" })).toHaveText("7 kW");
+    expect(await card(page).locator(".big").textContent()).toBe(now); // the card behind stays in the present
+    await v.getByRole("button", { name: "Now", exact: true }).click();
+    await expect(big).toHaveText(head);
+    await expect(stage).not.toHaveClass(/chg/);
+    const c = v.locator(".chart").first();
+    await c.scrollIntoViewIfNeeded();
+    const b = await c.boundingBox();
+    await page.mouse.move(b.x + b.width * 0.93, b.y + b.height / 2);
+    await expect(big).toHaveText("40%");
+    await page.mouse.move(5, 5);
+    await expect(big).toHaveText(head);
+    await v.getByRole("button", { name: "Play" }).click();
+    await expect(v.locator(".ov")).toHaveClass(/past/);
+    await v.getByRole("button", { name: "Pause" }).click();
+    const axe = await new AxeBuilder({ page }).include("wow-sheet").analyze();
+    expect(axe.violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 140)}`)).toEqual([]);
+  });
+
   test("temperature and tyre pressure over time, only when the car has a history of them", async ({ page }) => {
     const tyre = (p, a, b) => [`sensor.titan_tyre_pressure_${p}`, [[100, a], [30, b]]];
     await car(page, { s: PARKED, hist: {

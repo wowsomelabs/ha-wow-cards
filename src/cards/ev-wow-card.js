@@ -625,7 +625,7 @@ ${LY.CSS}
         const ch = chDev ? chargerRoles(h, byDev(chDev)) : c.charger ? chargerRoles(h, [c.charger]) : {};
         this._found = { ents, n, id, ch: c.charger, dev, car, chg: ch, name: (dev && (h.devices?.[dev]?.name_by_user || h.devices?.[dev]?.name)) || "" };
       }
-      const { car: r, chg: q } = this._found, S = (x) => (x ? h.states[x] : null), on = (x) => S(x)?.state === "on", now = Date.now();
+      const { car: r, chg: q } = this._found, S = (x) => (x ? h.states[x] : null), on = (x) => S(x)?.state === "on", now = this._at || Date.now();
       const soc = num(S(r.soc).state), range = num(S(r.range)?.state), limit = num(S(r.limit)?.state);
       const cs = S(r.state)?.state, carW = pw(S(r.kw)), kwId = S(c.power_meter) ? c.power_meter : q.kw, live = pw(S(kwId));
       // The car may be asked every ten minutes (Tesla limits it); a meter tells at once, so its power decides. Only if the
@@ -690,7 +690,7 @@ ${LY.CSS}
       const h = this._hass, c = this._config;
       if (!h || !this._card) return;
       const m = this._model(), ids = m ? m.ids : [];
-      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, bodyOf(c, carOf(h, c)), c.battery_price, WS.home?.price?.tariff, Math.floor(Date.now() / MIN),
+      const key = [this._lg, isDark(h, c), h.states["sun.sun"]?.state, String(c.color), c.animations, c.name, c.layout, c.entity, c.charger, c.power_meter, bodyOf(c, carOf(h, c)), c.battery_price, WS.home?.price?.tariff, Math.floor((this._at || Date.now()) / MIN),
         ...ids.map((id) => `${h.states[id]?.state}/${h.states[id]?.last_changed}`)].join("|");
       if (key === this._key) return;
       this._key = key;
@@ -698,7 +698,7 @@ ${LY.CSS}
     }
 
     _render(m) {
-      const h = this._hass, c = this._config, card = this._card, E = this._e, fl = WI.fmtLang(h, c), lg = this._lg, now = Date.now();
+      const h = this._hass, c = this._config, card = this._card, E = this._e, fl = WI.fmtLang(h, c), lg = this._lg, now = this._at || Date.now();
       const dark = isDark(h, c), L = LY.of(c), t = (k, v) => this._t(k, v);
       const nf = (v, d = 0) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
       const at = (ms) => WI.time(ms, fl);
@@ -770,7 +770,7 @@ ${LY.CSS}
       if (ty.length) { const [v, u] = this._press(Math.min(...ty.map((x) => x.v)), ty[0].u); tag(t("t_tyres", { v: `${nf(v, u === "bar" ? 1 : 0)} ${u}` }), m.tpms ? ORANGE : GREY); }
       this._look = { m, flow, dark, rgb: warn.length ? ORANGE : m.charging ? flow : m.status === "complete" ? GREEN : m.plugged ? BLUE : GREY };
       this._draw(card, E.a, `f-${L}`);
-      if (this._pic?.host.isConnected) this._draw(this._pic.stage, this._pic.a, "stage");
+      if (this._pic?.host.isConnected && !this._sheetView?.past) this._draw(this._pic.stage, this._pic.a, "stage");
       this._pause();
       this._sheetView?.refresh();
     }
@@ -809,8 +809,26 @@ ${LY.CSS}
       const stage = el("div", "stage", root);
       stage.append(a.svg);
       this._pic = { host, stage, a };
+      this._ghost = null;
       if (this._look) this._draw(stage, a, "stage");
       return host;
+    }
+
+    /* The car as it was at t, in the picture on top of the view: another card, never shown, gets that moment's states and draws it. */
+    _rewind(m) {
+      const c = this._config, bat = c.battery_discharge_entity || c.battery_power_entity, mean = [m.q.pv, m.q.house, bat].filter(Boolean);
+      return {
+        ids: [...m.ids, m.r.odo, "sun.sun"].filter((x) => x && !mean.includes(x)), mean,
+        to: (h, t) => {
+          if (!h) { if (this._look && this._pic) this._draw(this._pic.stage, this._pic.a, "stage"); return null; }
+          let g = this._ghost;
+          if (!g) { g = this._ghost = document.createElement("ev-wow-card"); g.setConfig(c); }
+          Object.assign(g, { _hass: h, _at: t });
+          if (!g._pic) { g._update(); g._pic = this._pic; g._key = null; }
+          g._update();
+          return g;
+        },
+      };
     }
 
     /* Where the drawing goes: beside the name in a row, beside the numbers in compact and medium, on the left when wide, above the numbers otherwise. */
@@ -837,7 +855,7 @@ ${LY.CSS}
         name: E.tt.textContent, sub: E.chip.hidden ? "" : E.chip.textContent, rgb: this._card.style.getPropertyValue("--rgb") || GREY, light: !isDark(h, c),
         big: m?.soc !== null && m?.soc !== undefined ? new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.soc) : "—", unit: "%",
         chips: [m?.range !== null && m?.range !== undefined && [ic("odo", `${new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.range)} ${m.rangeU}`), "", TEAL], E.sm.textContent && [E.sm.textContent, "c"], m && m.tin !== null && [ic("temp", this._t("t_in", { v: `${deg(m.tin)}°` })), "", ORANGE], m && m.tout !== null && [ic("temp", this._t("t_out", { v: `${deg(m.tout)}°` })), "", BLUE], warn && [E.nb.textContent, "warn"]].filter(Boolean),
-        ranges: ["24h", "7d", "30d"], range: "7d", entity: c.entity, art: m ? () => this._art() : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
+        ranges: ["24h", "7d", "30d"], range: "7d", entity: c.entity, rewind: m && this._rewind(m), art: m ? () => this._art() : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
       };
     }
 
