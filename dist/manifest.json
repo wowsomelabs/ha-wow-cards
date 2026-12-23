@@ -1,9 +1,9 @@
 {
-  "version": "1.4.0",
+  "version": "1.6.0-beta.2",
   "docs": "https://github.com/wowsomelabs/ha-wow-cards#",
   "chunks": {
     "core": {
-      "file": "wow-core.220ef0f473.js",
+      "file": "wow-core.2575f1cc26.js",
       "source": "wow-core.js",
       "tags": [],
       "deps": []
@@ -12,6 +12,24 @@
       "file": "wow-tariff.d4c0dbbc9a.js",
       "source": "wow-tariff.js",
       "tags": [],
+      "deps": [
+        "core"
+      ]
+    },
+    "layout": {
+      "file": "wow-layout.f7a2b69876.js",
+      "source": "wow-layout.js",
+      "tags": [],
+      "deps": [
+        "core"
+      ]
+    },
+    "sheet": {
+      "file": "wow-sheet.69c2e5557d.js",
+      "source": "wow-sheet.js",
+      "tags": [
+        "wow-sheet"
+      ],
       "deps": [
         "core"
       ]
@@ -25,7 +43,7 @@
       ]
     },
     "energy": {
-      "file": "wow-energy.5fc0f40baf.js",
+      "file": "wow-energy.d21ccdd930.js",
       "source": "energy-wow-card.js",
       "tags": [
         "energy-wow-card",
@@ -55,7 +73,7 @@
       ]
     },
     "climate": {
-      "file": "wow-climate.2b0c48fdcb.js",
+      "file": "wow-climate.bc7ddaa67b.js",
       "source": "climate-wow-card.js",
       "tags": [
         "climate-wow-card",
@@ -67,7 +85,7 @@
       ]
     },
     "weather": {
-      "file": "wow-weather.f295556ba3.js",
+      "file": "wow-weather.850861860e.js",
       "source": "weather-wow-card.js",
       "tags": [
         "weather-wow-card",
@@ -79,7 +97,7 @@
       ]
     },
     "temperature": {
-      "file": "wow-temperature.f436dbee83.js",
+      "file": "wow-temperature.0023a2d4f9.js",
       "source": "temperature-wow-card.js",
       "tags": [
         "temperature-wow-card",
@@ -91,7 +109,7 @@
       ]
     },
     "light": {
-      "file": "wow-light.e73011887a.js",
+      "file": "wow-light.b78971abaf.js",
       "source": "light-wow-card.js",
       "tags": [
         "light-wow-card",
@@ -105,7 +123,7 @@
       ]
     },
     "cover": {
-      "file": "wow-cover.a57c3a301b.js",
+      "file": "wow-cover.75d824286d.js",
       "source": "cover-wow-card.js",
       "tags": [
         "cover-wow-card",
@@ -119,7 +137,7 @@
       ]
     },
     "door": {
-      "file": "wow-door.3ebd56e2ca.js",
+      "file": "wow-door.8e6cf01272.js",
       "source": "door-wow-card.js",
       "tags": [
         "door-wow-card",
@@ -131,7 +149,7 @@
       ]
     },
     "alarm": {
-      "file": "wow-alarm.7c622f7597.js",
+      "file": "wow-alarm.f988494015.js",
       "source": "alarm-wow-card.js",
       "tags": [
         "alarm-wow-card",
@@ -143,7 +161,7 @@
       ]
     },
     "control": {
-      "file": "wow-control.3d6b4b6f82.js",
+      "file": "wow-control.108e05b8ff.js",
       "source": "control-wow-card.js",
       "tags": [
         "control-wow-card",
@@ -157,7 +175,7 @@
       ]
     },
     "person": {
-      "file": "wow-person.ef5967ba7c.js",
+      "file": "wow-person.c61ac65117.js",
       "source": "person-wow-card.js",
       "tags": [
         "person-wow-card",
@@ -169,7 +187,7 @@
       ]
     },
     "radar": {
-      "file": "wow-radar.9b9a500790.js",
+      "file": "wow-radar.bcb57f22ce.js",
       "source": "radar-wow-card.js",
       "tags": [
         "radar-wow-card",
@@ -194,7 +212,7 @@
       ]
     },
     "migrator": {
-      "file": "wow-migrator.6366bb45f5.js",
+      "file": "wow-migrator.405bb2b3c9.js",
       "source": "wow-migrator-card.js",
       "tags": [
         "wow-migrator-card",
@@ -216,41 +234,133 @@
         "safety",
         "water",
         "meter",
+        "appliance",
+        "air",
+        "tank",
+        "room",
+        "ev",
+        "badge",
         "bms",
+        "sheet",
         "core"
       ]
     },
     "safety": {
-      "file": "wow-safety.465ba3c69b.js",
+      "file": "wow-safety.7f4524dd47.js",
       "source": "safety-wow-card.js",
       "tags": [
         "safety-wow-card",
         "safety-wow-editor"
       ],
       "deps": [
+        "layout",
+        "sheet",
         "core"
       ]
     },
     "water": {
-      "file": "wow-water.f03130005d.js",
+      "file": "wow-water.8cbf9bb9a8.js",
       "source": "water-wow-card.js",
       "tags": [
         "water-wow-card",
         "water-wow-editor"
       ],
       "deps": [
+        "layout",
+        "sheet",
         "core"
       ]
     },
     "meter": {
-      "file": "wow-meter.7db9cb299b.js",
+      "file": "wow-meter.c25b69ef46.js",
       "source": "meter-wow-card.js",
       "tags": [
         "meter-wow-card",
         "meter-wow-editor"
       ],
       "deps": [
+        "layout",
+        "sheet",
         "core"
+      ]
+    },
+    "appliance": {
+      "file": "wow-appliance.c9937d8241.js",
+      "source": "appliance-wow-card.js",
+      "tags": [
+        "appliance-wow-card",
+        "appliance-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "sheet",
+        "tariff",
+        "core"
+      ]
+    },
+    "air": {
+      "file": "wow-air.5fc2356113.js",
+      "source": "air-wow-card.js",
+      "tags": [
+        "air-wow-card",
+        "air-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "sheet",
+        "core"
+      ]
+    },
+    "tank": {
+      "file": "wow-tank.8686f1b68a.js",
+      "source": "tank-wow-card.js",
+      "tags": [
+        "tank-wow-card",
+        "tank-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "sheet",
+        "core"
+      ]
+    },
+    "room": {
+      "file": "wow-room.96fd02e228.js",
+      "source": "room-wow-card.js",
+      "tags": [
+        "room-wow-card"
+      ],
+      "deps": [
+        "layout",
+        "sheet",
+        "core"
+      ]
+    },
+    "ev": {
+      "file": "wow-ev.2e3805e73b.js",
+      "source": "ev-wow-card.js",
+      "tags": [
+        "ev-wow-card",
+        "ev-wow-editor"
+      ],
+      "deps": [
+        "layout",
+        "sheet",
+        "core",
+        "tariff"
+      ]
+    },
+    "badge": {
+      "file": "wow-badge.7109a65640.js",
+      "source": "wow-badge.js",
+      "tags": [
+        "wow-badge",
+        "wow-badge-editor"
+      ],
+      "deps": [
+        "core",
+        "tariff",
+        "sheet"
       ]
     }
   },
@@ -371,6 +481,38 @@
       "type": "meter-wow-card",
       "name": "Meter WOW Card",
       "description": "Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night."
+    },
+    {
+      "type": "appliance-wow-card",
+      "name": "Appliance WOW Card",
+      "description": "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With just a smart plug."
+    },
+    {
+      "type": "air-wow-card",
+      "name": "Air WOW Card",
+      "description": "Air quality: CO₂, particles and more, a room that breathes, and when to air it and for how long."
+    },
+    {
+      "type": "tank-wow-card",
+      "name": "Tank WOW Card",
+      "description": "Tanks of water, rainwater, heating oil, gas or pellets and pools: the level as a liquid, the days left, refills and rain, and when to order."
+    },
+    {
+      "type": "room-wow-card",
+      "name": "Room WOW Card",
+      "description": "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off."
+    },
+    {
+      "type": "ev-wow-card",
+      "name": "EV WOW Card",
+      "description": "Your electric car alive: its battery level, energy flowing in from the sun or the grid, when it will be full and what it costs, and every charge in detail."
+    }
+  ],
+  "badges": [
+    {
+      "type": "wow-badge",
+      "name": "WOW Badge",
+      "description": "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind."
     }
   ]
 }
