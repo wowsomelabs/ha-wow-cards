@@ -42,6 +42,7 @@ const TARGETS = {
   "air-wow-card": { label: "Air WOW", file: "air-wow-card.js", cat: "climate" },
   "tank-wow-card": { label: "Tank WOW", file: "tank-wow-card.js", cat: "meter" },
   "room-wow-card": { label: "Room WOW", file: "room-wow-card.js", cat: "room" },
+  "ev-wow-card": { label: "EV WOW", file: "ev-wow-card.js", cat: "ev" },
   "wow-badge": { label: "WOW Badge", file: "wow-badge.js", cat: "badge" },
 };
 // all categories are shown during review; chips let the user exclude categories
@@ -64,6 +65,7 @@ const CATS = {
   light: { rgb: "250,204,21" },
   scene: { rgb: "244,114,182" },
   room: { rgb: "167,139,250" },
+  ev: { rgb: "45,212,191" },
   badge: { rgb: "125,211,252" },
 };
 /* categories values of earlier versions, accepted forever so existing configs keep working */
@@ -76,7 +78,7 @@ const M_I18N = {
     cat_radar: "Radar", cat_cover: "Blinds", cat_control: "Controls", cat_alarm: "Alarm", cat_safety: "Smoke & gas", cat_water: "Water leaks", cat_meter: "Water & gas", cat_person: "People", cat_light: "Lights", cat_scene: "Scenes", cat_room: "Rooms", cat_badge: "Badges",
     src_entity: "Entity", src_gauge: "Gauge", src_tile: "Tile", src_thermostat: "Thermostat", src_forecast: "Weather forecast", src_button: "Button", src_entities: "Entities", src_glance: "Glance",
     src_m_climate: "Mushroom climate", src_m_thermostat: "Mushroom thermostat", src_m_template: "Mushroom template", src_m_cover: "Mushroom cover", src_filter: "Entity filter",
-    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}", src_area: "Area", note_area: "It finds the area's lights, presence, windows and climate by itself.", src_badge: "View badge", src_hbadge: "Heading badge", note_badge: "It draws what it shows, with its last day behind, and opens its history.",
+    src_alarm: "Alarm panel", src_m_alarm: "Mushroom alarm", src_m_person: "Mushroom person", src_light: "Light", src_m_light: "Mushroom light", src_energy: "Energy · {x}", src_area: "Area", note_area: "It finds the area's lights, presence, windows and climate by itself.", cat_ev: "Electric car", note_ev: "It finds the rest of the car and its charger by itself.", note_ev2: "This view already gets the car's card.", src_badge: "View badge", src_hbadge: "Heading badge", note_badge: "It draws what it shows, with its last day behind, and opens its history.",
     skip_missing: "Can't find {id} in Home Assistant. Has it been renamed or deleted?", why_device_bat: "Looks like a device battery, not the installation's",
     skip_energy: "Measures accumulated energy (kWh) and WOW cards use power (W)", why_temp: "Has no unit: the name suggests a temperature",
     why_opening: "Generic opening sensor: is it a door?", why_switch_light: "It's a switch: the name suggests a light",
@@ -132,7 +134,7 @@ const M_I18N = {
     cat_radar: "Radar", cat_cover: "Persianas", cat_control: "Controles", cat_alarm: "Alarma", cat_safety: "Humo y gas", cat_water: "Fugas de agua", cat_meter: "Agua y gas", cat_person: "Personas", cat_light: "Luces", cat_scene: "Escenas", cat_room: "Habitaciones", cat_badge: "Insignias",
     src_entity: "Entidad", src_gauge: "Indicador", src_tile: "Mosaico", src_thermostat: "Termostato", src_forecast: "Tiempo", src_button: "Botón", src_entities: "Entidades", src_glance: "Vistazo",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termostato", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtro de entidades",
-    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}", src_area: "Área", note_area: "Encuentra sola las luces, la presencia, las ventanas y el clima del área.", src_badge: "Insignia de la vista", src_hbadge: "Insignia del título", note_badge: "Dibuja lo que muestra, con su último día detrás, y abre su historia.",
+    src_alarm: "Panel de alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Luz", src_m_light: "Mushroom luz", src_energy: "Energía · {x}", src_area: "Área", note_area: "Encuentra sola las luces, la presencia, las ventanas y el clima del área.", cat_ev: "Coche eléctrico", note_ev: "Encuentra sola el resto del coche y su cargador.", note_ev2: "Esta vista ya tendrá la tarjeta del coche.", src_badge: "Insignia de la vista", src_hbadge: "Insignia del título", note_badge: "Dibuja lo que muestra, con su último día detrás, y abre su historia.",
     skip_missing: "No encuentro {id} en Home Assistant. ¿La has renombrado o borrado?", why_device_bat: "Parece la batería de un aparato, no la de la instalación",
     skip_energy: "Mide energía acumulada (kWh) y las tarjetas WOW usan potencia (W)", why_temp: "No tiene unidad: por el nombre parece una temperatura",
     why_opening: "Sensor de apertura genérico: ¿es una puerta?", why_switch_light: "Es un interruptor: por el nombre parece una luz",
@@ -188,7 +190,7 @@ const M_I18N = {
     cat_radar: "Radar", cat_cover: "Persianes", cat_control: "Controls", cat_alarm: "Alarma", cat_safety: "Fum i gas", cat_water: "Fuites d'aigua", cat_meter: "Aigua i gas", cat_person: "Persones", cat_light: "Llums", cat_scene: "Escenes", cat_room: "Habitacions", cat_badge: "Insígnies",
     src_entity: "Entitat", src_gauge: "Indicador", src_tile: "Mosaic", src_thermostat: "Termòstat", src_forecast: "Temps", src_button: "Botó", src_entities: "Entitats", src_glance: "Cop d'ull",
     src_m_climate: "Mushroom clima", src_m_thermostat: "Mushroom termòstat", src_m_template: "Mushroom plantilla", src_m_cover: "Mushroom persiana", src_filter: "Filtre d'entitats",
-    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}", src_area: "Àrea", note_area: "Troba sola els llums, la presència, les finestres i el clima de l'àrea.", src_badge: "Insígnia de la vista", src_hbadge: "Insígnia del títol", note_badge: "Dibuixa el que mostra, amb el seu últim dia darrere, i obre la seva història.",
+    src_alarm: "Tauler d'alarma", src_m_alarm: "Mushroom alarma", src_m_person: "Mushroom persona", src_light: "Llum", src_m_light: "Mushroom llum", src_energy: "Energia · {x}", src_area: "Àrea", note_area: "Troba sola els llums, la presència, les finestres i el clima de l'àrea.", cat_ev: "Cotxe elèctric", note_ev: "Troba sola la resta del cotxe i el seu carregador.", note_ev2: "Aquesta vista ja tindrà la targeta del cotxe.", src_badge: "Insígnia de la vista", src_hbadge: "Insígnia del títol", note_badge: "Dibuixa el que mostra, amb el seu últim dia darrere, i obre la seva història.",
     skip_missing: "No trobo {id} a Home Assistant. L'has reanomenada o esborrada?", why_device_bat: "Sembla la bateria d'un aparell, no la de la instal·lació",
     skip_energy: "Mesura energia acumulada (kWh) i les targetes WOW fan servir potència (W)", why_temp: "No té unitat: pel nom sembla una temperatura",
     why_opening: "Sensor d'obertura genèric: és una porta?", why_switch_light: "És un interruptor: pel nom sembla un llum",
@@ -302,6 +304,30 @@ function regOf(hass, id) {
   const r = hass.entities?.[id] || {}, d = (r.device_id && hass.devices?.[r.device_id]) || {};
   return { platform: r.platform || "", key: r.translation_key || "", dev: `${d.manufacturer || ""} ${d.model || ""}`.toLowerCase() };
 }
+/* The electric cars: devices with a battery in % and a range or an odometer, as the EV card needs. { device id: its battery } */
+let carsOf = { ents: null, by: {} };
+function carBattery(hass, id) {
+  const E = hass.entities || {};
+  if (carsOf.ents !== E) {
+    const D = {};
+    for (const [e, r] of Object.entries(E)) {
+      const a = hass.states[e]?.attributes, k = `${r.translation_key || ""} ${e}`.toLowerCase();
+      if (!a || !r.device_id || !e.startsWith("sensor.")) continue;
+      const d = (D[r.device_id] ??= {});
+      if (a.device_class === "battery" && a.unit_of_measurement === "%" && !/usable|utiliz|nutzbar|bruikbaar/.test(k)) d.soc ??= e;
+      if (a.device_class === "distance" && /range|autonom|reichweite|bereik|odomet|cuentakil|comptaquil|kilometerst/.test(k)) d.km = 1;
+    }
+    carsOf = { ents: E, by: Object.fromEntries(Object.entries(D).filter(([, d]) => d.soc && d.km).map(([k, d]) => [k, d.soc])) };
+  }
+  return carsOf.by[E[id]?.device_id] || null;
+}
+/* A list of the car's own entities -> one EV card. With its controls in it, it is asked first: the EV card only has the charging ones. */
+function mapCar(hass, card, t) {
+  const ids = (card.entities || []).map(entOf).filter((x) => typeof x === "string"), soc = ids.length > 1 && carBattery(hass, ids[0]);
+  if (!soc || !ids.every((id) => carBattery(hass, id) === soc)) return null;
+  const c = baseKeep({ ...card, name: card.title }, "ev-wow-card", { entity: soc });
+  return { cards: [c], cat: "ev", low: !ids.every((id) => /^(binary_)?sensor\./.test(id)), note: M("note_ev"), from: srcOf(t, t.replace("custom:", "")), what: c.name || hass.devices?.[hass.entities[soc].device_id]?.name || soc };
+}
 function mapEntity(hass, id) {
   if (typeof id !== "string") return null;
   const dom = id.split(".")[0], st = hass.states[id];
@@ -328,6 +354,8 @@ function mapEntity(hass, id) {
     // battery state of health (SOH): by the integration's key, or else by the name
     if ((SOH_KEY.test(reg.key) || (!reg.key && SOH_NAME.test(nm))) && (u === "%" || !u)) return { type: "battery-health-wow-card" };
     if (dc === "battery" || (u === "%" && /soc|state_of_charge|estado_de_carga|bater/.test(said) && !SOC_SETTING.test(said))) {
+      // the car's own battery: a card of its own; in a list with other things it stays a battery
+      if (carBattery(hass, id) === id) return { type: "ev-wow-card", why: M("note_ev"), single: true, multi: { type: "battery-wow-card", low: true, why: M("why_device_bat") } };
       const home = HOME_BAT.test(`${nm} ${reg.platform} ${reg.dev}`);
       return home ? { type: "battery-wow-card" } : { type: "battery-wow-card", low: true, why: M("why_device_bat") };
     }
@@ -670,16 +698,16 @@ function analyse(hass, card) {
   if (OTHER_FLOW.includes(t)) return { skip: M("skip_inverter"), cat: "energy", from: t.replace("custom:", "") };
   if (t === "entity-filter" || t === "custom:auto-entities") return mapList(hass, card, t);
   const one = t === "custom:timer-bar-card" && card.entity && !card.entities;
-  if (MULTI.includes(t) && !one) { const L = mapBms(hass, card, t) || mapGroup(hass, card, t) || mapList(hass, card, t); if (L) return L; }
+  if (MULTI.includes(t) && !one) { const L = mapCar(hass, card, t) || mapBms(hass, card, t) || mapGroup(hass, card, t) || mapList(hass, card, t); if (L) return L; }
   let rows = null;
   if (SINGLE.includes(t) || one) rows = [card.entity ?? card.entities?.[0]];
   else if (t === "custom:mini-graph-card" && (card.entities || []).length === 1) rows = [card.entities[0]];
   else if (MULTI.includes(t)) rows = (card.entities || []).filter((r) => typeof r === "string" || r?.entity);
   if (!rows || !rows.length || rows.some((r) => typeof entOf(r) !== "string")) return null;
   const multi = MULTI.includes(t) && !one;
-  const maps = rows.map((r) => { let m = mapEntity(hass, entOf(r)); if (m?.single && multi) m = null; return { r, id: entOf(r), m }; });
+  const maps = rows.map((r) => { let m = mapEntity(hass, entOf(r)); if (m?.single && multi) m = m.multi || null; return { r, id: entOf(r), m }; });
   if (WEATHER_CARDS.includes(t) && maps[0].m?.type !== "weather-wow-card") return null;
-  if (t === "button" && maps[0].m?.type && !["energy-wow-card", "climate-wow-card", "temperature-wow-card", "light-wow-card", "control-wow-button", "scene-wow-card"].includes(maps[0].m.type)) return null;
+  if (t === "button" && maps[0].m?.type && !["energy-wow-card", "climate-wow-card", "temperature-wow-card", "light-wow-card", "control-wow-button", "scene-wow-card", "ev-wow-card"].includes(maps[0].m.type)) return null;
   if (LIGHT_CARDS.includes(t) && maps[0].m?.type !== "light-wow-card") return null;
   if (!WEATHER_CARDS.includes(t) && maps[0].m?.type === "weather-wow-card") return null; // only weather cards migrate to Weather WOW
   // thermostat and cover cards are only replaced by their direct equivalent
@@ -1091,6 +1119,9 @@ class WowMigratorCard extends HTMLElement {
       });
       // when a migrated card contains others, the outer card wins
       items = items.filter((it) => !items.some((o) => o !== it && isUnder(o.path, it.path)));
+      // one card shows the whole car: any other of the same car in the view is offered, not ticked
+      const cars = new Set();
+      items.filter((it) => it.cat === "ev" && it.sel).forEach((it) => { const k = `${it.vi} ${it.cards[0].entity}`; if (cars.has(k)) Object.assign(it, { sel: false, low: true, note: M("note_ev2") }); cars.add(k); });
       const views = (cfg.views || []).map((v, j) => ({ title: v.title || (v.path ? `/${v.path}` : this._t("view_n", { n: j + 1 })), icon: typeof v.icon === "string" ? v.icon : null }));
       if (items.length || skips.length) out[d.main ? "unshift" : "push"]({ d, ro: d.mode === "yaml", cfg, items, skips, views });
     }
