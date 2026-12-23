@@ -1511,7 +1511,7 @@ const fDay = (t, lang) => new Date(t).toLocaleDateString(lang, { day: "numeric",
 const dDur = (ms, T) => (ms < MIN ? T("dur_lt1") : fDur(ms, T));
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 async function fetchRows(hass, id, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -1779,7 +1779,7 @@ class RadarWowDialog extends HTMLElement {
   }
   async _load(quiet) {
     const tok = ++this._tok, card = this._card, p = this._el.panel;
-    if (!quiet) { p.classList.remove("enter"); p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; }
+    if (!quiet) { p.classList.remove("enter"); p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl); }
     let out;
     try {
       const now = Date.now(), t0 = this._r === "7d" ? startOfDay(now) - 6 * DAY : now - 24 * HR;

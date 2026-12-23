@@ -211,7 +211,7 @@ function isDark(hass, cfg) {
 
 /* ---------- history ---------- */
 async function fetchHist(hass, ids, t0, t1, attrs) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: ids, minimal_response: !attrs, no_attributes: !attrs, significant_changes_only: false,
   });
@@ -971,7 +971,7 @@ class PersonWowDialog extends HTMLElement {
     const tok = ++this._tok, card = this._card, p = this._el.panel, id = this.it.entity;
     if (!quiet) {
       p.classList.remove("enter");
-      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`;
+      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl);
     }
     let out;
     try {
@@ -1189,7 +1189,7 @@ class PersonWowEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     const lg = WI.lang(this._hass, this._config);
-    this._form.schema = pSchema(lg);
+    globalThis.__wowDevice.form(this._form, pSchema(lg), lg);
     const ents = (this._config.entities || []).map((e) => (typeof e === "string" ? e : e?.entity)).filter(Boolean);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, title: T(lg, "people"), ...this._config, entities: ents });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
@@ -1199,6 +1199,7 @@ class PersonWowEditor extends HTMLElement {
 if (!customElements.get("person-wow-editor")) customElements.define("person-wow-editor", PersonWowEditor);
 if (!customElements.get("person-wow-dialog")) customElements.define("person-wow-dialog", PersonWowDialog);
 if (!customElements.get("person-wow-card")) {
+  globalThis.__wowDevice.card(PersonWowCard); // a format per device
   customElements.define("person-wow-card", PersonWowCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "person-wow-card", name: "Person WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

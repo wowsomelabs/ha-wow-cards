@@ -22,7 +22,8 @@
 ## Why WOW Cards
 
 - **Alive, not static.** Glow, particles, liquids and drawings follow the real value: the blind on the card moves at the real blind's speed, the lamp shines with the bulb's real colour.
-- **Tap for the full story.** Cards open a fullscreen view with history (hours to weeks), a plain-language summary and touch-friendly charts.
+- **Tap for the full story.** Cards open a fullscreen view with history (hours to weeks), a plain-language summary and touch-friendly charts. Long histories load day by day with a progress bar, and the gear on top opens Home Assistant's own dialog.
+- **A format for each device.** Every card with several formats lets you pick one for the phone, another for the tablet and another for the desktop, on the same dashboard.
 - **Visual editor for everything.** *Edit dashboard → Add card → search "WOW"*. YAML works too.
 - **Only what you use is downloaded.** One tiny loader (≈1.5 KB) knows every card; each dashboard downloads only the cards it shows.
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
@@ -243,7 +244,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `kind` | `auto` | `room` (14–30°), `outdoor` (−5–40°), `water` (20–65°) or `flow` (15–55°); guessed from the name |
 | `icon_style` | `auto` | `thermo`, `room`, `outdoor`, `tank`, `floor`, `radiator`, `pipe`, `circuit`, `pool`, `fridge` |
 | `humidity_entity` | – | Humidity sensor |
-| `layout` | `auto` | `row` (1 row), `compact` (2 rows) or `big` (3 rows) |
+| `layout` | `auto` | `row` (1 row), `compact` (2 rows) or `big` (3 rows); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `min` / `max` | by kind | Colour scale |
 | `decimals` | `1` | Decimals shown |
 | `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
@@ -296,7 +297,7 @@ One scene (`entity`) or a room's mood picker (`entities`, two or more). Each lam
 | `entity` | required | `cover.*` |
 | `cover_type` | `auto` | `roller_shutter`, `roller_blind`, `venetian` (with tilt), `curtain`, `awning`. The Spanish names of earlier versions still work |
 | `opening` | `center` | Curtains only: `center`, `left` or `right` |
-| `layout` | `auto` | `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4) or `wide` (12 × 2) |
+| `layout` | `auto` | `compact` (6 × 2), `row` (6 × 1), `tile` (6 × 4) or `wide` (12 × 2); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | Tap outside the drawing: `fullscreen`, `toggle`, `more-info`, `none` |
 | `show_buttons` | `true` | Up, stop and down buttons |
 | `fabric_color` | by type | Fabric colour (#hex) |
@@ -310,7 +311,7 @@ Drag on the drawing to set the position (sent on release). Venetians: drag sidew
 
 ### cover-wow-group-card
 
-`entities` (left to right; each item can be an object with any `cover-wow-card` option), `name` (default: the words all names share), `layout` (`auto`, `split`, `stacked`), `linked` (`true`: start with *Together* on), `show_buttons`, `travel_time`, `language`. Tap a window to open its fullscreen view.
+`entities` (left to right; each item can be an object with any `cover-wow-card` option), `name` (default: the words all names share), `layout` (`auto`, `split`, `stacked`; per device with `layout_phone` / `layout_tablet` / `layout_desktop`), `linked` (`true`: start with *Together* on), `show_buttons`, `travel_time`, `language`. Tap a window to open its fullscreen view.
 
 ### door-wow-card
 
@@ -326,17 +327,19 @@ Drag on the drawing to set the position (sent on release). Venetians: drag sidew
 | `pulse_mode` | `stop_opening` | With a momentary `control_entity` (button, relay, script), what a press does while the door moves: `stop_opening` (stops it while opening, reverses it while closing, as many up-and-over doors do), `reverse` (always reverses it, as most sliding gates do) or `stop` (always stops it: open, stop, close, stop). The button stays available while the door moves, so it can always be stopped or turned back |
 | `tap_action` | `toggle` | `toggle` (hold to open, tap to close), `fullscreen`, `more-info`, `none` |
 | `double_tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
-| `layout` | `auto` | `compact` (6 × 2), `tile` (6 × 3), `row` (6 × 1) or `wide` (12 × 2) |
+| `layout` | `auto` | `compact` (6 × 2), `tile` (6 × 3), `row` (6 × 1) or `wide` (12 × 2); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `show_button` | `true` | Action label |
 | `default_range` | `24h` | `24h` or `7d` |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
+
+If a contact sensor misses the door closing and stays open, its fullscreen view lets an administrator mark it as closed, with a second tap to confirm. Home Assistant keeps it closed until the sensor reports again, and automations and alarms see it closed too.
 
 ### alarm-wow-card
 
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | `alarm_control_panel.*` |
-| `layout` | `medium` | `compact` (6 × 1), `small` (6 × 2), `medium` (6 × 3) or `full` (6 × 8) |
+| `layout` | `medium` | `compact` (6 × 1), `small` (6 × 2), `medium` (6 × 3) or `full` (6 × 8); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `name` | auto | Title |
 | `areas` | auto | Other alarm panels in the same card; detected when `entity` is the Alarmo master |
 | `show_areas` | `true` | `false` hides the areas |
@@ -377,7 +380,7 @@ With no options it shows everyone.
 |---|---|---|
 | `entities` | all | `person.*` list; each one a string or `{entity, name, image, battery_entity}` |
 | `title` | *People*, in the card's language | Title; `""` removes it |
-| `layout` | `auto` | `auto`, `list` or `bubbles` |
+| `layout` | `auto` | `auto`, `list` or `bubbles`; per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `details` | `details` (fullscreen day), `more-info`, `none` |
 | `show_summary` / `show_distance` / `show_battery` | `true` | Header summary / distance from home / low phone battery warning |
 | `battery_warn` | `20` | % below which it warns (not while charging) |
@@ -473,7 +476,7 @@ type: custom:safety-wow-card
 | `name` | Smoke & gas | Title while calm |
 | `emergency_number` | from your country (112, 911…) | The number the alarm button calls; `none` hides the button |
 | `battery_low` | `20` | Battery percentage under which a detector asks for attention |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (when each detector went off over 7, 30 or 90 days, and the ones that went offline), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The alarm glow breathes; off keeps it still |
@@ -504,7 +507,7 @@ valve: valve.main_water   # optional
 | `invert_valve` | `false` | For a switch that closes the water when it is on |
 | `name` | Water leaks | Title while dry |
 | `battery_low` | `20` | Battery percentage under which a sensor asks for attention |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (when each sensor got wet over 7, 30 or 90 days, and when the valve closed), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The rising water and its waves; off keeps it still |
@@ -531,7 +534,7 @@ type: custom:meter-wow-card
 | `flow_entity` | on the meter's device | A flow sensor, for the flow right now |
 | `price` | the Energy dashboard's | Price per m³ (water and gas), per kWh (gas in kWh) or per gallon |
 | `name` | Water / Gas | Title |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (each day (or month), what it cost, when you use it and the nights it never stopped), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Water running in the pipe; off keeps it still |
@@ -562,7 +565,7 @@ entity: sensor.washing_machine_plug_power
 | `door_entity` | none | A door sensor: opening it after the end clears the nudge |
 | `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
 | `name` | Washing machine, Dryer… | Title |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (every cycle of the last 7, 30 or 90 days: energy, cost, the last cycle's power and when you run it), `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The drawing at work; off keeps it still |
@@ -595,7 +598,7 @@ window_entity: binary_sensor.bedroom_window
 | `outdoor_entity` | none | The air outside (PM2.5, PM10 or AQI), so the advice takes it into account |
 | `window_entity` | none | The room's window sensor, to follow an airing |
 | `place` | `auto` | `auto` (an outdoor station's integration or name), `indoor`, `outdoor` |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the value and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the value), `full` (everything, as tall as it needs) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the value and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the value), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (each measure against its levels over 24 hours, 7 or 30 days, and how much each airing helped), `more-info`, `none` |
 | `name` | the room's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
@@ -632,7 +635,7 @@ price: 1.05
 | `order_days` | `7` | Heating oil, gas and pellets: the days your supplier takes, to tell you in time |
 | `price` | none | Heating oil, gas and pellets: price per litre or kilo, for the cost of filling it |
 | `currency` | Home Assistant's | Currency code (EUR, USD…) |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the level and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the level), `full` (everything, with the month's line) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the level and the advice in one line), `compact` (6 × 2), `tile` (6 × 3, with the advice box), `wide` (12 × 2, the advice beside the level), `full` (everything, with the month's line); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (the level over 7, 30 or 90 days, what it uses each day and every refill), `more-info`, `none` |
 | `name` | the sensor's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
@@ -657,7 +660,7 @@ area: living_room
 | Option | Default | Description |
 |---|---|---|
 | `area` | required | The Home Assistant area (its id or its name) |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the temperature and the room's state in one line), `compact` (6 × 2), `tile` (6 × 3, with the lamps), `wide` (12 × 2, the state and the lamps beside the drawing), `full` (everything) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the temperature and the room's state in one line), `compact` (6 × 2), `tile` (6 × 3, with the lamps), `wide` (12 × 2, the state and the lamps beside the drawing), `full` (everything); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours or 7 days: presence, every light, the windows and the climate on one timeline, the temperature and humidity, how long the lights were on with nobody there, the energy used, and everything in the room now), `more-info`, `none` |
 | `name` | the area's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
@@ -683,12 +686,13 @@ entity: sensor.my_car_battery_level
 |---|---|---|
 | `entity` | required | The car's battery level (%); the rest of the car is found on its device |
 | `charger` | found on its own | Any entity of the charger, when there is more than one or it is not found |
+| `power_meter` | the charger's | A power sensor that shows the charge live. It decides at once whether the car is charging, however long ago the car last reported; without a meter, the car's and the charger's own state count |
 | `color` | grey | The car's paint, from the colour picker, or a CSS colour such as `"#1d3a6e"` or `white` |
 | `fuel_consumption` | `6` | Litres per 100 km of the petrol car to compare with |
 | `fuel_price` | `1.55` | Petrol price per litre, in your currency |
 | `battery_capacity` | estimated | Usable battery in kWh, for the «full at» time when the car does not say it; estimated from the range |
 | `charge_power` | `7` | Charging power in kW, for the same estimate while it is not charging |
-| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything) |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours, 7 or 30 days: charges, battery, costs, petrol, tyres and controls), `more-info`, `none` |
 | `name` | the car's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
@@ -727,10 +731,13 @@ badges:
 | `graph` | `true` | The last 24 hours behind the value |
 | `charging_entity` | – | A sensor that says the battery is charging |
 | `color` | `auto` | `blue`, `green`, `yellow`, `amber`, `red`, `pink`, `teal`, `violet`, `grey` or `#hex` |
+| `spacing` | `0` | Extra space on the right, in pixels; negative (down to `-8`) brings the next badge closer |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | Off keeps the drawings still |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+From its fullscreen view you can also change what it shows: a slider or a box for `number`, a list for `select`, and a switch or a button for the entities that have one.
 
 ## Quality you can check
 

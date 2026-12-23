@@ -132,9 +132,6 @@ const E_I18N = {
     h_sell_price: "What you are paid for the energy you sell (export credit).", h_energy_entity: "Leave it empty to integrate the power since midnight.",
     h_power_entity: "Use this, or charge and discharge separately.", h_updated_entity: "Empty: the most recent update of all the card's sensors is used.",
     h_layout: "Automatic changes by itself when you make the card taller or shorter. If you choose a fixed one and have already resized the card by hand, adjust it in the Layout tab too.",
-    dev_title: "Layout per device", o_same_layout: "Same as “Layout”", l_layout_phone: "Phone", l_layout_tablet: "Tablet", l_layout_desktop: "Desktop",
-    h_layout_phone: "Right now you are on: {d}. Phone < 600 px; tablet up to 1200 px or touch screen; desktop beyond that.",
-    h_layout_desktop: "For the height to change too, leave the card size untouched in the Layout tab.",
     o_auto_height: "Automatic (by height)", o_small: "Small · 2 rows", o_medium: "Medium · 3 rows", o_large: "Large · 4 rows", o_compact2: "Compact · 2 rows", o_dial: "Dial · 4 rows",
     l_entity: "Entity", l_kind: "Type", l_color: "Colour (#hex)", l_invert: "Invert the sign", l_energy_entity: "Today's energy (kWh, optional)", l_idle_threshold: "Idle threshold (W)",
     l_max: "Ring maximum power (W)", l_hours_to_show: "Mini chart hours", l_default_range: "Range when opened", l_tap_action: "On tap",
@@ -276,9 +273,6 @@ const E_I18N = {
     h_sell_price: "Lo que te pagan por la energía que vendes (compensación de excedentes).", h_energy_entity: "Si lo dejas vacío se calcula integrando la potencia desde medianoche.",
     h_power_entity: "Usa esto o carga y descarga por separado.", h_updated_entity: "Vacío: se usa el dato más reciente de todos los sensores de la tarjeta.",
     h_layout: "Automático cambia solo al hacer la tarjeta más alta o más baja. Si eliges uno fijo y ya cambiaste el tamaño a mano, ajústalo también en la pestaña Diseño.",
-    dev_title: "Formato por dispositivo", o_same_layout: "Igual que «Formato»", l_layout_phone: "Teléfono", l_layout_tablet: "Tablet", l_layout_desktop: "Escritorio",
-    h_layout_phone: "Ahora mismo estás en: {d}. Teléfono < 600 px; tablet hasta 1200 px o pantalla táctil; escritorio a partir de ahí.",
-    h_layout_desktop: "Para que el alto cambie también, deja el tamaño de la tarjeta sin tocar en la pestaña Diseño.",
     o_auto_height: "Automático (según el alto)", o_small: "Pequeña · 2 filas", o_medium: "Mediana · 3 filas", o_large: "Grande · 4 filas", o_compact2: "Compacta · 2 filas", o_dial: "Dial · 4 filas",
     l_entity: "Entidad", l_kind: "Tipo", l_color: "Color (#hex)", l_invert: "Invertir signo", l_energy_entity: "Energía de hoy (kWh, opcional)", l_idle_threshold: "Umbral de reposo (W)",
     l_max: "Potencia máxima del anillo (W)", l_hours_to_show: "Horas del minigráfico", l_default_range: "Rango al abrir", l_tap_action: "Al tocar",
@@ -421,9 +415,6 @@ const E_I18N = {
     h_sell_price: "El que et paguen per l'energia que vens (compensació d'excedents).", h_energy_entity: "Si ho deixes buit es calcula integrant la potència des de mitjanit.",
     h_power_entity: "Fes servir això o càrrega i descàrrega per separat.", h_updated_entity: "Buit: es fa servir la dada més recent de tots els sensors de la targeta.",
     h_layout: "Automàtic canvia sol en fer la targeta més alta o més baixa. Si en tries un de fix i ja has canviat la mida a mà, ajusta-ho també a la pestanya Disseny.",
-    dev_title: "Format per dispositiu", o_same_layout: "Igual que «Format»", l_layout_phone: "Telèfon", l_layout_tablet: "Tauleta", l_layout_desktop: "Escriptori",
-    h_layout_phone: "Ara mateix ets a: {d}. Telèfon < 600 px; tauleta fins a 1200 px o pantalla tàctil; escriptori a partir d'aquí.",
-    h_layout_desktop: "Perquè l'alçada també canviï, deixa la mida de la targeta sense tocar a la pestanya Disseny.",
     o_auto_height: "Automàtic (segons l'alçada)", o_small: "Petita · 2 files", o_medium: "Mitjana · 3 files", o_large: "Gran · 4 files", o_compact2: "Compacta · 2 files", o_dial: "Dial · 4 files",
     l_entity: "Entitat", l_kind: "Tipus", l_color: "Color (#hex)", l_invert: "Invertir el signe", l_energy_entity: "Energia d'avui (kWh, opcional)", l_idle_threshold: "Llindar de repòs (W)",
     l_max: "Potència màxima de l'anell (W)", l_hours_to_show: "Hores del minigràfic", l_default_range: "Rang en obrir", l_tap_action: "En tocar",
@@ -653,7 +644,7 @@ function parseHist(arr) {
   return out.sort((a, b) => a[0] - b[0]);
 }
 async function fetchHistory(hass, ids, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -662,7 +653,7 @@ async function fetchHistory(hass, ids, t0, t1) {
   return out;
 }
 async function fetchStats(hass, ids, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     statistic_ids: ids, period: "hour", types: ["mean", "min", "max"],
   });
@@ -1712,7 +1703,7 @@ class EnergyWowDialog extends HTMLElement {
   async _load() {
     const tok = ++this._tok, rg = this.R[this._r], m = this.m, p = this._el.panel;
     p.classList.remove("enter");
-    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`;
+    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, WI.lang(m.hass || m.card?._hass, m.card?._config));
     let d;
     try { d = m.type === "flow" ? await loadFlow(m.card, rg) : await loadRange(m.hass, m.ids, rg, m.fac); }
     catch (e) { console.error("energy-wow-card", e); d = { error: "fail" }; }
@@ -2283,7 +2274,7 @@ class BatteryHealthWowCard extends EwcBase {
     if (!this._card) return;
     const L = this._layout, h = this._card.clientHeight;
     const sz = L === "small" ? "s" : L === "medium" ? "m" : L === "large" ? "l" : !h ? "l" : h <= 150 ? "s" : h <= 205 ? "m" : "l";
-    if (sz !== this._sz) { const had = this._sz; if (had) this._card.classList.remove(`sz-${had}`); this._card.classList.add(`sz-${sz}`); this._sz = sz; if (had) wowPop(this._card); }
+    if (sz !== this._sz) { const had = this._sz; if (had) this._card.classList.remove(`sz-${had}`); this._card.classList.add(`sz-${sz}`); this._sz = sz; if (had) globalThis.__wowDevice.pop(this._card); }
   }
   getCardSize() { return 4; }
   get _chem() { return CHEM[this._config.chemistry] || CHEM.lfp; }
@@ -2692,7 +2683,7 @@ async function flowSeries(card, t0, t1, mode) {
   const hass = card._hass, ids = card._ids(true).filter((id) => id !== card._config.battery_soc_entity), fac = (id) => card._fac(id);
   const pw = ids.filter((id) => !card._isPrice(id)), en = (id) => card._isEnergy(id);
   if (mode === "stats") {
-    const r = await hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period: "hour", types: ["mean", "change"] });
+    const r = await globalThis.__wowView.ws(hass, { type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period: "hour", types: ["mean", "change"] });
     if (!pw.every((id) => (r?.[id] || []).length > 2)) return null;
     const h0 = Math.floor(t0 / HR) * HR, n = Math.ceil((t1 - h0) / HR), M = {};
     ids.forEach((id) => {
@@ -3269,7 +3260,6 @@ const SCHEMAS = (lg) => ({
   "battery-health-wow-card": [
     { name: "name", selector: S_TXT },
     { name: "layout", selector: S_SEL(HEALTH_LAYOUTS(lg)) },
-    WOW_DEV_SCHEMA(HEALTH_LAYOUTS(lg), lg),
     { name: "compact_value", selector: S_SEL([["soh", T(lg, "l_soh_entity")], ["delta", T(lg, "l_cell_voltage_delta_entity")], ["temp", T(lg, "temperature")], ["soc", T(lg, "o_soc")]]) },
     { name: "chemistry", selector: S_SEL([["lfp", "LiFePO₄"], ["nmc", "NMC"]]) },
     { name: "soh_entity", selector: S_ENT() },
@@ -3389,7 +3379,7 @@ class EwcEditor extends HTMLElement {
       this._form.computeLabel = (s) => { const k = `l_${s.name}`, v = T(this._lg, k); return v === k ? s.name : v; };
       this._form.computeHelper = (s) => {
         const lg = this._lg, k = `h_${s.name}`, h = T(lg, k);
-        return _wowHelp(s.name, lg) ?? dynHelp(s.name, this._hass, this._config || {}, lg) ?? (h === k ? undefined : h);
+        return dynHelp(s.name, this._hass, this._config || {}, lg) ?? (h === k ? undefined : h);
       };
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
@@ -3406,7 +3396,7 @@ class EwcEditor extends HTMLElement {
     const sym = WI.curSym(WI.fmtLang(this._hass, this._config), WI.currency(this._hass, this._config));
     this._form.hass = this._hass;
     const sch = schemaFor(t, this._config, lg, sym), key = JSON.stringify(sch);
-    if (key !== this._schKey) { this._schKey = key; this._form.schema = sch; }
+    if (key !== this._schKey) { this._schKey = key; globalThis.__wowDevice.form(this._form, sch, lg); }
     const data = t === "energy-flow-wow-card" ? this._config
       : t === "energy-wow-card" ? { show_cost: true, ...this._config, tariff: this._config.tariff || (wowOwnPrice(this._config) ? wowOwnPrice(this._config).tariff : "inherit") }
       : t === "battery-wow-card" ? { show_cost: true, ...this._config } : this._config;
@@ -3590,67 +3580,8 @@ function wowThemeDialog(Dlg) {
 [EnergyWowCard, BatteryWowCard, BatteryHealthWowCard, EnergyFlowWowCard].forEach(wowThemeCard);
 wowThemeDialog(EnergyWowDialog);
 
-/* =====================================================================
- * Per-device layout (phone, tablet, desktop)
- * layout_phone / layout_tablet / layout_desktop override `layout` depending on the device.
- * ===================================================================== */
-const WOW_DEV = ["phone", "tablet", "desktop"];
-function wowDevice() {
-  const w = window.innerWidth || 1200;
-  let coarse = false;
-  try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (e) { /* media queries not available */ }
-  return w < 600 ? "phone" : w < 1200 || coarse ? "tablet" : "desktop";
-}
-const wowHasDev = (c) => !!c && WOW_DEV.some((d) => c[`layout_${d}`] && c[`layout_${d}`] !== "default");
-function wowResolve(c) {
-  if (!wowHasDev(c)) return c;
-  const v = c[`layout_${wowDevice()}`];
-  return v && v !== "default" ? { ...c, layout: v } : c;
-}
-function wowDeviceCard(Card) {
-  if (!Card || Card.__wowDev) return;
-  Card.__wowDev = true;
-  const P = Card.prototype, sc = P.setConfig, cc = P.connectedCallback, dc = P.disconnectedCallback;
-  P.setConfig = function (c) { this.__raw = c; this.__dev = wowDevice(); return sc.call(this, wowResolve(c)); };
-  P.connectedCallback = function (...a) {
-    if (cc) cc.apply(this, a);
-    if (this.__onDev) return;
-    this.__onDev = () => {
-      clearTimeout(this.__devT);
-      this.__devT = setTimeout(() => {
-        const d = wowDevice();
-        if (d === this.__dev || !wowHasDev(this.__raw)) { this.__dev = d; return; }
-        const before = wowResolve(this.__raw).layout;
-        this.__dev = d;
-        this.setConfig(this.__raw);
-        if (this._hass) this.hass = this._hass;
-        if (wowResolve(this.__raw).layout !== before) wowPop(this._card);
-      }, 150);
-    };
-    window.addEventListener("resize", this.__onDev);
-  };
-  P.disconnectedCallback = function (...a) {
-    if (this.__onDev) { window.removeEventListener("resize", this.__onDev); this.__onDev = null; }
-    if (dc) dc.apply(this, a);
-  };
-}
-/* Short transition on layout change, so the change is visible rather than abrupt. */
-function wowPop(el) {
-  if (!el?.animate) return;
-  try { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { /* media queries not available */ }
-  el.animate([{ opacity: 0.35, transform: "scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
-}
-const WOW_DEV_SCHEMA = (opts, lg) => ({
-  type: "expandable", name: "", flatten: true, title: T(lg, "dev_title"),
-  schema: WOW_DEV.map((d) => ({ name: `layout_${d}`, selector: S_SEL([["default", T(lg, "o_same_layout")], ...opts]) })),
-});
-const _wowHelp = (name, lg) => {
-  if (name === "layout_phone") return T(lg, "h_layout_phone", { d: T(lg, `l_layout_${wowDevice()}`) });
-  if (name === "layout_desktop") return T(lg, "h_layout_desktop");
-  return undefined;
-};
 const HEALTH_LAYOUTS = (lg) => [["auto", T(lg, "o_auto_height")], ["small", T(lg, "o_small")], ["medium", T(lg, "o_medium")], ["large", T(lg, "o_large")]];
-wowDeviceCard(BatteryHealthWowCard);
+globalThis.__wowDevice.card(BatteryHealthWowCard); // a format per device
 
 if (!customElements.get("energy-wow-dialog")) customElements.define("energy-wow-dialog", EnergyWowDialog);
 if (!customElements.get("energy-wow-card")) {

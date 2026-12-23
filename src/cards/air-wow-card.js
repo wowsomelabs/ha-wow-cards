@@ -485,7 +485,7 @@ ${LY.CSS}
       if (!lead) { this._key = null; this._update(); return; }
       try {
         const now = Date.now(), id = lead.id;
-        const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(now - (this._out ? 7 * DAY : DAY)).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        const r = await globalThis.__wowView.ws(h, { type: "history/history_during_period", start_time: new Date(now - (this._out ? 7 * DAY : DAY)).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }, { bg: true });
         const pts = [];
         for (const x of r?.[id] || []) {
           const t = x.lu != null ? x.lu * 1000 : Date.parse(x.last_updated || x.last_changed), v = num(x.s ?? x.state);
@@ -751,7 +751,7 @@ ${LY.CSS}
         this.append(this._form);
       }
       this._form.hass = this._hass;
-      this._form.schema = edSchema(lg);
+      globalThis.__wowDevice.form(this._form, edSchema(lg), lg);
       this._form.data = WS.edIn({ ...ED_DEF, ...this._config });
       WS.edLink(this); // «WOW Cards settings» at the top of every editor
     }
@@ -759,6 +759,7 @@ ${LY.CSS}
 
   if (!customElements.get("air-wow-editor")) customElements.define("air-wow-editor", AirWowEditor);
   if (!customElements.get("air-wow-card")) {
+    globalThis.__wowDevice.card(AirWowCard); // a format per device
     customElements.define("air-wow-card", AirWowCard);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "air-wow-card", name: "Air WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

@@ -633,7 +633,7 @@ ${LY.CSS}
         this.append(this._form);
       }
       this._form.hass = this._hass;
-      this._form.schema = edSchema(lg);
+      globalThis.__wowDevice.form(this._form, edSchema(lg), lg);
       this._form.data = WS.edIn({ ...ED_DEF, ...this._config });
       WS.edLink(this); // «WOW Cards settings» at the top of every editor
     }
@@ -641,6 +641,7 @@ ${LY.CSS}
 
   if (!customElements.get("meter-wow-editor")) customElements.define("meter-wow-editor", MeterWowEditor);
   if (!customElements.get("meter-wow-card")) {
+    globalThis.__wowDevice.card(MeterWowCard); // a format per device
     customElements.define("meter-wow-card", MeterWowCard);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "meter-wow-card", name: "Meter WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

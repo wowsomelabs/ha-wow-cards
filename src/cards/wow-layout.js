@@ -9,6 +9,7 @@
  *                   section), 3 → medium; anywhere else, the full card.
  *   grid(config)    getGridOptions() for that layout. ROWS: rows of each fixed format.
  *   opts(lang)      [value, label] pairs for the editor's select; help(lang) its helper line.
+ *   A format per device (layout_phone…) comes with wow-device.js: DV.card(Card) and DV.form(form, schema, lang).
  *   CSS             the rules every format shares, for the card's stylesheet.
  */
 (() => {
