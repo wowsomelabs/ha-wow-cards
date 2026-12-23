@@ -159,6 +159,16 @@ test.describe("wow badge", () => {
     expect(text).toMatch(/Peak\s*3 kW/);
   });
 
+  test("a power limit you set is not consumption: no energy and no cost", async ({ page }) => {
+    await badges(page, {
+      states: { "number.inverter": [1000, { device_class: "power", unit_of_measurement: "W", friendly_name: "Inverter limit" }] },
+      hist: { "number.inverter": [[1440, 1000], [600, 3000], [540, 1000]] },
+      configs: [{ entity: "number.inverter" }],
+    });
+    const text = await checkSheet(page, "wow-badge", { name: "badge-limit" });
+    expect(text).not.toMatch(/kWh|Cost|Peak/);
+  });
+
   test("a room's temperature counts its comfortable hours; a door, when it opens and when it last did", async ({ page }) => {
     await badges(page, {
       states: { "sensor.living": [21, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Living room" }] },
@@ -199,4 +209,34 @@ test.describe("wow badge", () => {
       expect(r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.map((n) => n.failureSummary).join(" ")}`)).toEqual([]);
     });
   }
+
+  test("in a heading they sit as close as Home Assistant's, and the space on the right can be changed", async ({ page }) => {
+    const T = { device_class: "temperature", unit_of_measurement: "°C" };
+    await badges(page, { heading: true, states: { "sensor.a": [32.3, T], "sensor.b": [10.3, T], "sensor.c": [44, { device_class: "power", unit_of_measurement: "W" }] },
+      configs: [{ entity: "sensor.a" }, { entity: "sensor.b", spacing: 12 }, { entity: "sensor.c", spacing: "x" }] });
+    const [a, b, c] = await page.evaluate(() => [...document.querySelectorAll("wow-badge")].map((e) => ["ic", "v"].map((k) => { const r = e.shadowRoot.querySelector(`.${k}`).getBoundingClientRect(); return { l: r.left, r: r.right }; })));
+    expect(b[0].l - a[1].r).toBeCloseTo(8, 0); // only the heading's own gap
+    expect(c[0].l - b[1].r).toBeCloseTo(20, 0);
+    expect(await page.evaluate(() => [...document.querySelectorAll("wow-badge")].every((e) => { const v = e.shadowRoot.querySelector(".v"); return v.scrollWidth <= v.clientWidth; })), "nothing cut").toBe(true);
+    for (const x of [a, b, c]) expect(x[1].l - x[0].r).toBeLessThanOrEqual(3.5);
+  });
+
+  test("in a heading every badge sits on the same line, drawn by the badge or with Home Assistant's icon", async ({ page }) => {
+    // As Home Assistant's: an inline icon inside an inline element, so its baseline is the text's
+    await page.evaluate(() => {
+      if (!customElements.get("ha-state-icon")) customElements.define("ha-state-icon", class extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = '<span style="display:inline-flex;vertical-align:middle;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;border-radius:50%"></span>'; } });
+      document.body.style.cssText += ";font-size:14px;line-height:20px";
+    });
+    await badges(page, { heading: true,
+      states: { "sensor.t": [36.7, { device_class: "temperature", unit_of_measurement: "°C" }], "number.soc": [40, { unit_of_measurement: "%", friendly_name: "Battery SOC minimum" }], "sensor.p": [1320, { device_class: "power", unit_of_measurement: "W" }], "sensor.a": [617, { device_class: "current", unit_of_measurement: "A" }], "number.w": [4000, { friendly_name: "x" }] },
+      configs: [{ entity: "sensor.t" }, { entity: "number.soc" }, { entity: "sensor.p" }, { entity: "sensor.a", icon: "mdi:current-dc" }, { entity: "number.w" }] });
+    for (const align of ["center", "baseline", "normal"]) {
+      const y = await page.evaluate((align) => {
+        document.querySelector("#slot").style.alignItems = align;
+        return [...document.querySelectorAll("wow-badge")].map((b) => ["ic", "v"].map((c) => { const r = b.shadowRoot.querySelector(`.${c}`).getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 * 2) / 2; }));
+      }, align);
+      for (const k of [0, 1]) expect(Math.max(...y.map((p) => p[k])) - Math.min(...y.map((p) => p[k])), `${align} ${JSON.stringify(y)}`).toBeLessThanOrEqual(0.5);
+    }
+    if (process.env.LOOK) await page.locator("#slot").screenshot({ path: `${process.env.LOOK}/badge-heading.png` });
+  });
 });

@@ -78,7 +78,7 @@ test.describe("ev card", () => {
     await expect(card(page).locator(".sm")).toHaveText("7.1 kW · +49 km/h"); // the wallbox's power, the car's pace
     await expect(note(page).locator("b")).toHaveText("90 % at 23:00");
     await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun"); // the sun left by the home (900 W), which is free
-    await expect(card(page).locator(".tag")).toHaveText(["Locked", "Inside 17.9°", "Tyres 2.9 bar"]);
+    await expect(card(page).locator(".tag")).toHaveText(["Inside 17.9°", "Outside 15.5°", "Locked", "Tyres 2.9 bar"]);
     // Drawn: the cable, energy flowing green (more than half from the sun), the battery at 64 % and the limit at 90 %.
     const ha = card(page).locator("ha-card");
     await expect(ha).toHaveClass(/chg/);
@@ -103,12 +103,19 @@ test.describe("ev card", () => {
   test("parked below its limit, it says when it would be full if plugged in at off-peak hours", async ({ page }) => {
     await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
     await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 55 }, config: { battery_capacity: 60, charge_power: 7 } });
-    await expect(note(page).locator("b")).toHaveText("Parked");
-    await expect(note(page).locator("span")).toHaveText("Plug it in: off-peak from 00:00, at 90 % by 03:00"); // 21 kWh at 7 kW
+    await expect(card(page).locator(".chip")).toHaveText("Parked"); // said once: the note goes straight to the advice
+    await expect(note(page).locator("b")).toHaveText("Plug it in: off-peak from 00:00, at 90 % by 03:00"); // 21 kWh at 7 kW
+    // The car says it is done, a little under its limit: nothing to advise
+    await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 86, "sensor.titan_charging": "complete", "binary_sensor.wallbox_connected": "on" } });
+    await expect(card(page).locator(".chip")).toHaveText("Charged");
+    await expect(note(page)).toBeHidden();
+    // With nothing to advise, the medium format shows the temperatures instead of a gap
+    await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 86, "sensor.titan_charging": "complete", "binary_sensor.wallbox_connected": "on" }, config: { layout: "tile" } });
+    await expect(card(page).locator(".ctl")).toBeVisible();
     // Plugged in and waiting for the off-peak hours
     await car(page, { s: { ...PARKED, "sensor.titan_battery_level": 55, "binary_sensor.wallbox_connected": "on" }, config: { battery_capacity: 60, charge_power: 7 } });
     await expect(card(page).locator(".chip")).toHaveText("Plugged in, not charging");
-    await expect(note(page).locator("span")).toHaveText("Waiting for off-peak at 00:00: at 90 % by 03:00");
+    await expect(note(page).locator("b")).toHaveText("Waiting for off-peak at 00:00: at 90 % by 03:00");
   });
 
   test("the fullscreen view: every charge with its energy, sun and cost, and the cost per 100 km against petrol", async ({ page }) => {
@@ -145,6 +152,7 @@ test.describe("ev card", () => {
     expect(text).toMatch(/Front left[\s\S]*Front right[\s\S]*Rear left[\s\S]*Rear right/);
     expect(text).toMatch(/2\.\d+ bar/);
     // Without a history: no empty chart, the tyres still show their pressure now.
+    await openCard(page, { card: "ev-wow-card", lang: "en" }); // a new page: the days already asked for are kept
     await car(page, { s: PARKED });
     await card(page).click();
     const sheet = page.locator("wow-sheet");
@@ -175,7 +183,69 @@ test.describe("ev card", () => {
     ]);
   });
 
+  test("the charger's meter decides at once, however old the car's own report is", async ({ page }) => {
+    const chip = card(page).locator(".chip"), at = (min) => new Date(NOW - min * 60e3).toISOString();
+    // The car, asked ten minutes ago, says stopped; the meter already gives 7 kW.
+    await car(page, { s: { "sensor.titan_charging": "stopped", "binary_sensor.wallbox_charging": "off", "sensor.titan_charger_power": 0 } });
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator("ha-card")).toHaveClass(/chg/);
+    // The other way round: the car still says charging, and the meter stopped a moment ago.
+    await car(page, { s: { "sensor.wallbox_charge_power": 0 } });
+    const set = (id, changed, updated) => page.evaluate(([id, changed, updated]) => {
+      const h = window.__card._hass;
+      window.__card.hass = { ...h, states: { ...h.states, [id]: { ...h.states[id], last_changed: changed, last_updated: updated } } };
+    }, [id, changed, updated]);
+    await set("sensor.wallbox_charge_power", at(1), at(1));
+    await expect(chip).toHaveText("Plugged in, not charging");
+    await expect(card(page).locator("ha-card")).not.toHaveClass(/chg/);
+    // At a charger elsewhere: the home's meter has been still for hours and the car, asked just now, says charging.
+    await set("sensor.wallbox_charge_power", at(300), at(300));
+    await set("sensor.titan_charging", at(60), at(2));
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator(".sm")).toHaveText("7 kW · +49 km/h"); // the car's own power
+  });
+
+  test("any power sensor can be the charging meter, and without one the car's report counts", async ({ page }) => {
+    const chip = card(page).locator(".chip");
+    const off = { "sensor.titan_charging": "stopped", "binary_sensor.wallbox_charging": "off", "sensor.titan_charger_power": 0 };
+    await car(page, { s: { ...off, "sensor.wallbox_charge_power": 0, "sensor.wallbox_house_power": 6900 }, config: { power_meter: "sensor.wallbox_house_power" } });
+    await expect(chip).toHaveText("Charging");
+    await expect(card(page).locator(".sm")).toContainText("6.9 kW");
+    for (const [state, says] of [["charging", "Charging"], ["stopped", "Plugged in, not charging"]]) {
+      await car(page, { s: { "sensor.wallbox_charge_power": "unavailable", "binary_sensor.wallbox_charging": state === "charging" ? "on" : "off", "sensor.titan_charging": state } });
+      await expect(chip).toHaveText(says);
+    }
+  });
+
   for (const theme of ["dark", "light"]) {
+    test(`with room to spare the car takes it, and it is drawn on top of its view too · ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await car(page, { config: { theme } });
+      for (const [layout, w, h] of [["full", 760, 0], ["full", 1040, 0], ["wide", 760, 120], ["full", 380, 0]]) {
+        await page.evaluate(([layout, w, h]) => {
+          const slot = document.querySelector("#slot");
+          slot.style.width = `${w}px`; slot.style.height = h ? `${h}px` : "auto";
+          window.__card.setConfig({ ...window.__card._config, layout });
+        }, [layout, w, h]);
+        await page.waitForTimeout(150);
+        if (process.env.LOOK) await card(page).screenshot({ path: `${process.env.LOOK}/ev-${layout}-${w}-${theme}.png` });
+        const m = await card(page).evaluate((c) => { const r = (q) => c.shadowRoot.querySelector(q).getBoundingClientRect(), k = c.shadowRoot.querySelector(".in"); return { art: r(".art"), row: r(".row"), all: r("ha-card"), spill: k.scrollHeight - k.clientHeight }; });
+        expect(m.spill, `${layout} ${w}`).toBeLessThanOrEqual(1);
+        if (layout === "full" && w > 700) {
+          expect(m.art.width / m.all.width).toBeGreaterThan(0.5); // the car is the protagonist
+          expect(m.row.left).toBeGreaterThan(m.art.right); // and what it says is beside it
+        }
+        const r = await new AxeBuilder({ page }).include("ev-wow-card").analyze();
+        expect(r.violations.map((v) => `${layout} ${w}: ${v.id}`)).toEqual([]);
+      }
+      const pic = page.locator("wow-sheet .stage");
+      await card(page).click();
+      await expect(pic).toHaveClass(/chg/);
+      await expect(pic.locator("svg #car")).toBeVisible();
+      await page.waitForTimeout(900);
+      if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ev-view-${theme}.png` });
+    });
+
     test(`every format fits, without axe problems · ${theme}`, async ({ page }) => {
       await car(page, { config: { theme } });
       for (const [layout, rows] of [["row", 1], ["compact", 2], ["tile", 3], ["wide", 2], ["full", 0]]) {

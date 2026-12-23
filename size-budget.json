@@ -3,6 +3,8 @@
   "tariff": 1.5,
   "layout": 1.5,
   "sheet": 12,
+  "view": 6.5,
+  "device": 2.5,
   "bms": 2,
   "energy": 76,
   "consumption": 38,
@@ -25,6 +27,6 @@
   "air": 17.5,
   "tank": 19,
   "room": 16,
-  "ev": 24,
+  "ev": 26,
   "badge": 17
 }

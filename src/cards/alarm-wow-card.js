@@ -1111,7 +1111,7 @@ class AlarmWowEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = eSchema(lg);
+    globalThis.__wowDevice.form(this._form, eSchema(lg), lg, LAYOUTS.map(([k]) => [k, T(lg, `lay_${k}`)]));
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
@@ -1120,6 +1120,7 @@ class AlarmWowEditor extends HTMLElement {
 if (!customElements.get("alarm-wow-editor")) customElements.define("alarm-wow-editor", AlarmWowEditor);
 if (!customElements.get("alarm-wow-dialog")) customElements.define("alarm-wow-dialog", AlarmWowDialog);
 if (!customElements.get("alarm-wow-card")) {
+  globalThis.__wowDevice.card(AlarmWowCard); // a format per device
   customElements.define("alarm-wow-card", AlarmWowCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "alarm-wow-card", name: "Alarm WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

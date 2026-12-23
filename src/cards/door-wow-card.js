@@ -396,7 +396,7 @@ function isDark(hass, cfg) {
 
 /* ---------- history ---------- */
 async function fetchRows(hass, id, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -1289,6 +1289,9 @@ class DoorWowDialog extends HTMLElement {
     globalThis.__wowSwipe?.($(".ov"), $(".scroll"), () => this.close());
     $(".mi").addEventListener("click", () => { card.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: c.entity } })); this.close(); });
     bindHold(this._el.act, { need: () => card._needHold(card.state().next), fire: () => card.act(card.state().next), hint: () => card._hint() });
+    // a contact that missed the door closing: mark it as closed, with confirmation
+    this._fix = globalThis.__wowView.stuck(card._hass, c.entity, this.tl);
+    if (this._fix) $(".hero").append(this._fix);
     this._el.rgs.forEach((b) => b.addEventListener("click", () => this.setRange(b.dataset.r)));
     let sx = null, sy = 0;
     this._el.panel.addEventListener("pointerdown", (e) => { if (e.target.closest(".chart")) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
@@ -1380,6 +1383,7 @@ class DoorWowDialog extends HTMLElement {
     else if (S.open) { st = this._t("open_since", { t: fTime(S.since, lang), d: WI.dur(S.dur, this.tl) }); if (S.alert) { st += this._t("warns_after", { n: S.warn }); cls = "hot"; } }
     else st = S.dur > DAY ? this._t("closed_since_d", { wd: this._wd(S.since), d: fDay(S.since, lang), t: fTime(S.since, lang) }) : this._t("closed_since_t", { t: fTime(S.since, lang) });
     e.hsince.textContent = st;
+    this._fix?.set(card._hass);
     e.hsince.className = `hsince ${cls}`;
     // large button
     const show = card._config.show_button !== false && !!S.next;
@@ -1411,7 +1415,7 @@ class DoorWowDialog extends HTMLElement {
     const tok = ++this._tok, card = this._card, p = this._el.panel, id = card._config.entity;
     if (!quiet) {
       p.classList.remove("enter");
-      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`;
+      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl);
     }
     let out;
     try {
@@ -1688,7 +1692,7 @@ class DoorWowEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     const m = this._config.mode, latch = m === "latch" || (m !== "sensor" && /^(switch|button|input_button|script|lock)\./.test(this._config.entity || ""));
-    this._form.schema = schemaFor(latch, lg);
+    globalThis.__wowDevice.form(this._form, schemaFor(latch, lg), lg);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
@@ -1697,6 +1701,7 @@ class DoorWowEditor extends HTMLElement {
 if (!customElements.get("door-wow-editor")) customElements.define("door-wow-editor", DoorWowEditor);
 if (!customElements.get("door-wow-dialog")) customElements.define("door-wow-dialog", DoorWowDialog);
 if (!customElements.get("door-wow-card")) {
+  globalThis.__wowDevice.card(DoorWowCard); // a format per device
   customElements.define("door-wow-card", DoorWowCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "door-wow-card", name: "Door WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

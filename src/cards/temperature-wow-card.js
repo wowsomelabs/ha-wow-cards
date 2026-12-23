@@ -186,7 +186,7 @@ function parseSer(arr) {
   return out.sort((a, b) => a[0] - b[0]);
 }
 async function fetchSer(hass, ids, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -980,7 +980,7 @@ class TemperatureWowDialog extends HTMLElement {
   async _load() {
     const tok = ++this._tok, rg = RANGES[this._r], card = this._card, p = this._el.panel, id = card._config.entity;
     p.classList.remove("enter");
-    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel s"></div></div>`;
+    p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel s"></div></div>`; globalThis.__wowView.show(p, card._tl);
     let out;
     try {
       const now = Date.now(), t0 = now - rg.ms, overlay = rg.ms <= DAY;
@@ -1245,7 +1245,7 @@ class TemperatureWowEditor extends HTMLElement {
     if (lg !== this._plg) { this._plg = lg; this.shadowRoot.querySelector(".pt").textContent = T(lg, "pick_t"); this.shadowRoot.querySelector(".ph").textContent = T(lg, "pick_h"); this._schema = T_SCHEMA(lg); }
     this._picker();
     this._form.hass = this._hass;
-    if (this._form.schema !== this._schema) this._form.schema = this._schema;
+    if (this._form._for !== this._schema) { this._form._for = this._schema; globalThis.__wowDevice.form(this._form, this._schema, lg); }
     this._form.data = globalThis.__wowSettings.edIn({ language: "auto", ...this._config });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
@@ -1254,6 +1254,7 @@ class TemperatureWowEditor extends HTMLElement {
 if (!customElements.get("temperature-wow-editor")) customElements.define("temperature-wow-editor", TemperatureWowEditor);
 if (!customElements.get("temperature-wow-dialog")) customElements.define("temperature-wow-dialog", TemperatureWowDialog);
 if (!customElements.get("temperature-wow-card")) {
+  globalThis.__wowDevice.card(TemperatureWowCard); // a format per device
   customElements.define("temperature-wow-card", TemperatureWowCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "temperature-wow-card", name: "Temperature WOW Card", description: T(WI.haLang(), "desc"), preview: true });

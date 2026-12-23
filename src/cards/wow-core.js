@@ -193,6 +193,7 @@
   globalThis.__wowSwipe = (ov, sc, close, base = "") => {
     if (!ov || ov._sw) return;
     ov._sw = 1;
+    globalThis.__wowView?.top(ov); // the gear, beside the close button
     const st = ov.style;
     if (matchMedia("(pointer:coarse)").matches) {
       const g = document.createElement("i");
@@ -333,9 +334,9 @@
     ] } };
   };
   /* Editors: the card's value as the select shows it */
-  const edIn = (data) => { const v = cardVal(data?.animations); return { ...data, animations: v === true ? "on" : v === false ? "off" : "auto" }; };
+  const edIn = (data) => { const v = cardVal(data?.animations); return { layout_phone: "default", layout_tablet: "default", layout_desktop: "default", ...data, animations: v === true ? "on" : v === false ? "off" : "auto" }; };
   /* Editors: back to the YAML older versions read (true / false), or nothing when automatic */
-  const edOut = (cfg) => { const v = cardVal(cfg?.animations), o = { ...cfg }; if (v === undefined) delete o.animations; else o.animations = v; return o; };
+  const edOut = (cfg) => { const v = cardVal(cfg?.animations), o = { ...cfg }; if (v === undefined) delete o.animations; else o.animations = v; for (const k in o) if (o[k] === "default" && k.startsWith("layout_")) delete o[k]; return o; };
   /* The settings screen and the editors' link to it live in the settings bundle, loaded on first use. */
   const later = (fn) => (...a) => {
     globalThis.__wowLoader?.load?.("settings")?.catch?.(() => {}); // the loader ignores whenDefined from our own bundles

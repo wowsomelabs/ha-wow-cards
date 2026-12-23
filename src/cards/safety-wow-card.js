@@ -539,7 +539,7 @@ ${LY.CSS}
         this.append(this._form);
       }
       this._form.hass = this._hass;
-      this._form.schema = edSchema(lg);
+      globalThis.__wowDevice.form(this._form, edSchema(lg), lg);
       this._form.data = WS.edIn({ ...ED_DEF, ...this._config });
       WS.edLink(this); // «WOW Cards settings» at the top of every editor
     }
@@ -547,6 +547,7 @@ ${LY.CSS}
 
   if (!customElements.get("safety-wow-editor")) customElements.define("safety-wow-editor", SafetyWowEditor);
   if (!customElements.get("safety-wow-card")) {
+    globalThis.__wowDevice.card(SafetyWowCard); // a format per device
     customElements.define("safety-wow-card", SafetyWowCard);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "safety-wow-card", name: "Safety WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });

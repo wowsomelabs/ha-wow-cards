@@ -397,7 +397,7 @@ function isDark(hass, cfg) {
 
 /* ---------- history (with position) ---------- */
 async function fetchRows(hass, id, t0, t1, inv) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: [id], minimal_response: false, no_attributes: false, significant_changes_only: false,
   });
@@ -1345,7 +1345,7 @@ class CoverWowDialog extends HTMLElement {
   _render(quiet) {
     const card = this._card, p = this._el.panel;
     if (!card._rows) {
-      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div>`;
+      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl);
       if (!card._fetching) card._fetch().then(() => { if (!card._rows && !this._closing) p.innerHTML = `<div class="card"><div class="empty">${this._t("hist_error")}</div><div style="margin-top:12px"><button class="btn retry">${ico("retry")}${this._t("retry")}</button></div></div>`; p.querySelector(".retry")?.addEventListener("click", () => { card._fetchedAt = 0; this._render(); }); });
       return;
     }
@@ -1535,7 +1535,7 @@ class CoverWowEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = schema;
+    globalThis.__wowDevice.form(this._form, schema, lg);
     this._form.data = globalThis.__wowSettings.edIn({ ...ED_DEF, ...this._config });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
@@ -1544,6 +1544,7 @@ class CoverWowEditor extends HTMLElement {
 if (!customElements.get("cover-wow-editor")) customElements.define("cover-wow-editor", CoverWowEditor);
 if (!customElements.get("cover-wow-dialog")) customElements.define("cover-wow-dialog", CoverWowDialog);
 if (!customElements.get("cover-wow-card")) {
+  globalThis.__wowDevice.card(CoverWowCard); // a format per device
   customElements.define("cover-wow-card", CoverWowCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "cover-wow-card", name: "Cover WOW Card", description: T(WI.haLang(), "card_desc"), preview: true });
@@ -1956,7 +1957,7 @@ class CoverWowGroupEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = [
+    globalThis.__wowDevice.form(this._form, [
       { name: "entities", required: true, selector: { entity: { domain: "cover", multiple: true } } },
       { name: "name", selector: { text: {} } },
       { name: "layout", selector: S_SEL([["auto", O("o_auto_size")], ["split", O("o_g_split")], ["stacked", O("o_g_stacked")]]) },
@@ -1970,13 +1971,14 @@ class CoverWowGroupEditor extends HTMLElement {
         { name: "language", selector: S_SEL([["auto", O("o_auto_lang")], ...["en", "es", "ca"].map((l) => [l, WI.NAMES[l]])]) },
         { name: "animations", selector: globalThis.__wowSettings.animSel(WI.lang(this._hass, this._config)) },
       ] },
-    ];
+    ], WI.lang(this._hass, this._config));
     this._form.data = globalThis.__wowSettings.edIn({ layout: "auto", language: "auto", linked: true, show_buttons: true, animations: true, theme: "auto", ...this._config, entities: (this._config.entities || []).map((x) => (typeof x === "string" ? x : x.entity)) });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
   }
 }
 if (!customElements.get("cover-wow-group-editor")) customElements.define("cover-wow-group-editor", CoverWowGroupEditor);
 if (!customElements.get("cover-wow-group-card")) {
+  globalThis.__wowDevice.card(CoverWowGroupCard);
   customElements.define("cover-wow-group-card", CoverWowGroupCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "cover-wow-group-card", name: "Cover WOW Group", description: T(WI.haLang(), "card_desc_group"), preview: true });

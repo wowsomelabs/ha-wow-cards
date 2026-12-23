@@ -1342,7 +1342,7 @@ class ControlWowButtonEditor extends HTMLElement {
     this._desc.textContent = T(lg, `lay_${lay}_d`);
     const kind = kindOf(this._config.entity, this._hass.states[this._config.entity]);
     this._form.hass = this._hass;
-    this._form.schema = BTN_SCHEMA(kind, lg);
+    globalThis.__wowDevice.form(this._form, BTN_SCHEMA(kind, lg), lg, LAY_OPTS.map((k) => [k, T(lg, `lay_${k}`)]));
     const c = this._config;
     this._form.data = globalThis.__wowSettings.edIn({ ...c, color: c.color ?? "auto", confirm: c.confirm === true ? "on" : c.confirm === false ? "never" : c.confirm ?? "auto", duration: durObj(c.duration), theme: c.theme ?? "auto", language: c.language ?? "auto", animations: c.animations ?? true, double_tap_action: c.double_tap_action ?? "fullscreen", default_range: c.default_range ?? "24h" });
     globalThis.__wowSettings.edLink(this); // «WOW Cards settings» at the top of every editor
@@ -1363,7 +1363,7 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const RANGES = { "24h": 1, "7d": 1 };
 
 async function fetchRows(hass, id, t0, t1) {
-  const r = await hass.callWS({
+  const r = await globalThis.__wowView.ws(hass, {
     type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(),
     entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -1736,7 +1736,7 @@ class ControlWowDialog extends HTMLElement {
     const tok = ++this._tok, card = this._card, p = this._el.panel, S = this.S;
     if (!quiet) {
       p.classList.remove("enter");
-      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`;
+      p.innerHTML = `<div class="card"><div class="skel s"></div></div><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div>`; globalThis.__wowView.show(p, card._tl);
     }
     let out;
     try {
@@ -1986,6 +1986,7 @@ class ControlWowDialog extends HTMLElement {
 if (!customElements.get("control-wow-editor")) customElements.define("control-wow-editor", ControlWowEditor);
 if (!customElements.get("control-wow-dialog")) customElements.define("control-wow-dialog", ControlWowDialog);
 if (!customElements.get("control-wow-button-editor")) customElements.define("control-wow-button-editor", ControlWowButtonEditor);
+globalThis.__wowDevice.card(ControlWowButton); // a format per device
 if (!customElements.get("control-wow-button")) customElements.define("control-wow-button", ControlWowButton);
 if (!customElements.get("control-wow-card")) {
   customElements.define("control-wow-card", ControlWowCard);

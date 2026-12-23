@@ -7,8 +7,11 @@
  *
  * globalThis.__wowSheet
  *   open(card)      opens the view of a card. The card gives `_sheet()`, which returns
- *                   { name, sub, rgb, light, big, unit, chips, ranges, range, entity, build }:
+ *                   { name, sub, rgb, light, big, unit, chips, ranges, range, entity, art, control, build }:
  *                   build(range, t0, t1) resolves to the boxes to show, in order.
+ *                   art() gives a drawing for the top, which the card keeps alive; control: true adds
+ *                   the entity's own control (a slider, a list, a switch) and, for a door sensor that
+ *                   stayed open, closing it by hand (wow-view.js).
  *                   card._sheetView is the open view; its refresh() redraws the head.
  *   tap(card, e)    the card's click: opens it unless tap_action says otherwise, or the click was on
  *                   one of the card's own controls.
@@ -16,11 +19,14 @@
  *                   an array of them. Texts only ever go in as text; <b>…</b> in a translation is bold.
  *   hist(hass, ids, t0, t1)             history as { id: [{ t, v, s }] } (v is the number, s the state).
  *   stat(hass, ids, t0, t1, period)     long-term statistics (hour, day, week or month).
+ *   mean(hass, ids, t0, t1)             the same shape as hist, from the statistics (every 5 minutes up to
+ *                   8 days, every hour beyond), for sensors that report every few seconds: { t, v, lo, hi },
+ *                   where v holds from t. The ones without statistics come from their history.
  *   day(t)          the start of that day.
  *   tapSel(lang)    the selector for the editors' tap_action.
  */
 (() => {
-  const WI = globalThis.__wowI18n; // from wow-core.js
+  const WI = globalThis.__wowI18n, V = globalThis.__wowView; // from wow-core.js and wow-view.js
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const RG = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY, "90d": 90 * DAY, "1y": 365 * DAY };
   const I18N = {
@@ -58,6 +64,7 @@
 .big{display:flex;align-items:flex-start;font-size:clamp(60px,18vw,112px);font-weight:300;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(var(--rgb),.55)}
 .big.w{font-size:clamp(34px,9vw,58px);letter-spacing:-.02em;font-weight:400}
 .big .u{font-size:.36em;margin:.12em 0 0 .12em;font-weight:400;color:rgb(var(--rgb));letter-spacing:0}
+.hero.pic{margin-top:4px}.hero.pic .big{font-size:clamp(48px,12vw,76px)}
 .chipsx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .pill.c{background:rgba(var(--rgb),.16);color:rgb(var(--rgb));font-weight:600}
@@ -169,7 +176,7 @@
   const line = (spec) => chart("line", spec), bars = (spec) => chart("bars", spec), lanes = (spec) => chart("lanes", spec);
 
   async function hist(hass, ids, t0, t1) {
-    const r = await hass.callWS({ type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
+    const r = await V.ws(hass, { type: "history/history_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
     const out = {};
     for (const id of ids) {
       out[id] = (r?.[id] || []).map((x) => {
@@ -179,7 +186,17 @@
     }
     return out;
   }
-  const stat = (hass, ids, t0, t1, period, extra) => hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period, types: ["mean", "min", "max", "change"], ...(extra || {}) }).then((r) => r || {});
+  const stat = (hass, ids, t0, t1, period, extra) => V.ws(hass, { type: "recorder/statistics_during_period", start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: ids, period, types: ["mean", "min", "max", "change"], ...(extra || {}) });
+  async function mean(hass, ids, t0, t1, types = ["mean", "min", "max"]) {
+    const short = t1 - t0 <= 8 * DAY, num = (x) => (x == null ? null : Number(x)), out = {};
+    const r = ids.length ? await stat(hass, ids, t0, t1, short ? "5minute" : "hour", { types }).catch(() => ({})) : {};
+    for (const id of ids) {
+      out[id] = (r[id] || []).map((x) => { const v = num(x.mean ?? x.state); return { t: typeof x.start === "number" ? x.start : Date.parse(x.start), v, lo: num(x.min) ?? v, hi: num(x.max) ?? v, s: String(v) }; }).filter((x) => x.v !== null);
+    }
+    const rest = ids.filter((id) => !out[id].length); // no statistics
+    if (rest.length) { const h = await hist(hass, rest, t0, t1); for (const id of rest) out[id] = h[id].map((p) => ({ ...p, lo: p.v, hi: p.v })); }
+    return out;
+  }
 
   /* Axis ticks: about n round numbers between lo and hi. */
   function ticks(lo, hi, n, int, cap) {
@@ -259,6 +276,10 @@
       this._ro.observe(this._e.panel);
       this._prev = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
+      const art = Sp.art?.(), ctl = Sp.control && Sp.entity ? [V.control(card._hass, Sp.entity, lg), V.stuck(card._hass, Sp.entity, lg)].filter(Boolean) : [];
+      if (art) { $(".hero").classList.add("pic"); $(".hero").prepend(art); }
+      $(".hero").append(...ctl);
+      this._ctl = ctl;
       this.refresh();
       this.range(this._r, true);
       setTimeout(() => $(".x")?.focus({ preventScroll: true }), 60);
@@ -301,6 +322,7 @@
       e.big.replaceChildren(Sp.big || "–", ...(Sp.unit ? [E("span", "u", Sp.unit)] : []));
       e.chips.replaceChildren(...(Sp.chips || []).filter((x) => x && x[0]).map(([t, cls]) => E("span", `pill ${cls || ""}`, t)));
       e.upd.textContent = Sp.foot || "";
+      this._ctl.forEach((c) => c.set(this._card._hass));
     }
     range(k, first) {
       this._r = k;
@@ -312,6 +334,7 @@
       const tok = ++this._tok, p = this._e.panel, now = Date.now(), lg = this.lg, sk = (c) => E("div", "card", E("div", c));
       p.classList.remove("enter");
       p.replaceChildren(sk("skel s"), sk("skel"), sk("skel s"));
+      V.show(p, lg);
       let out;
       try {
         out = await this._card._sheet().build(this._r, now - RG[this._r], now);
@@ -534,5 +557,5 @@
     return out;
   }
 
-  globalThis.__wowSheet = { v: 1, open: (card) => tap(card), tap, bind, E, box, stats, ins, list, leg, empty, line, bars, lanes, watch, rich, rl, hist, stat, day, tapSel, MIN, HR, DAY };
+  globalThis.__wowSheet = { v: 1, open: (card) => tap(card), tap, bind, E, box, stats, ins, list, leg, empty, line, bars, lanes, watch, rich, rl, hist, stat, mean, day, tapSel, MIN, HR, DAY };
 })();
