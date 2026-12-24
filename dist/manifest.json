@@ -1,9 +1,9 @@
 {
-  "version": "1.6.2",
+  "version": "1.6.3",
   "docs": "https://github.com/wowsomelabs/ha-wow-cards#",
   "chunks": {
     "core": {
-      "file": "wow-core.0b5a5ea5bc.js",
+      "file": "wow-core.69eed7f1be.js",
       "source": "wow-core.js",
       "tags": [],
       "deps": []
@@ -148,7 +148,7 @@
       ]
     },
     "cover": {
-      "file": "wow-cover.784db46da8.js",
+      "file": "wow-cover.724312a673.js",
       "source": "cover-wow-card.js",
       "tags": [
         "cover-wow-card",
@@ -373,7 +373,7 @@
       ]
     },
     "ev": {
-      "file": "wow-ev.eb6dea737f.js",
+      "file": "wow-ev.6e1893cf00.js",
       "source": "ev-wow-card.js",
       "tags": [
         "ev-wow-card",
