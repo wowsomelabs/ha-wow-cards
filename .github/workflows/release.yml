@@ -3,8 +3,13 @@
 # 1. Every feat:, fix: or perf: commit on main makes release-please open or update a
 #    "chore(main): release X.Y.Z" pull request with the version bump and the CHANGELOG.
 # 2. On that pull request this workflow builds dist/, runs the full test suite and commits dist/.
-# 3. Merging it creates the GitHub release. The Home Assistant Marketplace (and HACS) picks it
-#    up within hours and offers it to every user under Settings → Updates.
+# 3. Merging it creates the GitHub release as a draft, which nobody can install. It goes public in the
+#    last step, with every file in place. The Home Assistant Marketplace (and HACS) then picks it up
+#    within hours and offers it to every user under Settings → Updates.
+#
+# Never publish a release before its files: Home Assistant answers 404 for a missing one with
+# "cache for 31 days", so whoever updated in between keeps a broken dashboard until the next version,
+# even after downloading the same one again (1.6.1).
 name: Release
 
 on:
@@ -122,3 +127,12 @@ jobs:
         run: |
           cp "$BUNDLE" "wow-cards-${TAG}.sigstore.json"
           gh release upload "$TAG" release-assets/* "wow-cards-${TAG}.sigstore.json" --clobber
+      - name: Check every file, then make the release public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir published
+          gh release download "$TAG" --dir published
+          rm "published/wow-cards-${TAG}.sigstore.json"
+          diff -r release-assets published
+          gh release edit "$TAG" --draft=false --latest

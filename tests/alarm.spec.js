@@ -16,6 +16,9 @@ const marked = (page) => page.locator('alarm-wow-card .m[aria-pressed="true"]');
 const calls = (page) => page.evaluate(() => window.__calls);
 
 test.describe("alarm card", () => {
+  // The shield's clock draws today, so these tests live at three in the afternoon: right after midnight there is nothing to draw.
+  test.beforeEach(async ({ page }) => { await page.clock.setSystemTime(new Date().setHours(15, 0, 0, 0)); });
+
   test.beforeEach(async ({ page }) => openCard(page, { card: "alarm-wow-card", lang: "en" }));
 
   for (const layout of ["small", "medium", "full"]) {

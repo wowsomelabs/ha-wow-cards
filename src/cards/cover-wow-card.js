@@ -525,7 +525,9 @@ ha-card.k-moving{border-color:rgba(var(--rgb),.35)}
 .l-wide .pct,.l-wide .extra{display:block}
 .l-wide .ctl{flex-direction:column;width:clamp(44px,9cqw,54px);height:100%;justify-content:center}
 .l-wide .b{flex:1;max-height:46px}
-@container (max-width:200px){.l-compact .eta{display:none}.l-compact .ctl{gap:4px}.l-compact .b{height:30px;border-radius:9px}}
+@container (max-width:260px){.l-compact .fg{gap:10px}.l-compact .art{height:min(76px,calc(100cqh - 20px))}.l-compact .name{font-size:13px;line-height:1.2;hyphens:auto}.l-compact .b{height:36px}
+  .l-compact:not(.mv) .b.stop,.l-compact.mv .b.open,.l-compact.mv .b.close{display:none}}
+@container (max-width:200px){.l-compact .eta{display:none}.l-compact .fg{gap:8px;padding:10px 8px}.l-compact .art{height:min(60px,calc(100cqh - 20px))}.l-compact .sub{font-size:11.5px;white-space:normal;margin-top:2px}.l-compact .stl{flex:0 1 auto;gap:2px}.l-compact .b{height:34px}}
 /* light theme */
 ha-card.lt{background:#fff;border-color:rgba(15,23,42,.08);color:#1b1f2a;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(15,23,42,.06));--acc:color-mix(in srgb,rgb(var(--rgb)) 70%,#000)}
 ha-card.lt.k-moving{border-color:rgba(var(--rgb),.45)}
