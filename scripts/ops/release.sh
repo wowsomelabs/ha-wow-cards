@@ -42,8 +42,10 @@ step "Publishing"
 sleep 8
 id=$(gh run list -R "$SLUG" --workflow release.yml --branch main --limit 1 --json databaseId -q '.[0].databaseId')
 gh run watch -R "$SLUG" "$id" --exit-status >/dev/null || die "Publishing failed: gh run view -R $SLUG $id --log-failed"
-tag=$(gh release list -R "$SLUG" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
-ok "${B}$tag published:${N} https://github.com/$SLUG/releases/tag/$tag"
+tag="v$want"
+files=$(gh release view -R "$SLUG" "$tag" --json assets,isDraft -q 'if .isDraft then "draft" else (.assets | length) end')
+[[ "$files" =~ ^[0-9]+$ && "$files" -ge 30 ]] || die "$tag is not public with its files yet ($files): do not install it. Check the Release workflow."
+ok "${B}$tag published with $files files:${N} https://github.com/$SLUG/releases/tag/$tag"
 echo "  ${D}Users see it under Settings → Updates within a few hours (the catalogue refreshes every 6 hours).${N}"
 grep -q '"release-as"' release-please-config.json && warn 'Remove "release-as" from release-please-config.json (it only pins 1.0.0).'
 exit 0

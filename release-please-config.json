@@ -3,7 +3,8 @@
   "packages": {
     ".": {
       "release-type": "node",
-      "release-as": "1.6.1",
+      "draft": true,
+      "force-tag-creation": true,
       "package-name": "ha-wow-cards",
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
