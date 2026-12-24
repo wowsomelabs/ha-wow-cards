@@ -77,6 +77,30 @@ test("swipe · pulling up or sideways does nothing", async ({ page }) => {
   await expect(page.locator("door-wow-dialog")).toHaveCount(1);
 });
 
+// A control that is dragged keeps the finger: lowering a blind to 0 must not take the view along
+for (const [card, dialog, part] of [["cover-wow-card", "cover-wow-dialog", ".hart"], ["climate-wow-card", "climate-wow-dialog", "svg.dial"]]) {
+  test(`swipe · ${card}: dragging its drawing down does not move the view, pulling outside it closes`, async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await page.locator("#slot > *").evaluate((c) => c._onTap());
+    const d = page.locator(dialog);
+    await page.waitForTimeout(600);
+    const drag = (sel) => d.evaluate(async (host, sel) => {
+      const ov = host.shadowRoot.querySelector(".ov"), el = host.shadowRoot.querySelector(sel), b = el.getBoundingClientRect(), x = b.x + b.width / 2;
+      const send = (type, y) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { bubbles: true, composed: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] })); };
+      send("touchstart", b.y + 10);
+      for (let i = 1; i <= 30; i++) { send("touchmove", b.y + 10 + i * 12); await new Promise((r) => setTimeout(r, 16)); }
+      const mid = ov.style.transform;
+      send("touchend", b.y + 370);
+      return mid;
+    }, sel);
+    expect(await drag(part)).toBe("");
+    await page.waitForTimeout(500);
+    await expect(d).toHaveCount(1);
+    expect(await drag(".top")).toContain("translateY");
+    await expect(d).toHaveCount(0);
+  });
+}
+
 test("swipe · on a phone the view shows a grab bar", async ({ browser }) => {
   const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();

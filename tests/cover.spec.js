@@ -19,3 +19,19 @@ test("cover card · on half a phone the buttons are wide enough and nothing is c
   expect(await at("open", 70)).toEqual({ buttons: [["open", true], ["close", true]], cut: [] });
   expect(await at("opening", 40)).toEqual({ buttons: [["stop", true]], cut: [] });
 });
+
+/* The gear asks Home Assistant for its own dialog. In the group each window is a card that is not on the page, so its request has to leave from the group. */
+for (const card of ["cover-wow-card", "cover-wow-group-card"]) {
+  test(`${card} · the gear of the view opens Home Assistant's dialog`, async ({ page }) => {
+    await openCard(page, { card, lang: "en" });
+    await page.evaluate(() => {
+      window.__info = [];
+      document.addEventListener("hass-more-info", (e) => window.__info.push(e.detail.entityId));
+      if (window.__card._openWin) window.__card._openWin(1); else window.__card._openDlg();
+    });
+    await page.waitForTimeout(600);
+    await page.locator("cover-wow-dialog .gear").click();
+    expect(await page.evaluate(() => window.__info)).toEqual([card === "cover-wow-card" ? "cover.v" : "cover.w"]);
+    await expect(page.locator("cover-wow-dialog")).toHaveCount(0);
+  });
+}
