@@ -75,7 +75,8 @@ test.describe("ev card", () => {
     await expect(card(page).locator(".tt")).toHaveText("Titan");
     await expect(card(page).locator(".big")).toHaveText("64%268 km");
     await expect(card(page).locator(".chip")).toHaveText("Charging");
-    await expect(card(page).locator(".sm")).toHaveText("7.1 kW · +49 km/h"); // the wallbox's power, the car's pace
+    await expect(card(page).locator(".pw")).toHaveText("7.1 kW"); // the wallbox's power
+    await expect(card(page).locator(".sm")).toHaveText("+49 km/h"); // the car's pace
     await expect(note(page).locator("b")).toHaveText("90 % at 23:00");
     await expect(note(page).locator("span")).toHaveText("€0.37 so far · 56 % from the sun · Grid €0.20/kWh"); // the sun left by the home (900 W), which is free
     await expect(card(page).locator(".tag")).toHaveText(["Inside 17.9°", "Outside 15.5°", "Locked", "Tyres 2.9 bar"]);
@@ -98,6 +99,33 @@ test.describe("ev card", () => {
     await expect(svg.locator(".trunk")).toHaveClass(/\bo\b/);
     await expect(svg.locator(".wh.o")).toHaveCount(2);
     await expect(card(page).locator("ha-card")).not.toHaveClass(/plug/);
+  });
+
+  test("the charging power stands out in every format, and is gone when it does not charge", async ({ page }) => {
+    const seen = (layout, w, rows) => page.evaluate(([layout, w, rows]) => {
+      const slot = document.getElementById("slot");
+      slot.style.width = `${w}px`; slot.style.height = rows ? `${rows * 56 + (rows - 1) * 8}px` : ""; window.__card.style.height = rows ? "100%" : "";
+      window.__card.setConfig({ ...window.__card._config, layout });
+      const r = window.__card.shadowRoot, p = r.querySelector(".pw"), b = p.getBoundingClientRect(), k = r.querySelector("ha-card").getBoundingClientRect(), g = r.querySelector(".big").getBoundingClientRect();
+      return { shown: b.width > 0, size: parseFloat(getComputedStyle(p).fontSize), inside: b.left >= k.left && b.right <= k.right && b.top >= k.top && b.bottom <= k.bottom, over: b.left < g.right && g.left < b.right && b.top < g.bottom - 2 && g.top < b.bottom - 2 };
+    }, [layout, w, rows]);
+    const all = [["row", 300, 1, 13], ["compact", 300, 2, 14], ["tile", 300, 3, 14], ["wide", 560, 2, 14], ["wide", 642, 2, 14], ["wide", 760, 2, 14], ["full", 300, 0, 14], ["full", 380, 0, 14], ["full", 760, 0, 14]];
+    await car(page, { s: { "sensor.wallbox_charge_power": 11480, "sensor.titan_battery_level": 100 } });
+    for (const [layout, w, rows, min] of all) {
+      const x = await seen(layout, w, rows);
+      expect({ ...x, size: x.size >= min }, `${layout} ${w}`).toEqual({ shown: true, size: true, inside: true, over: false });
+    }
+    // On a wide card the box below keeps its distance, and nothing in it is cut in half
+    for (const w of [562, 600, 642, 760]) {
+      await seen("wide", w, 2);
+      const gap = await page.evaluate(() => {
+        const q = (s) => window.__card.shadowRoot.querySelector(s).getBoundingClientRect(), n = q(".note"), k = q("ha-card");
+        return { air: n.top - q(".pw").bottom >= 10, inside: n.bottom <= k.bottom - 4 && q(".pw").top >= k.top + 4 };
+      });
+      expect(gap, `wide ${w}`).toEqual({ air: true, inside: true });
+    }
+    await car(page, { s: PARKED });
+    for (const [layout, w, rows] of all) expect((await seen(layout, w, rows)).shown, `${layout} ${w}`).toBe(false);
   });
 
   test("parked below its limit, it says when it would be full if plugged in at off-peak hours", async ({ page }) => {
@@ -225,12 +253,12 @@ test.describe("ev card", () => {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`)).toEqual([]);
   });
 
-  test("on top of its fullscreen view: the range and both temperatures, each with its icon and colour", async ({ page }) => {
+  test("on top of its fullscreen view: the range, the power and both temperatures, each with its icon and colour", async ({ page }) => {
     await car(page);
     await card(page).click();
     const p = page.locator("wow-sheet .pill:has(svg)");
-    await expect(p).toHaveText([/\d+ km$/, "Inside 17.9°", "Outside 15.5°"]);
-    expect(new Set(await p.evaluateAll((x) => x.map((e) => getComputedStyle(e).color))).size).toBe(3);
+    await expect(p).toHaveText([/\d+ km$/, "7.1 kW", "Inside 17.9°", "Outside 15.5°"]);
+    expect(new Set(await p.evaluateAll((x) => x.map((e) => getComputedStyle(e).color))).size).toBe(4);
   });
 
   test("back in time: the slider, play and a finger on a chart draw the car as it was; Now brings it back", async ({ page }) => {
@@ -323,7 +351,7 @@ test.describe("ev card", () => {
     await set("sensor.wallbox_charge_power", at(300), at(300));
     await set("sensor.titan_charging", at(60), at(2));
     await expect(chip).toHaveText("Charging");
-    await expect(card(page).locator(".sm")).toHaveText("7 kW · +49 km/h"); // the car's own power
+    await expect(card(page).locator(".pw")).toHaveText("7 kW"); // the car's own power
   });
 
   test("any power sensor can be the charging meter, and without one the car's report counts", async ({ page }) => {
@@ -331,7 +359,7 @@ test.describe("ev card", () => {
     const off = { "sensor.titan_charging": "stopped", "binary_sensor.wallbox_charging": "off", "sensor.titan_charger_power": 0 };
     await car(page, { s: { ...off, "sensor.wallbox_charge_power": 0, "sensor.wallbox_house_power": 6900 }, config: { power_meter: "sensor.wallbox_house_power" } });
     await expect(chip).toHaveText("Charging");
-    await expect(card(page).locator(".sm")).toContainText("6.9 kW");
+    await expect(card(page).locator(".pw")).toHaveText("6.9 kW");
     for (const [state, says] of [["charging", "Charging"], ["stopped", "Plugged in, not charging"]]) {
       await car(page, { s: { "sensor.wallbox_charge_power": "unavailable", "binary_sensor.wallbox_charging": state === "charging" ? "on" : "off", "sensor.titan_charging": state } });
       await expect(chip).toHaveText(says);
