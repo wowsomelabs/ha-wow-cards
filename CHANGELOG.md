@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.1...v1.6.2) (2026-12-24)
+
+
+### Bug fixes
+
+* cards that stayed on «Custom element doesn't exist» after updating to 1.6.1 in its first minutes ([#95](https://github.com/wowsomelabs/ha-wow-cards/issues/95)) ([1fd4721](https://github.com/wowsomelabs/ha-wow-cards/commit/1fd4721333183c75ca48ac32042dee2258fb2f03))
+
 ## [1.6.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.0...v1.6.1) (2026-12-23)
 
 
