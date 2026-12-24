@@ -76,6 +76,7 @@ const CARDS = {
   "tank-wow-card": ["tank", "Rainwater cistern"],
   "room-wow-card": ["room", "Living room"],
   "ev-wow-card": ["ev", "Car"],
+  "fridge-wow-card": ["fridge", "Fridge"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -84,6 +85,8 @@ const CARDS = {
  * gets a short story. Steps: [second, { entity_id: { state, ...attributes } }].
  */
 const STORY = {
+  // Someone opens the fridge for a moment.
+  "fridge-wow-card": [[0.7, { "binary_sensor.fridge_door_open": { state: "on" } }], [2.7, { "binary_sensor.fridge_door_open": { state: "off" } }]],
   "energy-wow-card": [[0.8, { "sensor.p": { state: 1800 } }], [2.4, { "sensor.p": { state: 3200 } }]],
   "battery-wow-card": [[0.8, { "sensor.batt_p": { state: 2400 }, "sensor.soc": { state: 63 } }], [2.6, { "sensor.soc": { state: 68 } }]],
   "energy-flow-wow-card": [[0.8, { "sensor.p": { state: 3100 }, "sensor.total": { state: 0 }, "sensor.grid_out": { state: 900 }, "sensor.batt_p": { state: 1200 } }]],
@@ -134,6 +137,8 @@ const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.3
 const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
 const BAT = (v, friendly_name) => [String(v), { device_class: "battery", unit_of_measurement: "%", friendly_name }];
 const EXTRA = {
+  // A black side by side, closed: the story opens it.
+  "fridge-wow-card": { config: { entity: "climate.fridge_fridge", name: "Fridge", model: "side", color: "#1d1f24" } },
   // Plugged in at night with no sun, waiting; the story starts the charge.
   "ev-wow-card": {
     config: { entity: "sensor.car_battery", name: "Titan" },

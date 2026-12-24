@@ -89,6 +89,7 @@ const DASH = {
   "person-wow-card": { entities: ["person.alex"] },
   "radar-wow-card": { preset: "doors" },
   "wow-migrator-card": {},
+  "fridge-wow-card": { entity: "binary_sensor.fridge_door", name: "Fridge", temperature_entity: "sensor.fridge_temperature", freezer_temperature_entity: "sensor.freezer_temperature", door_entity: "binary_sensor.fridge_door", model: "side", color: "#1d1f24" },
   "room-wow-card": { area: "Living room" },
   "ev-wow-card": { entity: "sensor.car_battery" },
   "tank-wow-card": { entity: "sensor.heating_oil_level", capacity: 1000, price: 1.05 },
@@ -190,7 +191,7 @@ const tanks = { title: "Tanks", path: "tanks", type: "sections", max_columns: 2,
 const GROUPS = [
   ["Energy", ["energy-wow-card", "energy-flow-wow-card", "consumption-wow-card", "battery-wow-card", "battery-health-wow-card", "ev-wow-card"]],
   ["Climate", ["weather-wow-card", "climate-wow-card", "temperature-wow-card"]],
-  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "air-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
+  ["Home", ["light-wow-card", "cover-wow-card", "cover-wow-group-card", "door-wow-card", "alarm-wow-card", "safety-wow-card", "water-wow-card", "meter-wow-card", "appliance-wow-card", "fridge-wow-card", "air-wow-card", "scene-wow-card", "control-wow-card", "control-wow-button"]],
   ["People", ["person-wow-card", "radar-wow-card"]],
   ["WOW Cards", []],
 ];

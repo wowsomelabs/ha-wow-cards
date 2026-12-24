@@ -90,6 +90,11 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     st("binary_sensor.wallbox_charging", "on", { device_class: "battery_charging", friendly_name: "Wallbox Charging" }),
     st("sensor.wallbox_charge_energy", 4.2, { unit_of_measurement: "kWh", device_class: "energy", friendly_name: "Wallbox Charge energy" }),
     st("number.wallbox_intensity", 32, { unit_of_measurement: "A", device_class: "current", min: 6, max: 32, friendly_name: "Wallbox Intensity" }),
+    // a fridge (one device), for the fridge card
+    st("climate.fridge_fridge", "auto", { temperature: 4, min_temp: 1, max_temp: 7, target_temp_step: 1 }),
+    st("climate.fridge_freezer", "auto", { temperature: -20, min_temp: -23, max_temp: -15, target_temp_step: 1 }),
+    st("binary_sensor.fridge_door_open", "off", { device_class: "door" }),
+    st("switch.fridge_express_mode", "off"),
     st("sun.sun", "above_horizon", { next_rising: now, next_setting: now, elevation: 30, azimuth: 180 }),
   ]);
   const user = { id: "u1", name: "Test", is_admin: !globalThis.__notAdmin }; // __notAdmin: a regular user from the start
@@ -127,9 +132,10 @@ export function makeHass({ name = "Living room", dark = true, lang = "es", tf = 
     entities: {
       ...Object.fromEntries(["light.l", "binary_sensor.win", "sensor.h", "climate.c", "sensor.p"].map((id) => [id, { entity_id: id, area_id: "living_room" }])),
       ...Object.fromEntries(Object.keys(states).filter((id) => /\.(car|wallbox)_/.test(id)).map((id) => [id, { entity_id: id, device_id: id.includes(".car_") ? "car" : "wallbox" }])),
+      ...Object.fromEntries(Object.keys(states).filter((id) => /\.fridge_/.test(id)).map((id) => [id, { entity_id: id, device_id: "fridge" }])),
     },
     areas: { living_room: { area_id: "living_room", name } },
-    devices: { car: { id: "car", name: "Car" }, wallbox: { id: "wallbox", name: "Wallbox" } },
+    devices: { car: { id: "car", name: "Car" }, wallbox: { id: "wallbox", name: "Wallbox" }, fridge: { id: "fridge", name } },
     formatEntityState: (s) => s.state,
     formatEntityAttributeValue: (s, a) => String(s.attributes[a] ?? ""),
     formatEntityAttributeName: (s, a) => a,
@@ -168,4 +174,5 @@ export const CONFIGS = {
   "tank-wow-card": { entity: "sensor.t" },
   "room-wow-card": { area: "living_room" },
   "ev-wow-card": { entity: "sensor.car_battery" },
+  "fridge-wow-card": { entity: "climate.fridge_fridge" },
 };
