@@ -132,6 +132,7 @@
   /* The drawings of «Right now», 24 × 24, in one stroke. */
   const BOX = "M7.5 11h9a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-5A2.5 2.5 0 0 1 7.5 11zM12 15v2";
   const ICO = {
+    zap: "M13.5 1.5 4 13.5h6.5l-1.5 9 9.5-12.5h-6.5z",
     lock: `${BOX}M8 11V7.5a4 4 0 0 1 8 0V11`, open: `${BOX}M8 11V7a4 4 0 0 1 7.7-1.5`,
     sentry: "M12 3l7.5 2.8v5.4c0 4.6-3.2 7.9-7.5 9.8-4.3-1.9-7.5-5.2-7.5-9.8V5.8zM12 9.8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
     car: "M4 17v-4.5l2.1-5.6A2.2 2.2 0 0 1 8.2 5.5h7.6a2.2 2.2 0 0 1 2.1 1.4l2.1 5.6V17zM4.2 12h15.6M6.5 17v2M17.5 17v2M7.5 14.6h1M15.5 14.6h1",
@@ -489,6 +490,8 @@ ha-card,.stage{--rgb:${GREY};--acc:rgb(var(--rgb));--bat:${TEAL};--flow:${AMBER}
 .big small{font-size:15px;font-weight:600;opacity:.7;margin-left:3px;letter-spacing:0}
 .big .km{font-size:20px;font-weight:600;opacity:.85;margin-left:10px;letter-spacing:-.01em}
 .s-none .big{font-size:20px}
+.pw{display:flex;align-items:center;gap:4px;flex:none;font-size:14px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;color:rgb(var(--flow))}.pw[hidden]{display:none}
+.pw svg{width:13px;height:13px;fill:currentColor}
 .sm{font-size:12.5px;line-height:1.35;margin-top:3px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adv{display:none;font-size:12.5px;font-weight:600;line-height:1.3;margin-top:2px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(var(--rgb),.12)}
@@ -534,17 +537,19 @@ ha-card,.stage{--rgb:${GREY};--acc:rgb(var(--rgb));--bat:${TEAL};--flow:${AMBER}
 .lt .sh{opacity:.45}.lt .refl{opacity:.55}
 .lt .chip,.lt .note:not(.warn),.lt .adv{color:color-mix(in srgb,rgb(var(--rgb)) 50%,#000)}
 .lt .note.warn{color:#7c2d12}
+.lt .pw{color:color-mix(in srgb,rgb(var(--flow)) 50%,#000)}
 .lt .tag{background:rgba(var(--t),.2);color:color-mix(in srgb,rgb(var(--t)) 45%,#000)}
 .paused *{animation-play-state:paused!important}
 .still *{animation:none!important;transition:none!important}
 ${LY.CSS}
 .f-row .sm,.f-row .note,.f-row .ctl,.f-row .chip,.f-compact .note,.f-compact .ctl,.f-compact .chip,.f-tile .ctl,.f-wide .ctl,.f-wide .chip,.f-compact .sm{display:none!important}
 .f-row .adv,.f-compact .adv{display:block}
-.f-row .in{gap:10px}.f-row .hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;align-items:center}
-.f-row .art{width:64px;margin:0}.f-row .pic{grid-row:1/3}.f-row .tt{font-size:14px;grid-column:2}.f-row .adv{grid-column:2;grid-row:2;font-size:12px;margin:0}
-.f-row .big{grid-column:3;grid-row:1/3;font-size:22px}.f-row .big small{font-size:12px}.f-row .big .km{display:none}
+.f-row .in{gap:10px}.f-row .hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;align-items:center}
+.f-row .art{width:64px;margin:0}.f-row .pic{grid-row:1/3}.f-row .tt{font-size:14px;grid-column:2}.f-row .adv{grid-column:2/4;grid-row:2;font-size:12px;margin:0}
+.f-row .big{grid-column:4;grid-row:1/3;font-size:22px}.f-row .big small{font-size:12px}.f-row .big .km{display:none}
+.f-row .pw{grid-column:3;grid-row:1;font-size:13px}
 .f-compact .row,.f-tile .row,.f-wide .row{margin-top:2px}
-.f-compact .tt{flex:0 0 auto;max-width:50%}.f-compact .adv{flex:1;min-width:0;margin:0;text-align:right}.f-compact .art{width:44%;margin:0}.f-compact .big{font-size:28px}.f-compact .big .km{font-size:15px;margin-left:6px}
+.f-compact .adv{font-size:12px;margin-top:3px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.f-compact .art{width:44%;margin:0}.f-compact .big{font-size:28px}.f-compact .big .km{font-size:15px;margin-left:6px}
 .f-tile .art{width:50%;margin:0}.f-tile .sm{display:none}.f-tile .big{font-size:28px}.f-tile .big .km{font-size:16px}.f-tile .note{margin-top:6px;padding:8px 10px}.f-tile .note[hidden]~.ctl{display:flex!important;margin-top:8px;height:26px;overflow:hidden}
 .pic:empty{display:none}
 .f-wide .in{flex-direction:row;align-items:center;gap:14px}.f-wide .art{width:42%;max-width:262px;margin:0}.f-wide .col{flex:1;min-width:0}.f-wide .big{font-size:30px}.f-wide .note{margin-top:6px;padding:7px 10px}.f-wide .note span{display:none}
@@ -553,8 +558,8 @@ ${LY.CSS}
 .f-full .in{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:24px;padding:16px 22px 18px 16px;height:100%;box-sizing:border-box}
 .f-full .art{grid-area:1/1/5/2;max-width:none;margin:0;align-self:center}.f-full .hd{grid-area:1/2;align-self:end}.f-full .row{grid-area:2/2}.f-full .side{grid-area:3/2}
 .f-full .big{font-size:50px}.f-full .big .km{font-size:24px}.f-full .tt{font-size:17px}.f-full .sm{font-size:14px}
-.f-wide .in{gap:20px}.f-wide .col{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;align-items:center}.f-wide .hd{grid-column:1/-1}.f-wide .ctl{display:flex!important;margin-top:6px;height:26px;overflow:hidden}.f-wide .note{margin-top:0}}
-@container (min-width:860px){.f-full .in{column-gap:36px;padding-right:32px}.f-full .big{font-size:64px}.f-full .big .km{font-size:28px}.f-full .tt{font-size:20px}.f-full .note b{font-size:15px}.f-full .tag{font-size:13px}}
+.f-wide .in{gap:20px}.f-wide .col{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}.f-wide .hd{grid-column:1/-1;margin-bottom:12px}.f-wide .side{display:flex;flex-flow:column wrap;max-height:68px;overflow:hidden}.f-wide .side>*{width:100%;box-sizing:border-box}.f-wide .ctl{display:flex!important;margin-top:6px;height:26px;overflow:hidden}.f-wide .note{margin-top:0;padding:7px 9px}.f-wide .note b{font-size:13px}}
+@container (min-width:860px){.f-full .in{column-gap:36px;padding-right:32px}.f-full .big{font-size:64px}.f-full .pw{font-size:16px}.f-full .big .km{font-size:28px}.f-full .tt{font-size:20px}.f-full .note b{font-size:15px}.f-full .tag{font-size:13px}}
 @container (max-width:330px){.in{padding:12px 10px 10px}.big{font-size:32px}.big .km{font-size:17px}}
 `;
   /* The controls of the fullscreen view: a second tap confirms, so nothing changes by accident. */
@@ -670,8 +675,10 @@ ${LY.CSS}
       const pic = el("div", "pic", hd);
       const tt = el("div", "tt", hd);
       const adv = el("div", "adv", hd);
-      const chip = el("div", "chip", hd);
       const big = el("div", "big", hd);
+      const pw = el("div", "pw", hd); // the charging power
+      pw.hidden = true;
+      const chip = el("div", "chip", hd);
       const a = art("saloon");
       const row = el("div", "row", inner);
       const info = el("div", "info", row);
@@ -681,7 +688,7 @@ ${LY.CSS}
       const nd = el("div", null, note), nb = el("b", null, nd), ns = el("span", null, nd);
       const ctl = el("div", "ctl", side);
       this._card = card;
-      this._e = { inner, side, hd, pic, row, info, tt, chip, big, sm: el("div", "sm", info), adv, note, nb, ns, ctl, a, col: el("div", "col") };
+      this._e = { inner, side, hd, pic, row, info, tt, chip, big, pw, sm: el("div", "sm", info), adv, note, nb, ns, ctl, a, col: el("div", "col") };
       SHV.bind(this, card);
       this._visible = true;
     }
@@ -709,7 +716,7 @@ ${LY.CSS}
         if (this._pic) { const a = art(body); this._pic.a.svg.replaceWith(a.svg); this._pic.a = a; }
       }
       if (this._L !== L) this._place(L);
-      E.note.hidden = true; E.ctl.replaceChildren();
+      E.note.hidden = E.pw.hidden = true; E.ctl.replaceChildren();
       if (!m) {
         E.tt.textContent = c.entity ? t("not_found", { id: c.entity }) : t("none_t");
         E.big.textContent = ""; E.sm.textContent = c.entity ? "" : t("none_s"); E.adv.textContent = E.sm.textContent; E.chip.hidden = true;
@@ -723,11 +730,16 @@ ${LY.CSS}
       if (m.range !== null) el("span", "km", E.big, `${nf(m.range)} ${m.rangeU}`);
       // The energy's colour: the sun, off-peak hours or the grid.
       const op = offPeak(now), flow = m.sun !== null && m.sun >= 0.5 ? GREEN : m.from?.bat >= 0.5 ? VIOLET : op?.now ? BLUE : AMBER;
-      const kw = m.watts && m.watts > ON_W ? `${nf(m.watts / 1e3, 1)} kW` : "";
+      // While it charges, how fast, at the top right and in the colour of the energy.
+      if (m.charging && m.watts > ON_W) {
+        const z = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+        sv("path", { d: ICO.zap }, z);
+        E.pw.replaceChildren(z, `${nf(m.watts / 1e3, 1)} kW`);
+        E.pw.hidden = false;
+      }
       const lim = m.limit !== null ? `${nf(m.limit)} %` : "100 %";
       const sub = [];
       if (m.charging) {
-        if (kw) sub.push(kw);
         if (m.rate) sub.push(t("rate", { v: `${nf(m.rate)} ${m.rateU.replace(/\/h$/, "")}` }));
       } else if (m.limit !== null) sub.push(t("limit", { v: lim }));
       E.sm.textContent = sub.join(" · ");
@@ -758,7 +770,7 @@ ${LY.CSS}
       }
       E.note.hidden = !note;
       if (note) { E.note.classList.toggle("warn", !!note.warn); E.nb.textContent = note.b; E.ns.textContent = note.s || ""; E.ns.hidden = !note.s; }
-      E.adv.textContent = note?.warn ? note.b : m.charging ? [kw, m.tFull && t("full_at", { l: lim, t: at(m.tFull) })].filter(Boolean).join(" · ") || t("st_charging") : note?.b || t(`st_${m.status}`);
+      E.adv.textContent = note?.warn ? note.b : m.charging ? (m.tFull ? t("full_at", { l: lim, t: at(m.tFull) }).replace(/^./, (x) => x.toUpperCase()) : t("st_charging")) : note?.b || t(`st_${m.status}`);
       E.adv.title = E.adv.textContent;
       // Tags: inside, outside, locked, sentry, tyres.
       const tag = (txt, rgb) => { const x = el("span", "tag", E.ctl); x.style.setProperty("--t", rgb); el("i", null, x); x.append(txt); };
@@ -836,8 +848,9 @@ ${LY.CSS}
       const E = this._e, svg = E.a.svg;
       this._L = L;
       E.big.remove(); svg.remove();
-      if (L === "row") { E.pic.append(svg); E.hd.append(E.big); E.inner.replaceChildren(E.hd); return; }
+      if (L === "row") { E.pic.append(svg); E.hd.append(E.adv, E.big); E.inner.replaceChildren(E.hd); return; }
       E.info.prepend(E.big);
+      if (L === "compact") E.info.append(E.adv);
       if (L === "wide") { E.col.replaceChildren(E.hd, E.row, E.side); E.inner.replaceChildren(svg, E.col); return; }
       const beside = L === "compact" || L === "tile";
       if (beside) E.row.prepend(svg);
@@ -854,7 +867,7 @@ ${LY.CSS}
       return {
         name: E.tt.textContent, sub: E.chip.hidden ? "" : E.chip.textContent, rgb: this._card.style.getPropertyValue("--rgb") || GREY, light: !isDark(h, c),
         big: m?.soc !== null && m?.soc !== undefined ? new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.soc) : "—", unit: "%",
-        chips: [m?.range !== null && m?.range !== undefined && [ic("odo", `${new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.range)} ${m.rangeU}`), "", TEAL], E.sm.textContent && [E.sm.textContent, "c"], m && m.tin !== null && [ic("temp", this._t("t_in", { v: `${deg(m.tin)}°` })), "", ORANGE], m && m.tout !== null && [ic("temp", this._t("t_out", { v: `${deg(m.tout)}°` })), "", BLUE], warn && [E.nb.textContent, "warn"]].filter(Boolean),
+        chips: [m?.range !== null && m?.range !== undefined && [ic("odo", `${new Intl.NumberFormat(WI.fmtLang(h, c), { maximumFractionDigits: 0 }).format(m.range)} ${m.rangeU}`), "", TEAL], !E.pw.hidden && [ic("zap", E.pw.textContent), "c"], E.sm.textContent && [E.sm.textContent, "c"], m && m.tin !== null && [ic("temp", this._t("t_in", { v: `${deg(m.tin)}°` })), "", ORANGE], m && m.tout !== null && [ic("temp", this._t("t_out", { v: `${deg(m.tout)}°` })), "", BLUE], warn && [E.nb.textContent, "warn"]].filter(Boolean),
         ranges: ["24h", "7d", "30d"], range: "7d", entity: c.entity, rewind: m && this._rewind(m), art: m ? () => this._art() : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
       };
     }
