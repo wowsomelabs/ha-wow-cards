@@ -203,6 +203,17 @@ test("the editor: model and colour by eye", async ({ page }) => {
   expect(await errors(page)).toEqual([]);
 });
 
+test("a long name takes two lines on the full card, with a wide font too", async ({ page }) => {
+  await page.evaluate(() => { document.querySelector("#slot").style.cssText = "width:300px;--primary-font-family:Verdana,'DejaVu Sans',sans-serif"; });
+  for (const name of ["Kitchen fridge", "Kühlschrank Küche", "Downstairs side by side"]) for (const model of ["combi", "side"]) {
+    await fridge(page, { config: { name, model, layout: "full" } });
+    const m = await card(page).locator(".tt").evaluate((e) => ({ w: e.scrollWidth - e.clientWidth, h: e.scrollHeight - e.clientHeight, lines: Math.round(e.clientHeight / 20) }));
+    expect(m, `${name} ${model}`).toMatchObject({ w: 0, h: 0 });
+    expect(m.lines, name).toBeLessThanOrEqual(2);
+  }
+  if (process.env.LOOK) await card(page).screenshot({ path: `${process.env.LOOK}/fridge-long.png` });
+});
+
 const OPENED = [[20, "off"], [13, "on"], [12.98, "off"], [8.2, "on"], [8.15, "off"], [8.1, "on"], [8, "off"], [1, "on"], [0.99, "off"]];
 for (const theme of ["dark", "light"]) {
   test(`the fullscreen view tells the story · ${theme}`, async ({ page }) => {
