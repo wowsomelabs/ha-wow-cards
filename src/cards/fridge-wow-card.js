@@ -163,8 +163,9 @@
     const r = { doors: [], modes: {} };
     // The appliance's own name is no clue («freezer» in all of them): it is left out of each id.
     const obj = ids.map((id) => id.split(".")[1]);
+    // Whole words only, or «fridge_door» and «freezer_door» would lose the «fr» that tells them apart.
     let pre = obj[0] || "";
-    for (const o of obj) while (pre && !o.startsWith(pre)) pre = pre.slice(0, -1);
+    while (pre && !obj.every((o) => o === pre || o.startsWith(`${pre}_`))) pre = pre.slice(0, -1);
     if (ids.length < 2) pre = "";
     for (const id of ids) {
       const st = h.states[id], d = id.split(".")[0], a = st?.attributes || {}, c = a.device_class;
