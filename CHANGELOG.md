@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.6.2](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.1...v1.6.2) (2026-12-24)
+
+
+### Bug fixes
+
+* cards that stayed on «Custom element doesn't exist» after updating to 1.6.1 in its first minutes ([#95](https://github.com/wowsomelabs/ha-wow-cards/issues/95)) ([1fd4721](https://github.com/wowsomelabs/ha-wow-cards/commit/1fd4721333183c75ca48ac32042dee2258fb2f03))
+
+## [1.6.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.0...v1.6.1) (2026-12-23)
+
+
+### Features
+
+* a format per device, live EV charging, controls and progress in the fullscreen views ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* choose the car that is drawn, and a fullscreen view for the alarm ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* **ev:** where each charge came from, with its tariff period and price ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* go back in time in the car's and the alarm's fullscreen views, and a wave of light when arming that warns about what is still open ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+
+
+### Bug fixes
+
+* **cover:** buttons you can hit and names you can read on a narrow card ([931e2a4](https://github.com/wowsomelabs/ha-wow-cards/commit/931e2a481a0b48284036879c9262519362afcbd6))
+* publish 1.6 with its files, and never before they are built ([#88](https://github.com/wowsomelabs/ha-wow-cards/issues/88)) ([de89ba5](https://github.com/wowsomelabs/ha-wow-cards/commit/de89ba5328ab8d5aafd54f394eb73ba848e3207a))
+
+## [1.6.0](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.1...v1.6.0) (2026-12-23)
+
+
+### Features
+
+* add the room card, a whole room from its area ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **control:** real fans and humidifiers, with speed and target on a slide ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **ev:** electric car card, with its charger found on its own ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** move Home Assistant's area cards to the room card ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** move the electric car to its card, and load every card it offers ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* **migrator:** turn view and heading badges into WOW Badges ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* swipe down to close every fullscreen view, as on an iPhone ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+* WOW badges for views and section headings ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+
+
+### Bug fixes
+
+* sign the catalogue commit with the GitHub noreply address ([#79](https://github.com/wowsomelabs/ha-wow-cards/issues/79)) ([57c8915](https://github.com/wowsomelabs/ha-wow-cards/commit/57c8915bc1dc3f9e1374de249f4bdd311c2cc557))
+* the car, room and person cards keep their colours next to a cover card ([1c296ee](https://github.com/wowsomelabs/ha-wow-cards/commit/1c296eee02fa2e1136c439078fce6b7352f4e00e))
+
 ## [1.5.1](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.5.0...v1.5.1) (2026-12-21)
 
 
