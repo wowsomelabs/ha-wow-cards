@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.6.3](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.2...v1.6.3) (2026-12-24)
+
+
+### Bug fixes
+
+* **cover:** lowering a blind with a finger no longer closes its fullscreen view, nor does turning the thermostat's dial ([566c92a](https://github.com/wowsomelabs/ha-wow-cards/commit/566c92a3c34f36bad33138ff9720c840ee3b9c9b))
+* **cover:** the gear of a cover in a group opens Home Assistant's dialog ([566c92a](https://github.com/wowsomelabs/ha-wow-cards/commit/566c92a3c34f36bad33138ff9720c840ee3b9c9b))
+* **ev:** the charging power is easy to see, at the top right of every format ([566c92a](https://github.com/wowsomelabs/ha-wow-cards/commit/566c92a3c34f36bad33138ff9720c840ee3b9c9b))
+
 ## [1.6.2](https://github.com/wowsomelabs/ha-wow-cards/compare/v1.6.1...v1.6.2) (2026-12-24)
 
 
