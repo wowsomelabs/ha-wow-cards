@@ -4,7 +4,7 @@ import { openCard } from "./helpers.js";
 /* A format per device: the standard of every card with several formats (src/cards/wow-device.js). */
 const CARDS = [
   // card, the format for the phone, the one for the tablet, how to read the one drawn
-  ...["air", "appliance", "meter", "room", "safety", "tank", "water", "ev"].map((c) => [`${c}-wow-card`, "row", "tile"]),
+  ...["air", "appliance", "meter", "room", "safety", "tank", "water", "ev", "fridge"].map((c) => [`${c}-wow-card`, "row", "tile"]),
   ["door-wow-card", "row", "wide"], ["cover-wow-card", "row", "tile"], ["cover-wow-group-card", "split", "stacked"], ["temperature-wow-card", "row", "big"],
   ["person-wow-card", "list", "bubbles"], ["alarm-wow-card", "compact", "full"], ["control-wow-button", "row", "wide"], ["battery-health-wow-card", "small", "large"],
 ];

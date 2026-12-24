@@ -28,5 +28,6 @@
   "tank": 19,
   "room": 16,
   "ev": 32,
-  "badge": 17
+  "badge": 17,
+  "fridge": 25
 }

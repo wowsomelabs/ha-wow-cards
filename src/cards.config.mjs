@@ -254,4 +254,11 @@ export const CARDS = [
     // badges: entries for Home Assistant's badge picker (window.customBadges), for views and headings
     badges: [{ type: "wow-badge", name: "WOW Badge", description: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind." }],
   },
+  {
+    id: "fridge",
+    file: "fridge-wow-card.js",
+    tags: ["fridge-wow-card", "fridge-wow-editor"],
+    deps: ["layout", "sheet", "core", "tariff"],
+    cards: [{ type: "fridge-wow-card", name: "Fridge WOW Card", description: "Your fridge drawn as the one at home: it opens when you open it, warns if the door is left open, and shows its temperatures, modes and energy." }],
+  },
 ];

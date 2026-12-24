@@ -23,6 +23,8 @@ input_boolean:
   # Air lab: the bedroom window
   sim_bedroom_window:
     name: Bedroom window open (simulated)
+  sim_fridge_door:
+    name: Fridge door open (simulated)
   heater:
     name: Heater
   lamp:
@@ -367,6 +369,18 @@ template:
         device_class: carbon_dioxide
         state_class: measurement
         state: "{{ states('input_number.sim_bedroom_co2') | int(0) }}"
+      - name: Fridge temperature
+        unique_id: wow_lab_fridge_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "4.2"
+      - name: Freezer temperature
+        unique_id: wow_lab_freezer_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "-19.5"
       - name: Bedroom PM2.5
         unique_id: wow_lab_bedroom_pm25
         unit_of_measurement: "µg/m³"
@@ -478,6 +492,10 @@ template:
         unique_id: wow_lab_bedroom_window
         device_class: window
         state: "{{ is_state('input_boolean.sim_bedroom_window', 'on') }}"
+      - name: Fridge door
+        unique_id: wow_lab_fridge_door
+        device_class: door
+        state: "{{ is_state('input_boolean.sim_fridge_door', 'on') }}"
       - name: Garage door
         unique_id: wow_garage_door
         device_class: garage_door

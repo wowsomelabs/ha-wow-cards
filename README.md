@@ -5,7 +5,7 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  27 animated dashboard cards, and badges, that react to what your home is doing.<br>
+  28 animated dashboard cards, and badges, that react to what your home is doing.<br>
   Rooms · Energy · Battery · Electric car · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
 </p>
 
@@ -68,6 +68,7 @@
 | <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
 | <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
 | <img src="docs/images/ev.gif" width="200"> | [`ev-wow-card`](#ev-wow-card) | Your electric car from its battery alone: your car drawn in its own colour, energy running down the cable green from the sun or amber from the grid, when it will be full, what each charge cost and what you saved against petrol |
+| <img src="docs/images/fridge.gif" width="200"> | [`fridge-wow-card`](#fridge-wow-card) | Your fridge drawn as the one at home, in its model and colour: it opens when you open it, and warns if the door is left open |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -80,7 +81,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 27 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 28 cards, plus the settings card.
 
 ### Manual
 
@@ -720,6 +721,43 @@ entity: sensor.my_car_battery_level
 
 The electricity price comes from the WOW Cards settings (fixed, time-of-use or a sensor); charging from the sun counts as free. The sun a charge gets is what your panels make once the rest of the home is served, when the charger measures the home; without that measurement, all they make. The home battery follows the same rule, the home first, and the grid gives the rest: it is worked out from the power readings, minute by minute (hour by hour over 30 days).
 
+### fridge-wow-card
+
+Your fridge, drawn in 3D as the one at home: a combi, a side by side or one with the freezer on top, in its own colour. Pick any of its entities and nothing else: the card finds the rest on its device (doors, temperatures, express and eco modes).
+
+- **It opens when you open it:** the door swings, the light comes on over the food and a breath of cold air falls out. With a sensor on each door, each opens on its own.
+- **It warns** when the door has been open too long, when a thermometer inside stays too warm for an hour, when today it uses clearly more energy than on the last days at the same hour, and when the fridge stops answering.
+- **Express freezing** grows ice crystals over the freezer's door.
+- **The fullscreen view** (tap) changes the temperatures, within the range the appliance allows, and its modes; and tells the last 24 hours, 7 or 30 days: how many times it was opened and when, the longest openings, the energy and its cost.
+- **It does not pretend.** Many fridges report the temperature they were *set* to, not a measured one, and the card says which it is. Some integrations (SmartThinQ among them) only ask the door every few minutes: openings are not counted then. A contact sensor on the door, or a thermometer inside, solves each.
+
+```yaml
+type: custom:fridge-wow-card
+entity: climate.my_fridge
+model: side
+color: "#1d1f24"
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | Any entity of the fridge; the rest is found on its device |
+| `model` | `auto` | The fridge that is drawn: `combi` (freezer below), `side` (side by side) or `top` (freezer on top). `auto` reads the maker's model code when there is one and starts from the combi |
+| `color` | steel | Its colour, chosen from the editor's dots, or a CSS colour such as `"#1d1f24"` or `white` |
+| `dispenser` | `true` | Water and ice in the door, on the side by side |
+| `door_entity`, `freezer_door_entity` | the fridge's own | Contact sensors on the doors |
+| `door_minutes` | `3` | Minutes with the door open before it warns |
+| `temperature_entity`, `freezer_temperature_entity` | the fridge's own | Thermometers inside, shown as measured |
+| `power_entity` | the fridge's own | Its power, for example from a smart plug |
+| `energy_entity` | from the power | An energy meter (kWh) for the fridge alone |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `name` | the fridge's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The doors, the cold air and the ice; off keeps it still |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+The electricity price comes from the WOW Cards settings.
+
 ### wow-badge
 
 Badges for the top of a view and for section headings that draw what they show, instead of a grey pill with an icon:
@@ -758,6 +796,7 @@ badges:
 
 From its fullscreen view you can also change what it shows: a slider or a box for `number`, a list for `select`, and a switch or a button for the entities that have one.
 
+
 ## Quality you can check
 
 Every change and every release goes through automatic checks on GitHub. If one fails, nothing is published:
@@ -765,7 +804,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 27 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 28 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.
