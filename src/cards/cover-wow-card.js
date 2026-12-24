@@ -1651,6 +1651,7 @@ class CoverWowGroupCard extends HTMLElement {
     this._E = list.map((x) => {
       const e = document.createElement("cover-wow-card");
       e._headless = true;
+      e.dispatchEvent = (ev) => this.dispatchEvent(ev); // it is not on the page: what it asks Home Assistant for leaves from the group
       e.setConfig({ theme: this._config.theme, animations: this.__wowAnim, travel_time: this._config.travel_time, language: this._config.language, ...x });
       e._onChange = () => this._schedule();
       if (this._hass) e.hass = this._hass;

@@ -188,7 +188,8 @@
    * pulling down takes it along: it follows the finger, shrinks a little and rounds its corners.
    * Let go past a quarter of the way, or with a flick, and it closes (its own close, which shrinks
    * it back into the card); otherwise it springs back. Pulling up, sideways or inside a chart
-   * scrolls or scrubs as before. `base` is the view's own transform, kept underneath.
+   * scrolls or scrubs as before, and a control that is dragged (touch-action: none, such as the
+   * drawing of a blind, a dial or a slider) keeps the finger for itself. `base` is the view's own transform, kept underneath.
    */
   globalThis.__wowSwipe = (ov, sc, close, base = "") => {
     if (!ov || ov._sw) return;
@@ -203,6 +204,7 @@
     }
     let y0 = null, x0, dy, on, v, lt, ly, H;
     const top = () => !sc || sc.scrollTop <= 0;
+    const held = (n) => { for (; n && n !== ov; n = n.parentElement) if (n.matches(".chart,input,textarea") || getComputedStyle(n).touchAction === "none") return true; };
     const set = (d) => {
       st.transformOrigin = "50% 0";
       st.transform = d ? `${base} translateY(${d}px) scale(${1 - Math.min(d / H, 1) * 0.12})` : "";
@@ -211,7 +213,7 @@
     const on2 = (n, f, o) => ov.addEventListener(n, f, o);
     on2("touchstart", (e) => {
       const p = e.touches[0];
-      y0 = e.touches.length > 1 || !top() || e.target.closest?.(".chart,input,textarea") ? null : (ly = p.clientY);
+      y0 = e.touches.length > 1 || !top() || held(e.target) ? null : (ly = p.clientY);
       x0 = p.clientX; dy = v = 0; on = false; lt = e.timeStamp; H = ov.clientHeight || innerHeight; st.transition = "";
     }, { passive: true });
     on2("touchmove", (e) => {
