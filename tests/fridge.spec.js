@@ -100,6 +100,26 @@ test("which door opens depends on the model and on the sensors", async ({ page }
   await expect(host).not.toHaveClass(/\boz\b/);
 });
 
+test("fridge and freezer are told apart by whole words, whatever their names share", async ({ page }) => {
+  for (const [f, z] of [["fridge", "freezer"], ["kitchen_fridge", "kitchen_freezer"], ["freezer_combo_fridge", "freezer_combo_freezer"]]) {
+    await page.evaluate(([f, z]) => {
+      const states = {}, entities = {}, C = { unit_of_measurement: "°C", device_class: "temperature" };
+      const add = (id, state, attributes) => { states[id] = { entity_id: id, state, attributes, last_changed: new Date().toISOString() }; entities[id] = { entity_id: id, device_id: "fr", platform: "demo" }; };
+      add(`binary_sensor.${f}_door`, "off", { device_class: "door" });
+      add(`binary_sensor.${z}_door`, "on", { device_class: "door" });
+      add(`sensor.${f}_temperature`, "4", C);
+      add(`sensor.${z}_temperature`, "-19", C);
+      window.__card.hass = { ...window.__hass, states, entities, devices: { fr: { id: "fr", name: "Fridge" } } };
+      window.__card.setConfig({ entity: `sensor.${f}_temperature`, model: "side" });
+    }, [f, z]);
+    await expect(card(page).locator(".tf strong"), f).toHaveText("4°");
+    await expect(card(page).locator(".tz strong"), z).toHaveText("−19°");
+    await expect(card(page).locator("ha-card"), z).toHaveClass(/\boz\b/);
+    await expect(card(page).locator("ha-card"), f).not.toHaveClass(/\bof\b/);
+  }
+  expect(await errors(page)).toEqual([]);
+});
+
 test("the model from the maker's code, unless one is chosen", async ({ page }) => {
   for (const [model, cls, config] of [["GSXV90", "side"], ["RB38", "combi"], ["RT35", "top"], ["", "combi"], ["GSXV90", "top", { model: "top" }]]) {
     await fridge(page, { model, config });
