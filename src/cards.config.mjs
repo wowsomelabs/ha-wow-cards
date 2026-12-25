@@ -5,7 +5,8 @@
  * - tags:  custom elements a dashboard may request (cards and their internal parts)
  * - deps:  chunks that must be loaded BEFORE this one. "core" (wow-core.js) holds the
  *          shared translation helpers and defines no card; "tariff" (wow-tariff.js) the
- *          electricity price by the hour, for the energy cards and the settings; "layout"
+ *          electricity price by the hour, for the energy cards and the settings; "cost" (wow-cost.js)
+ *          what a device used and cost by tariff period; "layout"
  *          (wow-layout.js) the row, compact, medium, wide and full formats; "sheet"
  *          (wow-sheet.js) the fullscreen view the newer cards open on a tap; "view"
  *          (wow-view.js) what every fullscreen view shares: history in pieces with its
@@ -36,6 +37,13 @@ export const CARDS = [
     file: "wow-tariff.js",
     tags: [],
     deps: ["core"],
+    cards: [],
+  },
+  {
+    id: "cost",
+    file: "wow-cost.js",
+    tags: [],
+    deps: ["tariff", "view", "core"],
     cards: [],
   },
   {
@@ -96,7 +104,7 @@ export const CARDS = [
     id: "climate",
     file: "climate-wow-card.js",
     tags: ["climate-wow-card", "climate-wow-dialog", "climate-wow-editor"],
-    deps: ["view", "core"],
+    deps: ["view", "cost", "core"],
     cards: [{ type: "climate-wow-card", name: "Climate WOW Card", description: "Thermostat and hot water with a dial, modes and fullscreen history." }],
   },
   {
@@ -214,7 +222,7 @@ export const CARDS = [
     id: "appliance",
     file: "appliance-wow-card.js",
     tags: ["appliance-wow-card", "appliance-wow-editor"],
-    deps: ["layout", "sheet", "tariff", "core"],
+    deps: ["layout", "sheet", "tariff", "cost", "core"],
     cards: [{ type: "appliance-wow-card", name: "Appliance WOW Card", description: "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With a smart plug or its own integration." }],
   },
   {
@@ -235,7 +243,7 @@ export const CARDS = [
     id: "room",
     file: "room-wow-card.js",
     tags: ["room-wow-card"],
-    deps: ["layout", "sheet", "core"],
+    deps: ["layout", "sheet", "cost", "core"],
     cards: [{ type: "room-wow-card", name: "Room WOW Card", description: "A whole room in one card: its lights, presence, windows, climate and power, drawn alive, and a word only when something is off." }],
   },
   {
@@ -249,7 +257,7 @@ export const CARDS = [
     id: "badge",
     file: "wow-badge.js",
     tags: ["wow-badge", "wow-badge-editor"],
-    deps: ["core", "tariff", "sheet"],
+    deps: ["core", "cost", "sheet"],
     cards: [],
     // badges: entries for Home Assistant's badge picker (window.customBadges), for views and headings
     badges: [{ type: "wow-badge", name: "WOW Badge", description: "A badge that draws what it shows: a battery that fills, a thermometer in its colour, power that flows, with the last 24 hours behind." }],
@@ -258,7 +266,7 @@ export const CARDS = [
     id: "fridge",
     file: "fridge-wow-card.js",
     tags: ["fridge-wow-card", "fridge-wow-editor"],
-    deps: ["layout", "sheet", "core", "tariff"],
+    deps: ["layout", "sheet", "cost", "core", "tariff"],
     cards: [{ type: "fridge-wow-card", name: "Fridge WOW Card", description: "Your fridge drawn as the one at home: it opens when you open it, warns if the door is left open, and shows its temperatures, modes and energy." }],
   },
 ];

@@ -14,7 +14,7 @@
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
-  const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"])
+  const WC = globalThis.__wowCost; // from wow-tariff.js (deps: ["tariff"])
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
   const ICE = "125,211,252", BLUE = "96,165,250", ORANGE = "251,146,60", AMBER = "251,191,36", GREEN = "74,222,128", GREY = "148,163,184";
   const POLLED = ["smartthinq_sensors"]; // integrations that ask the appliance every few minutes: their door is not live and their temperature is the one set
@@ -28,6 +28,7 @@
       off_t: "The fridge is not answering", off_s: "Last heard {a}.", more: "Using {p} more than usual today", more_s: "A door that does not seal or built-up ice can cause it.",
       hot: "{n} at {v}", hot_s: "Above {l} for more than an hour.", now_w: "{w} now", today: "{e} today",
       r_open: "Opened <b>{n}</b> times, most often around <b>{h}</b>. ", r_open1: "Opened <b>once</b>. ", r_open0: "The door was not opened. ", r_use: "It used <b>{e}</b>", r_cost: ", about <b>{c}</b>", r_temp: "The fridge is at <b>{f}</b> and the freezer at <b>{z}</b>.", r_temp1: "It is at <b>{f}</b>.", r_poll: " Its door is only checked every few minutes, so openings are not counted.",
+      r_sum: "Summary", s_n: "Openings", s_nd: "{n} a day", s_open: "Door open", s_avg: "Average · {x}",
       r_ctl: "Controls", r_hours: "Openings by hour", r_days: "Openings each day", r_long: "Longest openings", r_kwh: "Energy", r_temps: "Temperatures", r_door: "Door", door: "Door", times: "{n} openings",
       c_dec: "{n}: one degree colder", c_inc: "{n}: one degree warmer", failed: "It could not be changed. Try again.",
       l_entity: "Fridge, any of its entities", l_door_entity: "Fridge door sensor (empty: the appliance's own)", l_freezer_door_entity: "Freezer door sensor", l_temperature_entity: "Thermometer inside the fridge", l_freezer_temperature_entity: "Thermometer inside the freezer", l_power_entity: "Power, for example from its plug", l_energy_entity: "Energy meter in kWh", l_door_minutes: "Warn when the door stays open (minutes)", l_dispenser: "Water and ice in the door (side by side)",
@@ -43,6 +44,7 @@
       off_t: "La nevera no responde", off_s: "Lo último que dijo, {a}.", more: "Hoy gasta un {p} más de lo habitual", more_s: "Puede ser una puerta que no cierra bien o hielo acumulado.",
       hot: "{n} a {v}", hot_s: "Lleva más de una hora por encima de {l}.", now_w: "{w} ahora", today: "{e} hoy",
       r_open: "Se ha abierto <b>{n}</b> veces, sobre todo hacia las <b>{h}</b>. ", r_open1: "Se ha abierto <b>una vez</b>. ", r_open0: "No se ha abierto la puerta. ", r_use: "Ha gastado <b>{e}</b>", r_cost: ", unos <b>{c}</b>", r_temp: "La nevera está a <b>{f}</b> y el congelador a <b>{z}</b>.", r_temp1: "Está a <b>{f}</b>.", r_poll: " Su puerta solo se consulta cada pocos minutos, así que no se cuentan las aperturas.",
+      r_sum: "Resumen", s_n: "Aperturas", s_nd: "{n} al día", s_open: "Puerta abierta", s_avg: "Media · {x}",
       r_ctl: "Mandos", r_hours: "Aperturas por hora", r_days: "Aperturas cada día", r_long: "Las aperturas más largas", r_kwh: "Consumo", r_temps: "Temperaturas", r_door: "Puerta", door: "Puerta", times: "{n} aperturas",
       c_dec: "{n}: bajar un grado", c_inc: "{n}: subir un grado", failed: "No se ha podido cambiar. Inténtalo otra vez.",
       l_entity: "Nevera, cualquiera de sus entidades", l_door_entity: "Sensor de la puerta de la nevera (vacío: el del aparato)", l_freezer_door_entity: "Sensor de la puerta del congelador", l_temperature_entity: "Termómetro dentro de la nevera", l_freezer_temperature_entity: "Termómetro dentro del congelador", l_power_entity: "Potencia, por ejemplo la de su enchufe", l_energy_entity: "Contador de energía en kWh", l_door_minutes: "Avisar si la puerta sigue abierta (minutos)", l_dispenser: "Agua y hielo en la puerta (americana)",
@@ -58,6 +60,7 @@
       off_t: "La nevera no respon", off_s: "L'últim que va dir, {a}.", more: "Avui gasta un {p} més de l'habitual", more_s: "Pot ser una porta que no tanca bé o gel acumulat.",
       hot: "{n} a {v}", hot_s: "Fa més d'una hora que és per sobre de {l}.", now_w: "{w} ara", today: "{e} avui",
       r_open: "S'ha obert <b>{n}</b> vegades, sobretot cap a les <b>{h}</b>. ", r_open1: "S'ha obert <b>una vegada</b>. ", r_open0: "No s'ha obert la porta. ", r_use: "Ha gastat <b>{e}</b>", r_cost: ", uns <b>{c}</b>", r_temp: "La nevera és a <b>{f}</b> i el congelador a <b>{z}</b>.", r_temp1: "És a <b>{f}</b>.", r_poll: " La porta només es consulta cada pocs minuts, així que no es compten les obertures.",
+      r_sum: "Resum", s_n: "Obertures", s_nd: "{n} al dia", s_open: "Porta oberta", s_avg: "Mitjana · {x}",
       r_ctl: "Comandaments", r_hours: "Obertures per hora", r_days: "Obertures cada dia", r_long: "Les obertures més llargues", r_kwh: "Consum", r_temps: "Temperatures", r_door: "Porta", door: "Porta", times: "{n} obertures",
       c_dec: "{n}: baixar un grau", c_inc: "{n}: pujar un grau", failed: "No s'ha pogut canviar. Torna-ho a provar.",
       l_entity: "Nevera, qualsevol de les seves entitats", l_door_entity: "Sensor de la porta de la nevera (buit: el de l'aparell)", l_freezer_door_entity: "Sensor de la porta del congelador", l_temperature_entity: "Termòmetre dins la nevera", l_freezer_temperature_entity: "Termòmetre dins el congelador", l_power_entity: "Potència, per exemple la del seu endoll", l_energy_entity: "Comptador d'energia en kWh", l_door_minutes: "Avisar si la porta continua oberta (minuts)", l_dispenser: "Aigua i gel a la porta (americana)",
@@ -73,6 +76,7 @@
       off_t: "Der Kühlschrank antwortet nicht", off_s: "Zuletzt gemeldet {a}.", more: "Heute {p} mehr Verbrauch als üblich", more_s: "Eine undichte Tür oder Eis kann der Grund sein.",
       hot: "{n} bei {v}", hot_s: "Seit über einer Stunde über {l}.", now_w: "{w} jetzt", today: "{e} heute",
       r_open: "<b>{n}</b>-mal geöffnet, am häufigsten gegen <b>{h}</b>. ", r_open1: "<b>Einmal</b> geöffnet. ", r_open0: "Die Tür wurde nicht geöffnet. ", r_use: "Verbrauch: <b>{e}</b>", r_cost: ", etwa <b>{c}</b>", r_temp: "Der Kühlschrank steht auf <b>{f}</b>, das Gefrierfach auf <b>{z}</b>.", r_temp1: "Er steht auf <b>{f}</b>.", r_poll: " Die Tür wird nur alle paar Minuten abgefragt, daher werden Öffnungen nicht gezählt.",
+      r_sum: "Übersicht", s_n: "Öffnungen", s_nd: "{n} pro Tag", s_open: "Tür offen", s_avg: "Schnitt · {x}",
       r_ctl: "Steuerung", r_hours: "Öffnungen pro Stunde", r_days: "Öffnungen pro Tag", r_long: "Längste Öffnungen", r_kwh: "Energie", r_temps: "Temperaturen", r_door: "Tür", door: "Tür", times: "{n} Öffnungen",
       c_dec: "{n}: ein Grad kälter", c_inc: "{n}: ein Grad wärmer", failed: "Das ließ sich nicht ändern. Versuch es noch einmal.",
       l_entity: "Kühlschrank, eine seiner Entitäten", l_door_entity: "Türsensor des Kühlschranks (leer: der des Geräts)", l_freezer_door_entity: "Türsensor des Gefrierfachs", l_temperature_entity: "Thermometer im Kühlschrank", l_freezer_temperature_entity: "Thermometer im Gefrierfach", l_power_entity: "Leistung, zum Beispiel von der Steckdose", l_energy_entity: "Energiezähler in kWh", l_door_minutes: "Warnen, wenn die Tür offen bleibt (Minuten)", l_dispenser: "Wasser und Eis in der Tür (Side-by-Side)",
@@ -88,6 +92,7 @@
       off_t: "De koelkast reageert niet", off_s: "Laatste bericht: {a}.", more: "Vandaag {p} meer verbruik dan normaal", more_s: "Een deur die niet goed sluit of ijs kan de oorzaak zijn.",
       hot: "{n} op {v}", hot_s: "Al meer dan een uur boven {l}.", now_w: "{w} nu", today: "{e} vandaag",
       r_open: "<b>{n}</b> keer geopend, meestal rond <b>{h}</b>. ", r_open1: "<b>Eén keer</b> geopend. ", r_open0: "De deur is niet geopend. ", r_use: "Verbruik: <b>{e}</b>", r_cost: ", ongeveer <b>{c}</b>", r_temp: "De koelkast staat op <b>{f}</b> en de vriezer op <b>{z}</b>.", r_temp1: "Hij staat op <b>{f}</b>.", r_poll: " De deur wordt maar om de paar minuten gecontroleerd, dus openingen worden niet geteld.",
+      r_sum: "Overzicht", s_n: "Openingen", s_nd: "{n} per dag", s_open: "Deur open", s_avg: "Gemiddeld · {x}",
       r_ctl: "Bediening", r_hours: "Openingen per uur", r_days: "Openingen per dag", r_long: "Langste openingen", r_kwh: "Energie", r_temps: "Temperaturen", r_door: "Deur", door: "Deur", times: "{n} openingen",
       c_dec: "{n}: één graad kouder", c_inc: "{n}: één graad warmer", failed: "Wijzigen is niet gelukt. Probeer het opnieuw.",
       l_entity: "Koelkast, een van de entiteiten", l_door_entity: "Deursensor van de koelkast (leeg: die van het apparaat)", l_freezer_door_entity: "Deursensor van de vriezer", l_temperature_entity: "Thermometer in de koelkast", l_freezer_temperature_entity: "Thermometer in de vriezer", l_power_entity: "Vermogen, bijvoorbeeld van de stekker", l_energy_entity: "Energiemeter in kWh", l_door_minutes: "Waarschuw als de deur open blijft (minuten)", l_dispenser: "Water en ijs in de deur (Amerikaans)",
@@ -103,6 +108,7 @@
       off_t: "冰箱没有响应", off_s: "上次消息：{a}。", more: "今天比平时多用电 {p}", more_s: "可能是门没关严或结冰。",
       hot: "{n} {v}", hot_s: "超过 {l} 已有一个多小时。", now_w: "当前 {w}", today: "今天 {e}",
       r_open: "打开了 <b>{n}</b> 次，多在 <b>{h}</b> 前后。", r_open1: "打开了<b>一次</b>。", r_open0: "门没有打开过。", r_use: "用电 <b>{e}</b>", r_cost: "，约 <b>{c}</b>", r_temp: "冷藏室 <b>{f}</b>，冷冻室 <b>{z}</b>。", r_temp1: "温度为 <b>{f}</b>。", r_poll: "门的状态每隔几分钟才查询一次，因此不统计开门次数。",
+      r_sum: "概要", s_n: "开门次数", s_nd: "每天 {n} 次", s_open: "开门时长", s_avg: "平均 · {x}",
       r_ctl: "控制", r_hours: "每小时开门次数", r_days: "每天开门次数", r_long: "最长的开门", r_kwh: "用电量", r_temps: "温度", r_door: "门", door: "门", times: "开门 {n} 次",
       c_dec: "{n}：调低一度", c_inc: "{n}：调高一度", failed: "无法更改，请重试。",
       l_entity: "冰箱（任意实体）", l_door_entity: "冷藏室门传感器（留空：使用冰箱自带）", l_freezer_door_entity: "冷冻室门传感器", l_temperature_entity: "冷藏室内的温度计", l_freezer_temperature_entity: "冷冻室内的温度计", l_power_entity: "功率，例如来自插座", l_energy_entity: "电能表（kWh）", l_door_minutes: "门一直开着时提醒（分钟）", l_dispenser: "门上的水和冰（对开门）",
@@ -141,14 +147,6 @@
   const pw = (st) => { const v = num(st?.state), u = st?.attributes?.unit_of_measurement; return v === null ? null : u === "kW" ? v * 1e3 : v; };
 
   /* The home's electricity price at a time, from the WOW Cards settings (fixed, by period or a sensor), or null. */
-  function priceFn(h) {
-    const p = WS.home?.price;
-    if (!p || !p.tariff) return null;
-    if (p.tariff === "tou" || p.tariff === "2.0td") { const u = TOU.of(p); return TOU.ok(u) ? (t) => TOU.px(u, t) : null; }
-    const st = p.tariff === "sensor" ? h.states[p.buy_price_entity] : null, v = num(st?.state) ?? num(p.buy_price), u = String(st?.attributes?.unit_of_measurement || "").toLowerCase();
-    const k = /mwh/.test(u) ? 0.001 : /wh/.test(u) && !/kwh/.test(u) ? 1000 : 1;
-    return v === null ? null : () => v * k;
-  }
 
   /* ---------- what each entity of the fridge is, by its kind and its name ---------- */
   const COLD = /freez|frozen|congel|gefrier|tiefk|vriez|diepvr|冷冻/; // the freezer
@@ -514,14 +512,8 @@ ${ART_CSS}`;
       };
     }
 
-    /* Energy in kWh for each hour, from the meter or, without one, the mean power: [{ t, e }]. */
-    async _hours(m, t0, t1) {
-      const h = this._hass, id = m.energy || m.power;
-      if (!id) return [];
-      const rows = (await SHV.stat(h, [id], t0, t1, "hour"))?.[id] || [], u = h.states[id]?.attributes?.unit_of_measurement;
-      const k = u === "Wh" || u === "W" ? 1e-3 : u === "MWh" ? 1e3 : 1;
-      return rows.map((x) => ({ t: typeof x.start === "number" ? x.start : Date.parse(x.start), e: num(m.energy ? x.change : x.mean) })).filter((x) => x.e !== null && x.e >= 0).map((x) => ({ t: x.t, e: x.e * k }));
-    }
+    /* Energy in kWh for each hour, from the meter or, without one, the mean power. */
+    _hours(m, t0, t1) { return WC.hours(this._hass, m.energy, m.power, t0, t1); }
 
     /* Every ten minutes: today's energy against the same hours of the last days, and thermometers that stay too warm. */
     async _usage() {
@@ -674,8 +666,8 @@ ${ART_CSS}`;
       if (!m) return [SHV.empty(lg)];
       const temps = [[m.tf, "fridge", ICE], [m.tz, "freezer", BLUE]].filter(([x]) => x.id);
       const doors = m.doors.map((x) => x[0]), tIds = temps.map(([x]) => x.id).filter((x) => !x.startsWith("climate."));
-      const [H, hours] = await Promise.all([SHV.hist(h, [...doors, ...tIds], t0, t1), this._hours(m, t0, t1).catch(() => [])]);
-      const day = (x, o) => new Date(x).toLocaleDateString(fl, o), kwh = (v) => `${this._nf(v, 2)} kWh`;
+      const [H, all] = await Promise.all([SHV.hist(h, [...doors, ...tIds], t0, t1), this._hours(m, 2 * t0 - t1, t1).catch(() => [])]), hours = all.filter((x) => x.t >= t0), old = all.filter((x) => x.t < t0);
+      const day = (x, o) => new Date(x).toLocaleDateString(fl, o);
       // Each time a door opened, and for how long.
       const segs = [];
       for (const [id, z] of m.doors) (H[id] || []).forEach((p, i, l) => {
@@ -686,10 +678,10 @@ ${ART_CSS}`;
       segs.sort((x, y) => x.a - y.a);
       const byHour = Array(24).fill(0);
       segs.forEach((s) => byHour[new Date(s.a).getHours()]++);
-      const used = hours.reduce((x, y) => x + y.e, 0), price = priceFn(h), cost = price ? hours.reduce((x, y) => x + y.e * price(y.t), 0) : null, money = (v) => WI.money(v, lg, WI.currency(h, this._config));
+      const F = WC.fmt(h, this._config, lg), price = await WC.price(h, this._config, t0, t1), R = WC.sum(hours, price), sumE = (l) => l.reduce((x, y) => x + y.e, 0);
       let ins = "";
       if (m.live) ins += segs.length > 1 ? t("r_open", { n: segs.length, h: WI.hour(byHour.indexOf(Math.max(...byHour)), fl) }) : t(segs.length ? "r_open1" : "r_open0");
-      if (hours.length) ins += `${t("r_use", { e: kwh(used) })}${cost !== null ? t("r_cost", { c: money(cost) }) : ""}. `;
+      if (hours.length) ins += `${t("r_use", { e: F.kwh(R.e) })}${R.cost !== null ? t("r_cost", { c: F.money(R.cost) }) : ""}. `;
       if (temps.length > 1) ins += t("r_temp", { f: this._deg(m.tf.v), z: this._deg(m.tz.v) });
       else if (temps.length) ins += t("r_temp1", { f: this._deg(temps[0][0].v) });
       if (doors.length && !m.live) ins += t("r_poll");
@@ -699,6 +691,24 @@ ${ART_CSS}`;
       const days = [];
       for (let d = SHV.day(t0); d <= t1; d = SHV.day(d + 1.5 * DAY)) days.push(d);
       const label = (d) => day(d, k === "7d" ? { weekday: "short" } : { day: "numeric" }), long = (d) => day(d, { weekday: "long", day: "numeric", month: "short" });
+      const n = days.length - 1, open = segs.reduce((x, s) => x + s.b - s.a, 0), real = temps.filter(([x]) => x.real).map(([x, name]) => {
+        const l = (H[x.id] || []).map((p, i, a) => ({ v: p.v, a: Math.max(p.t, t0), b: a[i + 1]?.t ?? t1 })).filter((p) => p.v !== null && p.b > p.a), ms = l.reduce((q, p) => q + p.b - p.a, 0);
+        return ms ? { l: t("s_avg", { x: t(name) }), v: this._deg(l.reduce((q, p) => q + p.v * (p.b - p.a), 0) / ms), s: `${this._deg(Math.min(...l.map((p) => p.v)))} … ${this._deg(Math.max(...l.map((p) => p.v)))}`, c: name === "fridge" ? ICE : BLUE } : null;
+      });
+      const figures = [
+        // compared with as many hours of the period before, only when all of it was recorded
+        ...(hours.length ? F.stats(R, { days: hours.length / 24, prev: old.length >= hours.length * 0.95 ? (sumE(old) * hours.length) / old.length : null }) : []),
+        m.live ? { l: t("s_n"), v: this._nf(segs.length), s: k === "24h" ? "" : t("s_nd", { n: this._nf(segs.length / n, 1) }), c: ICE } : null,
+        m.live && segs.length ? { l: t("s_open"), v: open < MIN ? `${Math.round(open / 1e3)} s` : WI.dur(open, lg), c: ORANGE } : null, ...real,
+      ].filter(Boolean);
+      if (figures.length) out.push(SHV.box(t("r_sum"), SHV.stats(figures)));
+      // What it used and what it cost: each hour or day in the colours of the tariff's periods.
+      if (hours.length) {
+        const cat = (l, name, list) => { const r = WC.sum(list, price); return { l, v: r.e, rgb: GREEN, parts: F.parts(r), tip: `${name} · ${F.tip(r)}` }; };
+        const cats = k === "24h" ? hours.map((x) => cat(new Date(x.t).getHours() % 6 ? "" : WI.hour(x.t, fl), WI.time(x.t, fl), [x])) : days.map((d) => cat(label(d), long(d), hours.filter((x) => SHV.day(x.t) === d)));
+        out.push(SHV.box(t("r_kwh"), SHV.bars({ cats, fmt: (v) => this._nf(v, 2), ...(k === "24h" ? {} : { avg: R.e / (hours.length / 24) }) }), F.leg(R)));
+        out.push(F.box(R) || (price ? null : F.hint("no_price")));
+      } else out.push(F.hint("no_meter"));
       if (m.live && segs.length) {
         const top = Math.max(...byHour);
         out.push(k === "24h"
@@ -709,11 +719,6 @@ ${ART_CSS}`;
         const when = (s) => `${k === "24h" ? "" : `${day(s.a, { weekday: "short", day: "numeric" })} · `}${WI.time(s.a, fl)}`, dur = (s) => (s.b - s.a < MIN ? `${Math.max(1, Math.round((s.b - s.a) / 1e3))} s` : WI.dur(s.b - s.a, lg)), limit = (num(this._config.door_minutes) ?? 3) * MIN;
         out.push(SHV.box(t("r_long"), SHV.list(segs.slice().sort((x, y) => y.b - y.a - (x.b - x.a)).slice(0, 5).map((s) => ({ b: when(s), s: m.doors.length > 1 ? t(s.z ? "freezer" : "fridge") : t("door"), v: dur(s), c: s.b - s.a >= limit ? ORANGE : ICE })))));
       }
-      if (hours.length) {
-        const cats = k === "24h" ? hours.map((x) => ({ l: new Date(x.t).getHours() % 6 ? "" : WI.hour(x.t, fl), v: x.e, rgb: GREEN, tip: `${WI.time(x.t, fl)} · ${kwh(x.e)}` }))
-          : days.map((d) => { const e = hours.filter((x) => SHV.day(x.t) === d).reduce((x, y) => x + y.e, 0); return { l: label(d), v: e, rgb: GREEN, tip: `${long(d)} · ${kwh(e)}` }; });
-        out.push(SHV.box(t("r_kwh"), SHV.bars({ cats, fmt: (v) => this._nf(v, 2) })));
-      }
       // The two temperatures are far apart: a chart for each. The last reading holds until now.
       for (const [x, name, rgb] of temps) {
         const pts = (H[x.id] || []).filter((p) => p.v !== null).map((p) => [Math.max(p.t, t0), p.v]);
@@ -722,7 +727,7 @@ ${ART_CSS}`;
         const v = pts.map((p) => p[1]);
         out.push(SHV.box(`${t(name)} · ${t(x.real ? "measured" : "set").toLowerCase()}`, SHV.line({ t0, t1, h: 150, min: Math.min(...v) - 2, max: Math.max(...v) + 2, fmt: (y) => this._deg(y), series: [{ pts, rgb, area: true, step: !x.real }] })));
       }
-      return out;
+      return out.filter(Boolean);
     }
 
     /* The temperatures and the modes. Several taps on a temperature are sent as one change; what was asked

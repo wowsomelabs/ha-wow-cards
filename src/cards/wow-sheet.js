@@ -330,7 +330,7 @@
       const [cr, cg, cb] = Sp.rgb.split(",").map(Number);
       e.ov.style.setProperty("--rgb", Sp.rgb);
       e.ov.style.setProperty("--acc", `rgb(${Math.round(cr * 0.6)},${Math.round(cg * 0.6)},${Math.round(cb * 0.6)})`);
-      e.ov.style.setProperty("--on", 0.2126 * cr + 0.7152 * cg + 0.0722 * cb > 150 ? "#0b0d12" : "#fff");
+      e.ov.style.setProperty("--on", 0.2126 * cr + 0.7152 * cg + 0.0722 * cb > 118 ? "#0b0d12" : "#fff");
       e.ov.classList.toggle("lt", !!Sp.light);
       e.nm.textContent = Sp.name;
       e.dt.textContent = [Sp.sub, new Date(this._t || Date.now()).toLocaleDateString(lg, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ");

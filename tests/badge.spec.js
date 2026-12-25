@@ -159,6 +159,27 @@ test.describe("wow badge", () => {
     expect(text).toMatch(/Peak\s*3 kW/);
   });
 
+  test("power says how much was peak or off-peak; what the sun gives has no cost", async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+    const power = { device_class: "power", unit_of_measurement: "W" }, hist = [[1440, 1000]];
+    await badges(page, { states: { "sensor.home_power": [1000, { ...power, friendly_name: "Home" }] }, hist: { "sensor.home_power": hist }, configs: [{ entity: "sensor.home_power" }] });
+    const text = (await checkSheet(page, "wow-badge", { name: "badge-cost" })).replace(/\s+/g, " ");
+    expect(text).toMatch(/Off-peak 33 % · €0\.10\/kWh €0\.80 8 kWh Standard 33 % · €0\.20\/kWh €1\.60 8 kWh Peak 33 % · €0\.30\/kWh €2\.40 8 kWh/);
+    await badges(page, { states: { "sensor.solar_power": [1000, { ...power, friendly_name: "Solar" }] }, hist: { "sensor.solar_power": hist }, configs: [{ entity: "sensor.solar_power" }] });
+    expect(await checkSheet(page, "wow-badge", { name: "badge-solar" })).not.toMatch(/€|Off-peak/);
+  });
+
+  for (const theme of ["dark", "light"]) test(`a tank's temperature: time at each value, warm-ups, how fast it cools and yesterday's average (${theme})`, async ({ page }) => {
+    const day = [[1440, 40], [1080, 34], [1020, 40], [660, 34], [600, 40], [240, 34], [180, 40]]; // it loses 6° in six hours, three times
+    const line = day.flatMap(([ago, v], i) => { const [b, w] = day[i + 1] || [0, 38]; return Array.from({ length: (ago - b) / 30 }, (_, j) => [ago - j * 30, +(v + ((w - v) * j * 30) / (ago - b)).toFixed(2)]); });
+    await badges(page, { theme, states: { "sensor.buffer": [38, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Buffer tank" }] }, hist: { "sensor.buffer": [...line.map(([ago, v]) => [ago + 1440, v - 1]), ...line] }, configs: [{ entity: "sensor.buffer" }] });
+    const text = (await checkSheet(page, "wow-badge", { name: "badge-tank", theme, charts: 2 })).replace(/\s+/g, " ");
+    expect(text).toMatch(/It warmed up 3 times\. When it cools, it loses about 1 °C\/h\./);
+    expect(text).toMatch(/How long at each value/i);
+    expect(text).toMatch(/Average 37[.\d]* °C Yesterday: 36[.\d]* °C/);
+    expect(text).toMatch(/Swing 6 °C/);
+  });
+
   test("a power limit you set is not consumption: no energy and no cost", async ({ page }) => {
     await badges(page, {
       states: { "number.inverter": [1000, { device_class: "power", unit_of_measurement: "W", friendly_name: "Inverter limit" }] },

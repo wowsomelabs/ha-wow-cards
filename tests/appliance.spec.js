@@ -187,6 +187,17 @@ test.describe("appliance fullscreen view", () => {
     expect(text).toContain("1 h 23 min");
   });
 
+  test("each cycle and the month, by tariff period, and what waiting for off-peak would have spared", async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+    await house(page, { past: [NOW - 2 * DAY, NOW - DAY - 6 * 3600e3] }); // Monday at noon, Tuesday at six
+    const text = (await checkSheet(page, "appliance-wow-card", { name: "appliance-cost", charts: 3 })).replace(/\s+/g, " ");
+    expect(text).toMatch(/When it used it Off-peak 50 % · €0\.10\/kWh .* Peak 50 % · €0\.30\/kWh/i);
+    expect(text).toMatch(/All of it off-peak would have cost €0\.13: €0\.13 less/);
+    expect(text).toMatch(/Tue, Dec 15 · \S+ 1 h 23 min · with drying · Off-peak/);
+    expect(text).toMatch(/Mon, Dec 14 · \S+ 1 h 23 min · with drying · Peak/);
+  });
+
   test("with animations it grows from the card and ends fully open; the close button takes the focus", async ({ page }) => {
     await openCard(page, { card: "appliance-wow-card", lang: "en" });
     await house(page, { past: month() });

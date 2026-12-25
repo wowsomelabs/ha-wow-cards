@@ -19,6 +19,7 @@
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"])
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
+  const WC = globalThis.__wowCost; // from wow-cost.js (deps: ["cost"])
   const MIN = 60e3, HR = 3600e3, DAY = 864e5;
   const ON = 25; // watts: above this the appliance is working, below it is on standby or off
   const OFF = 2; // watts: below this the plug or the appliance is off
@@ -1071,12 +1072,15 @@ ${ART_CSS}`;
       const h = this._hass, c = this._config, kind = this._kind, lg = this._lg, fl = WI.fmtLang(h, c), t = (x, v) => this._t(x, v);
       const o = this._now, id = this._src;
       if (!o && !this._power) return [SHV.empty(lg)];
-      const span = t1 - t0, price = priceFn(h, c), cur$ = WI.currency(h, c), cmp = k !== "90d";
-      const H = await SHV.hist(h, [id, o?.power].filter(Boolean), cmp ? t0 - span : t0, t1);
+      const span = t1 - t0, F = WC.fmt(h, c, lg), cur$ = WI.currency(h, c), cmp = k !== "90d";
+      const [H, price] = await Promise.all([SHV.hist(h, [id, o?.power].filter(Boolean), cmp ? t0 - span : t0, t1), WC.price(h, c, t0, t1)]);
       let v = 0;
       const pts = bridge((H[id] || []).map((p) => ({ ...p, away: !!o && p.s === "unavailable" }))).map((p) => ({ t: p.t, v: o ? (v = this._asW(p.s, v)) : p.v ?? 0 })), plug = o ? (o.power ? H[o.power] || [] : []).map((p) => ({ t: p.t, v: p.v ?? 0 })) : pts;
       const all = cyclesOf(pts, t1, this._endMs(), price).runs, runs = all.filter((r) => r.s >= t0), prev = all.filter((r) => r.s < t0);
       if (o) all.forEach((r) => { this._spent(r, plug, price); r.dried = this._driedOwn(r, pts); });
+      // Each cycle by tariff period, and all of them together.
+      const used = (l) => WC.sum(l.flatMap((r) => WC.held(plug, 1e-3, r.s, r.e)), price);
+      for (const r of runs) { r.x = used([r]); if (price) r.cost = r.x.cost; }
       const energy = !o || all.some((r) => r.wh > 0);
       const nf = (v, d) => new Intl.NumberFormat(fl, { maximumFractionDigits: d }).format(v);
       const kwh = (wh) => `${nf(wh / 1000, wh < 10000 ? 2 : 1)} kWh`, money = (v) => WI.money(v, lg, cur$);
@@ -1091,16 +1095,18 @@ ${ART_CSS}`;
       const dried = runs.filter((r) => r.dried).length;
       if (dried && kind === "washer") ins += t("a_dried", { n: dried });
       if (first > t0 + DAY) ins += t("a_kept", { date: new Date(first).toLocaleDateString(fl, { day: "numeric", month: "long" }) });
-      const out = [SHV.ins(ins)];
+      const out = [SHV.ins(ins)], R = used(runs);
+      if (!energy) out.push(F.hint("no_meter"));
       if (!runs.length) return out;
       // Each day (each week over 90 days): its energy, and the cycles and cost in the tip.
       const step = k === "90d" ? 7 : 1, cats = [];
       for (let a = SHV.day(t0); a < t1; ) {
         const b = SHV.day(a + step * DAY + 2 * HR), rs = runs.filter((r) => r.s >= a && r.s < b), w = sum(rs, (r) => r.wh);
-        cats.push({ l: k === "7d" ? new Date(a).toLocaleDateString(fl, { weekday: "short" }) : new Date(a).toLocaleDateString(fl, { day: "numeric", month: "numeric" }), v: energy ? w / 1000 : rs.length, tip: `${date(a)} · ${t("a_tip", { n: rs.length })}${rs.length && energy ? ` · ${en(w, sum(rs, (r) => r.cost))}` : ""}` });
+        cats.push({ l: k === "7d" ? new Date(a).toLocaleDateString(fl, { weekday: "short" }) : new Date(a).toLocaleDateString(fl, { day: "numeric", month: "numeric" }), v: energy ? w / 1000 : rs.length, parts: energy ? F.parts(used(rs)) : [], tip: `${date(a)} · ${t("a_tip", { n: rs.length })}${rs.length && energy ? ` · ${en(w, sum(rs, (r) => r.cost))}` : ""}` });
         a = b;
       }
-      out.push(SHV.box(t(step === 1 ? "a_day" : "a_week"), SHV.bars({ cats, rgb: RGB[kind], fmt: (v) => nf(v, 2), ...(energy ? { avg: wh / 1000 / cats.length } : {}) })));
+      out.push(SHV.box(t(step === 1 ? "a_day" : "a_week"), SHV.bars({ cats, rgb: RGB[kind], fmt: (v) => nf(v, 2), ...(energy ? { avg: wh / 1000 / cats.length } : {}) }), energy ? F.leg(R) : null));
+      if (energy) out.push(F.box(R, true) || (price ? null : F.hint("no_price")));
       // The last cycle as the plug saw it: heating, washing, spinning, drying.
       const L = runs.at(-1), lp = plug.filter((p) => p.t >= L.s - MIN && p.t <= L.e + MIN).map((p) => [p.t, p.v]);
       if (energy) out.push(SHV.box(t("a_last", { when: `${date(L.s)} ${WI.time(L.s, fl)}` }), SHV.line({ t0: L.s - MIN, t1: L.e + MIN, min: 0, series: [{ pts: lp, rgb: RGB[kind], area: true, step: true }], fmt: (v) => `${nf(v, 0)} W`, h: 200 }), SHV.leg([[`rgb(${RGB[kind]})`, `${WI.dur(L.e - L.s, lg)} · ${en(L.wh, L.cost)}`]])));
@@ -1113,13 +1119,13 @@ ${ART_CSS}`;
       out.push(SHV.box(t("a_sum"), SHV.stats([
         { l: t("a_s_n"), v: String(runs.length) },
         energy ? { l: t("a_s_e"), v: kwh(wh) } : null,
-        price && energy ? { l: t("a_s_c"), v: money(cost), c: RGB.ok } : null,
+        price && energy ? { l: t("a_s_c"), v: money(cost), s: R.avg ? F.t("avg", { p: F.per(R.avg) }) : "", c: RGB.ok } : null,
         { l: t("a_s_d"), v: WI.dur(usual, lg) },
         !energy ? null : { l: t("a_s_p"), v: kwh(wh / runs.length), s: price ? money(cost / runs.length) : "" },
         { l: t("a_s_l"), v: WI.dur(lng, lg), s: date(runs[ds.indexOf(lng)].s) },
       ])));
-      out.push(SHV.box(t("a_list"), SHV.list(runs.slice(-15).reverse().map((r) => ({ b: `${date(r.s)} · ${WI.time(r.s, fl)}`, s: [WI.dur(r.e - r.s, lg), r.dried ? t("a_dry") : ""].filter(Boolean).join(" · "), v: !energy ? "" : price && r.cost >= 0.01 ? money(r.cost) : kwh(r.wh), v2: price && r.cost >= 0.01 ? kwh(r.wh) : "", c: r.dried ? RGB.heat : RGB[kind] })))));
-      return out;
+      out.push(SHV.box(t("a_list"), SHV.list(runs.slice(-15).reverse().map((r) => ({ b: `${date(r.s)} · ${WI.time(r.s, fl)}`, s: [WI.dur(r.e - r.s, lg), r.dried ? t("a_dry") : "", F.say(r.x)].filter(Boolean).join(" · "), v: !energy ? "" : price && r.cost >= 0.01 ? money(r.cost) : kwh(r.wh), v2: price && r.cost >= 0.01 ? kwh(r.wh) : "", c: F.top(r.x) || (r.dried ? RGB.heat : RGB[kind]) })))));
+      return out.filter(Boolean);
     }
 
     /* With a time-of-use tariff: when its usual cycle is cheaper, or that now is the cheapest time. */

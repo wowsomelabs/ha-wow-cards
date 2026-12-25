@@ -244,10 +244,25 @@ for (const theme of ["dark", "light"]) {
     expect(text).toMatch(/longest openings/i);
   });
 
+  test(`what it used, what it cost and in which tariff period · ${theme}`, async ({ page }) => {
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+    await fridge(page, { config: { theme, door_entity: "binary_sensor.contact", temperature_entity: "sensor.probe", energy_entity: "sensor.plug_energy" }, stat: "0.04", hist: { "binary_sensor.contact": OPENED, "sensor.probe": [[23, 4], [12, 6]] } });
+    const text = (await checkSheet(page, "fridge-wow-card", { name: "fridge-cost", theme, charts: 3 })).replace(/\s+/g, " ");
+    // 23 whole hours of 0.04 kWh: 8 off-peak, 8 standard and 7 peak
+    expect(text).toContain("It used 0.92 kWh, about €0.18");
+    expect(text).toContain("Off-peak 35 % · €0.10/kWh €0.03 0.32 kWh");
+    expect(text).toContain("Peak 30 % · €0.30/kWh €0.08 0.28 kWh");
+    expect(text).toContain("Cost €0.18 €0.196/kWh on average");
+    expect(text).toMatch(/Openings 4/);
+    expect(text).toContain("0.92 kWh 0 % vs. before"); // hour by hour: the one still running does not count
+    expect(text).toMatch(/Average · Fridge 5[.\d]*° 4° … 6°/i);
+  });
+
   test(`a door that is polled is not counted · ${theme}`, async ({ page }) => {
     await fridge(page, { config: { theme }, hist: { [DOOR]: OPENED, "sensor.kitchen_fridge_fridge_temp": [[20, 4]] } });
     const text = await checkSheet(page, "fridge-wow-card", { name: "fridge-polled", theme });
     expect(text).toContain("openings are not counted");
+    expect(text).toContain("it needs something that measures it, such as a smart plug");
     expect(text).not.toContain("Opened");
   });
 

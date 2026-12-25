@@ -16,16 +16,7 @@
   const WS = globalThis.__wowSettings;
   const WA = globalThis.__wowA11y;
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
-  const TOU = globalThis.__wowTariff; // from wow-tariff.js (deps: ["tariff"]): what the energy cost
-  /* The home's electricity price at a time, from the WOW Cards settings (fixed, by period or a sensor), or null */
-  const priceFn = (h) => {
-    const p = WS.home?.price, n = (x) => (x === "" || x == null || isNaN(Number(x)) ? null : Number(x));
-    if (!p || !p.tariff) return null;
-    if (p.tariff === "tou" || p.tariff === "2.0td") { const u = TOU.of(p); return TOU.ok(u) ? (tt) => TOU.px(u, tt) : null; }
-    if (p.tariff === "sensor") { const st = h.states[p.buy_price_entity], v = n(st?.state) ?? n(p.buy_price), uu = String(st?.attributes?.unit_of_measurement || "").toLowerCase(); return v === null ? null : () => v * (/mwh/.test(uu) ? 0.001 : /kwh/.test(uu) ? 1 : /wh/.test(uu) ? 1000 : 1); }
-    const v = n(p.buy_price);
-    return v === null ? null : () => v;
-  };
+  const WC = globalThis.__wowCost; // from wow-cost.js (deps: ["cost"]): what the energy cost, by tariff period
   const MIN = 60e3, HR = 36e5, DAY = 864e5;
   const NS = "http://www.w3.org/2000/svg";
   const GREEN = "74,222,128", AMBER = "251,191,36", RED = "248,113,113", ORANGE = "251,146,60", BLUE = "56,189,248", VIOLET = "196,181,253", GREY = "148,163,184", TEAL = "45,212,191";
@@ -43,7 +34,8 @@
       r_peaks: " Highest <b>{hi}</b> ({th}); lowest <b>{lo}</b> ({tl}).", r_full: " At this pace it is full in <b>{d}</b>.", r_empty: " At this pace it runs out in <b>{d}</b>.", r_cyc: " About <b>{n}</b> charge cycles.",
       r_comfort: " Comfortable (20–24.5°) for <b>{d}</b>.", r_frost: " It froze for <b>{d}</b>.", r_hot: " Above 50° for <b>{d}</b>.", r_humok: " In the healthy range, 40–60 %, <b>{p}</b> of the time.",
       r_used: " It used <b>{e}</b>", r_cost: ", about <b>{v}</b>", r_exp: ". It exported <b>{e}</b>", r_typ: " It is usually highest around <b>{h}</b>.", r_bin_when: " It usually happens around <b>{h}</b>.", r_bin_last: " Last time, <b>{ago}</b> ago, for <b>{d}</b>.",
-      r_this: "This period", r_y: "Yesterday", r_pw: "The week before", r_pm: "The month before", r_day: "A typical day", r_days: "Day by day", r_hours: "When it happens", r_kwh: "Energy", r_costs: "Cost", r_peak: "Peak", r_exp_s: "Exported", r_cmf: "Comfortable", r_frost_s: "Frost", r_cyc_s: "Cycles", r_healthy: "Healthy range", r_last: "Last time",
+      r_dist: "How long at each value", r_minmax: "Highest and lowest each day", r_swing: "Swing", r_warm: " It warmed up <b>{n}</b> times.", r_warm1: " It warmed up <b>once</b>.", r_cool: " When it cools, it loses about <b>{v}</b>.", r_warms: "Times it warmed up", r_cools: "Cooling",
+      r_this: "This period", r_y: "Yesterday", r_pw: "The week before", r_pm: "The month before", r_day: "A typical day", r_days: "Day by day", r_hours: "When it happens", r_peak: "Peak", r_exp_s: "Exported", r_cmf: "Comfortable", r_frost_s: "Frost", r_cyc_s: "Cycles", r_healthy: "Healthy range", r_last: "Last time",
     },
     es: {
       card_desc: "Una insignia que dibuja lo que muestra: una batería que se llena, un termómetro con su color, la potencia que fluye, con las últimas 24 horas de fondo. Para vistas y títulos de sección.",
@@ -56,7 +48,8 @@
       r_peaks: " Lo más alto, <b>{hi}</b> ({th}); lo más bajo, <b>{lo}</b> ({tl}).", r_full: " Al ritmo de ahora, llena en <b>{d}</b>.", r_empty: " Al ritmo de ahora, se vacía en <b>{d}</b>.", r_cyc: " Unos <b>{n}</b> ciclos de carga.",
       r_comfort: " En el rango cómodo (20–24,5°) durante <b>{d}</b>.", r_frost: " Heló durante <b>{d}</b>.", r_hot: " Por encima de 50° durante <b>{d}</b>.", r_humok: " En el rango sano, 40–60 %, el <b>{p}</b> del tiempo.",
       r_used: " Gastó <b>{e}</b>", r_cost: ", unos <b>{v}</b>", r_exp: ". Vertió <b>{e}</b> a la red", r_typ: " Suele estar más alto hacia las <b>{h}</b>.", r_bin_when: " Suele pasar hacia las <b>{h}</b>.", r_bin_last: " La última vez, hace <b>{ago}</b>, durante <b>{d}</b>.",
-      r_this: "Este periodo", r_y: "Ayer", r_pw: "La semana anterior", r_pm: "El mes anterior", r_day: "Un día cualquiera", r_days: "Día a día", r_hours: "A qué hora pasa", r_kwh: "Energía", r_costs: "Coste", r_peak: "Pico", r_exp_s: "Vertido", r_cmf: "Cómodo", r_frost_s: "Helada", r_cyc_s: "Ciclos", r_healthy: "Rango sano", r_last: "La última vez",
+      r_dist: "Cuánto tiempo en cada valor", r_minmax: "Lo más alto y lo más bajo de cada día", r_swing: "Oscilación", r_warm: " Se ha calentado <b>{n}</b> veces.", r_warm1: " Se ha calentado <b>una vez</b>.", r_cool: " Al enfriarse pierde unos <b>{v}</b>.", r_warms: "Veces que se calentó", r_cools: "Al enfriarse",
+      r_this: "Este periodo", r_y: "Ayer", r_pw: "La semana anterior", r_pm: "El mes anterior", r_day: "Un día cualquiera", r_days: "Día a día", r_hours: "A qué hora pasa", r_peak: "Pico", r_exp_s: "Vertido", r_cmf: "Cómodo", r_frost_s: "Helada", r_cyc_s: "Ciclos", r_healthy: "Rango sano", r_last: "La última vez",
     },
     ca: {
       card_desc: "Una insígnia que dibuixa el que mostra: una bateria que s'omple, un termòmetre amb el seu color, la potència que flueix, amb les últimes 24 hores al fons. Per a vistes i títols de secció.",
@@ -69,7 +62,8 @@
       r_peaks: " El més alt, <b>{hi}</b> ({th}); el més baix, <b>{lo}</b> ({tl}).", r_full: " Al ritme d'ara, s'omple en <b>{d}</b>.", r_empty: " Al ritme d'ara, es buida en <b>{d}</b>.", r_cyc: " Uns <b>{n}</b> cicles de càrrega.",
       r_comfort: " En el rang còmode (20–24,5°) durant <b>{d}</b>.", r_frost: " Ha glaçat durant <b>{d}</b>.", r_hot: " Per sobre de 50° durant <b>{d}</b>.", r_humok: " En el rang sa, 40–60 %, el <b>{p}</b> del temps.",
       r_used: " Ha gastat <b>{e}</b>", r_cost: ", uns <b>{v}</b>", r_exp: ". Ha abocat <b>{e}</b> a la xarxa", r_typ: " Sol estar més alt cap a les <b>{h}</b>.", r_bin_when: " Sol passar cap a les <b>{h}</b>.", r_bin_last: " L'última vegada, fa <b>{ago}</b>, durant <b>{d}</b>.",
-      r_this: "Aquest període", r_y: "Ahir", r_pw: "La setmana anterior", r_pm: "El mes anterior", r_day: "Un dia qualsevol", r_days: "Dia a dia", r_hours: "A quina hora passa", r_kwh: "Energia", r_costs: "Cost", r_peak: "Pic", r_exp_s: "Abocat", r_cmf: "Còmode", r_frost_s: "Glaçada", r_cyc_s: "Cicles", r_healthy: "Rang sa", r_last: "L'última vegada",
+      r_dist: "Quant de temps a cada valor", r_minmax: "El més alt i el més baix de cada dia", r_swing: "Oscil·lació", r_warm: " S'ha escalfat <b>{n}</b> vegades.", r_warm1: " S'ha escalfat <b>una vegada</b>.", r_cool: " En refredar-se perd uns <b>{v}</b>.", r_warms: "Vegades que s'ha escalfat", r_cools: "En refredar-se",
+      r_this: "Aquest període", r_y: "Ahir", r_pw: "La setmana anterior", r_pm: "El mes anterior", r_day: "Un dia qualsevol", r_days: "Dia a dia", r_hours: "A quina hora passa", r_peak: "Pic", r_exp_s: "Abocat", r_cmf: "Còmode", r_frost_s: "Glaçada", r_cyc_s: "Cicles", r_healthy: "Rang sa", r_last: "L'última vegada",
     },
     de: {
       card_desc: "Ein Badge, das zeigt, was es misst: ein Akku, der sich füllt, ein Thermometer in seiner Farbe, fließende Leistung, dahinter die letzten 24 Stunden. Für Ansichten und Abschnittsüberschriften.",
@@ -82,7 +76,8 @@
       r_peaks: " Am höchsten <b>{hi}</b> ({th}); am tiefsten <b>{lo}</b> ({tl}).", r_full: " In diesem Tempo voll in <b>{d}</b>.", r_empty: " In diesem Tempo leer in <b>{d}</b>.", r_cyc: " Etwa <b>{n}</b> Ladezyklen.",
       r_comfort: " Behaglich (20–24,5°) für <b>{d}</b>.", r_frost: " Frost für <b>{d}</b>.", r_hot: " Über 50° für <b>{d}</b>.", r_humok: " Im gesunden Bereich, 40–60 %, <b>{p}</b> der Zeit.",
       r_used: " Verbraucht: <b>{e}</b>", r_cost: ", etwa <b>{v}</b>", r_exp: ". Eingespeist: <b>{e}</b>", r_typ: " Meist am höchsten gegen <b>{h}</b>.", r_bin_when: " Passiert meist gegen <b>{h}</b>.", r_bin_last: " Zuletzt vor <b>{ago}</b>, für <b>{d}</b>.",
-      r_this: "Dieser Zeitraum", r_y: "Gestern", r_pw: "Die Woche davor", r_pm: "Der Monat davor", r_day: "Ein typischer Tag", r_days: "Tag für Tag", r_hours: "Wann es passiert", r_kwh: "Energie", r_costs: "Kosten", r_peak: "Spitze", r_exp_s: "Eingespeist", r_cmf: "Behaglich", r_frost_s: "Frost", r_cyc_s: "Zyklen", r_healthy: "Gesunder Bereich", r_last: "Zuletzt",
+      r_dist: "Wie lange bei welchem Wert", r_minmax: "Höchster und tiefster Wert pro Tag", r_swing: "Schwankung", r_warm: " <b>{n}</b>-mal erwärmt.", r_warm1: " <b>Einmal</b> erwärmt.", r_cool: " Beim Abkühlen verliert es etwa <b>{v}</b>.", r_warms: "Erwärmungen", r_cools: "Abkühlung",
+      r_this: "Dieser Zeitraum", r_y: "Gestern", r_pw: "Die Woche davor", r_pm: "Der Monat davor", r_day: "Ein typischer Tag", r_days: "Tag für Tag", r_hours: "Wann es passiert", r_peak: "Spitze", r_exp_s: "Eingespeist", r_cmf: "Behaglich", r_frost_s: "Frost", r_cyc_s: "Zyklen", r_healthy: "Gesunder Bereich", r_last: "Zuletzt",
     },
     nl: {
       card_desc: "Een badge die tekent wat hij toont: een batterij die zich vult, een thermometer in zijn kleur, vermogen dat stroomt, met de laatste 24 uur erachter. Voor weergaven en sectiekoppen.",
@@ -95,7 +90,8 @@
       r_peaks: " Hoogst <b>{hi}</b> ({th}); laagst <b>{lo}</b> ({tl}).", r_full: " In dit tempo vol over <b>{d}</b>.", r_empty: " In dit tempo leeg over <b>{d}</b>.", r_cyc: " Ongeveer <b>{n}</b> laadcycli.",
       r_comfort: " Comfortabel (20–24,5°) gedurende <b>{d}</b>.", r_frost: " Het vroor gedurende <b>{d}</b>.", r_hot: " Boven 50° gedurende <b>{d}</b>.", r_humok: " In het gezonde bereik, 40–60 %, <b>{p}</b> van de tijd.",
       r_used: " Verbruikt: <b>{e}</b>", r_cost: ", ongeveer <b>{v}</b>", r_exp: ". Teruggeleverd: <b>{e}</b>", r_typ: " Meestal het hoogst rond <b>{h}</b>.", r_bin_when: " Gebeurt meestal rond <b>{h}</b>.", r_bin_last: " Laatst, <b>{ago}</b> geleden, gedurende <b>{d}</b>.",
-      r_this: "Deze periode", r_y: "Gisteren", r_pw: "De week ervoor", r_pm: "De maand ervoor", r_day: "Een gewone dag", r_days: "Dag voor dag", r_hours: "Wanneer het gebeurt", r_kwh: "Energie", r_costs: "Kosten", r_peak: "Piek", r_exp_s: "Teruggeleverd", r_cmf: "Comfortabel", r_frost_s: "Vorst", r_cyc_s: "Cycli", r_healthy: "Gezond bereik", r_last: "Laatst",
+      r_dist: "Hoe lang op elke waarde", r_minmax: "Hoogste en laagste per dag", r_swing: "Schommeling", r_warm: " <b>{n}</b> keer opgewarmd.", r_warm1: " <b>Eén keer</b> opgewarmd.", r_cool: " Bij het afkoelen verliest het ongeveer <b>{v}</b>.", r_warms: "Keer opgewarmd", r_cools: "Afkoeling",
+      r_this: "Deze periode", r_y: "Gisteren", r_pw: "De week ervoor", r_pm: "De maand ervoor", r_day: "Een gewone dag", r_days: "Dag voor dag", r_hours: "Wanneer het gebeurt", r_peak: "Piek", r_exp_s: "Teruggeleverd", r_cmf: "Comfortabel", r_frost_s: "Vorst", r_cyc_s: "Cycli", r_healthy: "Gezond bereik", r_last: "Laatst",
     },
     "zh-Hans": {
       card_desc: "会画出自身数据的徽章：电池会充满，温度计显示对应颜色，功率在流动，背景是最近 24 小时。适用于视图和分区标题。",
@@ -108,7 +104,8 @@
       r_peaks: " 最高 <b>{hi}</b>（{th}）；最低 <b>{lo}</b>（{tl}）。", r_full: " 按当前速度，<b>{d}</b> 后充满。", r_empty: " 按当前速度，<b>{d}</b> 后耗尽。", r_cyc: " 约 <b>{n}</b> 个充电循环。",
       r_comfort: " 舒适区间（20–24.5°）共 <b>{d}</b>。", r_frost: " 结冰 <b>{d}</b>。", r_hot: " 高于 50° 共 <b>{d}</b>。", r_humok: " 健康区间 40–60 % 占 <b>{p}</b> 的时间。",
       r_used: " 用电 <b>{e}</b>", r_cost: "，约 <b>{v}</b>", r_exp: "。上网 <b>{e}</b>", r_typ: " 通常在 <b>{h}</b> 左右最高。", r_bin_when: " 通常在 <b>{h}</b> 左右发生。", r_bin_last: " 上一次在 <b>{ago}</b> 前，持续 <b>{d}</b>。",
-      r_this: "本期", r_y: "昨天", r_pw: "前一周", r_pm: "前一个月", r_day: "典型的一天", r_days: "每日", r_hours: "发生时段", r_kwh: "能量", r_costs: "费用", r_peak: "峰值", r_exp_s: "上网", r_cmf: "舒适", r_frost_s: "结冰", r_cyc_s: "循环", r_healthy: "健康区间", r_last: "上一次",
+      r_dist: "各数值的持续时间", r_minmax: "每日最高与最低", r_swing: "波动幅度", r_warm: "升温 <b>{n}</b> 次。", r_warm1: "升温<b>一次</b>。", r_cool: "降温时约 <b>{v}</b>。", r_warms: "升温次数", r_cools: "降温速度",
+      r_this: "本期", r_y: "昨天", r_pw: "前一周", r_pm: "前一个月", r_day: "典型的一天", r_days: "每日", r_hours: "发生时段", r_peak: "峰值", r_exp_s: "上网", r_cmf: "舒适", r_frost_s: "结冰", r_cyc_s: "循环", r_healthy: "健康区间", r_last: "上一次",
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -120,6 +117,18 @@
     water: [[20, [56, 189, 248]], [32, [52, 211, 153]], [40, [250, 204, 21]], [50, [251, 146, 60]], [62, [239, 68, 68]]],
   };
   const scaleOf = (s, v) => (/exterior|outdoor|outside|fuera|calle|terraza|jard[ií]n|balc[oó]n/.test(s) ? "outdoor" : /\bacs\b|dhw|agua|water|dep[oó]sito|boiler|\btermo\b|impuls|retorno|suelo|radiant|flow|caldera|inercia/.test(s) || v > 34 ? "water" : "room");
+  /* The ups and downs of a line of at least `th`: [{ dv, ms }], from each turn to the next. */
+  const legs = (pts, th) => {
+    const out = [];
+    let a = pts[0], b = pts[0], dir = 0; // from the last turn (a) to the farthest point since (b)
+    for (const p of pts) {
+      if (!dir) {
+        if (p[1] - a[1] >= th) { dir = 1; b = p; } else if (a[1] - p[1] >= th) { dir = -1; b = p; }
+      } else if ((p[1] - b[1]) * dir >= 0) { if (p[1] !== b[1]) b = p; } else if ((b[1] - p[1]) * dir >= th) { out.push({ dv: b[1] - a[1], ms: b[0] - a[0] }); a = b; b = p; dir = -dir; }
+    }
+    if (dir) out.push({ dv: b[1] - a[1], ms: b[0] - a[0] });
+    return out.filter((x) => x.ms > 0);
+  };
   const stopRgb = (stops, v) => {
     v = Math.min(stops.at(-1)[0], Math.max(stops[0][0], v));
     for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], k = (v - a) / (b - a || 1); return ca.map((c, j) => Math.round(c + (cb[j] - c) * k)).join(","); }
@@ -574,7 +583,7 @@
       } else ins = t("r_ins", { a: nf(lo[1]), b: nf(hi[1]), m: nf(avg) });
       ins += t("r_peaks", { hi: nf(hi[1]), th: when(hi[0]), lo: nf(lo[1]), tl: when(lo[0]) });
       const extra = [];
-      let bands = [], daily = null;
+      let bands = [], daily = null, dailyLeg = null, periods = null;
       const kindS = `${m.id} ${m.name}`.toLowerCase();
       if (m.kind === "battery") {
         // the pace of the last hour, and the cycles: every 100 % that went in
@@ -603,21 +612,22 @@
         bands = [{ a: 40, b: 60, rgb: GREEN }];
       } else if ((m.kind === "power" || m.kind === "energy") && !/^(input_)?number\./.test(m.id)) { // a limit you set uses nothing
         // kWh: from power, each reading held until the next; from a meter, what it counted
-        const w = m.u === "kW" ? 1e3 : m.u === "MW" ? 1e6 : m.u === "kWh" ? 1e3 : m.u === "MWh" ? 1e6 : 1, price = priceFn(h);
-        let used = 0, exp = 0, cost = 0;
-        const per = new Map();
-        const add = (tt, wh) => {
-          if (wh >= 0) { used += wh; const pr = price ? price(tt) : null; if (pr !== null) cost += (wh / 1e3) * pr; const dk = new Date(tt).setHours(0, 0, 0, 0), o = per.get(dk) || { wh: 0, c: 0 }; o.wh += wh; o.c += pr !== null ? (wh / 1e3) * pr : 0; per.set(dk, o); } else exp -= wh;
-        };
-        if (m.kind === "power") pts.forEach((p, i) => { const a = Math.max(p[0], t0), b = Math.min(pts[i + 1]?.[0] ?? t1, t1); if (b > a) add(a, (p[1] * w * (b - a)) / HR); });
-        else pts.forEach((p, i) => { if (i && p[1] >= pts[i - 1][1]) add(p[0], (p[1] - pts[i - 1][1]) * w); });
-        const cur$ = WI.currency(h, c), kwh = (wh) => `${new Intl.NumberFormat(fl, { maximumFractionDigits: wh < 1e4 ? 2 : 1 }).format(wh / 1e3)} kWh`;
-        ins += t("r_used", { e: kwh(used) }) + (price && cost >= 0.01 ? t("r_cost", { v: WI.money(cost, lg, cur$) }) : "") + (exp >= 10 ? t("r_exp", { e: kwh(exp) }) : "") + ".";
-        extra.push({ l: t("r_kwh"), v: kwh(used), c: AMBER });
-        if (price && cost >= 0.01) extra.push({ l: t("r_costs"), v: WI.money(cost, lg, cur$) });
-        if (exp >= 10) extra.push({ l: t("r_exp_s"), v: kwh(exp), c: GREEN });
+        const kw = { kW: 1, kWh: 1, MW: 1e3, MWh: 1e3 }[m.u] || 1e-3, P2 = pts.map(([tt, v]) => ({ t: tt, v }));
+        const made = /solar|\bpv|fotov|photov|inverter|export|batt|bater/.test(kindS); // energy you make or store has no such cost
+        const price = made ? null : await WC.price(h, c, t0, t1), F = WC.fmt(h, c, lg);
+        const pieces = m.kind === "power" ? WC.held(P2, kw, t0, t1) : pts.flatMap((p, i) => (i && p[1] > pts[i - 1][1] && p[0] > pts[i - 1][0] ? [{ a: pts[i - 1][0], b: p[0], e: (p[1] - pts[i - 1][1]) * kw }] : []));
+        const exp = m.kind === "power" ? WC.held(P2.map((p) => ({ t: p.t, v: -p.v })), kw, t0, t1).reduce((x, y) => x + y.e, 0) : 0, R = WC.sum(pieces, price);
+        ins += t("r_used", { e: F.kwh(R.e) }) + (R.cost >= 0.01 ? t("r_cost", { v: F.money(R.cost) }) : "") + (exp >= 0.01 ? t("r_exp", { e: F.kwh(exp) }) : "") + ".";
+        extra.push(...F.stats(R, { days: Math.round(span / DAY) }).filter(Boolean));
+        periods = F.box(R);
+        if (exp >= 0.01) extra.push({ l: t("r_exp_s"), v: F.kwh(exp), c: GREEN });
         if (m.kind === "power") extra.push({ l: t("r_peak"), v: nf(hi[1]), s: when(hi[0]) });
-        if (span > DAY) daily = [...per.entries()].sort((a, b) => a[0] - b[0]).map(([dk, o]) => ({ l: new Intl.DateTimeFormat(fl, { weekday: span > 8 * DAY ? undefined : "short", day: span > 8 * DAY ? "numeric" : undefined }).format(new Date(dk)), v: o.wh / 1e3, rgb: AMBER, tip: `${new Intl.DateTimeFormat(fl, { weekday: "long", day: "numeric", month: "short" }).format(new Date(dk))} · ${kwh(o.wh)}${price && o.c >= 0.01 ? ` · ${WI.money(o.c, lg, cur$)}` : ""}` }));
+        if (span > DAY) {
+          const per = new Map(), df = (o) => new Intl.DateTimeFormat(fl, o);
+          for (const x of pieces) { const dk = SHV.day(x.a); per.set(dk, [...(per.get(dk) || []), x]); }
+          daily = [...per].sort((a, b) => a[0] - b[0]).map(([dk, l]) => { const q = WC.sum(l, price); return { l: df(span > 8 * DAY ? { day: "numeric" } : { weekday: "short" }).format(dk), v: q.e, rgb: AMBER, parts: F.parts(q), tip: `${df({ weekday: "long", day: "numeric", month: "short" }).format(dk)} · ${F.tip(q)}` }; });
+          dailyLeg = F.leg(R);
+        }
       }
       // a typical day: the average of each hour, over a week or a month
       let typical = null;
@@ -629,6 +639,34 @@
           if (m.kind !== "power" && m.kind !== "energy") ins += t("r_typ", { h: hourL(typical.indexOf(Math.max(...typical))) });
         }
       }
+      // How far it moved: how long at each value, the highest and lowest of each day, and for a temperature that
+      // is heated, how many times it warmed up and how fast it gains and loses it.
+      let dist = null, rangeDays = null;
+      const swing = hi[1] - lo[1];
+      if (m.kind !== "power" && m.kind !== "energy" && swing > 0) {
+        extra.push({ l: t("r_swing"), v: nf(swing) });
+        const step = [1, 2, 5].flatMap((x) => [-2, -1, 0, 1, 2, 3, 4, 5].map((e) => x * 10 ** e)).sort((a, b) => a - b).find((x) => swing * scale / x <= 6) / scale;
+        const a0 = Math.floor(lo[1] / step + 1e-9), n = Math.max(1, Math.ceil(hi[1] / step - 1e-9) - a0), num1 = (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: 2 }).format(+(v * scale).toFixed(4));
+        if (n > 1) {
+          const cats = Array.from({ length: n }, (_, i) => {
+            const ms = held((v) => (Math.min(n - 1, Math.max(0, Math.floor(v / step + 1e-9) - a0)) === i ? 1 : 0)), name = `${num1((a0 + i) * step)}–${num1((a0 + i + 1) * step)}`;
+            return { l: name, v: ms / HR, rgb, tip: `${name}${U} · ${ms < MIN ? "0" : D(ms)} · ${Math.round((ms / sp2) * 100)} %` };
+          });
+          dist = SHV.box(t("r_dist"), SHV.bars({ cats, fmt: (v) => `${new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(v)} h` }));
+        }
+        if (span > DAY) {
+          const per = new Map();
+          pts.forEach((p) => { const dk = SHV.day(p[0]), o = per.get(dk); if (o) { o.lo = Math.min(o.lo, p[2]); o.hi = Math.max(o.hi, p[3]); } else per.set(dk, { lo: p[2], hi: p[3] }); });
+          const days = [...per].sort((a, b) => a[0] - b[0]).map(([dk, o]) => [Math.min(t1, Math.max(t0, dk + DAY / 2)), o]);
+          if (days.length > 2) rangeDays = SHV.box(t("r_minmax"), SHV.line({ t0, t1, fmt: nf, h: 170, series: [{ pts: days.map(([x, o]) => [x, o.hi]), rgb, name: t("r_max") }, { pts: days.map(([x, o]) => [x, o.lo]), rgb: GREY, name: t("r_min") }] }), SHV.leg([[`rgb(${rgb})`, t("r_max")], [`rgb(${GREY})`, t("r_min")]]));
+        }
+        if (m.kind === "temperature" && scaleOf(kindS, m.u === "°F" ? (cur - 32) / 1.8 : cur) !== "outdoor") {
+          const L = legs(pts, Math.max(m.u === "°F" ? 1.8 : 1, swing * 0.2)), rate = (l) => l.reduce((x, y) => x + Math.abs(y.dv), 0) / (l.reduce((x, y) => x + y.ms, 0) / HR), up = L.filter((x) => x.dv > 0), dn = L.filter((x) => x.dv < 0), ph = (v) => `${new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(v)}${U}/h`;
+          if (up.length) { ins += t(up.length > 1 ? "r_warm" : "r_warm1", { n: up.length }); extra.push({ l: t("r_warms"), v: String(up.length), s: ph(rate(up)), c: ORANGE }); }
+          if (dn.length) { ins += t("r_cool", { v: ph(rate(dn)) }); extra.push({ l: t("r_cools"), v: `−${ph(rate(dn))}`, c: BLUE }); }
+        }
+      }
+      const beforeN = num(before), prevAvg = beforeN.length > 1 && beforeN[0][0] <= t0 - span * 0.9 ? beforeN.reduce((x, p, i) => x + p[1] * ((beforeN[i + 1]?.[0] ?? t0) - p[0]), 0) / (t0 - beforeN[0][0]) : null;
       const prevName = t(k === "24h" ? "r_y" : k === "7d" ? "r_pw" : "r_pm");
       const series = [...(prevPts.length > 1 ? [{ pts: prevPts, rgb: GREY, dash: true, name: prevName }] : []), { pts, rgb, area: true, name: t("r_this") }];
       const out = [
@@ -636,10 +674,13 @@
         SHV.box(t("r_hist"), SHV.line({ t0, t1, series, bands, fmt: nf, h: 210, marks: [{ t: hi[0], v: hi[1], rgb, tip: `${t("r_max")} · ${nf(hi[1])} · ${when(hi[0])}` }, { t: lo[0], v: lo[1], rgb: GREY, tip: `${t("r_min")} · ${nf(lo[1])} · ${when(lo[0])}` }], ...(m.kind === "battery" || m.kind === "humidity" ? { min: 0, max: 100 } : {}) }),
           prevPts.length > 1 ? SHV.leg([[`rgb(${rgb})`, t("r_this")], [`rgb(${GREY})`, prevName]]) : null),
       ];
-      if (daily && daily.length > 1) out.push(SHV.box(t("r_days"), SHV.bars({ cats: daily, fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(v) })));
+      if (daily && daily.length > 1) out.push(SHV.box(t("r_days"), SHV.bars({ cats: daily, fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: 1 }).format(v) }), dailyLeg));
+      if (periods) out.push(periods);
+      if (rangeDays) out.push(rangeDays);
+      if (dist) out.push(dist);
       if (typical) out.push(SHV.box(t("r_day"), SHV.bars({ cats: typical.map((v, hh) => ({ l: String(hh), v: v * scale, rgb, tip: `${hourL(hh)} · ${nf(v)}` })), fmt: (v) => new Intl.NumberFormat(fl, { maximumFractionDigits: dd + 1 }).format(v) })));
       out.push(SHV.box(t("r_sum"), SHV.stats([
-        { l: t("r_min"), v: nf(lo[1]), s: when(lo[0]), c: rgb }, { l: t("r_max"), v: nf(hi[1]), s: when(hi[0]), c: rgb }, { l: t("r_avg"), v: nf(avg) },
+        { l: t("r_min"), v: nf(lo[1]), s: when(lo[0]), c: rgb }, { l: t("r_max"), v: nf(hi[1]), s: when(hi[0]), c: rgb }, { l: t("r_avg"), v: nf(avg), s: prevAvg === null ? "" : `${prevName}: ${nf(prevAvg)}` },
         { l: t("r_chg"), v: `${chg > 0 ? "+" : chg < 0 ? "−" : ""}${nf(Math.abs(chg))}` }, ...extra,
       ])));
       return out;
