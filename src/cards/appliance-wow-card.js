@@ -741,7 +741,7 @@ ${ART_CSS}`;
       let phase = "";
       if (run) phase = kind === "oven" ? (curT !== null && setT !== null ? curT < setT - 8 : p === "heat") ? "oheat" : "hold" : p === "heat" || DOING.includes(p) || p === "pause" ? p : kind === "dryer" ? "dry" : "wash";
       return {
-        r, p, run, phase, left, total, curT, setT, err: err || !!msg, msg, fin, finAt: fin ? Date.parse(S(fin).last_changed) || now : 0, by, odd: !!by && !wordOf(S(by).state, kind), txt: by ? fmt(by) : fmt(id), src: r.say.find((x) => said.includes(x)) || main || id,
+        r, p, run, phase, left, total, curT, setT, err: err || !!msg, msg, fin, finAt: fin ? Date.parse(S(fin).last_changed) || now : 0, by, odd: !!by && !wordOf(S(by).state, kind), txt: by ? fmt(by) : fmt(id), src: (kind === "oven" && r.oven) || r.say.find((x) => said.includes(x)) || main || id,
         off: p === "off" || S(main || id)?.state === "off", gone: S(id).state === "unavailable", since: Date.parse(S(r.oven || main || id)?.last_changed) || now, door: S(r.door)?.state === "on",
         prog: [more(r.prog, ""), more(r.temp, "°"), more(r.spin, " rpm")].filter(Boolean).join(" · "), dries: !!r.dries || r.say.some((x) => wordOf(S(x)?.state, kind) === "dry"),
         low: [...new Set(r.more.filter(([, x]) => /^(on|present|low|empty|true)$/i.test(S(x)?.state)).map(([k]) => k))],
@@ -749,7 +749,7 @@ ${ART_CSS}`;
       };
     }
     /* A word of the appliance as watts, so its cycles are found as the plug's are. */
-    _asW(s, prev) { const w = wordOf(s, this._kind); return w === null && !gone({ state: s }) ? prev : w === null || ["off", "ready", "done", "on"].includes(w) ? 0 : w === "dry" ? DRYING : 100; }
+    _asW(s, prev) { const w = wordOf(s, this._kind); if (w === "on" && this._kind === "oven") return 100; /* an oven that is on is in use */ return w === null && !gone({ state: s }) ? prev : w === null || ["off", "ready", "done", "on"].includes(w) ? 0 : w === "dry" ? DRYING : 100; }
     _driedOwn(r, pts) { return this._kind === "washer" && pts.some((p) => p.v === DRYING && p.t >= r.s && p.t < r.e); }
     _endMs() { return this._now ? 2 * MIN : END[this._kind] * MIN; }
     /* The plug's energy and cost during a cycle told by the appliance. */

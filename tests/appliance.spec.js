@@ -311,6 +311,16 @@ test.describe("appliance with its own integration", () => {
     await expect(card(page).locator(".big")).toHaveText("Off");
   });
 
+  // SmartThinQ's oven names no phase: only whether it is on.
+  for (const [what, id] of [["its oven sensor", "binary_sensor.oven_oven_state"], ["its main sensor alone", "sensor.oven"]]) test(`an oven that only says on or off tells its uses too, from ${what}`, async ({ page }) => {
+    const D = 1440, hist = { [id]: [[30 * D, "off"], ...[5, 3, 1].flatMap((d) => [[d * D + 45, "on"], [d * D, "off"]])].map(([ago, s]) => ({ lu: (NOW - ago * 60e3) / 1000, s })) };
+    const { b_oven_state, ...rest } = OVEN, off = { ...rest, "": ["off"], ...(id === "sensor.oven" ? {} : { b_oven_state: ["off", ...b_oven_state.slice(2)] }) };
+    await own(page, "oven", off, { hist });
+    await expect(card(page).locator(".sm")).toHaveText("Last time: yesterday 12:00 · 45 min");
+    await expect(card(page).locator(".ft")).toHaveText("This month: 3 times");
+    expect(await checkSheet(page, "appliance-wow-card", { name: "appliance-oven", charts: 2 })).toContain("it ran 3 times");
+  });
+
   test("a plug next to it adds the watts; when the integration goes away, the plug carries on alone", async ({ page }) => {
     await own(page, "washer", { ...LAUNDRY, _run_state: ["Washing"], _remaining_time: ["0:30:00"] }, { plug: "1240" });
     await expect(card(page).locator(".ft")).toContainText("1,240 W now");
