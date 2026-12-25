@@ -64,7 +64,7 @@
 | <img src="docs/images/safety.gif" width="200"> | [`safety-wow-card`](#safety-wow-card) | Smoke, CO and gas detectors: all calm at a glance; when one goes off, what, where, what to do and a call in one tap |
 | <img src="docs/images/water.gif" width="200"> | [`water-wow-card`](#water-wow-card) | Leak sensors and the main valve: all dry at a glance; on a leak, where, and closing the water in one tap |
 | <img src="docs/images/meter.gif" width="200"> | [`meter-wow-card`](#meter-wow-card) | Water and gas meters: water running at the real flow, today's litres and cost, and a warning when it ran all night |
-| <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven with just a smart plug: the drum turns, how long is left, what it cost, and a nudge when the laundry is still inside |
+| <img src="docs/images/appliance.gif" width="200"> | [`appliance-wow-card`](#appliance-wow-card) | Washing machine, dryer, dishwasher or oven, drawn in 3D in your colour and working as yours does: how long is left, what it cost, and a nudge when the laundry is still inside. With a smart plug or its own integration |
 | <img src="docs/images/air.gif" width="200"> | [`air-wow-card`](#air-wow-card) | Air quality: a room that breathes (specks for particles, haze for CO₂) and plain advice, «Open the window for 10 min» or «Keep the windows closed» |
 | <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
 | <img src="docs/images/ev.gif" width="200"> | [`ev-wow-card`](#ev-wow-card) | Your electric car from its battery alone: your car drawn in its own colour, energy running down the cable green from the sun or amber from the grid, when it will be full, what each charge cost and what you saved against petrol |
@@ -556,16 +556,17 @@ type: custom:meter-wow-card
 
 ### appliance-wow-card
 
-Your washing machine, dryer, dishwasher or oven, with nothing more than the smart plug it is on. The card reads the plug's power and learns the appliance's cycles from the last 30 days of its history, so it knows them from the first day.
+Your washing machine, dryer, dishwasher or oven, drawn in 3D in its own colour, with nothing more than the smart plug it is on, or with its own integration. With a plug, the card reads the plug's power and learns the appliance's cycles from the last 30 days of its history, so it knows them from the first day.
 
-- **While it runs:** the drawing works as the appliance does (the drum turns and the water sloshes, it glows while heating, spins fast at the end), with what it is doing («Heating the water», «Washing», «Spinning»), how long is left and when it will finish («45 min · Done at about 12:45»), and the power, energy and cost so far.
+- **While it runs:** the drawing works as the appliance does (the drum turns the laundry in the water and spins fast at the end, the dishwasher sprays the plates behind its door, the oven glows), with what it is doing («Heating the water», «Washing», «Spinning»), how long is left and when it will finish («45 min · Done at about 12:45»), and the power, energy and cost so far.
 - **How long is left:** the usual length of its last cycles; once the last heavy block of a cycle starts (the final spin, the drying), what usually follows it, so the estimate tightens at the end. With no past cycle yet, it says how long it has been on.
 - **Done:** a tick and «Done!», with when it finished and how long it took.
 - **Washer-dryers:** it tells the drying from the plug's power alone (a long, steady heating block after the spin), shows «Drying» with warm air in the drum, then «Cooling down» while the drum turns slowly to keep the laundry from creasing. A name like «Washer dryer» or «Lavadora-secadora» is detected as a washing machine.
 - **The laundry still inside:** if a washing machine or dryer stays on standby 30 minutes after the end, it says so in amber («The laundry has been waiting for 1 h 05 min»); after a washer-dryer has dried, the nudge is about creases, not damp. Switching it off, or a door sensor opening, clears it.
 - **At rest:** the last cycle, and this month's cycles, energy and cost. With a time-of-use tariff in the WOW Cards settings, when its usual cycle is cheaper («Cheaper from 00:00: €0.07 instead of €0.20»).
 - **The plug switched off:** it says so, with a button to turn it on.
-- **Appliances with their own integration** (Home Connect, LG ThinQ, SmartThings, Miele…): pick its status sensor instead; the card shows its state and the time left from the end time or remaining time sensor on the same device.
+- **Appliances with their own integration** (LG ThinQ, Home Connect, SmartThings, Miele…): pick any of its entities and the card finds the rest on its device: the programme, the phase in whatever language it comes, the time left (it keeps counting between two readings), errors with their text, and the salt, rinse aid, detergent or softener to refill. The dishwasher's door opens on the card when it opens at home, and the oven shows its temperature on the way to the one you chose, with a warning after three hours on.
+- **Both together:** add its plug as `power_entity` for the energy and cost; if the integration stops answering, the card carries on with the plug alone.
 
 ```yaml
 type: custom:appliance-wow-card
@@ -574,9 +575,11 @@ entity: sensor.washing_machine_plug_power
 
 | Option | Default | Description |
 |---|---|---|
-| `entity` | required | The plug's power sensor (W), or the appliance's status sensor |
+| `entity` | required | The plug's power sensor (W), or any entity of the appliance's own integration |
+| `power_entity` | none | The power of its plug (W), next to its own integration: energy, cost and a fallback |
+| `color` | white; steel for the dishwasher, black for the oven | Its colour, chosen from the editor's dots, or a CSS colour such as `"#1d1f24"` or `white` |
 | `kind` | `auto` | `auto` (from its name), `washer`, `dryer`, `dishwasher`, `oven` |
-| `door_entity` | none | A door sensor: opening it after the end clears the nudge |
+| `door_entity` | the appliance's own | A door sensor: opening it after the end clears the nudge |
 | `price` | the shared one | Price per kWh, instead of the one in the WOW Cards settings |
 | `name` | Washing machine, Dryer… | Title |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 3), `wide` (12 × 2), `full` (everything, as tall as it needs); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |

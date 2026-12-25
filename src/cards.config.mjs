@@ -215,7 +215,7 @@ export const CARDS = [
     file: "appliance-wow-card.js",
     tags: ["appliance-wow-card", "appliance-wow-editor"],
     deps: ["layout", "sheet", "tariff", "core"],
-    cards: [{ type: "appliance-wow-card", name: "Appliance WOW Card", description: "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With just a smart plug." }],
+    cards: [{ type: "appliance-wow-card", name: "Appliance WOW Card", description: "Washing machine, dryer, dishwasher or oven: how long is left, what it costs, and a nudge when the laundry is still inside. With a smart plug or its own integration." }],
   },
   {
     id: "air",
