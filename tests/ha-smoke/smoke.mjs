@@ -148,6 +148,8 @@ const appliances = { title: "Appliances", path: "appliances", type: "sections", 
     { type: "custom:safety-wow-card", layout: "row" },
     { type: "custom:water-wow-card", layout: "row" },
     { type: "custom:appliance-wow-card", entity: "sensor.washing_machine_plug_power", layout: "compact" },
+    // An appliance that tells its phase in words, with the plug next to it for the energy.
+    { type: "custom:appliance-wow-card", entity: "sensor.washer_status", power_entity: "sensor.washing_machine_plug_power", color: "#1d1f24", layout: "full" },
     { type: "custom:safety-wow-card", layout: "compact" },
     { type: "custom:meter-wow-card", layout: "wide" },
     { type: "custom:water-wow-card", grid_options: { columns: 12, rows: 2 } },

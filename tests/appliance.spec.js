@@ -210,3 +210,156 @@ test.describe("appliance fullscreen view", () => {
     await expect(page.locator("wow-sheet")).toHaveCount(0);
   });
 });
+
+/*
+ * An appliance with its own integration and no plug. The names are the ones SmartThinQ gives; the words
+ * come in the language of the account. e: { suffix: [state, minutes since it changed, class, unit] }, "b_" for binary sensors.
+ */
+const own = (page, dev, e, { config = {}, plug = null, past = [], hist = {} } = {}) => page.evaluate(({ dev, e, config, plug, past, hist, NOW }) => {
+  const base = window.__hass, iso = (t) => new Date(t).toISOString(), states = {}, entities = {};
+  const add = (id, [state, ago = 0, device_class, unit_of_measurement], device_id) => {
+    states[id] = { entity_id: id, state, attributes: { friendly_name: id, ...(device_class ? { device_class } : {}), ...(unit_of_measurement ? { unit_of_measurement } : {}) }, last_changed: iso(NOW - ago * 60e3), last_updated: iso(NOW - ago * 60e3) };
+    entities[id] = { entity_id: id, device_id };
+  };
+  for (const [k, v] of Object.entries(e)) add(k.startsWith("b_") ? `binary_sensor.${dev}${k.slice(1)}` : `sensor.${dev}${k}`, v, "own");
+  if (plug) add("sensor.plug_power", [plug, 0, "power", "W"], "plug");
+  // Finished cycles, as the words the appliance said: [[minutes ago, word], …]
+  const h = { ...hist, [`sensor.${dev}_run_state`]: past.map(([ago, s]) => ({ lu: (NOW - ago * 60e3) / 1000, s })) };
+  window.__card.hass = { ...base, states, entities, devices: { own: { id: "own", name: dev } }, callWS: async (m) => (m.type === "history/history_during_period" ? h : base.callWS(m)) };
+  window.__card.setConfig({ entity: `sensor.${dev}`, ...(plug ? { power_entity: "sensor.plug_power" } : {}), ...config });
+}, { dev, e, config, plug, past, hist, NOW });
+const LAUNDRY = { "": ["on"], _current_course: ["Mixed"], _run_state: ["-"], _spin_speed: ["1200"], _water_temp: ["40"], _dry_level: ["-"], _error_message: ["-"], _remaining_time: ["0:00:00"], b_wash_completed: ["off"], b_error_state: ["off", 0, "problem"], b_door_lock: ["off", 0, "lock"], b_detergent_low: ["off"] };
+const DISHES = { "": ["on"], _current_course: ["Eco"], _run_state: ["-"], _process_state: ["-"], _remaining_time: ["0:00:00"], b_wash_completed: ["off"], b_door_open: ["off", 600, "opening"], b_rinse_refill: ["off"], b_salt_refill: ["off"] };
+const OVEN = { "": ["on", 20], _oven_lower_mode: ["Convection"], _oven_lower_target_temperature: ["200", 0, "temperature", "°C"], _oven_lower_current_temperature: ["140", 0, "temperature", "°C"], b_oven_state: ["on", 20], b_cooktop_state: ["off"] };
+
+test.describe("appliance with its own integration", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+  });
+  const has = (page, cls) => expect(card(page).locator("ha-card")).toHaveClass(new RegExp(`(^| )${cls}( |$)`));
+
+  test("switched on is not washing: it waits until the appliance names a phase", async ({ page }) => {
+    await own(page, "washer", LAUNDRY);
+    await has(page, "s-idle");
+    await expect(card(page).locator(".big")).toHaveText("On, ready");
+  });
+
+  test("the time left counts on from the moment it was said", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Washing"], _remaining_time: ["1:25:00", 4] });
+    await expect(card(page).locator(".big")).toHaveText("1 h 21 min");
+    await expect(card(page).locator(".sm")).toHaveText("Done at about 13:21");
+    await expect(card(page).locator(".prog")).toHaveText("Mixed · 40° · 1200 rpm");
+    await expect(card(page).locator(".lab .now")).toHaveText("Wash");
+    await expect(card(page).locator(".lcd span")).toHaveText("1:21");
+  });
+
+  for (const [word, ph, chip] of [["Centrifugando", "spin", "Spinning"], ["Aclarado", "rinse", "Rinsing"], ["Trocknen", "dry", "Drying"], ["Spülen", "rinse", "Rinsing"], ["漂洗", "rinse", "Rinsing"], ["Verwarmen", "heat", "Heating the water"], ["Running", "wash", "Washing"]]) {
+    test(`it understands «${word}»`, async ({ page }) => {
+      await own(page, "washer", { ...LAUNDRY, _run_state: [word], _remaining_time: ["0:30:00"] });
+      await expect(card(page).locator(".chip")).toHaveText(chip);
+      await has(page, `ph-${ph}`);
+    });
+  }
+
+  test("a phase it has no word for is shown as the appliance says it", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Detecting"], _remaining_time: ["0:30:00"] });
+    await expect(card(page).locator(".chip")).toHaveText("Detecting");
+    await has(page, "s-run");
+  });
+
+  test("an error stops it and says which one", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Error"], _error_message: ["Water supply"], b_error_state: ["on", 0, "problem"] });
+    await has(page, "s-err");
+    await expect(card(page).locator(".note b")).toHaveText("Error: Water supply");
+  });
+
+  test("the laundry waits since the end; switching the machine off ends the wait", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, b_wash_completed: ["on", 95] });
+    await has(page, "s-wait");
+    await expect(card(page).locator(".note b")).toHaveText("The laundry has been waiting for 1 h 35 min");
+    await own(page, "washer", { ...LAUNDRY, "": ["off"], b_wash_completed: ["on", 95] });
+    await has(page, "s-idle");
+    await expect(card(page).locator(".note")).toBeHidden();
+  });
+
+  test("it only says the laundry is dry when it dried it", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, b_wash_completed: ["on", 95] }, { past: [[240, "Washing"], [140, "Drying"], [95, "-"]] });
+    await expect(card(page).locator(".note b")).toHaveText("The dry laundry has been waiting for 1 h 35 min");
+    await expect(card(page).locator(".sm")).toHaveText("Finished at 10:25 · took 2 h 25 min");
+  });
+
+  test("the dishwasher opens with its door, and asks for salt and rinse aid once it is not washing", async ({ page }) => {
+    await own(page, "dishwasher", { ...DISHES, b_door_open: ["on", 1, "opening"] });
+    await has(page, "dopen");
+    await own(page, "dishwasher", { ...DISHES, b_salt_refill: ["on"], b_rinse_refill: ["on"] });
+    await expect(card(page).locator(".note b")).toHaveText("Running low: rinse aid, salt");
+    await has(page, "low");
+    await own(page, "dishwasher", { ...DISHES, _run_state: ["Washing"], _remaining_time: ["1:00:00"], b_salt_refill: ["on"] });
+    await expect(card(page).locator(".note")).toBeHidden();
+  });
+
+  test("the oven: on its way to the temperature, at it, and on for too long", async ({ page }) => {
+    await own(page, "oven", OVEN);
+    await expect(card(page).locator(".big")).toHaveText("140°");
+    await expect(card(page).locator(".sm")).toHaveText("On its way to 200°");
+    await has(page, "ph-oheat");
+    await own(page, "oven", { ...OVEN, _oven_lower_current_temperature: ["198", 0, "temperature", "°C"], b_oven_state: ["on", 200] });
+    await has(page, "ph-hold");
+    await expect(card(page).locator(".note b")).toHaveText("It has been on for 3 h 20 min");
+    await own(page, "oven", { ...OVEN, "": ["off"], b_oven_state: ["off"], _oven_lower_current_temperature: ["unknown"], _oven_lower_target_temperature: ["unknown"] });
+    await expect(card(page).locator(".big")).toHaveText("Off");
+  });
+
+  test("a plug next to it adds the watts; when the integration goes away, the plug carries on alone", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Washing"], _remaining_time: ["0:30:00"] }, { plug: "1240" });
+    await expect(card(page).locator(".ft")).toContainText("1,240 W now");
+    const away = Object.fromEntries(Object.entries(LAUNDRY).map(([k, v]) => [k, ["unavailable", ...v.slice(1)]]));
+    await own(page, "washer", away, { plug: "1240" });
+    await has(page, "s-run");
+    await expect(card(page).locator(".ft")).toContainText("1,240 W now");
+  });
+
+  test("the plug goes away: the appliance's own words are enough", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Washing"], _remaining_time: ["0:30:00"] }, { plug: "unavailable" });
+    await expect(card(page).locator(".big")).toHaveText("30 min");
+    await expect(card(page).locator(".ft")).not.toContainText("W now");
+  });
+
+  test("the colour chosen paints it; one that is not a colour is ignored", async ({ page }) => {
+    const ink = () => card(page).locator("ha-card").evaluate((x) => x.style.getPropertyValue("--paint"));
+    await own(page, "washer", LAUNDRY, { config: { color: "#1d1f24" } });
+    expect(await ink()).toBe("#1d1f24");
+    await own(page, "washer", LAUNDRY, { config: { color: "red;} *{display:none" } });
+    expect(await ink()).toBe("#eceef0");
+  });
+
+  for (const theme of ["dark", "light"]) test(`without a plug the view tells its cycles, with no energy (${theme})`, async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en", theme });
+    const D = 1440, past = [9, 6, 4, 2, 1].flatMap((d) => [[d * D + 90, "Washing"], [d * D + 60, "unavailable"], [d * D + 55, "Washing"], [d * D + 20, "Spinning"], [d * D, "-"]]);
+    await own(page, "washer", LAUNDRY, { past });
+    const text = await checkSheet(page, "appliance-wow-card", { name: "appliance-own", theme, charts: 2 });
+    expect(text).toContain("it ran 5 times."); // the short loss of connection does not split a cycle
+    expect(text).toContain("1 h 30 min");
+    expect(text).not.toContain("kWh");
+  });
+
+  test("the editor picks the appliance and its colour by eye", async ({ page }) => {
+    await page.evaluate(() => {
+      const e = document.createElement("appliance-wow-editor");
+      window.__cfg = [];
+      e.addEventListener("config-changed", (x) => window.__cfg.push(x.detail.config));
+      e.setConfig({ type: "custom:appliance-wow-card", entity: "sensor.washer" });
+      e.hass = window.__hass;
+      document.body.append(e);
+    });
+    const look = page.locator("appliance-wow-look");
+    await look.locator(".kind").nth(3).click();
+    await look.getByRole("button", { name: "Black" }).click(); // the usual colour of an oven: nothing to save
+    await look.getByRole("button", { name: "Red" }).click();
+    const cfg = await page.evaluate(() => window.__cfg);
+    expect(cfg[0]).toMatchObject({ kind: "oven" });
+    expect(cfg[1].color).toBeUndefined();
+    expect(cfg.at(-1)).toMatchObject({ kind: "oven", color: "#9f1f2a" });
+  });
+});

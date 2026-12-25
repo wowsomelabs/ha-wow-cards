@@ -375,6 +375,9 @@ template:
         device_class: temperature
         state_class: measurement
         state: "4.2"
+      - name: Washer status
+        unique_id: wow_lab_washer_status
+        state: "Rinsing"
       - name: Freezer temperature
         unique_id: wow_lab_freezer_temperature
         unit_of_measurement: "°C"
