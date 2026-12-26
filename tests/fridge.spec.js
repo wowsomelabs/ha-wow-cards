@@ -174,6 +174,22 @@ test("today's energy, and a word when it is clearly more than usual", async ({ p
   await expect(card(page).locator(".note")).toContainText("Using 50 % more than usual today");
 });
 
+test("what today has cost, with the price of each hour, also when the price arrives later", async ({ page }) => {
+  await fridge(page, { config: { energy_entity: "sensor.plug_energy" }, stat: "0.04" });
+  await expect(card(page).locator(".sm")).toContainText("0.8 kWh today");
+  await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+  // 21 whole hours: 8 off-peak, 6 standard and 7 peak
+  await expect(card(page).locator(".sm")).toContainText("0.8 kWh · €0.16 today");
+});
+
+test("the energy of 24 hours says its hours, whatever the time and the width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await fridge(page, { config: { energy_entity: "sensor.plug_energy" }, stat: "0.04" });
+  await card(page).click({ position: { x: 20, y: 20 } });
+  const hours = page.locator("wow-sheet .panel svg:has(.bar)").first().locator("text.xl");
+  await expect.poll(async () => (await hours.allTextContents()).filter(Boolean)).toEqual(["0h", "6h", "12h", "18h"]);
+});
+
 test("controls: taps on a temperature go as one change, inside the range, and a failure is told", async ({ page }) => {
   await fridge(page);
   await card(page).click();

@@ -457,12 +457,16 @@ ${ART_CSS}`;
       this._io.observe(this);
       this._onVis = () => this._pause();
       document.addEventListener("visibilitychange", this._onVis);
+      // The price of the home may arrive, or change, after the card.
+      let px = JSON.stringify(WS.home?.price);
+      this._offWS = WS.on(() => { const p = JSON.stringify(WS.home?.price); if (p !== px) { px = p; this._useAt = 0; this._usage(); } });
       this._tick = setInterval(() => { if (this._visible && !document.hidden) { this._update(); this._usage(); } }, MIN / 2); // how long the door has been open
     }
     disconnectedCallback() {
       this._io?.disconnect();
       document.removeEventListener("visibilitychange", this._onVis);
       clearInterval(this._tick);
+      this._offWS?.();
       clearTimeout(this._shutT);
       if (this._ctl) this._ctl.flush();
     }
@@ -515,26 +519,41 @@ ${ART_CSS}`;
     /* Energy in kWh for each hour, from the meter or, without one, the mean power. */
     _hours(m, t0, t1) { return WC.hours(this._hass, m.energy, m.power, t0, t1); }
 
-    /* Every ten minutes: today's energy against the same hours of the last days, and thermometers that stay too warm. */
+    /* «0.9 kWh · €0.07 today». */
+    _today({ today, cost }) {
+      if (today === undefined) return "";
+      const e = `${this._nf(today, 1)} kWh`;
+      // energy and money stay on the same line
+      return this._t("today", { e: (cost >= 0.005 ? `${e} · ${WC.fmt(this._hass, this._config, this._lg).money(cost)}` : e).replace(/ /g, "\u00a0") });
+    }
+
+    /* Every ten minutes: today's energy, what it cost, how it compares with the same hours of the last days, and thermometers that stay too warm. */
     async _usage() {
       const m = this._visible && this._card && Date.now() - (this._useAt || 0) > 10 * MIN ? this._model() : null;
       if (!m) return;
       const now = Date.now(), d0 = SHV.day(now), hr = Math.floor((now - d0) / HR);
       this._useAt = now;
+      const turn = (this._turn = (this._turn || 0) + 1);
       const warm = [[m.tf, 8, "fridge"], [m.tz, -12, "freezer"]].filter(([x]) => x.real && x.v !== null);
       const out = { hot: [] };
       try {
         if (m.energy || m.power) {
-          const days = new Map();
+          const days = new Map(), today = [];
           for (const x of await this._hours(m, d0 - 14 * DAY, now)) {
             const d = SHV.day(x.t);
             if ((x.t - d) / HR >= hr) continue; // the same hours of every day
             const o = days.get(d) || { e: 0, n: 0 };
             o.e += x.e; o.n++; days.set(d, o);
+            if (d === d0) today.push(x);
           }
           const td = days.get(d0);
           days.delete(d0);
-          if (td || hr === 0) out.today = (td?.e || 0) + (m.watts !== null ? (m.watts / 1e3) * ((now - d0) / HR - hr) : 0);
+          if (td || hr === 0) {
+            const a = d0 + hr * HR; // the hour still running, at the power of now
+            if (m.watts > 0 && now > a) today.push({ a, b: now, e: ((m.watts / 1e3) * (now - a)) / HR });
+            const R = WC.sum(today, await WC.price(this._hass, this._config, d0, now));
+            out.today = R.e; out.cost = R.cost;
+          }
           const past = [...days.values()].filter((x) => x.n >= hr * 0.8).map((x) => x.e).sort((a, b) => a - b), usual = past[past.length >> 1];
           if (td && hr >= 6 && past.length >= 5 && usual > 0.1 && td.e / usual >= 1.35) out.more = td.e / usual - 1;
         }
@@ -546,6 +565,7 @@ ${ART_CSS}`;
           }
         }
       } catch (e) { return; /* no history right now: it is asked again in ten minutes */ }
+      if (turn !== this._turn) return; // asked again meanwhile
       this._use = out; this._key = null;
       this._update();
     }
@@ -613,7 +633,7 @@ ${ART_CSS}`;
       const known = [m.tf, m.tz].filter((x) => x.v !== null);
       E.kind.textContent = m.off || !known.length ? "" : t(known.every((x) => x.real) ? "measured" : known.some((x) => x.real) ? (m.tf.real ? "fridge" : "freezer") : "set");
       if (known.some((x) => x.real) && !known.every((x) => x.real)) E.kind.textContent += `: ${t("measured").toLowerCase()}`;
-      E.use.textContent = m.off ? "" : [m.watts !== null && t("now_w", { w: `${this._nf(m.watts)} W` }), use.today !== undefined && t("today", { e: `${this._nf(use.today, 1)} kWh` })].filter(Boolean).join(" · ");
+      E.use.textContent = m.off ? "" : [m.watts !== null && t("now_w", { w: `${this._nf(m.watts)} W` }), this._today(use)].filter(Boolean).join(" · ");
       this._look = { m, rgb, dark, chip, adv };
       // Behind a closed door there is nothing to draw: the inside goes once it has closed.
       this._draw(card, this._a, `f-${L}${note ? " noted" : ""}`);
@@ -656,7 +676,7 @@ ${ART_CSS}`;
       const h = this._hass, c = this._config, E = this._e, m = this._model(), l = this._look, use = this._use || {};
       return {
         name: E.tt.textContent, sub: l?.adv || "", rgb: l?.rgb || GREY, light: !isDark(h, c), big: m ? this._deg(m.tf.id ? m.tf.v : m.tz.v) : "—", unit: "",
-        chips: m ? [m.tz.id && m.tf.id && [`${this._t("freezer")} ${this._deg(m.tz.v)}`, "", BLUE], m.watts !== null && [this._t("now_w", { w: `${this._nf(m.watts)} W` }), "c"], use.today !== undefined && [this._t("today", { e: `${this._nf(use.today, 1)} kWh` }), "c"]] : [],
+        chips: m ? [m.tz.id && m.tf.id && [`${this._t("freezer")} ${this._deg(m.tz.v)}`, "", BLUE], m.watts !== null && [this._t("now_w", { w: `${this._nf(m.watts)} W` }), "c"], use.today !== undefined && [this._today(use), "c"]] : [],
         ranges: ["24h", "7d", "30d"], range: "24h", entity: c.entity, art: m ? () => this._art() : null, build: (k, t0, t1) => this._sheetBuild(k, t0, t1),
       };
     }
