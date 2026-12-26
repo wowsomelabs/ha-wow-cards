@@ -238,7 +238,13 @@ ${WP.CSS}`;
       this._build();
       if (this._hass) this._update();
     }
-    set hass(h) { WS.hass(h); this._hass = h; if (this._card) this._update(); }
+    set hass(h) { WS.hass(h); const was = this._hass; this._hass = h; if (this._card && (!was || !this._drawn || this._mine(was, h))) this._update(); }
+    /* Whether something of the robot changed; and once a minute, for what counts time. */
+    _mine(a, b) {
+      const min = Math.floor(Date.now() / MIN), c = this._config;
+      if (min !== this._min || !this._found || a.entities !== b.entities || a.devices !== b.devices || a.themes !== b.themes || a.locale !== b.locale || a.language !== b.language || a.user !== b.user) { this._min = min; return true; }
+      return [c.entity, c.map_entity, ...this._found.ids].some((id) => a.states[id] !== b.states[id]);
+    }
     getCardSize() { return SIZE[this._config?.layout]?.[1] || 6; }
     getGridOptions() { const s = SIZE[this._config?.layout]; return { columns: s?.[0] || 12, rows: s?.[1] || "auto", min_columns: 3, min_rows: 1 }; }
     connectedCallback() {
@@ -257,7 +263,7 @@ ${WP.CSS}`;
       const ents = h.entities || {}, n = Object.keys(h.states).length;
       if (this._found?.ents !== ents || this._found.n !== n) {
         const dev = ents[id]?.device_id, ids = dev ? Object.values(ents).filter((e) => e.device_id === dev && e.entity_id && !e.disabled_by && h.states[e.entity_id]).map((e) => e.entity_id).sort() : [];
-        this._found = { ents, n, dev, r: roles(h, ids), d: h.devices?.[dev] };
+        this._found = { ents, n, dev, ids, r: roles(h, ids), d: h.devices?.[dev] };
       }
       const { r, d, dev } = this._found, S = (x) => (x ? h.states[x] : null), V = (x) => (gone(S(x)) ? null : S(x).state), at = st.attributes || {};
       const ph = phase(st, at.vacuum_state || V(r.state) || at.status), work = WORK.includes(ph);

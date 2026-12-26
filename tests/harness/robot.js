@@ -2,7 +2,7 @@
  * A robot vacuum with an invented home, as the Dreame integration tells it, for the tests of the vacuum card.
  * Runs in the page: put(o) gives it to window.__card.
  *   s: states to change; at: attributes to change, by entity; ago: minutes since they changed;
- *   config; map: false for no map; img: false for a map with no image; plain: a robot with only its vacuum entity;
+ *   config; map: false for no map; img: false for a map with no image, "grey" for one with no colours; plain: a robot with only its vacuum entity;
  *   phones: names of phones with the app; admin: false for a regular user; store: what the home has saved
  */
 export const robot = (page, o = {}) => page.evaluate(({ s = {}, at = {}, ago = {}, config = {}, map = true, img = true, plain = false, phones = [], admin = true, store = null, fail = false }) => {
@@ -38,13 +38,16 @@ export const robot = (page, o = {}) => page.evaluate(({ s = {}, at = {}, ago = {
   }
   // The image of the map, in four colours with walls, names and a path over it, as the integration paints it.
   const paint = () => {
-    const c = document.createElement("canvas"), x = c.getContext("2d"), col = ["rgb(171,199,248)", "rgb(249,224,125)", "rgb(184,227,255)", "rgb(184,217,141)"], X = (v) => 480 + v * 0.08, Y = (v) => 480 - v * 0.08;
+    const c = document.createElement("canvas"), x = c.getContext("2d"), grey = window.__img === "grey", col = grey ? Array(4).fill("rgb(110,110,110)") : ["rgb(13,64,155)", "rgb(130,107,32)", "rgb(35,109,160)", "rgb(60,110,40)"], X = (v) => 480 + v * 0.08, Y = (v) => 480 - v * 0.08;
     c.width = 1200; c.height = 800;
-    x.fillStyle = "rgb(159,159,159)"; for (const r of Object.values(rooms)) x.fillRect(X(r.x0) - 6, Y(r.y1) - 6, (r.x1 - r.x0) * 0.08 + 12, (r.y1 - r.y0) * 0.08 + 12);
+    x.fillStyle = "rgb(64,64,64)"; for (const r of Object.values(rooms)) x.fillRect(X(r.x0) - 6, Y(r.y1) - 6, (r.x1 - r.x0) * 0.08 + 12, (r.y1 - r.y0) * 0.08 + 12);
     for (const r of Object.values(rooms)) { x.fillStyle = col[r.color_index]; x.fillRect(X(r.x0) + 4, Y(r.y1) + 4, (r.x1 - r.x0) * 0.08 - 8, (r.y1 - r.y0) * 0.08 - 8); }
     x.clearRect(X(-4000) - 6, Y(2000) - 6, 134, 120); // the living room is an L
-    x.fillStyle = "rgb(159,159,159)"; x.fillRect(X(-4000), Y(500) - 2, 128, 6); x.fillRect(X(-2400) - 2, Y(2000), 6, 120);
-    x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(X(-2000), Y(-1500)); x.lineTo(X(800), Y(-1500)); x.lineTo(X(800), Y(1500)); x.stroke();
+    x.fillStyle = "rgb(64,64,64)"; x.fillRect(X(-4000), Y(500) - 2, 128, 6); x.fillRect(X(-2400) - 2, Y(2000), 6, 120);
+    x.fillStyle = "rgba(200,40,40,.5)"; x.fillRect(X(5200), Y(4600), 120, 90); // a zone out of the home
+    if (grey) return new Promise((ok) => c.toBlob(ok));
+    // where it has been, the floor is lighter, with its path in white
+    for (const [w, s] of [[22, "rgba(190,190,190,.45)"], [3, "rgb(200,200,200)"]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); for (let v = -1800; v < 400; v += 300) { x.moveTo(X(-3700), Y(v)); x.lineTo(X(3800), Y(v)); } x.stroke(); }
     x.fillStyle = "#fff"; x.font = "18px sans-serif"; for (const r of Object.values(rooms)) { x.beginPath(); x.arc(X(r.x), Y(r.y), 18, 0, 7); x.fill(); x.fillText(r.name, X(r.x) - 40, Y(r.y) + 38); }
     return new Promise((ok) => c.toBlob(ok));
   };

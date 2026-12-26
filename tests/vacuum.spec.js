@@ -23,6 +23,13 @@ test("the home comes from the robot's map, with the true shape of each room, and
   await expect(card(page).locator(".src")).toBeHidden();
 });
 
+test("a map all in grey gives the shape of the home, with the rooms from their boxes", async ({ page }) => {
+  await robot(page, { img: "grey" });
+  await expect.poll(() => page.evaluate(() => window.__card._home?.q)).toBe(2);
+  const at = (x, y) => page.evaluate(([x, y]) => { const H = window.__card._home; return H.g[Math.floor((H.oy - y) / H.cell) * H.w + Math.floor((x - H.ox) / H.cell)]; }, [x, y]);
+  expect([await at(-3500, 1500), await at(-3000, -1500), await at(2500, -1000), await at(5500, 2300)]).toEqual([0, 1, 2, 5]);
+});
+
 test("without the map, the saved copy; an empty map never replaces it", async ({ page }) => {
   await robot(page);
   await expect.poll(() => page.evaluate(() => Object.values(window.__store)[0]?.q)).toBe(2);

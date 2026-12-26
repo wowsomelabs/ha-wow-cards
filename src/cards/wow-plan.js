@@ -16,7 +16,7 @@
  * The drawing is a few still canvases stacked in 3D: only the robot moves, and only by transform.
  */
 (() => {
-  const CELL = 100;
+  const CELL = 100, rad = Math.PI / 180;
   const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const nums = (l) => Array.isArray(l) && l.length > 3 && l.every((v) => num(v) !== null);
@@ -85,76 +85,112 @@
   };
 
   /*
-   * The image paints each room in one of a few colours, so that two that touch never share one, with
-   * textures and carpets that darken it. The hue is what tells a room: of the hues inside its box, the
-   * room's is the one that reaches its four sides.
+   * The image paints each room in one of a few colours, or all of them in grey when the robot has not told
+   * them apart yet, with walls in another grey, and names, icons, paths and zones on top. What survives all
+   * of that is the hue: cleaned floor is the same colour with white in it. Of each cell we keep whether it is
+   * floor or wall and its hue; the boxes of the rooms say which room each hue is, and the cells in doubt go to
+   * the room next to them, walking on the floor.
    */
   const decode = (a, img) => {
     const rs = roomsOf(a), H = rs.length ? frame(a, rs) : null, c = a.calibration_points;
     if (!H || !Array.isArray(c) || c.length < 3) return null;
-    const [p, q, r] = c, V = (k) => [k.vacuum.x, k.vacuum.y, k.map.x, k.map.y], [P, Q, R] = [V(p), V(q), V(r)];
-    const det = (Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1]);
+    const [P, Q, R] = c.map((k) => [k.vacuum.x, k.vacuum.y, k.map.x, k.map.y]), det = (Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1]);
     if (!det) return null;
     const lin = (i) => { const u = Q[i] - P[i], v = R[i] - P[i], m = (u * (R[1] - P[1]) - v * (Q[1] - P[1])) / det, n = (v * (Q[0] - P[0]) - u * (R[0] - P[0])) / det; return (x, y) => P[i] + m * (x - P[0]) + n * (y - P[1]); };
-    const X = lin(2), Y = lin(3), { w, h } = H, hue = new Int32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const mx = H.ox + (x + 0.5) * CELL, my = H.oy - (y + 0.5) * CELL, i = (Math.round(Y(mx, my)) * img.width + Math.round(X(mx, my))) * 4, d = img.data;
-      if (i < 0 || i >= d.length || X(mx, my) < 0 || X(mx, my) >= img.width || d[i + 3] < 200) continue;
-      const m = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
-      if (m > 40 && m - lo > m * 0.09) hue[y * w + x] = 1 + Math.round((d[i] / m) * 12) * 169 + Math.round((d[i + 1] / m) * 12) * 13 + Math.round((d[i + 2] / m) * 12); // greys are walls and paths
-    }
-    const B = rs.map((r) => cellsOf(H, r)), mine = B.map(([x0, y0, x1, y1]) => {
-      const S = new Map();
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-        const k = hue[y * w + x];
-        if (!k) continue;
-        const o = S.get(k) || { n: 0, x0: x, x1: x, y0: y, y1: y };
-        o.n++; o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); S.set(k, o);
+    const X = lin(2), Y = lin(3), { w, h, g } = H, N = w * h, d = img.data, W = img.width, at = (x, y) => (x < 0 || y < 0 || x >= W || y >= img.height ? -1 : (y * W + x) * 4);
+    // The wall's grey: the one that touches the nothing around the home.
+    const edge = new Uint32Array(256);
+    for (let y = 1; y < img.height - 1; y++) for (let x = 1; x < W - 1; x++) { const k = at(x, y); if (d[k + 3] > 250 && Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) < 8 && (!d[k - 1] || !d[k + 7] || !d[k + 3 - W * 4] || !d[k + 3 + W * 4])) edge[d[k]]++; }
+    const grey = edge.indexOf(Math.max(...edge));
+    const floor = new Uint8Array(N), hue = new Int16Array(N).fill(-1);
+    for (let i = 0; i < N; i++) {
+      let open = 0, wall = 0, sx = 0, sy = 0, n = 0;
+      for (const [u, v] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        const mx = H.ox + ((i % w) + u) * CELL, my = H.oy - (((i / w) | 0) + v) * CELL, k = at(Math.floor(X(mx, my)), Math.floor(Y(mx, my)));
+        if (k < 0 || d[k + 3] < 250) continue; // zones and curtains out of the home are see-through
+        const [r, gr, b] = [d[k], d[k + 1], d[k + 2]], hi = Math.max(r, gr, b), lo = Math.min(r, gr, b), df = hi - lo;
+        if (df < 8 && Math.abs(hi - grey) < 6) { wall++; continue; }
+        open++;
+        if (df < 24 || df < hi * 0.12) continue;
+        const t = (hi === r ? (gr - b) / df : hi === gr ? 2 + (b - r) / df : 4 + (r - gr) / df) * 60 * rad;
+        sx += Math.cos(t); sy += Math.sin(t); n++;
       }
-      let best = null;
-      for (const [k, o] of S) { const sides = (o.x0 - x0 < 3) + (x1 - o.x1 < 4) + (o.y0 - y0 < 3) + (y1 - o.y1 < 4), s = o.n * sides ** 3; if (!best || s > best.s) best = { k, s, n: o.n, a: (x1 - x0) * (y1 - y0) }; }
-      return best;
+      floor[i] = open > 1 && wall < 2 ? 1 : 0;
+      if (floor[i] && n) hue[i] = Math.round((Math.atan2(sy, sx) / rad + 360) % 360) % 360;
+    }
+    const B = rs.map((r) => cellsOf(H, r)), size = B.map(([x0, y0, x1, y1]) => (x1 - x0) * (y1 - y0)), inside = (i, k, m) => { const x = i % w, y = (i / w) | 0, b = B[k]; return x >= b[0] - m && x < b[2] + m && y >= b[1] - m && y < b[3] + m; };
+    const only = new Int16Array(N); // the room of the cells that are in one box; -1, in several
+    for (let i = 0; i < N; i++) for (let k = 0; k < B.length; k++) if (inside(i, k, 0)) only[i] = only[i] ? -1 : k + 1;
+    // The hues of the map, the most painted first, and the one of each colour of the rooms.
+    const hist = new Float64Array(360), peaks = [], far = (p, q) => Math.abs(((p - q + 540) % 360) - 180);
+    for (let i = 0; i < N; i++) if (hue[i] >= 0) for (let k = -4; k < 5; k++) hist[(hue[i] + k + 360) % 360] += 5 - Math.abs(k);
+    while (peaks.length < 8) { let best = -1; for (let k = 0; k < 360; k++) if (peaks.every((p) => far(p, k) > 11) && (best < 0 || hist[k] > hist[best])) best = k; if (best < 0 || hist[best] < 100) break; peaks.push(best); }
+    const peak = (i) => { let b = -1; if (hue[i] >= 0) peaks.forEach((p, k) => { if (far(p, hue[i]) < 11 && (b < 0 || far(p, hue[i]) < far(peaks[b], hue[i]))) b = k; }); return b; };
+    const ids = rs.map((r, k) => r.color_index ?? `r${k}`), pairs = [], own = {}, vote = {};
+    const cnt = rs.map(() => 0);
+    for (let i = 0; i < N; i++) if (only[i] > 0 && floor[i]) cnt[only[i] - 1]++;
+    for (let i = 0; i < N; i++) { const k = only[i] - 1, p = k >= 0 ? peak(i) : -1; if (p >= 0) vote[`${ids[k]}|${p}`] = (vote[`${ids[k]}|${p}`] || 0) + 1 / Math.max(60, cnt[k]); }
+    for (const k in vote) { const [id, p] = k.split("|"); pairs.push([vote[k], id, +p]); }
+    for (const [v, id, p] of pairs.sort((p, q) => q[0] - p[0])) if (v > 0.2 && !(id in own) && !Object.values(own).includes(p)) own[id] = p;
+    // A small room inside the boxes of others: the colour in its box that nobody has.
+    rs.forEach((_, k) => {
+      if (ids[k] in own) return;
+      const n = {};
+      for (let i = 0; i < N; i++) { const p = inside(i, k, 0) ? peak(i) : -1; if (p >= 0 && !Object.values(own).includes(p)) n[p] = (n[p] || 0) + 1; }
+      const [p, v] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] || [];
+      if (v > size[k] * 0.1) own[ids[k]] = +p;
     });
-    if (mine.some((m) => !m)) return null;
-    // Nearly the same hue is the same colour: the rounding may fall on either side.
-    const near = (a, b) => { a--; b--; return Math.abs(((a / 169) | 0) - ((b / 169) | 0)) <= 1 && Math.abs((((a % 169) / 13) | 0) - (((b % 169) / 13) | 0)) <= 1 && Math.abs((a % 13) - (b % 13)) <= 1; };
-    const seen = new Uint8Array(w * h);
-    for (let s = 0; s < w * h; s++) {
-      if (seen[s] || !hue[s]) continue;
-      const list = [s]; let x0 = w, x1 = 0, y0 = h, y1 = 0; seen[s] = 1;
-      for (let i = 0; i < list.length; i++) {
-        const at = list[i], x = at % w, y = (at / w) | 0;
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-        for (const n of [x && at - 1, x < w - 1 && at + 1, y && at - w, y < h - 1 && at + w]) if (n !== false && n >= 0 && !seen[n] && hue[n] && near(hue[n], hue[s])) { seen[n] = 1; list.push(n); }
-      }
-      let k = -1;
-      B.forEach((b, i) => { if (near(mine[i].k, hue[s]) && x0 >= b[0] - 2 && x1 <= b[2] + 1 && y0 >= b[1] - 2 && y1 <= b[3] + 1 && (k < 0 || mine[i].a < mine[k].a)) k = i; });
-      if (k >= 0) for (const n of list) H.g[n] = k + 1;
+    const painted = ids.filter((id) => id in own).length > rs.length / 2;
+    let q = [];
+    for (let i = 0; i < N; i++) {
+      if (!floor[i]) continue;
+      if (!painted) { if (only[i] > 0) { g[i] = only[i]; q.push(i); } continue; }
+      const p = peak(i); let k = -1;
+      if (p >= 0) B.forEach((_, n) => { if (own[ids[n]] === p && inside(i, n, 1) && (k < 0 || size[n] < size[k])) k = n; });
+      if (k >= 0) { g[i] = k + 1; q.push(i); }
     }
-    // What was drawn on top (names, furniture, icons) left holes: a room goes on where it is on both sides.
-    for (let pass = 0; pass < 3; pass++) {
-      const src = H.g.slice(), at = (x, y, dx, dy, n) => { for (let i = 1; i <= n; i++) { const X = x + dx * i, Y = y + dy * i; if (X < 0 || Y < 0 || X >= w || Y >= h) return 0; if (src[Y * w + X]) return src[Y * w + X]; } return 0; };
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (src[y * w + x]) continue;
-        const l = at(x, y, -1, 0, 14), r = at(x, y, 1, 0, 14), u = at(x, y, 0, -1, 14), d = at(x, y, 0, 1, 14);
-        if (l && l === r && l === u && l === d) H.g[y * w + x] = l;
+    const around = (i) => [i % w ? i - 1 : -1, i % w < w - 1 ? i + 1 : -1, i - w, i + w < N ? i + w : -1];
+    while (q.length) { const next = []; for (const i of q) for (const n of around(i)) if (n >= 0 && floor[n] && !g[n] && inside(n, g[i] - 1, painted ? 2 : 1)) { g[n] = g[i]; next.push(n); } q = next; }
+    // Each patch of equal cells, with its neighbours.
+    const patches = () => {
+      const seen = new Uint8Array(N), out = [];
+      for (let s = 0; s < N; s++) {
+        if (seen[s]) continue;
+        const l = [s], by = {}; let rim = false; seen[s] = 1;
+        for (let k = 0; k < l.length; k++) for (const n of around(l[k])) { if (n < 0) rim = true; else if (g[n] !== g[s]) by[g[n]] = (by[g[n]] || 0) + 1; else if (!seen[n]) { seen[n] = 1; l.push(n); } }
+        out.push({ v: g[s], l, by, rim });
       }
-    }
+      return out;
+    };
+    const tidy = () => {
+      const total = Array(rs.length + 1).fill(0);
+      g.forEach((v) => total[v]++);
+      for (const { v, l } of patches()) if (v && l.length < Math.max(12, total[v] * 0.06)) { const by = {}; for (const i of l) for (const n of around(i)) if (n >= 0 && g[n] && g[n] !== v) by[g[n]] = (by[g[n]] || 0) + 1; const to = +(Object.entries(by).sort((p, q) => q[1] - p[1])[0]?.[0] || 0); for (const i of l) g[i] = to; }
+      // Where furniture stands there is floor too: the holes inside a room, up to 6 m².
+      for (const { v, l, by, rim } of patches()) if (!v && !rim && l.length < 600) { const [to, n] = Object.entries(by).sort((p, q) => q[1] - p[1])[0], all = Object.values(by).reduce((x, y) => x + y, 0); if (n > all * 0.8 || l.length < 9) for (const i of l) g[i] = +to; }
+    };
+    tidy();
     // The edges a laser sees are ragged: each cell takes what most of the ones around it are.
-    for (let pass = 0; pass < 2; pass++) {
-      const src = H.g.slice();
-      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-        const n = {}; let top = src[y * w + x];
-        for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = src[(y + j) * w + x + i]; n[v] = (n[v] || 0) + 1; }
-        for (const v in n) if (n[v] >= 6) top = +v;
-        H.g[y * w + x] = top;
+    for (let pass = 0; pass < 3; pass++) {
+      const src = g.slice();
+      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+        const n = {}, m = pass ? 1 : 2; let top = src[y * w + x];
+        for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const v = src[(y + j) * w + x + i]; n[v] = (n[v] || 0) + 1; }
+        for (const v in n) if (n[v] >= (pass ? 6 : 15)) top = +v;
+        g[y * w + x] = top;
       }
     }
-    const n = Array(rs.length + 1).fill(0);
-    H.g.forEach((v) => n[v]++);
-    if (n.slice(1).some((v, i) => v < mine[i].a * 0.12)) return null; // some room is missing: better its box
+    tidy();
+    // A small room that icons cover takes the floor in its box; if a large one is missing, this was not the map.
+    const n = Array(rs.length + 1).fill(0), all = size.reduce((x, y) => x + y, 0);
+    g.forEach((v) => n[v]++);
+    for (let k = 0; k < rs.length; k++) {
+      if (n[k + 1] >= size[k] * 0.12) continue;
+      if (size[k] > all * 0.08) return null;
+      for (let i = 0; i < N; i++) if ((floor[i] || g[i]) && inside(i, k, 0)) g[i] = k + 1;
+    }
     H.q = 2;
-    return H;
+    return painted ? H : partitions(H);
   };
 
   /* A hall with the rooms on both sides, wider the ones that usually are. */
@@ -226,7 +262,7 @@
     const rect = ([x0, y0, x1, y1]) => { const a = at(x0, y0), b = at(x1, y1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]; };
     return { W, D, g, at, rect, deg: (a) => -a + n * 90, odd: n % 2 };
   };
-  const TX = 46, TZ = -16, rad = Math.PI / 180, TALL = 5.5; // the camera, and the height of the walls in cells
+  const TX = 46, TZ = -16, TALL = 5.5; // the camera, and the height of the walls in cells
   const CSS = `.wp{position:absolute;inset:0;overflow:hidden;perspective:1100px}.wp .pl{position:absolute;left:50%;top:50%;transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(${TX}deg) rotateZ(${TZ}deg)}
 .wp canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wp .lb{position:absolute;transform-style:preserve-3d;width:0;height:0}
 .wp .lb>*{all:unset;box-sizing:border-box;position:absolute;left:0;top:0;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:650;line-height:20px;padding:0 8px;border-radius:99px;color:#fff;background:#0b1013cc;transform:translate(-50%,-50%) translateZ(calc(var(--u)*9)) rotateZ(${-TZ}deg) rotateX(${-TX}deg)}
@@ -262,7 +298,8 @@
       const wall = new Uint8Array(W * D);
       for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) if (!g[y * W + x]) for (let j = -1; j < 2 && !wall[y * W + x]; j++) for (let i = -1; i < 2; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < D && g[Y * W + X]) { wall[y * W + x] = 1; break; } }
       this.wall = wall;
-      pl.append(this._floor());
+      this.mask = this._mask();
+      pl.append((this.base = this._floor()));
       [this.dust, this.dx] = this._cv();
       pl.append(this.dust);
       const F = H.furn.map((f) => ({ r: T.rect([f[0], f[1], f[0] + f[2], f[1] + f[3]]), k: f[4] }));
@@ -285,6 +322,8 @@
 
     _floor() {
       const [c, x] = this._cv(), { rooms, rugs } = this.H, T = this.T;
+      x.fillStyle = "#8a857c";
+      this.wall.forEach((v, i) => { if (v) x.fillRect((i % T.W) - 0.02, ((i / T.W) | 0) - 0.02, 1.04, 1.04); });
       let seed = 7;
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = new Map(), wood = (a, b, up) => { const i = up ? a : b, j = Math.floor(((up ? b : a) + ((i * 7) % 12)) / 12), k = `${i}|${j}`; if (!tone.has(k)) tone.set(k, `hsl(${29 + rnd() * 5} ${36 + rnd() * 8}% ${56 + rnd() * 8}%)`); return tone.get(k); };
       this._each((a, b, v, W) => {
@@ -299,17 +338,37 @@
       return c;
     }
 
+    /* The walls with their steps smoothed out, as wide as they are. */
+    _mask() {
+      const { W, D } = this.T, S = this.S, b = new Float32Array(W * D), v = (x, y) => (x < 0 || y < 0 || x >= W || y >= D ? 0 : this.wall[y * W + x]), k = [1, 2, 1];
+      for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { let t = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) t += v(x + i, y + j) * k[i + 1] * k[j + 1]; b[y * W + x] = t / 16; }
+      const c = document.createElement("canvas"), w = (c.width = W * S), h = (c.height = D * S), x = c.getContext("2d"), im = x.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const fy = Math.min(D - 1.001, Math.max(0, (y + 0.5) / S - 0.5)), j = fy | 0, q = fy - j;
+        for (let i = 0; i < w; i++) {
+          const fx = Math.min(W - 1.001, Math.max(0, (i + 0.5) / S - 0.5)), n = fx | 0, p = fx - n, o = j * W + n;
+          const t = (b[o] * (1 - p) + b[o + 1] * p) * (1 - q) + (b[o + W] * (1 - p) + b[o + W + 1] * p) * q;
+          im.data[(y * w + i) * 4 + 3] = Math.max(0, Math.min(1, (t - 0.32) * S * 3 + 0.5)) * 255;
+        }
+      }
+      x.putImageData(im, 0, 0);
+      return c;
+    }
     /* A slice of the home at that height (0 to 1). */
     _layer(z, F, i, n) {
       const [c, x] = this._cv(), { W, D } = this.T, top = i === n - 1;
-      x.fillStyle = top ? "#f4f1ea" : `hsl(35 9% ${50 + z * 16}%)`;
-      for (let y = 0; y < D; y++) for (let k = 0; k < W; k++) if (this.wall[y * W + k]) x.fillRect(k, y, 1.03, 1.03);
       const box = (a, b, w, h, col) => { x.fillStyle = col; x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, Math.min(0.8, w / 3, h / 3)); else x.rect(a, b, w, h); x.fill(); };
       for (const { r: [a, b, w, h], k } of F) {
         const tall = Math.max(1, Math.round({ bed: 0.34, sofa: 0.3, wc: 0.3, box: 0.36, low: 0.16 }[k] * n)), col = { bed: "#c9d4e2", sofa: "#64748b", wc: "#eef2f4", box: "#a47a52", low: "#94a3b8" }[k];
         if (i < tall) { box(a, b, w, h, col); if (i < tall - 1) box(a, b, w, h, "#0003"); else if (k === "bed") this._back(a, b, w, h, (q) => box(...q, "#fff"), 0.16, 0.22); }
         else if (z < 0.62 && (k === "bed" || k === "sofa")) this._back(a, b, w, h, (q) => box(...q, k === "bed" ? "#7c5c40" : "#526075"), 0, k === "bed" ? 0.08 : 0.28);
       }
+      // Furniture stays inside the rooms; then, the walls.
+      x.globalCompositeOperation = "destination-in"; x.drawImage(this.base, 0, 0, W, D);
+      x.globalCompositeOperation = "destination-out"; x.drawImage(this.mask, 0, 0, W, D);
+      const [m, mx] = this._cv();
+      mx.drawImage(this.mask, 0, 0, W, D); mx.globalCompositeOperation = "source-in"; mx.fillStyle = top ? "#f4f1ea" : `hsl(35 9% ${50 + z * 16}%)`; mx.fillRect(0, 0, W, D);
+      x.globalCompositeOperation = "source-over"; x.drawImage(m, 0, 0, W, D);
       return c;
     }
     /* The side of a bed or a sofa that is against a wall (of its short sides, the bed). */
