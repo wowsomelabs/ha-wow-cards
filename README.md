@@ -239,6 +239,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `min_temp` / `max_temp` / `step` | from device | Dial scale |
 | `dial_drag` | `false` | Drag the dial on the dashboard (always on in fullscreen) |
 | `show_power` | `true` | Power button |
+| `show_filter` | `true` | Warns when the filter of the device has 10 % of its life or less, if it has a sensor for it |
 | `default_range` | `24h` | `6h`, `24h`, `3d`, `7d` |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
 | `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca` |
