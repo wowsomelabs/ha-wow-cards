@@ -19,12 +19,12 @@ if [[ "$HA" == *:* || "$HA" == *@* ]]; then
   [[ -n "$base" ]] || die "No Home Assistant configuration found on $host"
   # shellcheck disable=SC2029  # both paths are resolved locally on purpose
   ssh "$host" "mkdir -p '$base/$DIR'"
-  rsync -a --delete --include='*.js' --exclude='*' dist/ "$host:$base/$DIR/"
+  rsync -a --delete --include='*.js' --include='*.png' --exclude='*' dist/ "$host:$base/$DIR/"
 else
   [[ -f "$HA/configuration.yaml" ]] || die "$HA is not a Home Assistant configuration folder"
   mkdir -p "$HA/$DIR"
   rm -f "$HA/$DIR"/*.js "$HA/$DIR"/*.gz
-  cp dist/*.js "$HA/$DIR/"
+  cp dist/*.{js,png} "$HA/$DIR/"
 fi
 ok "Development build copied to $DIR"
 cat <<TXT

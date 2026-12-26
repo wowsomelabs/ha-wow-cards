@@ -591,6 +591,14 @@ ${LY.CSS}
       };
     }
 
+    /* What wow-alerts.js needs to tell a phone about a leak and close the valve. */
+    _alertSpec() {
+      const c = this._config, h = this._hass, v = h.states[this._v] ? this._v : null, items = this._model(), ids = [...this._ids].sort();
+      if (!ids.length) return null;
+      const valve = v && (v.startsWith("valve.") ? { id: v, closed: "closed", action: "valve.close_valve" } : { id: v, closed: c.invert_valve ? "on" : "off", action: c.invert_valve ? "switch.turn_on" : "switch.turn_off" });
+      return { kind: "water", key: c.entities.length ? `water_${globalThis.__wowAlerts.key(ids)}` : "water", name: c.name || this._t("title"), ids, bat: this._bat, low: Number(c.battery_low) || 20, valve, names: Object.fromEntries(items.map((x) => [x.id, x.place])) };
+    }
+
     _sheetBuild(k, t0, t1) {
       const h = this._hass;
       return SHV.watch(this, k, t0, t1, { rgb: RGB.alarm, valve: this._v && h.states[this._v] ? { id: this._v, name: tidy(h.states[this._v].attributes?.friendly_name) || this._v, closed: (st) => (this._v.startsWith("valve.") ? st === "closed" : st === (this._config.invert_valve ? "on" : "off")) } : null });

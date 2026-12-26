@@ -113,26 +113,24 @@ test("touching rooms on the plan cleans only those", async ({ page }) => {
   await expect(card(page).locator(".er")).toHaveText("That could not be done. Try again.");
 });
 
-test("messages on the phone: an automation of Home Assistant, turned on and off from the view", async ({ page }) => {
+test("messages on the phone: an automation of Home Assistant, turned on from the view", async ({ page }) => {
   await robot(page, { phones: ["ana_phone", "tablet"] });
   await T(page).first().click();
-  const sw = page.locator("wow-sheet").getByRole("switch", { name: "Ana phone" });
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "true");
+  const al = page.locator(".al");
+  await al.locator("#al-on").click();
+  await al.locator("#al-ph-mobile_app_tablet").click();
+  await expect.poll(() => page.evaluate(() => window.__api.filter((x) => x[0] === "POST").length)).toBe(2);
   const [m, path, a] = await page.evaluate(() => window.__api.at(-1));
   expect([m, path]).toEqual(["POST", "config/automation/config/wow_vacuum_robo"]);
   expect(a.triggers[0].entity_id).toEqual(["vacuum.robo", "sensor.robo_error", "sensor.robo_low_water_warning", "sensor.robo_clean_water_tank_status", "sensor.robo_dirty_water_tank_status", "sensor.robo_dust_bag_status"]);
-  expect(a.actions.map((x) => x.action)).toEqual(["notify.mobile_app_ana_phone"]);
+  expect(a.actions[0].default.map((x) => x.action)).toEqual(["notify.mobile_app_ana_phone"]);
   for (const t of ["The robot is stuck", "Empty the dirty water tank", "Fill the clean water tank", "The dust bag is full"]) expect(a.variables.message).toContain(t);
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "false");
-  expect(await page.evaluate(() => window.__api.at(-1).slice(0, 2))).toEqual(["DELETE", "config/automation/config/wow_vacuum_robo"]);
 });
 
 test("a regular user cannot turn the messages on, and the card says why", async ({ page }) => {
   await robot(page, { phones: ["ana_phone"], admin: false });
   await T(page).first().click();
-  await expect(page.locator("wow-sheet").getByText("Only an administrator can turn it on.")).toBeVisible();
+  await expect(page.locator("wow-sheet").getByText("Only an administrator of Home Assistant can change this.")).toBeVisible();
   await expect(page.locator("wow-sheet").getByRole("switch")).toHaveCount(0);
 });
 

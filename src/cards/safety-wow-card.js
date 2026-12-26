@@ -478,6 +478,13 @@ ${LY.CSS}
       };
     }
 
+    /* What wow-alerts.js needs to tell a phone about a detector. */
+    _alertSpec() {
+      const c = this._config, items = this._model(), ids = [...this._ids].sort();
+      if (!ids.length) return null;
+      return { kind: "safety", key: c.entities.length ? `safety_${globalThis.__wowAlerts.key(ids)}` : "safety", name: c.name || this._t("title"), ids, bat: this._bat, low: Number(c.battery_low) || 20, number: this._number(), dc: Object.fromEntries(items.map((x) => [x.id, x.dc])), names: Object.fromEntries(items.map((x) => [x.id, x.place])) };
+    }
+
     _sheetBuild(k, t0, t1) {
       return SHV.watch(this, k, t0, t1, { rgb: RGB.alarm, kind: (it) => this._t(`k_${it.dc}`) });
     }

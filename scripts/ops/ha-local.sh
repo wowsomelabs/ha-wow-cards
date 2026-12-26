@@ -20,7 +20,7 @@ stop() {
 stop
 rm -rf "$ROOT/config"; mkdir -p "$ROOT/config/www"
 cp -R tests/ha-smoke/config/. "$ROOT/config/"
-cp dist/*.js "$ROOT/config/www/"
+cp dist/*.{js,png} "$ROOT/config/www/"
 
 step "Starting Home Assistant ($VERSION)"
 if docker info >/dev/null 2>&1; then
@@ -44,10 +44,12 @@ fi
 step "Loading the cards"
 HA_PASSWORD=wowcards node tests/ha-smoke/smoke.mjs || { err "Smoke test failed; screenshot saved to ha-smoke.png"; [[ "${STOP:-}" == 1 ]] && stop; exit 1; }
 ok "Dashboard screenshot: ha-smoke.png"
+step "Messages and actions of the cards"
+HA_PASSWORD=wowcards node tests/ha-smoke/alerts.mjs || { err "Alerts test failed"; [[ "${STOP:-}" == 1 ]] && stop; exit 1; }
 if [[ "${STOP:-}" == 1 ]]; then
   stop; ok "Home Assistant stopped"
 else
   echo
   ok "${B}Running at http://localhost:8123/wow-test/wow${N}  (wow / wowcards)"
-  echo "  ${D}After a code change: make build && cp dist/*.js .ha-local/config/www/ and reload. Stop it with STOP=1 make test-ha or docker rm -f wow-ha.${N}"
+  echo "  ${D}After a code change: make build && cp dist/*.{js,png} .ha-local/config/www/ and reload. Stop it with STOP=1 make test-ha or docker rm -f wow-ha.${N}"
 fi

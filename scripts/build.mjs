@@ -3,6 +3,7 @@
  *   wow-cards.js            the loader (the only resource added to Home Assistant)
  *   wow-cards-all.js        alternative entry point that loads every card eagerly
  *   wow-<id>.<hash>.js      one minified bundle per card family
+ *   wow-icon.png            the icon of the messages sent to phones (its name never changes)
  *   manifest.json           bundle contents (used by the tests and the size budget)
  *
  * Bundle names include a content hash, so a changed file always gets a new URL and no browser
@@ -59,12 +60,13 @@ const loaderSrc = readFileSync(join(ROOT, "src/loader/wow-cards.js"), "utf8")
 const loader = (await transform(loaderSrc, { loader: "js", format: "esm", minify: true, target: "es2020", legalComments: "inline" })).code;
 out.set("wow-cards.js", `/* WOW Cards ${VERSION} · ${REPO || "ha-wow-cards"} · MIT */\n${loader}`);
 out.set("wow-cards-all.js", `/* WOW Cards ${VERSION} · eager loader for every card · MIT */\nimport "./wow-cards.js";\nawait globalThis.__wowLoader.loadAll();\n`);
+out.set("wow-icon.png", readFileSync(join(ROOT, "src/assets/wow-icon.png")));
 out.set("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 
 if (CHECK) {
   const have = existsSync(DIST) ? readdirSync(DIST).filter((f) => f !== ".gitkeep") : [];
   const want = [...out.keys()];
-  const stale = want.filter((f) => !have.includes(f) || readFileSync(join(DIST, f), "utf8") !== out.get(f));
+  const stale = want.filter((f) => !have.includes(f) || !readFileSync(join(DIST, f)).equals(Buffer.from(out.get(f))));
   const extra = have.filter((f) => !out.has(f));
   if (stale.length || extra.length) {
     console.error("dist/ does not match the source.");

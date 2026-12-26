@@ -61,6 +61,14 @@ export const CARDS = [
     cards: [],
   },
   {
+    // Loaded by the fullscreen views that offer it, when they open.
+    id: "alerts",
+    file: "wow-alerts.js",
+    cards: [],
+    deps: ["core"],
+    tags: [],
+  },
+  {
     id: "sheet",
     file: "wow-sheet.js",
     tags: ["wow-sheet"],
