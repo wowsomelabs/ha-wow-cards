@@ -40,11 +40,13 @@ jobs:
         run: |
           mkdir -p ha-config/www
           cp -R tests/ha-smoke/config/. ha-config/
-          cp dist/*.js ha-config/www/
+          cp dist/*.js dist/*.png ha-config/www/
           docker run -d --name ha -p 8123:8123 -v "$PWD/ha-config:/config" \
             -e TZ=Europe/Madrid ghcr.io/home-assistant/home-assistant:${{ matrix.ha }}
       - name: Smoke test
-        run: node tests/ha-smoke/smoke.mjs
+        env:
+          HA_PASSWORD: wowcards # a throwaway instance on this runner
+        run: node tests/ha-smoke/smoke.mjs && node tests/ha-smoke/alerts.mjs
       - name: Home Assistant log
         if: failure()
         run: docker logs ha | tail -200

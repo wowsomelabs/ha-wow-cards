@@ -894,6 +894,17 @@ class DoorWowCard extends HTMLElement {
     if (!this._runT) this._runT = setTimeout(() => { this._runT = null; this._update(); this._dlg?.refresh(); }, Math.max(300, (there ? 1 : Math.abs(r.end - at) * travel) * 1000 + 200));
     return r;
   }
+  /* What wow-alerts.js needs to tell a phone about a door left open. A latch has nothing to tell: its door is unknown. */
+  _alertSpec() {
+    const c = this._config, id = c.entity, S = this.state();
+    if (this._latch || S.missing) return null;
+    const cover = this._dom === "cover", on = c.invert ? "off" : "on", ctl = this._ctl, d = ctl?.split(".")[0];
+    const how = { cover: "cover.close_cover", button: "button.press", input_button: "input_button.press", script: "script.turn_on", lock: null, automation: "automation.trigger" }, action = d in how ? how[d] : "homeassistant.toggle";
+    return {
+      kind: "door", key: `door_${id.replace(".", "_")}`, name: S.name, ids: [id], open: cover ? ["open", "opening", "closing"] : [on], to: cover ? "open" : on, closed: cover ? "closed" : on === "on" ? "off" : "on",
+      after: num(c.warn_after) || 10, close: ctl && action && this._hass.states[ctl] ? { id: ctl, action, wait: Math.round(S.travel) + 25 } : null,
+    };
+  }
   /* Latch mode: there is no door sensor, so the card shows the latch rather than the door */
   _latchState(c, h, st, now, type, name, lang, travel) {
     const ctl = this._ctl, cdom = ctl ? ctl.split(".")[0] : null, cst = ctl ? h.states[ctl] : null;
@@ -1275,8 +1286,8 @@ class DoorWowDialog extends HTMLElement {
       <button class="bigact"><span class="fill"></span><span class="bi"></span><span class="bl"></span></button>
       <div class="hhint"></div>
     </div>
-    <nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${card._t(`r_${k}`)}</button>`).join("")}</nav>
-    <div class="panel"></div>
+    <div><nav class="rgs">${Object.keys(RANGES).map((k) => `<button class="rg" data-r="${k}">${card._t(`r_${k}`)}</button>`).join("")}</nav>
+    <div class="panel"></div></div><div class="alerts"></div>
     <div class="foot"><span class="upd"></span><button class="btn mi">${card._t("more_info")}</button></div>
   </div></div>
 </div>`;
@@ -1319,6 +1330,7 @@ class DoorWowDialog extends HTMLElement {
       setTimeout(() => { if (!this._closing) { this._el.svg.style.transitionDuration = "1.1s"; this.refresh(); setTimeout(() => { if (this._el.svg) this._el.svg.style.transitionDuration = ""; }, 1200); } }, 260);
     } else { this._el.svg.classList.remove("nt"); this.refresh(); }
     this.setRange(this._r, true);
+    if (card._alertSpec()) globalThis.__wowLoader?.load("alerts").then(() => !this._closing && globalThis.__wowAlerts.mount($(".alerts"), card)).catch(() => {});
     this._tick = setInterval(() => this.refresh(), 15e3);
     $(".x").focus({ preventScroll: true });
     if (rect && c.animations !== false && this._el.ov.animate) {

@@ -24,7 +24,7 @@ const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", std
 
 if (!existsSync(ASSETS)) throw new Error(`${ASSETS} is missing: run scripts/ops/pack-release.sh first`);
 const assets = readdirSync(ASSETS);
-const modules = readdirSync("dist").filter((f) => f.endsWith(".js"));
+const modules = readdirSync("dist").filter((f) => /\.(js|png)$/.test(f));
 
 function github() {
   const date = "2026-01-01T00:00:00Z";

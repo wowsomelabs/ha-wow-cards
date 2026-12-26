@@ -250,7 +250,7 @@
     const x = E("button", "x"), ic = S("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round" }, x);
     S("path", { d: "M6 6l12 12M18 6L6 18" }, ic);
     const top = E("div", "top", [E("div", null, [E("div", "nm", null, { id: "sh-nm" }), E("div", "dt")]), x]);
-    const inner = E("div", "in", [top, E("div", "hero", [E("div", "big"), E("div", "chipsx")]), E("div", "rw"), E("nav", "rgs"), E("div", "panel"), E("div", "foot", [E("span", "upd"), E("button", "btn mi")])]);
+    const inner = E("div", "in", [top, E("div", "hero", [E("div", "big"), E("div", "chipsx")]), E("div", "rw"), E("div", null, [E("nav", "rgs"), E("div", "panel")]), E("div", "alerts"), E("div", "foot", [E("span", "upd"), E("button", "btn mi")])]);
     return E("div", "ov", [E("div", "aur", [E("i"), E("i")]), E("div", "grid"), E("div", "scroll", inner)], { role: "dialog", "aria-modal": "true", "aria-labelledby": "sh-nm" });
   }
 
@@ -297,6 +297,8 @@
       if (Sp.rewind) this._rwUI($(".rw")); else $(".rw").remove();
       this.refresh();
       this.range(this._r, true);
+      // Alerts and actions load here, the first time a view that offers them opens.
+      if (card._alertSpec) globalThis.__wowLoader?.load("alerts").then(() => !this._closing && globalThis.__wowAlerts.mount($(".alerts"), card)).catch(() => {});
       setTimeout(() => $(".x")?.focus({ preventScroll: true }), 60);
       const rect = card._card?.getBoundingClientRect();
       if (rect && !still && this._e.ov.animate) {

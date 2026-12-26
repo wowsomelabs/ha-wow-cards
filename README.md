@@ -27,6 +27,7 @@
 - **Visual editor for everything.** *Edit dashboard → Add card → search "WOW"*. YAML works too.
 - **Only what you use is downloaded.** One tiny loader (≈1.5 KB) knows every card; each dashboard downloads only the cards it shows.
 - **Go back in time.** In the fullscreen view of the car and the alarm, press play, move the slider or put a finger on a chart: the drawing on top lives that moment again, then returns to now.
+- **It tells you, and it acts.** The water, smoke, door and vacuum cards send a message to your phone when it matters, with buttons to act on it, and a leak can close the main valve. See [Alerts and actions](#alerts-and-actions).
 - **Light on your tablet.** Animations pause off-screen and respect *reduce motion*. Every release is measured for CPU use at rest (see [Quality](#quality-you-can-check)).
 - **Light and dark themes**, following Home Assistant.
 
@@ -133,6 +134,25 @@ entity: light.living_room
 ```
 
 Already have a dashboard full of cards? Add `type: custom:wow-migrator-card` to any dashboard, tap **Find cards in my dashboards** and it shows each of your cards next to its WOW replacement before changing anything.
+
+## Alerts and actions
+
+Open the fullscreen view of the water, smoke, door or vacuum card, go down to **Alerts and actions** and turn it on. Everything is off until you do.
+
+| Card | It tells you about | It can also | Buttons in the message |
+|---|---|---|---|
+| Water | A leak and where, a sensor with no battery or connection | Close the main valve, or run a script or a scene | Close the water · I'm on it |
+| Smoke and gas | Smoke, carbon monoxide, gas or heat, a detector that does not answer | Turn on the lights, or run a script or a scene | Call the emergency number · False alarm |
+| Door | Left open for the minutes you choose, opened at night | Run a script or a scene | Close · In 10 min · In 1 hour |
+| Vacuum | Stuck, tanks, dust bag | – | – |
+
+- **You choose** the phones, what to be told about, whether it sounds on silent and how often it reminds you. *Send a test message* checks that it arrives. On an iPhone, hold the message to see its buttons.
+- **It checks the valve.** The message only says the water is closed when the valve says so. If it does not close, it tells you to do it by hand.
+- **It works with every dashboard closed**, because it is a normal automation in Home Assistant that you can see, edit or delete. It needs an administrator, the Home Assistant app on the phone and `automation: !include automations.yaml` in the configuration, which is there unless you removed it.
+- **What it never does:** open the water, close a motorised door by itself, or turn on a light while a gas detector is on.
+
+> [!IMPORTANT]
+> It is not an alarm system: it depends on Home Assistant, your network and the internet. Keep detectors that sound on their own.
 
 ## Card reference
 
@@ -770,7 +790,7 @@ The electricity price comes from the WOW Cards settings.
 Your home in 3D, with the robot vacuum going round it and the floor getting clean behind it. Pick the vacuum entity and nothing else: the card finds the rest on its device (map, rooms, tanks, dust bag, parts, base).
 
 - **It says what to do when it stops**, not a code: free it, fill the clean water, empty the dirty water, change the dust bag, clean the brush. The whole card changes colour, in every format, and the most urgent goes first.
-- **Messages on your phone** for the same things, turned on from the fullscreen view: the card creates an automation in Home Assistant, that works with the dashboard closed. It needs an administrator, and the Home Assistant app on the phone.
+- **Messages on your phone** for the same things, turned on from the fullscreen view: see [Alerts and actions](#alerts-and-actions).
 - **The home is yours.** Walls, floors and furniture come from the robot's own map. A copy is kept in Home Assistant, so the plan is still there when the robot does not give it. Without a map, the card draws a home with the names of your rooms, and says so.
 - **Touch the rooms** on the plan to clean only those (Dreame and Roborock).
 - **The fullscreen view** (tap) tells the last 7 or 30 days: square metres a day, how long a clean takes, the ones it could not finish, when each room was last cleaned, what is left of each part, with a button to set it back to 100 %, and the buttons of the base.

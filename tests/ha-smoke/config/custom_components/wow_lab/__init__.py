@@ -164,6 +164,10 @@ def changes(day: datetime) -> list[tuple[datetime, str, str, dict]]:
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    # Two phones that keep what they are told as events, for tests/ha-smoke/alerts.mjs.
+    for phone in ("mobile_app_ana_phone", "mobile_app_kitchen_tablet"):
+        hass.services.async_register("notify", phone, lambda call, phone=phone: hass.bus.fire("wow_lab_message", {"phone": phone, **call.data}))
+
     marker = Path(hass.config.path(".wow_lab_history"))
 
     async def fill(_event: Event) -> None:

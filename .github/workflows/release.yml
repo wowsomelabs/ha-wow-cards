@@ -126,6 +126,7 @@ jobs:
         with:
           subject-path: |
             dist/*.js
+            dist/*.png
             release-assets/wow-cards.zip
       - name: Attach to the release
         env:

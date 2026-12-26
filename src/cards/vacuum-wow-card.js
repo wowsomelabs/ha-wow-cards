@@ -30,11 +30,11 @@
       go: "Clean it all", pause: "Pause", cont: "Continue", home: "To its base", clean1: "Clean {r}", cleann: "Clean {n} rooms", failed: "That could not be done. Try again.", battery: "battery", of: "{a} of {b} m²", last: "last clean, {a} m²",
       saved: "Saved plan, {a}", reload: "Refresh", drawn: "Drawn with your rooms", noplan: "The robot gives no plan", pick: "Touch the rooms to clean",
       r_did: "It has cleaned <b>{n} times</b>: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "It has not cleaned in this time. ", r_usual: "A clean usually takes <b>{t}</b>. ", r_oldest: "<b>{r}</b> has gone the longest without a clean: {a}. ", r_stop: { one: "It could not finish <b>once</b>.", other: "It could not finish <b>{n} times</b>." },
-      b_now: "Needs your attention", b_rooms: "Clean now", b_days: "Each day, m²", b_days_t: "Each day, minutes", b_sum: "In figures", b_last: "Last time in each room", b_parts: "Parts", b_base: "The base", b_list: "Last cleans", b_tell: "Tell me on my phone", b_kwh: "Energy",
+      b_now: "Needs your attention", b_rooms: "Clean now", b_days: "Each day, m²", b_days_t: "Each day, minutes", b_sum: "In figures", b_last: "Last time in each room", b_parts: "Parts", b_base: "The base", b_list: "Last cleans", b_kwh: "Energy",
       s_n: "Cleans", s_area: "Cleaned", s_time: "At work", s_total: "Since the first day", s_day: "{n} a day",
       k_main: "Main brush", k_side: "Side brush", k_filter: "Filter", k_sensor: "Sensors", k_wheel: "Wheels", k_mop: "Mops", left_h: "{n} h of use left", now_part: "change or clean it now", reset: "Done", sure: "Set to 100 %?", h_none: "no record", stopped: "not finished",
       e_empty: "Empty the dust", e_wash: "Wash the mops", e_dry: "Dry the mops", e_clean: "Clean the base", floor: "Floor",
-      tell: "A message when it gets stuck, runs out of water, or its dirty water or dust has to be emptied. It creates an automation in Home Assistant, that works with the dashboard closed.", tell_none: "No phone with the Home Assistant app was found.", tell_admin: "Only an administrator can turn it on.", tell_auto: "Robot alerts · {n}",
+      tell: "A message when it gets stuck, runs out of water, or its dirty water or dust has to be emptied. It creates an automation in Home Assistant, that works with the dashboard closed.",
       l_entity: "Robot", l_color: "Robot's colour", o_white: "White", o_black: "Black", l_rotation: "Turn the plan", l_map_entity: "Map (if it is not found on its own)", l_power_entity: "Power of the base (a smart plug)", l_energy_entity: "Energy of the base", o_mini: "Mini · 3 × 2", o_tile: "Medium · 6 × 4", o_panel: "Tablet · 12 × 5",
       card_desc: "Your home in 3D with the robot going round it: the floor gets clean as it passes, you touch the rooms to clean, and it says what to do when it stops.",
     },
@@ -48,11 +48,11 @@
       go: "Limpiar todo", pause: "Pausar", cont: "Seguir", home: "A la base", clean1: "Limpiar {r}", cleann: "Limpiar {n} habitaciones", failed: "No se ha podido hacer. Prueba otra vez.", battery: "batería", of: "{a} de {b} m²", last: "última limpieza, {a} m²",
       saved: "Plano guardado, {a}", reload: "Actualizar", drawn: "Casa dibujada con tus habitaciones", noplan: "El robot no da plano", pick: "Toca las habitaciones que quieras limpiar",
       r_did: "Ha limpiado <b>{n} veces</b>: <b>{a} m²</b> en <b>{t}</b>. ", r_did0: "No ha limpiado en este tiempo. ", r_usual: "Una limpieza suele durar <b>{t}</b>. ", r_oldest: "La que lleva más tiempo sin limpiar es <b>{r}</b>: {a}. ", r_stop: { one: "<b>Una vez</b> no pudo acabar.", other: "<b>{n} veces</b> no pudo acabar." },
-      b_now: "Necesita tu atención", b_rooms: "Limpiar ahora", b_days: "Cada día, en m²", b_days_t: "Cada día, en minutos", b_sum: "En cifras", b_last: "Última vez en cada habitación", b_parts: "Piezas", b_base: "La base", b_list: "Últimas limpiezas", b_tell: "Avísame en el móvil", b_kwh: "Energía",
+      b_now: "Necesita tu atención", b_rooms: "Limpiar ahora", b_days: "Cada día, en m²", b_days_t: "Cada día, en minutos", b_sum: "En cifras", b_last: "Última vez en cada habitación", b_parts: "Piezas", b_base: "La base", b_list: "Últimas limpiezas", b_kwh: "Energía",
       s_n: "Limpiezas", s_area: "Limpiado", s_time: "Trabajando", s_total: "Desde el primer día", s_day: "{n} al día",
       k_main: "Cepillo principal", k_side: "Cepillo lateral", k_filter: "Filtro", k_sensor: "Sensores", k_wheel: "Ruedas", k_mop: "Mopas", left_h: "quedan {n} h de uso", now_part: "cámbialo o límpialo ya", reset: "Hecho", sure: "¿Poner al 100 %?", h_none: "sin datos", stopped: "sin acabar",
       e_empty: "Vaciar el polvo", e_wash: "Lavar las mopas", e_dry: "Secar las mopas", e_clean: "Limpiar la base", floor: "Planta",
-      tell: "Un mensaje cuando se atasque, se quede sin agua o haya que vaciar el agua sucia o el polvo. Crea una automatización en Home Assistant, que funciona con el panel cerrado.", tell_none: "No se ha encontrado ningún móvil con la app de Home Assistant.", tell_admin: "Solo puede activarlo un administrador.", tell_auto: "Avisos del robot · {n}",
+      tell: "Un mensaje cuando se atasque, se quede sin agua o haya que vaciar el agua sucia o el polvo. Crea una automatización en Home Assistant, que funciona con el panel cerrado.",
       l_entity: "Robot", l_color: "Color del robot", o_white: "Blanco", o_black: "Negro", l_rotation: "Girar el plano", l_map_entity: "Plano (si no lo encuentra solo)", l_power_entity: "Potencia de la base (un enchufe inteligente)", l_energy_entity: "Energía de la base", o_mini: "Mini · 3 × 2", o_tile: "Mediano · 6 × 4", o_panel: "Tableta · 12 × 5",
       card_desc: "Tu casa en 3D con el robot recorriéndola: el suelo se queda limpio por donde pasa, tocas las habitaciones que quieres limpiar y te dice qué hacer cuando se para.",
     },
@@ -66,11 +66,11 @@
       go: "Neteja-ho tot", pause: "Pausa", cont: "Continua", home: "A la base", clean1: "Neteja {r}", cleann: "Neteja {n} habitacions", failed: "No s'ha pogut fer. Torna-ho a provar.", battery: "bateria", of: "{a} de {b} m²", last: "última neteja, {a} m²",
       saved: "Plànol desat, {a}", reload: "Actualitza", drawn: "Casa dibuixada amb les teves habitacions", noplan: "El robot no dona plànol", pick: "Toca les habitacions que vulguis netejar",
       r_did: "Ha netejat <b>{n} vegades</b>: <b>{a} m²</b> en <b>{t}</b>. ", r_did0: "No ha netejat en aquest temps. ", r_usual: "Una neteja sol durar <b>{t}</b>. ", r_oldest: "La que fa més temps que no es neteja és <b>{r}</b>: {a}. ", r_stop: { one: "<b>Una vegada</b> no va poder acabar.", other: "<b>{n} vegades</b> no va poder acabar." },
-      b_now: "Necessita la teva atenció", b_rooms: "Neteja ara", b_days: "Cada dia, en m²", b_days_t: "Cada dia, en minuts", b_sum: "En xifres", b_last: "Última vegada a cada habitació", b_parts: "Peces", b_base: "La base", b_list: "Últimes neteges", b_tell: "Avisa'm al mòbil", b_kwh: "Energia",
+      b_now: "Necessita la teva atenció", b_rooms: "Neteja ara", b_days: "Cada dia, en m²", b_days_t: "Cada dia, en minuts", b_sum: "En xifres", b_last: "Última vegada a cada habitació", b_parts: "Peces", b_base: "La base", b_list: "Últimes neteges", b_kwh: "Energia",
       s_n: "Neteges", s_area: "Netejat", s_time: "Treballant", s_total: "Des del primer dia", s_day: "{n} al dia",
       k_main: "Raspall principal", k_side: "Raspall lateral", k_filter: "Filtre", k_sensor: "Sensors", k_wheel: "Rodes", k_mop: "Mopes", left_h: "queden {n} h d'ús", now_part: "canvia-ho o neteja-ho ja", reset: "Fet", sure: "Posar al 100 %?", h_none: "sense dades", stopped: "sense acabar",
       e_empty: "Buida la pols", e_wash: "Renta les mopes", e_dry: "Eixuga les mopes", e_clean: "Neteja la base", floor: "Planta",
-      tell: "Un missatge quan s'encalli, es quedi sense aigua o calgui buidar l'aigua bruta o la pols. Crea una automatització a Home Assistant, que funciona amb el tauler tancat.", tell_none: "No s'ha trobat cap mòbil amb l'app de Home Assistant.", tell_admin: "Només ho pot activar un administrador.", tell_auto: "Avisos del robot · {n}",
+      tell: "Un missatge quan s'encalli, es quedi sense aigua o calgui buidar l'aigua bruta o la pols. Crea una automatització a Home Assistant, que funciona amb el tauler tancat.",
       l_entity: "Robot", l_color: "Color del robot", o_white: "Blanc", o_black: "Negre", l_rotation: "Gira el plànol", l_map_entity: "Plànol (si no el troba sol)", l_power_entity: "Potència de la base (un endoll intel·ligent)", l_energy_entity: "Energia de la base", o_mini: "Mini · 3 × 2", o_tile: "Mitjà · 6 × 4", o_panel: "Tauleta · 12 × 5",
       card_desc: "Casa teva en 3D amb el robot recorrent-la: el terra queda net per on passa, toques les habitacions que vols netejar i et diu què cal fer quan s'atura.",
     },
@@ -84,11 +84,11 @@
       go: "Alles reinigen", pause: "Pause", cont: "Weiter", home: "Zur Station", clean1: "{r} reinigen", cleann: "{n} Räume reinigen", failed: "Das hat nicht geklappt. Versuch es noch einmal.", battery: "Akku", of: "{a} von {b} m²", last: "letzte Reinigung, {a} m²",
       saved: "Gespeicherter Plan, {a}", reload: "Aktualisieren", drawn: "Mit deinen Räumen gezeichnet", noplan: "Der Roboter liefert keinen Plan", pick: "Tippe auf die Räume, die er reinigen soll",
       r_did: "Er hat <b>{n}-mal</b> gereinigt: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "In dieser Zeit hat er nicht gereinigt. ", r_usual: "Eine Reinigung dauert meist <b>{t}</b>. ", r_oldest: "Am längsten nicht gereinigt: <b>{r}</b>, {a}. ", r_stop: { one: "<b>Einmal</b> wurde er nicht fertig.", other: "<b>{n}-mal</b> wurde er nicht fertig." },
-      b_now: "Braucht dich", b_rooms: "Jetzt reinigen", b_days: "Jeder Tag, in m²", b_days_t: "Jeder Tag, in Minuten", b_sum: "In Zahlen", b_last: "Zuletzt in jedem Raum", b_parts: "Teile", b_base: "Die Station", b_list: "Letzte Reinigungen", b_tell: "Auf dem Handy melden", b_kwh: "Energie",
+      b_now: "Braucht dich", b_rooms: "Jetzt reinigen", b_days: "Jeder Tag, in m²", b_days_t: "Jeder Tag, in Minuten", b_sum: "In Zahlen", b_last: "Zuletzt in jedem Raum", b_parts: "Teile", b_base: "Die Station", b_list: "Letzte Reinigungen", b_kwh: "Energie",
       s_n: "Reinigungen", s_area: "Gereinigt", s_time: "Bei der Arbeit", s_total: "Seit dem ersten Tag", s_day: "{n} am Tag",
       k_main: "Hauptbürste", k_side: "Seitenbürste", k_filter: "Filter", k_sensor: "Sensoren", k_wheel: "Räder", k_mop: "Mopps", left_h: "noch {n} h Nutzung", now_part: "jetzt tauschen oder reinigen", reset: "Erledigt", sure: "Auf 100 % setzen?", h_none: "keine Daten", stopped: "nicht fertig",
       e_empty: "Staub leeren", e_wash: "Mopps waschen", e_dry: "Mopps trocknen", e_clean: "Station reinigen", floor: "Etage",
-      tell: "Eine Nachricht, wenn er feststeckt, kein Wasser mehr hat oder Schmutzwasser oder Staub geleert werden müssen. Dafür entsteht eine Automation in Home Assistant, die auch bei geschlossenem Dashboard läuft.", tell_none: "Kein Handy mit der Home-Assistant-App gefunden.", tell_admin: "Nur ein Administrator kann das einschalten.", tell_auto: "Robotermeldungen · {n}",
+      tell: "Eine Nachricht, wenn er feststeckt, kein Wasser mehr hat oder Schmutzwasser oder Staub geleert werden müssen. Dafür entsteht eine Automation in Home Assistant, die auch bei geschlossenem Dashboard läuft.",
       l_entity: "Roboter", l_color: "Farbe des Roboters", o_white: "Weiß", o_black: "Schwarz", l_rotation: "Plan drehen", l_map_entity: "Karte (falls sie nicht gefunden wird)", l_power_entity: "Leistung der Station (Steckdose)", l_energy_entity: "Energie der Station", o_mini: "Mini · 3 × 2", o_tile: "Mittel · 6 × 4", o_panel: "Tablet · 12 × 5",
       card_desc: "Dein Zuhause in 3D mit dem Roboter unterwegs: Der Boden wird sauber, wo er fährt, du tippst auf die Räume, und er sagt, was zu tun ist, wenn er stehen bleibt.",
     },
@@ -102,11 +102,11 @@
       go: "Alles schoonmaken", pause: "Pauze", cont: "Verder", home: "Naar station", clean1: "{r} schoonmaken", cleann: "{n} kamers schoonmaken", failed: "Dat lukte niet. Probeer het opnieuw.", battery: "accu", of: "{a} van {b} m²", last: "laatste beurt, {a} m²",
       saved: "Bewaarde plattegrond, {a}", reload: "Vernieuwen", drawn: "Getekend met je kamers", noplan: "De robot geeft geen plattegrond", pick: "Tik op de kamers die schoon moeten",
       r_did: "Hij heeft <b>{n} keer</b> schoongemaakt: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "Hij heeft in deze tijd niet schoongemaakt. ", r_usual: "Een beurt duurt meestal <b>{t}</b>. ", r_oldest: "Het langst niet schoongemaakt: <b>{r}</b>, {a}. ", r_stop: { one: "<b>Eén keer</b> kwam hij niet klaar.", other: "<b>{n} keer</b> kwam hij niet klaar." },
-      b_now: "Heeft je aandacht nodig", b_rooms: "Nu schoonmaken", b_days: "Elke dag, in m²", b_days_t: "Elke dag, in minuten", b_sum: "In cijfers", b_last: "Laatste keer in elke kamer", b_parts: "Onderdelen", b_base: "Het station", b_list: "Laatste beurten", b_tell: "Meld het op mijn telefoon", b_kwh: "Energie",
+      b_now: "Heeft je aandacht nodig", b_rooms: "Nu schoonmaken", b_days: "Elke dag, in m²", b_days_t: "Elke dag, in minuten", b_sum: "In cijfers", b_last: "Laatste keer in elke kamer", b_parts: "Onderdelen", b_base: "Het station", b_list: "Laatste beurten", b_kwh: "Energie",
       s_n: "Beurten", s_area: "Schoongemaakt", s_time: "Aan het werk", s_total: "Sinds de eerste dag", s_day: "{n} per dag",
       k_main: "Hoofdborstel", k_side: "Zijborstel", k_filter: "Filter", k_sensor: "Sensoren", k_wheel: "Wielen", k_mop: "Dweilen", left_h: "nog {n} u gebruik", now_part: "nu vervangen of schoonmaken", reset: "Klaar", sure: "Op 100 % zetten?", h_none: "geen gegevens", stopped: "niet klaar",
       e_empty: "Stof legen", e_wash: "Dweilen wassen", e_dry: "Dweilen drogen", e_clean: "Station schoonmaken", floor: "Verdieping",
-      tell: "Een bericht als hij vastzit, geen water meer heeft, of als het vuile water of het stof geleegd moet worden. Het maakt een automatisering in Home Assistant, die ook werkt met het dashboard dicht.", tell_none: "Geen telefoon met de Home Assistant-app gevonden.", tell_admin: "Alleen een beheerder kan dit aanzetten.", tell_auto: "Robotmeldingen · {n}",
+      tell: "Een bericht als hij vastzit, geen water meer heeft, of als het vuile water of het stof geleegd moet worden. Het maakt een automatisering in Home Assistant, die ook werkt met het dashboard dicht.",
       l_entity: "Robot", l_color: "Kleur van de robot", o_white: "Wit", o_black: "Zwart", l_rotation: "Plattegrond draaien", l_map_entity: "Plattegrond (als die niet gevonden wordt)", l_power_entity: "Vermogen van het station (slimme stekker)", l_energy_entity: "Energie van het station", o_mini: "Mini · 3 × 2", o_tile: "Middel · 6 × 4", o_panel: "Tablet · 12 × 5",
       card_desc: "Je huis in 3D met de robot die rondrijdt: de vloer wordt schoon waar hij rijdt, je tikt op de kamers, en hij zegt wat je moet doen als hij stopt.",
     },
@@ -120,11 +120,11 @@
       go: "全屋清洁", pause: "暂停", cont: "继续", home: "回基站", clean1: "清洁{r}", cleann: "清洁 {n} 个房间", failed: "操作失败，请重试。", battery: "电量", of: "{a} / {b} m²", last: "上次清洁 {a} m²",
       saved: "已保存的地图，{a}", reload: "刷新", drawn: "按你的房间绘制", noplan: "机器人没有提供地图", pick: "点按要清洁的房间",
       r_did: "清洁了 <b>{n} 次</b>：<b>{a} m²</b>，用时 <b>{t}</b>。", r_did0: "这段时间没有清洁。", r_usual: "一次清洁通常需要 <b>{t}</b>。", r_oldest: "最久没有清洁的是 <b>{r}</b>：{a}。", r_stop: { one: "有 <b>1 次</b>未完成。", other: "有 <b>{n} 次</b>未完成。" },
-      b_now: "需要你处理", b_rooms: "立即清洁", b_days: "每天，m²", b_days_t: "每天，分钟", b_sum: "数据", b_last: "每个房间上次清洁", b_parts: "部件", b_base: "基站", b_list: "最近清洁", b_tell: "手机提醒我", b_kwh: "能耗",
+      b_now: "需要你处理", b_rooms: "立即清洁", b_days: "每天，m²", b_days_t: "每天，分钟", b_sum: "数据", b_last: "每个房间上次清洁", b_parts: "部件", b_base: "基站", b_list: "最近清洁", b_kwh: "能耗",
       s_n: "清洁次数", s_area: "已清洁", s_time: "工作时间", s_total: "自第一天起", s_day: "每天 {n}",
       k_main: "主刷", k_side: "边刷", k_filter: "滤网", k_sensor: "传感器", k_wheel: "轮子", k_mop: "拖布", left_h: "还可使用 {n} 小时", now_part: "请立即更换或清洁", reset: "完成", sure: "重置为 100 %？", h_none: "无记录", stopped: "未完成",
       e_empty: "集尘", e_wash: "清洗拖布", e_dry: "烘干拖布", e_clean: "清洁基站", floor: "楼层",
-      tell: "当它被困、缺水，或需要倒污水、清理灰尘时发送消息。这会在 Home Assistant 中创建一个自动化，关闭仪表板也能工作。", tell_none: "没有找到安装了 Home Assistant 应用的手机。", tell_admin: "只有管理员可以开启。", tell_auto: "机器人提醒 · {n}",
+      tell: "当它被困、缺水，或需要倒污水、清理灰尘时发送消息。这会在 Home Assistant 中创建一个自动化，关闭仪表板也能工作。",
       l_entity: "机器人", l_color: "机器人颜色", o_white: "白色", o_black: "黑色", l_rotation: "旋转地图", l_map_entity: "地图（如果没有自动找到）", l_power_entity: "基站功率（智能插座）", l_energy_entity: "基站能耗", o_mini: "迷你 · 3 × 2", o_tile: "中等 · 6 × 4", o_panel: "平板 · 12 × 5",
       card_desc: "你的家以 3D 呈现，机器人在其中穿行：走过的地方变干净，点按房间即可清洁，停下时告诉你该做什么。",
     },
@@ -489,7 +489,6 @@ ${WP.CSS}`;
       const out = [SHV.ins(ins.trim())];
       if (m.alerts.length) out.unshift(SHV.box(t("b_now"), SHV.list(m.alerts.map((a) => ({ b: a.b, s: a.s, v: "", c: a.lv === 3 ? RED : a.lv === 2 ? AMBER : GREY })))));
       out.push(this._controls(m));
-      out.push(SHV.box(t("b_tell"), await this._tell(m)));
       const days = [];
       for (let d = SHV.day(t0); d <= t1; d = SHV.day(d + 1.5 * DAY)) days.push(d);
       if (log.length) {
@@ -548,41 +547,18 @@ ${WP.CSS}`;
       return w;
     }
 
-    /* ---------- messages on the phone: an automation of Home Assistant, which works with no card open ---------- */
-    get _autoId() { return `wow_vacuum_${this._config.entity.split(".")[1]}`; }
-    _automation(m, phones) {
+    /* ---------- messages on the phone: what wow-alerts.js needs, with the robot's own words ---------- */
+    _alertSpec() {
+      if (!this._hass.states[this._config.entity]) return null;
+      const m = this._model();
       const t = (k, v) => this._t(k, v), r = m.r, txt = (k) => { const [b, s] = t(`a_${k}`, { x: "" }).split("|"); return `${b}. ${s}`.replace(/[{}%]/g, "").trim(); }, pick = (rules) => rules.map(([k, re], i) => `{% ${i ? "elif" : "if"} s is search('${re}') %}${txt(k)}`).join("");
       const ids = [m.id, r.error, r.low, r.clean, r.dirty, r.bag].filter(Boolean), by = [["low", r.low], ["clean", r.clean], ["dirty", r.dirty], ["bag", r.bag]].filter((x) => x[1]);
       const msg = `{% set s = trigger.to_state.state | lower | replace(' ', '_') %}{% set e = trigger.entity_id %}{% if s in ['no_error', 'none', 'ok', 'no_warning', 'installed', 'unknown', 'unavailable', '0', ''] or 'dismiss' in s %}{% elif e == '${m.id}' %}{% if s == 'error'${r.error ? " and false" : ""} %}${txt("other")}{% endif %}${r.error ? `{% elif e == '${r.error}' %}${pick(RULES)}{% else %}{{ state_attr(e, 'description') or '' }}{% endif %}` : ""}${by.map(([k, id]) => `{% elif e == '${id}' %}${pick(ASK[k])}{% endif %}`).join("")}{% endif %}`;
-      const name = this._e.tt.textContent;
       return {
-        alias: t("tell_auto", { n: name }), description: "WOW Cards", mode: "queued",
-        triggers: [{ trigger: "state", entity_id: ids, to: null, for: { seconds: 15 } }], variables: { message: msg },
+        kind: "custom", id: `wow_vacuum_${this._config.entity.split(".")[1]}`, name: this._e.tt.textContent, intro: t("tell"), ids, src: msg, message: msg,
+        triggers: [{ trigger: "state", entity_id: ids, to: null, for: { seconds: 15 } }],
         conditions: [{ condition: "template", value_template: "{{ message | trim != '' and trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}" }],
-        actions: phones.map((p) => ({ action: `notify.${p}`, data: { title: name, message: "{{ message | trim }}", data: { tag: this._autoId, group: "wow_vacuum" } } })),
       };
-    }
-    async _tell(m) {
-      const w = this._wrap(), h = this._hass, t = (k, v) => this._t(k, v), phones = Object.keys(h.services?.notify || {}).filter((x) => x.startsWith("mobile_app_")).sort();
-      el("p", null, w, phones.length ? t("tell") : t("tell_none"));
-      if (!phones.length) return w;
-      if (!h.user?.is_admin) { el("p", null, w, t("tell_admin")); return w; }
-      const path = `config/automation/config/${this._autoId}`;
-      let on = [];
-      if (Object.values(h.states).some((s) => s.entity_id.startsWith("automation.") && s.attributes.id === this._autoId)) try { on = ((await h.callApi("GET", path))?.actions || []).map((x) => String(x.action || "").replace("notify.", "")).filter(Boolean); } catch (e) { /* removed meanwhile */ }
-      const er = document.createElement("p"), rows = [];
-      er.setAttribute("role", "status");
-      for (const p of phones) {
-        const row = el("div", "pt", w), lab = el("div", null, row, cap(p.replace("mobile_app_", "").replace(/_/g, " "))), b = this._btn(row, "", async () => {
-          const next = on.includes(p) ? on.filter((x) => x !== p) : [...on, p];
-          er.textContent = ""; rows.forEach((x) => (x.disabled = true));
-          try { if (next.length) await h.callApi("POST", path, this._automation(this._model(), next)); else await h.callApi("DELETE", path); on = next; } catch (e) { er.textContent = t("failed"); }
-          rows.forEach((x, i) => { x.disabled = false; x.setAttribute("aria-checked", String(on.includes(phones[i]))); });
-        }, "sw");
-        lab.id = `t-${p}`; b.setAttribute("role", "switch"); b.setAttribute("aria-labelledby", lab.id); b.setAttribute("aria-checked", String(on.includes(p))); rows.push(b);
-      }
-      w.append(er);
-      return w;
     }
   }
 
