@@ -84,7 +84,7 @@
       parts: (r) => real(r).map((o) => [o.e, RGB[o.k]]),
       tip: (r) => [kwh(r.e), r.cost >= 0.005 ? money(r.cost) : "", real(r).length > 1 ? real(r).map((o) => `${name(o)} ${nf((o.e / r.e) * 100, 0)} %`).join(", ") : ""].filter(Boolean).join(" · "),
       /* The periods in a few words: «Off-peak», or «Off-peak 70 %, peak 30 %». */
-      say: (r) => real(r).map((o, _, l) => (l.length > 1 ? `${name(o)} ${nf((o.e / r.e) * 100, 0)} %` : name(o))).join(", "),
+      say: (r) => real(r).filter((o) => o.e >= 0.03 * r.e).map((o, _, l) => (l.length > 1 ? `${name(o)} ${nf((o.e / r.e) * 100, 0)} %` : name(o))).join(", "),
       top: (r) => (real(r).length ? RGB[real(r).reduce((a, b) => (b.e > a.e ? b : a)).k] : null),
       leg: (r) => (real(r).length ? SHV.leg(real(r).map((o) => [`rgb(${RGB[o.k]})`, name(o), "blk"])) : null),
       rows: (r) => real(r).map((o) => ({ l: name(o), v: money(o.c), s: `${kwh(o.e)} · ${nf((o.e / r.e) * 100, 0)} %`, c: RGB[o.k] })),

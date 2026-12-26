@@ -198,6 +198,16 @@ test.describe("appliance fullscreen view", () => {
     expect(text).toMatch(/Mon, Dec 14 · \S+ 1 h 23 min · with drying · Peak/);
   });
 
+  test("the plug's standby between cycles is not the cycle's: the total is the sum of its periods", async ({ page }) => {
+    await openCard(page, { card: "appliance-wow-card", lang: "en" });
+    await page.evaluate(() => window.__sysSet("wow_cards", { price: { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" } }));
+    await house(page, { past: [NOW - 6 * DAY, NOW - 2 * DAY - 6 * 3600e3], after: 2 }); // 2 W for four days is 0.18 kWh
+    await expect(card(page).locator(".ft")).toContainText("1.3 kWh");
+    const text = (await checkSheet(page, "appliance-wow-card", { name: "appliance-standby", charts: 3 })).replace(/\s+/g, " ");
+    expect(text).toMatch(/ran 2 times: 1\.3 kWh/);
+    expect(text).toMatch(/Energy 1\.3 kWh/);
+  });
+
   test("with animations it grows from the card and ends fully open; the close button takes the focus", async ({ page }) => {
     await openCard(page, { card: "appliance-wow-card", lang: "en" });
     await house(page, { past: month() });

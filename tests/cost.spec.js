@@ -6,6 +6,18 @@ const NOW = new Date(2026, 11, 16, 21, 0, 0).getTime(); // a Wednesday
 const setPrice = (page, price) => page.evaluate((price) => window.__sysSet("wow_cards", { price }), price);
 const TD = { tariff: "2.0td", price_peak: 0.3, price_flat: 0.2, price_valley: 0.1, currency: "EUR" };
 
+test("the climate view tells its energy in the language of the dashboard", async ({ page }) => {
+  await openCard(page, { card: "climate-wow-card", lang: "es" });
+  await page.evaluate(({ NOW }) => {
+    const c = window.__card, id = "sensor.plug", base = window.__hass;
+    c.setConfig({ entity: "climate.c", power_entity: id });
+    c.hass = { ...base, language: "es", locale: { ...base.locale, language: "es-ES" }, states: { ...base.states, [id]: { entity_id: id, state: "1000", attributes: { unit_of_measurement: "W" } } },
+      callWS: async (m) => (m.type === "recorder/statistics_during_period" ? { [id]: Array.from({ length: 24 }, (_, i) => ({ start: NOW - (24 - i) * 36e5, mean: 1000 })) } : base.callWS(m)) };
+  }, { NOW });
+  await page.locator("climate-wow-card").click({ position: { x: 40, y: 20 } });
+  await expect(page.locator("climate-wow-dialog .panel").first()).toContainText("Energía"); // lang-allow: the Spanish text on purpose
+});
+
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(NOW); });
 
 test("energy that crosses a change of period is shared out by time", async ({ page }) => {
