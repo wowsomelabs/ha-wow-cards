@@ -5,8 +5,8 @@
 <h1 align="center">WOW Cards for Home Assistant</h1>
 
 <p align="center">
-  28 animated dashboard cards, and badges, that react to what your home is doing.<br>
-  Rooms · Energy · Battery · Electric car · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Air quality · Tanks
+  29 animated dashboard cards, and badges, that react to what your home is doing.<br>
+  Rooms · Energy · Battery · Electric car · Weather · Climate · Temperature · Lights · Scenes · Covers · Doors · Alarm · People · Controls · Radar · Smoke &amp; gas · Leaks · Water &amp; gas meters · Appliances · Fridge · Robot vacuum · Air quality · Tanks
 </p>
 
 <p align="center">
@@ -69,6 +69,7 @@
 | <img src="docs/images/tank.gif" width="200"> | [`tank-wow-card`](#tank-wow-card) | Tanks and pools: the level as a liquid, the days left at your real pace, refills and rain spotted by themselves, and «Order heating oil before 28 Dec» |
 | <img src="docs/images/ev.gif" width="200"> | [`ev-wow-card`](#ev-wow-card) | Your electric car from its battery alone: your car drawn in its own colour, energy running down the cable green from the sun or amber from the grid, when it will be full, what each charge cost and what you saved against petrol |
 | <img src="docs/images/fridge.gif" width="200"> | [`fridge-wow-card`](#fridge-wow-card) | Your fridge drawn as the one at home, in its model and colour: it opens when you open it, and warns if the door is left open |
+| <img src="docs/images/vacuum.gif" width="200"> | [`vacuum-wow-card`](#vacuum-wow-card) | Your home in 3D with the robot going round it: touch the rooms to clean, and it says what to do when it stops |
 | <img src="docs/images/settings.gif" width="200"> | [`wow-settings-card`](#wow-settings-card) | Settings every card shares, for the whole home and for this device, and the WOW Cards dashboard in the sidebar |
 
 ## Installation
@@ -81,7 +82,7 @@
    Or add it yourself: **Settings → Marketplace → Add from link** → `https://github.com/wowsomelabs/ha-wow-cards` (type *Dashboard*).
 2. **Install**, then reload the browser.
 
-The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 28 cards, plus the settings card.
+The Marketplace adds the dashboard resource for you. One small file (`wow-cards.js`) registers all 29 cards, plus the settings card.
 
 ### Manual
 
@@ -764,6 +765,38 @@ color: "#1d1f24"
 
 The electricity price comes from the WOW Cards settings.
 
+### vacuum-wow-card
+
+Your home in 3D, with the robot vacuum going round it and the floor getting clean behind it. Pick the vacuum entity and nothing else: the card finds the rest on its device (map, rooms, tanks, dust bag, parts, base).
+
+- **It says what to do when it stops**, not a code: free it, fill the clean water, empty the dirty water, change the dust bag, clean the brush. The whole card changes colour, in every format, and the most urgent goes first.
+- **Messages on your phone** for the same things, turned on from the fullscreen view: the card creates an automation in Home Assistant, that works with the dashboard closed. It needs an administrator, and the Home Assistant app on the phone.
+- **The home is yours.** Walls, floors and furniture come from the robot's own map. A copy is kept in Home Assistant, so the plan is still there when the robot does not give it. Without a map, the card draws a home with the names of your rooms, and says so.
+- **Touch the rooms** on the plan to clean only those (Dreame and Roborock).
+- **The fullscreen view** (tap) tells the last 7 or 30 days: square metres a day, how long a clean takes, the ones it could not finish, when each room was last cleaned, what is left of each part, with a button to set it back to 100 %, and the buttons of the base.
+
+```yaml
+type: custom:vacuum-wow-card
+entity: vacuum.my_robot
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | required | The vacuum; the rest is found on its device |
+| `color` | `white` | The robot and its base: `white` or `black` |
+| `rotation` | `auto` | Turns the plan: `0`, `90`, `180` or `270`. `auto` lays it on its long side |
+| `map_entity` | the robot's own | A camera with the map, when it is not on the same device |
+| `power_entity` | – | Power of the base, for example from a smart plug: adds what it uses and costs |
+| `energy_entity` | from the power | An energy meter (kWh) for the base alone |
+| `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `mini` (3 × 2), `row` (6 × 1), `compact` (6 × 2), `tile` (6 × 4), `wide` (12 × 2), `panel` (12 × 5, for a tablet), `full` (everything); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
+| `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
+| `name` | the robot's | Title |
+| `theme` | `auto` | `auto`, `light`, `dark` |
+| `animations` | `true` | The robot's movement; off makes it jump from place to place |
+| `language` | `auto` | `auto` (Home Assistant's), `en`, `es`, `ca`, `de`, `nl`, `zh-Hans` |
+
+How much it shows depends on the integration. With [dreame-vacuum](https://github.com/Tasshack/dreame-vacuum) it has everything above. Any other vacuum gets its state, battery, controls and history, and its map when it comes as a camera with the rooms in its attributes.
+
 ### wow-badge
 
 Badges for the top of a view and for section headings that draw what they show, instead of a grey pill with an icon:
@@ -810,7 +843,7 @@ Every change and every release goes through automatic checks on GitHub. If one f
 - **Security.** Every card is rendered with entity names that try to inject code (HTML tags and quotes, also in the fullscreen views). Static analysis (ESLint security rules and GitHub CodeQL) runs on every change, and the number of places that build HTML from data can only go down.
 - **Battery.** CPU use of every card is measured at rest and while Home Assistant sends 10 unrelated updates per second.
 - **Weight.** Each card has a size budget; the loader that every dashboard downloads must stay under 6 KB.
-- **Real Home Assistant.** Every night all 28 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
+- **Real Home Assistant.** Every night all 29 cards and the settings card are loaded in the current stable **and beta** Home Assistant, so breaking changes are caught before you update.
 - **Light and dark.** Every card is rendered in both themes, with screenshots in the test report.
 - **Accessibility.** Every card, in both themes and in its fullscreen view, is checked with axe for serious and critical problems (controls inside controls, missing names, keyboard access, contrast). The ones still open are listed in `tests/known-issues.json`.
 - **Provenance.** Release files are signed with GitHub build provenance: `gh attestation verify wow-cards.js -R wowsomelabs/ha-wow-cards`. Each release also carries the signed bundle (`wow-cards-vX.Y.Z.sigstore.json`) for offline checks.

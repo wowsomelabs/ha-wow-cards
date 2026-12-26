@@ -77,6 +77,7 @@ const CARDS = {
   "room-wow-card": ["room", "Living room"],
   "ev-wow-card": ["ev", "Car"],
   "fridge-wow-card": ["fridge", "Fridge"],
+  "vacuum-wow-card": ["vacuum", "Robot"],
   "wow-settings-card": ["settings", "Home"],
 };
 
@@ -85,6 +86,18 @@ const CARDS = {
  * gets a short story. Steps: [second, { entity_id: { state, ...attributes } }].
  */
 const STORY = {
+  // The robot leaves the hall and cleans the kitchen.
+  "vacuum-wow-card": [
+    [0.30, { "camera.robot_map": { vacuum_position: { x: 1600, y: 1000, a: 270 } }, "sensor.robot_cleaning_progress": { state: 31 } }],
+    [0.72, { "camera.robot_map": { vacuum_position: { x: 1700, y: -300, a: 250 } }, "sensor.robot_cleaning_progress": { state: 33 } }],
+    [1.14, { "camera.robot_map": { vacuum_position: { x: 1700, y: -1500, a: 270 } }, "sensor.robot_cleaning_progress": { state: 35 } }],
+    [1.56, { "camera.robot_map": { vacuum_position: { x: 2300, y: -1500, a: 0 } }, "sensor.robot_cleaning_progress": { state: 37 } }],
+    [1.98, { "camera.robot_map": { vacuum_position: { x: 2300, y: 0, a: 90 } }, "sensor.robot_cleaning_progress": { state: 39 } }],
+    [2.40, { "camera.robot_map": { vacuum_position: { x: 2900, y: 0, a: 0 } }, "sensor.robot_cleaning_progress": { state: 41 } }],
+    [2.82, { "camera.robot_map": { vacuum_position: { x: 2900, y: -1500, a: 270 } }, "sensor.robot_cleaning_progress": { state: 43 } }],
+    [3.24, { "camera.robot_map": { vacuum_position: { x: 3500, y: -1500, a: 0 } }, "sensor.robot_cleaning_progress": { state: 45 } }],
+    [3.66, { "camera.robot_map": { vacuum_position: { x: 3500, y: -200, a: 90 } }, "sensor.robot_cleaning_progress": { state: 47 } }],
+  ],
   // Someone opens the fridge for a moment.
   "fridge-wow-card": [[0.7, { "binary_sensor.fridge_door_open": { state: "on" } }], [2.7, { "binary_sensor.fridge_door_open": { state: "off" } }]],
   "energy-wow-card": [[0.8, { "sensor.p": { state: 1800 } }], [2.4, { "sensor.p": { state: 3200 } }]],
@@ -137,6 +150,27 @@ const CELLS = [3.331, 3.334, 3.329, 3.336, 3.332, 3.338, 3.33, 3.335, 3.327, 3.3
 const SMOKE = (dc, friendly_name) => ["off", { device_class: dc, friendly_name }];
 const BAT = (v, friendly_name) => [String(v), { device_class: "battery", unit_of_measurement: "%", friendly_name }];
 const EXTRA = {
+  // Half way through a clean: the study and the bathroom are done.
+  "vacuum-wow-card": {
+    config: { entity: "vacuum.robot", name: "Robot", layout: "full" },
+    states: {
+      "vacuum.robot": ["cleaning", { battery_level: 82, current_segment: 2, completed_segments: [6, 5, 3] }],
+      "sensor.robot_cleaning_progress": ["30", { unit_of_measurement: "%" }],
+      "camera.robot_map": ["idle", {
+        rooms: {
+          1: { room_id: 1, name: "Living room", type: 1, x0: -4000, y0: -2000, x1: 1000, y1: 2000, floor_material: "Wood" },
+          2: { room_id: 2, name: "Kitchen", type: 4, x0: 1000, y0: -2000, x1: 4000, y1: 500, floor_material: "Tile" },
+          3: { room_id: 3, name: "Hall", type: 8, x0: 1000, y0: 500, x1: 4000, y1: 2000, floor_material: "Wood" },
+          4: { room_id: 4, name: "Bedroom", type: 2, x0: 4000, y0: -2000, x1: 7500, y1: 1200, floor_material: "Wood" },
+          5: { room_id: 5, name: "Bathroom", type: 6, x0: 4000, y0: 1200, x1: 7500, y1: 3200, floor_material: "Tile" },
+          6: { room_id: 6, name: "Study", type: 3, x0: -1000, y0: 2000, x1: 1000, y1: 4600, floor_material: "Wood" },
+        },
+        furnitures: [["Double bed", 5600, -1900, 1500, 1900], ["Sofa", -3900, -1500, 900, 2000], ["Coffee table", -2300, -400, 1000, 700], ["Toilet", 6800, 2500, 400, 600], ["Desk", -700, 3900, 1400, 600]].map(([type, x0, y0, width, height]) => ({ type, x0, y0, width, height })),
+        carpets: [[-2800, -1000, -900, 900]], charger_position: { x: 1600, y: 1800, a: 270 }, vacuum_position: { x: 1600, y: 1500, a: 270 },
+      }],
+    },
+    reg: { entities: Object.fromEntries(["vacuum.robot", "sensor.robot_cleaning_progress", "camera.robot_map"].map((id) => [id, { entity_id: id, device_id: "robot" }])) },
+  },
   // A black side by side, closed: the story opens it.
   "fridge-wow-card": { config: { entity: "climate.fridge_fridge", name: "Fridge", model: "side", color: "#1d1f24" } },
   // Plugged in at night with no sun, waiting; the story starts the charge.
