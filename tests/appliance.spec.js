@@ -320,6 +320,32 @@ test.describe("appliance with its own integration", () => {
     await expect(card(page).locator(".note")).toBeHidden();
   });
 
+  // The integration asks LG every few minutes: a load put right after another never says the first one ended.
+  const LOADS = [[400, "Washing"], [330, "Rinsing"], [310, "Spinning"], [300, "Drying"], [270, "Cooling"], [262, "Washing"], [200, "Spinning"], [190, "Drying"], [160, "-"]];
+  const plugOf = (pts) => ({ "sensor.plug_power": pts.map(([ago, w]) => ({ lu: (NOW - ago * 60e3) / 1000, s: String(w) })) });
+
+  test("two loads one right after the other are two", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["-", 160] }, { past: LOADS, plug: "0", hist: plugOf([[1000, 0], [400, 300], [160, 0]]) });
+    await expect(card(page).locator(".ft")).toContainText("This month: 2 times");
+    await expect(card(page).locator(".sm")).toContainText("1 h 42 min");
+    const text = (await checkSheet(page, "appliance-wow-card", { name: "appliance-loads", charts: 3 })).replace(/\s+/g, " ");
+    expect(text).toMatch(/ran 2 times: 1\.2 kWh/);
+  });
+
+  test("the second load, while it runs, starts from its own washing", async ({ page }) => {
+    await own(page, "washer", { ...LAUNDRY, _run_state: ["Washing", 60], _remaining_time: ["0:30:00"] }, { past: [[200, "Washing"], [90, "Drying"], [60, "Washing"]], plug: "300", hist: plugOf([[1000, 0], [200, 300]]) });
+    await expect(card(page).locator(".ft")).toContainText("0.3 kWh so far");
+  });
+
+  test("switched on without using anything is not a cycle, unless the plug was away", async ({ page }) => {
+    const past = [[400, "Washing"], [300, "-"], [200, "Washing"], [185, "-"]], idle = { ...LAUNDRY, _run_state: ["-", 185] };
+    await own(page, "washer", idle, { past, plug: "0", hist: plugOf([[1000, 0], [400, 300], [300, 1]]) });
+    await expect(card(page).locator(".ft")).toContainText("This month: 1 time");
+    expect(await checkSheet(page, "appliance-wow-card", { name: "appliance-idle", charts: 3 })).toMatch(/ran (1 time|once)/);
+    await own(page, "washer", idle, { past, plug: "0", hist: plugOf([[1000, 0], [400, 300], [300, 1], [250, "unavailable"], [100, 0]]) });
+    await expect(card(page).locator(".ft")).toContainText("This month: 2 times");
+  });
+
   test("the oven: on its way to the temperature, at it, and on for too long", async ({ page }) => {
     await own(page, "oven", OVEN);
     await expect(card(page).locator(".big")).toHaveText("140°");

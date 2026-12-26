@@ -53,8 +53,8 @@ const CW_I18N = {
   en: {
     hv_off: "Off", hv_heat: "Heat", hv_cool: "Cool", hv_heat_cool: "Heat/Cool", hv_auto: "Auto", hv_dry: "Dry", hv_fan_only: "Fan only",
     act_heating: "Heating", act_preheating: "Preheating", act_cooling: "Cooling", act_defrosting: "Defrosting", act_drying: "Drying", act_fan: "Fan on", act_idle: "Idle", act_off: "Off",
-    fan_auto: "Auto", fan_low: "Low", fan_medium: "Medium", fan_middle: "Medium", fan_mid: "Medium", fan_high: "High", fan_top: "Top", fan_quiet: "Quiet", fan_silent: "Quiet", fan_turbo: "Turbo", fan_focus: "Focus", fan_diffuse: "Diffuse", fan_on: "On", fan_off: "Off",
-    sw_on: "On", sw_off: "Off", sw_both: "Both", sw_vertical: "Vertical", sw_horizontal: "Horizontal",
+    fan_auto: "Auto", fan_low: "Low", fan_medium: "Medium", fan_middle: "Medium", fan_mid: "Medium", fan_high: "High", fan_top: "Top", fan_quiet: "Quiet", fan_silent: "Quiet", fan_turbo: "Turbo", fan_focus: "Focus", fan_diffuse: "Diffuse", fan_low_mid: "Medium low", fan_mid_high: "Medium high", fan_on: "On", fan_off: "Off",
+    sw_on: "On", sw_off: "Off", sw_both: "Both", sw_vertical: "Vertical", sw_horizontal: "Horizontal", sw_top: "Top", sw_middletop1: "Middle top 1", sw_middletop2: "Middle top 2", sw_middlebottom1: "Middle bottom 1", sw_middlebottom2: "Middle bottom 2", sw_bottom: "Bottom", sw_swing: "Swing",
     pr_none: "None", pr_eco: "Eco", pr_away: "Away", pr_boost: "Boost", pr_comfort: "Comfort", pr_home: "Home", pr_sleep: "Sleep", pr_activity: "Activity",
     wh_off: "Off", wh_eco: "Eco", wh_electric: "Electric", wh_gas: "Gas", wh_heat_pump: "Heat pump", wh_high_demand: "High demand", wh_performance: "Performance",
     rg_3d: "3 days", rg_7d: "7 days", r_6h_long: "the last 6 hours", r_3d_long: "the last 3 days",
@@ -89,8 +89,8 @@ const CW_I18N = {
   es: {
     hv_off: "Apagado", hv_heat: "Calor", hv_cool: "Frío", hv_heat_cool: "Calor/Frío", hv_auto: "Auto", hv_dry: "Seco", hv_fan_only: "Ventilador",
     act_heating: "Calentando", act_preheating: "Precalentando", act_cooling: "Enfriando", act_defrosting: "Desescarchando", act_drying: "Deshumidificando", act_fan: "Ventilando", act_idle: "En espera", act_off: "Apagado",
-    fan_auto: "Auto", fan_low: "Bajo", fan_medium: "Medio", fan_middle: "Medio", fan_mid: "Medio", fan_high: "Alto", fan_top: "Máximo", fan_quiet: "Silencio", fan_silent: "Silencio", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difuso", fan_on: "Encendido", fan_off: "Apagado",
-    sw_on: "Oscilar", sw_off: "Fijo", sw_both: "Ambas", sw_vertical: "Vertical", sw_horizontal: "Horizontal",
+    fan_auto: "Auto", fan_low: "Bajo", fan_medium: "Medio", fan_middle: "Medio", fan_mid: "Medio", fan_high: "Alto", fan_top: "Máximo", fan_quiet: "Silencio", fan_silent: "Silencio", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difuso", fan_low_mid: "Medio bajo", fan_mid_high: "Medio alto", fan_on: "Encendido", fan_off: "Apagado",
+    sw_on: "Oscilar", sw_off: "Fijo", sw_both: "Ambas", sw_vertical: "Vertical", sw_horizontal: "Horizontal", sw_top: "Arriba", sw_middletop1: "Centro arriba 1", sw_middletop2: "Centro arriba 2", sw_middlebottom1: "Centro abajo 1", sw_middlebottom2: "Centro abajo 2", sw_bottom: "Abajo", sw_swing: "Oscilar",
     pr_none: "Ninguno", pr_eco: "Eco", pr_away: "Fuera", pr_boost: "Turbo", pr_comfort: "Confort", pr_home: "Casa", pr_sleep: "Noche", pr_activity: "Actividad",
     wh_off: "Apagado", wh_eco: "Eco", wh_electric: "Eléctrico", wh_gas: "Gas", wh_heat_pump: "Bomba de calor", wh_high_demand: "Alta demanda", wh_performance: "Rendimiento",
     rg_3d: "3 días", rg_7d: "7 días", r_6h_long: "las últimas 6 horas", r_3d_long: "los últimos 3 días",
@@ -125,8 +125,8 @@ const CW_I18N = {
   ca: {
     hv_off: "Apagat", hv_heat: "Calor", hv_cool: "Fred", hv_heat_cool: "Calor/Fred", hv_auto: "Auto", hv_dry: "Sec", hv_fan_only: "Ventilador",
     act_heating: "Escalfant", act_preheating: "Preescalfant", act_cooling: "Refredant", act_defrosting: "Desglaçant", act_drying: "Deshumidificant", act_fan: "Ventilant", act_idle: "En espera", act_off: "Apagat",
-    fan_auto: "Auto", fan_low: "Baix", fan_medium: "Mitjà", fan_middle: "Mitjà", fan_mid: "Mitjà", fan_high: "Alt", fan_top: "Màxim", fan_quiet: "Silenci", fan_silent: "Silenci", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difús", fan_on: "Encès", fan_off: "Apagat",
-    sw_on: "Oscil·lar", sw_off: "Fix", sw_both: "Totes dues", sw_vertical: "Vertical", sw_horizontal: "Horitzontal",
+    fan_auto: "Auto", fan_low: "Baix", fan_medium: "Mitjà", fan_middle: "Mitjà", fan_mid: "Mitjà", fan_high: "Alt", fan_top: "Màxim", fan_quiet: "Silenci", fan_silent: "Silenci", fan_turbo: "Turbo", fan_focus: "Focal", fan_diffuse: "Difús", fan_low_mid: "Mitjà baix", fan_mid_high: "Mitjà alt", fan_on: "Encès", fan_off: "Apagat",
+    sw_on: "Oscil·lar", sw_off: "Fix", sw_both: "Totes dues", sw_vertical: "Vertical", sw_horizontal: "Horitzontal", sw_top: "A dalt", sw_middletop1: "Centre a dalt 1", sw_middletop2: "Centre a dalt 2", sw_middlebottom1: "Centre a baix 1", sw_middlebottom2: "Centre a baix 2", sw_bottom: "A baix", sw_swing: "Oscil·lar",
     pr_none: "Cap", pr_eco: "Eco", pr_away: "Fora", pr_boost: "Turbo", pr_comfort: "Confort", pr_home: "Casa", pr_sleep: "Nit", pr_activity: "Activitat",
     wh_off: "Apagat", wh_eco: "Eco", wh_electric: "Elèctric", wh_gas: "Gas", wh_heat_pump: "Bomba de calor", wh_high_demand: "Alta demanda", wh_performance: "Rendiment",
     rg_3d: "3 dies", rg_7d: "7 dies", r_6h_long: "les últimes 6 hores", r_3d_long: "els últims 3 dies",
@@ -161,7 +161,8 @@ const CW_I18N = {
 };
 const T = (lg, k, v) => WI.t(CW_I18N, lg, k, v);
 /* Translated fallback label (prefix_value), or the raw value made readable. */
-const TL = (lg, pre, v) => { const k = `${pre}_${v}`, r = T(lg, k); return r === k ? pretty(v) : r; };
+const plain = (v) => String(v).trim().toLowerCase().replace(/[\s-]+/g, "_"); // «LOW MID», «low_mid»
+const TL = (lg, pre, v) => { const k = `${pre}_${plain(v)}`, r = T(lg, k); return r === k ? pretty(v) : r; };
 const KIND_OF = (act) => (act === "heating" || act === "preheating" ? "heat" : act === "cooling" || act === "defrosting" ? "cool" : act === "drying" ? "dry" : act === "fan" ? "fan" : null);
 const MODE_KIND = { heat: "heat", cool: "cool", heat_cool: "auto", auto: "auto", dry: "dry", fan_only: "fan", off: "off" };
 
@@ -817,7 +818,7 @@ class ClimateWowCard extends HTMLElement {
     let rgb = RGB[rk];
     if (isW && !off && !unavail && !active) rgb = stopRgb(WATER_STOPS, cur ?? tgt);
     const fmtState = (s) => { try { const r = h.formatEntityState?.(st, s); if (r && r !== s) return r; } catch (e) { /* formatter unavailable */ } return TL(tl, isW ? "wh" : "hv", s); };
-    const fmtAttr = (k, v, pre) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && r !== v) return r; } catch (e) { /* formatter unavailable */ } return TL(tl, pre, v); };
+    const fmtAttr = (k, v, pre) => { try { const r = h.formatEntityAttributeValue?.(st, k, v); if (r && plain(r) !== plain(v)) return r; /* else Home Assistant has no word for it */ } catch (e) { /* formatter unavailable */ } return TL(tl, pre, v); };
     let label;
     if (unavail) label = T(tl, "st_unavail");
     else if (off) label = T(tl, "act_off");
