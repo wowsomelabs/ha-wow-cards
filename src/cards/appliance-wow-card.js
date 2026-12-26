@@ -341,20 +341,21 @@
    */
   function cyclesOf(pts, now, endMs, price) {
     const runs = [];
-    let r = null, low = null;
-    const close = (e) => { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = null; r.e = e; r.dried = !!driedIn(r, r.e - r.s); if (r.e - r.s >= 3 * MIN && r.wh >= 5) runs.push(r); r = null; low = null; };
+    let r = null, low = null, idle = null; // idle: what it drew since it went low, its own only if the cycle goes on
+    const join = () => { if (idle) { r.wh += idle.wh; r.cost += idle.cost; } idle = null; };
+    const close = (e) => { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = null; r.e = e; r.dried = !!driedIn(r, r.e - r.s); if (r.e - r.s >= 3 * MIN && r.wh >= 5) runs.push(r); r = null; low = null; idle = null; };
     for (let i = 0; i < pts.length; i++) {
       const { t, v } = pts[i], t2 = i + 1 < pts.length ? pts[i + 1].t : now;
       if (r && low !== null && t - low >= endMs) close(low);
-      if (v >= ON) { if (!r) r = { s: t, e: t, wh: 0, cost: 0, blocks: [], hb: null }; low = null; } else if (r && low === null) low = t;
+      if (v >= ON) { if (!r) r = { s: t, e: t, wh: 0, cost: 0, blocks: [], hb: null }; join(); low = null; } else if (r && low === null) { low = t; idle = { wh: 0, cost: 0 }; }
       if (!r) continue;
-      const wh = (v * (t2 - t)) / HR;
-      r.wh += wh;
-      if (price) r.cost += (wh / 1000) * (price(t) ?? 0);
+      const wh = (v * (t2 - t)) / HR, to = idle || r;
+      to.wh += wh;
+      if (price) to.cost += (wh / 1000) * (price(t) ?? 0);
       if (v >= HEAVY) { if (r.hb && t - r.hb.e <= MIN) { r.hb.e = t2; r.hb.hot ||= v >= HEAT; } else { if (r.hb && r.hb.e - r.hb.s >= 3 * MIN) r.blocks.push(r.hb); r.hb = { s: t, e: t2, hot: v >= HEAT }; } }
     }
     let cur = null;
-    if (r) { if (low !== null && now - low >= endMs) close(low); else { cur = r; cur.e = now; } }
+    if (r) { if (low !== null && now - low >= endMs) close(low); else { join(); cur = r; cur.e = now; } }
     return { runs, cur };
   }
 

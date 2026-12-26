@@ -1353,7 +1353,7 @@ class ClimateWowDialog extends HTMLElement {
     const picked = c.energy_entity || c.power_entity, energy = picked ? c.energy_entity : own("energy"), power = picked ? c.power_entity : own("power");
     const all = await WC.hours(h, energy, power, 2 * t0 - t1, t1), hrs = all.filter((x) => x.t >= t0), old = all.filter((x) => x.t < t0);
     if (!hrs.length) return "";
-    const F = WC.fmt(h, c, this.lang), R = WC.sum(hrs, await WC.price(h, c, t0, t1)), rows = F.rows(R);
+    const F = WC.fmt(h, c, card._tl), R = WC.sum(hrs, await WC.price(h, c, t0, t1)), rows = F.rows(R);
     return this._box(F.t("energy"), this._stats(F.stats(R, { days: hrs.length / 24, prev: old.length >= hrs.length * 0.95 ? (old.reduce((x, y) => x + y.e, 0) * hrs.length) / old.length : null })))
       + (rows.length ? this._box(F.t("when"), this._stats(rows)) : R.cost === null ? this._box("", `<div class="empty">${F.t("no_price")}</div>`) : "");
   }
