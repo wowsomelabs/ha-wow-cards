@@ -48,6 +48,7 @@
     ["run", /run|in.use|active|program|clean|start|cook|bak|marcha|运行/], ["on", /^(on|encendid\w|encès|ein|aan)$/],
   ];
   const DRYING = 2000; // the watts a drying phase counts as, when the appliance tells it in words
+  const WET = 100.0625; // the same for washing and rinsing: no plug reads exactly this
   const DOING = ["spin", "cool", "dry", "heat", "rinse", "wash"];
   const wordOf = (s, kind) => {
     const x = String(s ?? "").toLowerCase();
@@ -337,7 +338,8 @@
    * Cycles in a power series: one starts above ON watts and ends when it has been below ON for the
    * kind's END minutes. Each keeps its energy, its cost and its heavy blocks (HEAVY watts for 3
    * minutes or more), which tell where a cycle is. A long hot block late in a washer's cycle is a
-   * washer-dryer drying (`dried`). `cur` is the cycle still running, if any.
+   * washer-dryer drying (`dried`). `cur` is the cycle still running, if any. An integration that asks
+   * every few minutes may miss the end of a load: washing again after drying is another one (`next`).
    */
   function cyclesOf(pts, now, endMs, price) {
     const runs = [];
@@ -347,8 +349,10 @@
     for (let i = 0; i < pts.length; i++) {
       const { t, v } = pts[i], t2 = i + 1 < pts.length ? pts[i + 1].t : now;
       if (r && low !== null && t - low >= endMs) close(low);
+      if (r?.dry && v === WET) { r.next = true; close(t); }
       if (v >= ON) { if (!r) r = { s: t, e: t, wh: 0, cost: 0, blocks: [], hb: null }; join(); low = null; } else if (r && low === null) { low = t; idle = { wh: 0, cost: 0 }; }
       if (!r) continue;
+      if (v === DRYING) r.dry = true;
       const wh = (v * (t2 - t)) / HR, to = idle || r;
       to.wh += wh;
       if (price) to.cost += (wh / 1000) * (price(t) ?? 0);
@@ -751,7 +755,7 @@ ${ART_CSS}`;
       };
     }
     /* A word of the appliance as watts, so its cycles are found as the plug's are. */
-    _asW(s, prev) { const w = wordOf(s, this._kind); if (w === "on" && this._kind === "oven") return 100; /* an oven that is on is in use */ return w === null && !gone({ state: s }) ? prev : w === null || ["off", "ready", "done", "on"].includes(w) ? 0 : w === "dry" ? DRYING : 100; }
+    _asW(s, prev) { const w = wordOf(s, this._kind); if (w === "on" && this._kind === "oven") return 100; /* an oven that is on is in use */ return w === null && !gone({ state: s }) ? prev : w === null || ["off", "ready", "done", "on"].includes(w) ? 0 : w === "dry" ? DRYING : w === "wash" || w === "rinse" ? WET : 100; }
     _driedOwn(r, pts) { return this._kind === "washer" && pts.some((p) => p.v === DRYING && p.t >= r.s && p.t < r.e); }
     _endMs() { return this._now ? 2 * MIN : END[this._kind] * MIN; }
     /* The plug's energy and cost during a cycle told by the appliance. */
@@ -762,6 +766,15 @@ ${ART_CSS}`;
         if (b > a) { const wh = (p.v * (b - a)) / HR; r.wh += wh; if (price) r.cost += (wh / 1000) * (price(a) ?? 0); }
       });
       return r;
+    }
+    /* Switched on and off without using anything, by a plug that was there to see it: not a cycle. */
+    _idle(r, plug) {
+      if (r.idle === undefined) {
+        let i = plug.length - 1;
+        while (i >= 0 && plug[i].t > r.s) i--;
+        r.idle = i >= 0 && this._spent(r, plug, null).wh < 5 && !plug.some((p, j) => p.away && j >= i && p.t < r.e);
+      }
+      return r.idle;
     }
 
     _build() {
@@ -811,7 +824,7 @@ ${ART_CSS}`;
         const now = Date.now(), ids = [id, plug].filter(Boolean);
         const r = await globalThis.__wowView.ws(h, { type: "history/history_during_period", start_time: new Date(now - 30 * DAY).toISOString(), end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }, { bg: true });
         if (this._loaded !== id) return;
-        const read = (x, f) => { const out = []; let v = 0; for (const y of r?.[x] || []) { const t = y.lu != null ? y.lu * 1000 : Date.parse(y.last_updated || y.last_changed), s = y.s ?? y.state; if (!isNaN(t)) out.push({ t, s, away: s === "unavailable" }); } return bridge(out).map((p) => ({ t: p.t, v: (v = f(p.s, v)) })); };
+        const read = (x, f) => { const out = []; let v = 0; for (const y of r?.[x] || []) { const t = y.lu != null ? y.lu * 1000 : Date.parse(y.last_updated || y.last_changed), s = y.s ?? y.state; if (!isNaN(t)) out.push({ t, s, away: s === "unavailable" }); } return bridge(out).map((p) => ({ t: p.t, v: (v = f(p.s, v)), away: p.away })); };
         // Readings that arrived while the history was loading go after it.
         const join = (a, b) => { const last = a.at(-1)?.t || 0; return a.concat(b.filter((p) => p.t > last)).sort((x, y) => x.t - y.t); };
         const watts = (s) => num(s) ?? 0;
@@ -840,7 +853,7 @@ ${ART_CSS}`;
       if (!this._past) {
         const a = cyclesOf(this._pts, now, endMs, price);
         this._past = a.runs;
-        this._cut = a.runs.length ? a.runs.at(-1).e + endMs : now - 6 * HR;
+        this._cut = a.runs.length ? a.runs.at(-1).e + (a.runs.at(-1).next ? 0 : endMs) : now - 6 * HR;
         // From the last reading before the cut: it says what the appliance was doing at that moment.
         const i = this._pts.findIndex((p) => p.t >= this._cut);
         this._cutIdx = i < 0 ? Math.max(0, this._pts.length - 1) : Math.max(0, i - 1);
@@ -891,7 +904,7 @@ ${ART_CSS}`;
         // An appliance with its own integration: what it says it is doing, and the time it says is left.
         if (!o || o.gone) { E.big.textContent = h.formatEntityState ? h.formatEntityState(st) : st.state; }
         else {
-          const price = priceFn(h, c), { runs, cur } = this._cycles(now, this._endMs(), null), last = runs.at(-1);
+          const price = priceFn(h, c), { runs: all, cur } = this._cycles(now, this._endMs(), null), runs = o.power ? all.filter((r) => !this._idle(r, this._plug)) : all, last = runs.at(-1);
           const spent = (x) => { if (!o.power) return ""; this._spent(x, this._plug, price); return x.wh ? [kwh(x.wh), price && x.cost >= 0.01 ? money(x.cost) : ""].filter(Boolean).join(" · ") : ""; };
           const opened = o.door || h.states[c.door_entity]?.state === "on", doorAt = (x) => Date.parse(h.states[x]?.last_changed) || 0;
           prog = o.prog;
@@ -1076,8 +1089,8 @@ ${ART_CSS}`;
       const span = t1 - t0, F = WC.fmt(h, c, lg), cur$ = WI.currency(h, c), cmp = k !== "90d";
       const [H, price] = await Promise.all([SHV.hist(h, [id, o?.power].filter(Boolean), cmp ? t0 - span : t0, t1), WC.price(h, c, t0, t1)]);
       let v = 0;
-      const pts = bridge((H[id] || []).map((p) => ({ ...p, away: !!o && p.s === "unavailable" }))).map((p) => ({ t: p.t, v: o ? (v = this._asW(p.s, v)) : p.v ?? 0 })), plug = o ? (o.power ? H[o.power] || [] : []).map((p) => ({ t: p.t, v: p.v ?? 0 })) : pts;
-      const all = cyclesOf(pts, t1, this._endMs(), price).runs, runs = all.filter((r) => r.s >= t0), prev = all.filter((r) => r.s < t0);
+      const pts = bridge((H[id] || []).map((p) => ({ ...p, away: !!o && p.s === "unavailable" }))).map((p) => ({ t: p.t, v: o ? (v = this._asW(p.s, v)) : p.v ?? 0 })), plug = o ? (o.power ? H[o.power] || [] : []).map((p) => ({ t: p.t, v: p.v ?? 0, away: p.v === null })) : pts;
+      const all = cyclesOf(pts, t1, this._endMs(), price).runs.filter((r) => !o?.power || !this._idle(r, plug)), runs = all.filter((r) => r.s >= t0), prev = all.filter((r) => r.s < t0);
       if (o) all.forEach((r) => { this._spent(r, plug, price); r.dried = this._driedOwn(r, pts); });
       // Each cycle by tariff period, and all of them together.
       const used = (l) => WC.sum(l.flatMap((r) => WC.held(plug, 1e-3, r.s, r.e)), price);

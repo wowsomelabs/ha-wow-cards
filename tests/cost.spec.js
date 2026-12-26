@@ -18,6 +18,18 @@ test("the climate view tells its energy in the language of the dashboard", async
   await expect(page.locator("climate-wow-dialog .panel").first()).toContainText("Energía"); // lang-allow: the Spanish text on purpose
 });
 
+test("the fan speeds and vane positions of an LG in the language of the dashboard", async ({ page }) => {
+  await openCard(page, { card: "climate-wow-card", lang: "es" });
+  await page.evaluate(() => {
+    const c = window.__card, b = window.__hass, st = b.states["climate.c"];
+    c.setConfig({ entity: "climate.c" });
+    c.hass = { ...b, language: "es", locale: { ...b.locale, language: "es-ES" }, states: { ...b.states, "climate.c": { ...st, attributes: { ...st.attributes, fan_mode: "LOW_MID", fan_modes: ["low", "LOW_MID", "MID_HIGH"], swing_mode: "Off", swing_modes: ["Off", "Top", "MiddleTop1", "MiddleBottom2", "Bottom", "Swing"] } } },
+      formatEntityAttributeValue: (s, k, v) => (v === "low" ? "Bajo" : v.replaceAll("_", " ")) }; // Home Assistant knows some; the rest it only tidies up
+  });
+  await page.locator("climate-wow-card").click({ position: { x: 40, y: 20 } });
+  await expect(page.locator("climate-wow-dialog .sg:is([data-k=fan],[data-k=swing])")).toHaveText(["Bajo", "Medio bajo", "Medio alto", "Fijo", "Arriba", "Centro arriba 1", "Centro abajo 2", "Abajo", "Oscilar"]); // lang-allow: Spanish on purpose
+});
+
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(NOW); });
 
 test("energy that crosses a change of period is shared out by time", async ({ page }) => {
