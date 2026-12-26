@@ -47,6 +47,13 @@ export const CARDS = [
     cards: [],
   },
   {
+    id: "plan",
+    file: "wow-plan.js",
+    tags: [],
+    deps: [],
+    cards: [],
+  },
+  {
     id: "layout",
     file: "wow-layout.js",
     tags: [],
@@ -268,5 +275,12 @@ export const CARDS = [
     tags: ["fridge-wow-card", "fridge-wow-editor"],
     deps: ["layout", "sheet", "cost", "core", "tariff"],
     cards: [{ type: "fridge-wow-card", name: "Fridge WOW Card", description: "Your fridge drawn as the one at home: it opens when you open it, warns if the door is left open, and shows its temperatures, modes and energy." }],
+  },
+  {
+    id: "vacuum",
+    file: "vacuum-wow-card.js",
+    tags: ["vacuum-wow-card", "vacuum-wow-editor"],
+    deps: ["layout", "sheet", "cost", "plan", "core", "tariff"],
+    cards: [{ type: "vacuum-wow-card", name: "Vacuum WOW Card", description: "Your home in 3D with the robot going round it: the floor gets clean as it passes, you touch the rooms to clean, and it says what to do when it stops." }],
   },
 ];
