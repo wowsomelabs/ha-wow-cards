@@ -46,6 +46,7 @@ function stopRgb(stops, v) {
 
 /* ---------- strings ---------- */
 const WI = globalThis.__wowI18n;
+const WC = globalThis.__wowCost; // from wow-cost.js (deps: ["cost"])
 /* Strings in English, Spanish and Catalan; anything missing falls back to COMMON (wow-core) and then English.
  * hv_/act_/fan_/sw_/pr_/wh_ are fallbacks for when Home Assistant cannot format a mode itself. */
 const CW_I18N = {
@@ -78,6 +79,7 @@ const CW_I18N = {
     l_entity: "Entity (climate or water_heater)", l_humidity_entity: "Humidity sensor (optional)", l_heating_entity: "“Heating” sensor (hot water)",
     l_on_mode: "Mode when turned on (e.g. heat_cool)", l_min_temp: "Dial minimum", l_max_temp: "Dial maximum", l_step: "Step", l_dial_drag: "Drag the dial on the dashboard", l_show_power: "Power button",
     l_tap_action: "On tap",
+    l_power_entity: "Power, for example from its plug (optional)", l_energy_entity: "Energy meter, in kWh (optional)", h_power_entity: "To see in the fullscreen view what it uses and costs. Empty: the device's own, if it has one.",
     h_heating_entity: "Without it, heating is inferred when the water temperature rises.",
     h_layout_phone: "To also change the height per device, leave the card size on “default” in the Layout tab.",
     h_dial_drag: "When off, the dashboard scrolls better on phones; in fullscreen the dial can always be dragged.",
@@ -113,6 +115,7 @@ const CW_I18N = {
     l_entity: "Entidad (climate o water_heater)", l_humidity_entity: "Sensor de humedad (opcional)", l_heating_entity: "Sensor de «calentando» (agua caliente)",
     l_on_mode: "Modo al encender (p. ej. heat_cool)", l_min_temp: "Mínimo del dial", l_max_temp: "Máximo del dial", l_step: "Paso", l_dial_drag: "Arrastrar el dial en el panel", l_show_power: "Botón de encendido",
     l_default_range: "Rango al abrir", l_tap_action: "Al tocar",
+    l_power_entity: "Potencia, por ejemplo de su enchufe (opcional)", l_energy_entity: "Contador de energía, en kWh (opcional)", h_power_entity: "Para ver en la vista completa lo que gasta y lo que cuesta. Vacío: el del propio aparato, si lo tiene.",
     h_heating_entity: "Sin él, se deduce que calienta cuando la temperatura del agua sube.",
     h_layout_phone: "Para que también cambie el alto según el dispositivo, deja el tamaño de la tarjeta en «predeterminado» en la pestaña Diseño.",
     h_dial_drag: "Desactivado, el panel se desplaza mejor en el móvil; en pantalla completa siempre se puede arrastrar.",
@@ -148,6 +151,7 @@ const CW_I18N = {
     l_entity: "Entitat (climate o water_heater)", l_humidity_entity: "Sensor d'humitat (opcional)", l_heating_entity: "Sensor d'«escalfant» (aigua calenta)",
     l_on_mode: "Mode en encendre (p. ex. heat_cool)", l_min_temp: "Mínim del dial", l_max_temp: "Màxim del dial", l_step: "Pas", l_dial_drag: "Arrossegar el dial al tauler", l_show_power: "Botó d'encesa",
     l_default_range: "Interval en obrir", l_tap_action: "En tocar",
+    l_power_entity: "Potència, per exemple del seu endoll (opcional)", l_energy_entity: "Comptador d'energia, en kWh (opcional)", h_power_entity: "Per veure a la vista completa què gasta i què costa. Buit: el del mateix aparell, si en té.",
     h_heating_entity: "Sense ell, es dedueix que escalfa quan la temperatura de l'aigua puja.",
     h_layout_phone: "Perquè també canviï l'alçada segons el dispositiu, deixa la mida de la targeta en «predeterminat» a la pestanya Disseny.",
     h_dial_drag: "Desactivat, el tauler es desplaça millor al mòbil; a pantalla completa sempre es pot arrossegar.",
@@ -1323,7 +1327,10 @@ class ClimateWowDialog extends HTMLElement {
       const now = Date.now(), t0 = now - rg.ms;
       const r = await fetchRows(card._hass, [id, hid].filter(Boolean), t0, now);
       if (tok !== this._tok || this._closing) return;
+      const C = await this._spent(t0, now).catch((e) => { console.warn("climate-wow-card: no energy", e); return null; });
+      if (tok !== this._tok || this._closing) return;
       out = this._build(r[id], hid ? r[hid] : null, t0, now, rg);
+      if (C) out.html += C;
     } catch (e) { console.error("climate-wow-card", e); out = { html: `<div class="card"><div class="empty">${this._t("err_hist")}</div></div>`, charts: [] }; }
     if (tok !== this._tok || this._closing) return;
     p.innerHTML = out.html;
@@ -1338,6 +1345,18 @@ class ClimateWowDialog extends HTMLElement {
   _stats(items) { return `<div class="stats">${items.filter(Boolean).map((s) => `<div class="st"${s.c ? ` style="--rgb:${s.c}"` : ""}><div class="l">${s.l}</div><div class="v">${s.v}</div>${s.s ? `<div class="s">${s.s}</div>` : ""}</div>`).join("")}</div>`; }
   _leg(items) { return `<span class="leg">${items.map(([c, t, cls]) => `<span><b class="${cls || ""}" style="background:${c}"></b>${t}</span>`).join("")}</span>`; }
   _tipT(t) { const lang = this.lang; return RANGES[this._r].ms <= DAY ? fTime(t, lang) : `${fWd(t, lang)} ${fDay(t, lang)} ${fTime(t, lang)}`; }
+
+  /* What it used and cost, by tariff period: from the entities chosen or, without them, the device's own. */
+  async _spent(t0, t1) {
+    const card = this._card, h = card._hass, c = card._config, dev = h.entities?.[c.entity]?.device_id;
+    const own = (cls) => (dev ? Object.keys(h.entities).find((x) => h.entities[x].device_id === dev && x.startsWith("sensor.") && h.states[x]?.attributes?.device_class === cls && !h.entities[x].hidden) : null);
+    const picked = c.energy_entity || c.power_entity, energy = picked ? c.energy_entity : own("energy"), power = picked ? c.power_entity : own("power");
+    const all = await WC.hours(h, energy, power, 2 * t0 - t1, t1), hrs = all.filter((x) => x.t >= t0), old = all.filter((x) => x.t < t0);
+    if (!hrs.length) return "";
+    const F = WC.fmt(h, c, this.lang), R = WC.sum(hrs, await WC.price(h, c, t0, t1)), rows = F.rows(R);
+    return this._box(F.t("energy"), this._stats(F.stats(R, { days: hrs.length / 24, prev: old.length >= hrs.length * 0.95 ? (old.reduce((x, y) => x + y.e, 0) * hrs.length) / old.length : null })))
+      + (rows.length ? this._box(F.t("when"), this._stats(rows)) : R.cost === null ? this._box("", `<div class="empty">${F.t("no_price")}</div>`) : "");
+  }
 
   _build(rows, hrows, t0, t1, rg) {
     const S = this.S, lang = this.lang, card = this._card, isW = S.isW, t = (k, v) => this._t(k, v), rl = t(`r_${this._r}_long`);
@@ -1549,6 +1568,8 @@ const C_SCHEMA = (lg) => {
   { type: "expandable", name: "", flatten: true, title: T(lg, "advanced"), schema: [
     { name: "humidity_entity", selector: { entity: { domain: "sensor" } } },
     { name: "heating_entity", selector: { entity: {} } },
+    { name: "power_entity", selector: { entity: { domain: "sensor", device_class: "power" } } },
+    { name: "energy_entity", selector: { entity: { domain: "sensor", device_class: "energy" } } },
     { name: "on_mode", selector: { text: {} } },
     { type: "grid", name: "", flatten: true, schema: [
       { name: "min_temp", selector: { number: { min: -10, max: 90, step: 0.5, mode: "box" } } },

@@ -16,6 +16,7 @@
   const WS = globalThis.__wowSettings;
   const LY = globalThis.__wowLayout; // from wow-layout.js (deps: ["layout"])
   const SHV = globalThis.__wowSheet; // from wow-sheet.js (deps: ["sheet"])
+  const WC = globalThis.__wowCost; // from wow-cost.js (deps: ["cost"])
   const MIN = 60e3, HR = 36e5;
   const MOTION_HOLD = 10 * MIN; // a motion sensor means «someone is here» until 10 minutes after it settles
   const EMPTY_AFTER = 15 * MIN; // lights left on with nobody there: worth saying after a quarter of an hour
@@ -39,7 +40,7 @@
       r_occ: "Someone was here for <b>{d}</b>.", r_vac: "Nobody was here.", r_lit: " The lights were on for <b>{d}</b>", r_waste: ", <w>{d}</w> of it with nobody here",
       r_unlit: " The lights stayed off", r_temp: " The temperature went from <b>{a}</b> to <b>{b}</b>.", r_open: " The windows were open for <b>{d}</b>.",
       r_t: "Temperature", r_h: "Humidity", r_lanes: "What happened", r_pres: "Someone here", r_heat: "Heating or cooling", r_sum: "Summary",
-      r_s_occ: "Someone here", r_s_lit: "Lights on", r_s_waste: "Lit with nobody", r_s_open: "Windows open", r_s_kwh: "Energy", r_now: "Right now", r_none: "Nothing happened in this period.",
+      r_s_occ: "Someone here", r_s_lit: "Lights on", r_s_waste: "Lit with nobody", r_s_open: "Windows open", r_now: "Right now", r_none: "Nothing happened in this period.",
     },
     es: {
       title: "Habitación", none_t: "Elige una habitación", none_s: "Elige en el editor una de tus áreas de Home Assistant: la tarjeta encuentra sola sus luces, sensores, ventanas y clima.",
@@ -56,7 +57,7 @@
       r_occ: "Hubo alguien durante <b>{d}</b>.", r_vac: "No hubo nadie.", r_lit: " Las luces estuvieron encendidas <b>{d}</b>", r_waste: ", <w>{d}</w> de ellas sin nadie",
       r_unlit: " Las luces no se encendieron", r_temp: " La temperatura fue de <b>{a}</b> a <b>{b}</b>.", r_open: " Las ventanas estuvieron abiertas <b>{d}</b>.",
       r_t: "Temperatura", r_h: "Humedad", r_lanes: "Qué pasó", r_pres: "Hay alguien", r_heat: "Calefacción o aire", r_sum: "Resumen",
-      r_s_occ: "Con alguien", r_s_lit: "Luces encendidas", r_s_waste: "Encendidas sin nadie", r_s_open: "Ventanas abiertas", r_s_kwh: "Energía", r_now: "Ahora mismo", r_none: "En este periodo no pasó nada.",
+      r_s_occ: "Con alguien", r_s_lit: "Luces encendidas", r_s_waste: "Encendidas sin nadie", r_s_open: "Ventanas abiertas", r_now: "Ahora mismo", r_none: "En este periodo no pasó nada.",
     },
     ca: {
       title: "Habitació", none_t: "Tria una habitació", none_s: "Tria a l'editor una de les teves àrees de Home Assistant: la targeta troba sola els llums, sensors, finestres i clima.",
@@ -73,7 +74,7 @@
       r_occ: "Hi va haver algú durant <b>{d}</b>.", r_vac: "No hi va haver ningú.", r_lit: " Els llums van estar encesos <b>{d}</b>", r_waste: ", <w>{d}</w> d'aquest temps sense ningú",
       r_unlit: " Els llums no es van encendre", r_temp: " La temperatura va anar de <b>{a}</b> a <b>{b}</b>.", r_open: " Les finestres van estar obertes <b>{d}</b>.",
       r_t: "Temperatura", r_h: "Humitat", r_lanes: "Què va passar", r_pres: "Hi ha algú", r_heat: "Calefacció o aire", r_sum: "Resum",
-      r_s_occ: "Amb algú", r_s_lit: "Llums encesos", r_s_waste: "Encesos sense ningú", r_s_open: "Finestres obertes", r_s_kwh: "Energia", r_now: "Ara mateix", r_none: "En aquest període no va passar res.",
+      r_s_occ: "Amb algú", r_s_lit: "Llums encesos", r_s_waste: "Encesos sense ningú", r_s_open: "Finestres obertes", r_now: "Ara mateix", r_none: "En aquest període no va passar res.",
     },
     de: {
       title: "Raum", none_t: "Wähle einen Raum", none_s: "Wähle im Editor einen deiner Home-Assistant-Bereiche: die Karte findet Lichter, Sensoren, Fenster und Klima von selbst.",
@@ -90,7 +91,7 @@
       r_occ: "Jemand war <b>{d}</b> da.", r_vac: "Niemand war da.", r_lit: " Die Lichter waren <b>{d}</b> an", r_waste: ", davon <w>{d}</w> ohne jemanden",
       r_unlit: " Die Lichter blieben aus", r_temp: " Die Temperatur lag zwischen <b>{a}</b> und <b>{b}</b>.", r_open: " Die Fenster waren <b>{d}</b> offen.",
       r_t: "Temperatur", r_h: "Luftfeuchte", r_lanes: "Was passiert ist", r_pres: "Jemand da", r_heat: "Heizen oder Kühlen", r_sum: "Übersicht",
-      r_s_occ: "Jemand da", r_s_lit: "Lichter an", r_s_waste: "An ohne jemanden", r_s_open: "Fenster offen", r_s_kwh: "Energie", r_now: "Gerade jetzt", r_none: "In diesem Zeitraum ist nichts passiert.",
+      r_s_occ: "Jemand da", r_s_lit: "Lichter an", r_s_waste: "An ohne jemanden", r_s_open: "Fenster offen", r_now: "Gerade jetzt", r_none: "In diesem Zeitraum ist nichts passiert.",
     },
     nl: {
       title: "Kamer", none_t: "Kies een kamer", none_s: "Kies in de editor een van je Home Assistant-ruimtes: de kaart vindt zelf de lampen, sensoren, ramen en het klimaat.",
@@ -107,7 +108,7 @@
       r_occ: "Er was <b>{d}</b> iemand.", r_vac: "Er was niemand.", r_lit: " De lampen waren <b>{d}</b> aan", r_waste: ", waarvan <w>{d}</w> zonder iemand",
       r_unlit: " De lampen bleven uit", r_temp: " De temperatuur ging van <b>{a}</b> tot <b>{b}</b>.", r_open: " De ramen waren <b>{d}</b> open.",
       r_t: "Temperatuur", r_h: "Luchtvochtigheid", r_lanes: "Wat er gebeurde", r_pres: "Iemand aanwezig", r_heat: "Verwarmen of koelen", r_sum: "Overzicht",
-      r_s_occ: "Iemand aanwezig", r_s_lit: "Lampen aan", r_s_waste: "Aan zonder iemand", r_s_open: "Ramen open", r_s_kwh: "Energie", r_now: "Nu", r_none: "In deze periode gebeurde er niets.",
+      r_s_occ: "Iemand aanwezig", r_s_lit: "Lampen aan", r_s_waste: "Aan zonder iemand", r_s_open: "Ramen open", r_now: "Nu", r_none: "In deze periode gebeurde er niets.",
     },
     "zh-Hans": {
       title: "房间", none_t: "选择一个房间", none_s: "在编辑器中选择一个 Home Assistant 区域：卡片会自动找到其中的灯、传感器、窗户和空调。",
@@ -124,7 +125,7 @@
       r_occ: "有人的时间：<b>{d}</b>。", r_vac: "一直没有人。", r_lit: "灯亮了 <b>{d}</b>", r_waste: "，其中 <w>{d}</w> 没有人",
       r_unlit: "灯一直没开", r_temp: "温度在 <b>{a}</b> 到 <b>{b}</b> 之间。", r_open: "窗户开了 <b>{d}</b>。",
       r_t: "温度", r_h: "湿度", r_lanes: "发生了什么", r_pres: "有人", r_heat: "加热或制冷", r_sum: "概览",
-      r_s_occ: "有人", r_s_lit: "开灯", r_s_waste: "无人开灯", r_s_open: "开窗", r_s_kwh: "用电", r_now: "现在", r_none: "这段时间什么也没发生。",
+      r_s_occ: "有人", r_s_lit: "开灯", r_s_waste: "无人开灯", r_s_open: "开窗", r_now: "现在", r_none: "这段时间什么也没发生。",
     },
   };
   const T = (lg, k, v) => WI.t(I18N, lg, k, v);
@@ -673,21 +674,15 @@ ${LY.CSS}
       if (rows.length) out.push(SHV.box(t("r_lanes"), SHV.lanes({ t0, t1, rows }), SHV.leg([[`rgb(${VIOLET})`, t("r_pres")], [`rgb(${AMBER})`, t("r_s_lit")], [`rgb(${BLUE})`, t("r_s_open")]].filter((_, i) => (i ? true : !!presS)))));
       if (humP.length > 1) out.push(SHV.box(t("r_h"), SHV.line({ t0, t1, min: 0, max: 100, series: [{ pts: humP, rgb: BLUE, area: true }], bands: [{ a: 40, b: 60, rgb: "74,222,128" }], fmt: (v) => `${nf(v, 0)} %`, h: 150 })));
 
-      // The energy of the room's power sensors, from their readings (each held until the next one).
-      let kwh = null;
-      if (by.power.length) {
-        kwh = 0;
-        for (const id of by.power) {
-          const ps = (H[id] || []).filter((p) => p.v !== null), kw = h.states[id]?.attributes?.unit_of_measurement === "kW" ? 1 : 1e-3;
-          ps.forEach((p, i) => { const a = Math.max(p.t, t0), b = Math.min(ps[i + 1]?.t ?? t1, t1); if (b > a) kwh += (p.v * kw * (b - a)) / HR; });
-        }
-      }
+      // The energy of the room's power sensors, from their readings, and what it cost by tariff period.
+      const F = WC.fmt(h, this._config, lg), R = by.power.length ? WC.sum(by.power.flatMap((id) => WC.held((H[id] || []).filter((p) => p.v !== null), h.states[id]?.attributes?.unit_of_measurement === "kW" ? 1 : 1e-3, t0, t1)), await WC.price(h, this._config, t0, t1)) : null;
+      if (R?.e > 0) out.push(...[F.box(R) || (R.cost === null ? F.hint("no_price") : null)].filter(Boolean));
       out.push(SHV.box(t("r_sum"), SHV.stats([
         presS ? { l: t("r_s_occ"), v: D(total(presS)), c: VIOLET } : null,
         by.lights.length ? { l: t("r_s_lit"), v: D(total(litU)), c: AMBER } : null,
         presS && by.lights.length ? { l: t("r_s_waste"), v: D(total(waste)), c: total(waste) > 30 * MIN ? ORANGE : "74,222,128" } : null,
         by.open.length ? { l: t("r_s_open"), v: D(total(openU)), c: BLUE } : null,
-        kwh !== null ? { l: t("r_s_kwh"), v: `${nf(kwh, kwh < 10 ? 2 : 1)} kWh` } : null,
+        ...(R ? F.stats(R, { days: k === "24h" ? 1 : 7 }) : []),
       ])));
 
       // Everything in the room now, as Home Assistant words it.

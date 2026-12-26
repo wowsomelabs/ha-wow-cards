@@ -234,6 +234,7 @@ Without a list it finds every power sensor (W or kW) by itself and leaves out so
 | `layout` | `auto` | `auto`, `compact` (6 × 2) or `dial` (6 × 4); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
 | `humidity_entity` | – | Humidity sensor if the thermostat has none |
 | `heating_entity` | – | Water heater "heating" sensor (otherwise inferred) |
+| `power_entity` / `energy_entity` | the device's own | Its power (W) or energy meter (kWh), for example from a smart plug: the fullscreen view then says what it used, what it cost and how much was peak or off-peak |
 | `on_mode` | – | Mode used by the power button, e.g. `heat_cool` |
 | `min_temp` / `max_temp` / `step` | from device | Dial scale |
 | `dial_drag` | `false` | Drag the dial on the dashboard (always on in fullscreen) |
@@ -678,7 +679,7 @@ area: living_room
 |---|---|---|
 | `area` | required | The Home Assistant area (its id or its name) |
 | `layout` | `auto` | `auto` (the size you give it on a sections dashboard picks the format), `row` (6 × 1: the temperature and the room's state in one line), `compact` (6 × 2), `tile` (6 × 3, with the lamps), `wide` (12 × 2, the state and the lamps beside the drawing), `full` (everything); per device with `layout_phone` / `layout_tablet` / `layout_desktop` |
-| `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours or 7 days: presence, every light, the windows and the climate on one timeline, the temperature and humidity, how long the lights were on with nobody there, the energy used, and everything in the room now), `more-info`, `none` |
+| `tap_action` | `fullscreen` | `fullscreen` (the last 24 hours or 7 days: presence, every light, the windows and the climate on one timeline, the temperature and humidity, how long the lights were on with nobody there, the energy used and its cost by tariff period, and everything in the room now), `more-info`, `none` |
 | `name` | the area's | Title |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `animations` | `true` | The breeze at an open window and the heat over the radiator; off keeps it still |
@@ -731,7 +732,7 @@ Your fridge, drawn in 3D as the one at home: a combi, a side by side or one with
 - **It opens when you open it:** the door swings, the light comes on over the food and a breath of cold air falls out. With a sensor on each door, each opens on its own.
 - **It warns** when the door has been open too long, when a thermometer inside stays too warm for an hour, when today it uses clearly more energy than on the last days at the same hour, and when the fridge stops answering.
 - **Express freezing** grows ice crystals over the freezer's door.
-- **The fullscreen view** (tap) changes the temperatures, within the range the appliance allows, and its modes; and tells the last 24 hours, 7 or 30 days: how many times it was opened and when, the longest openings, the energy and its cost.
+- **The fullscreen view** (tap) changes the temperatures, within the range the appliance allows, and its modes; and tells the last 24 hours, 7 or 30 days: how many times it was opened and when, the longest openings, and, with its power or energy, what it used, what it cost, a day and a year, and how much was peak, standard or off-peak.
 - **It does not pretend.** Many fridges report the temperature they were *set* to, not a measured one, and the card says which it is. Some integrations (SmartThinQ among them) only ask the door every few minutes: openings are not counted then. A contact sensor on the door, or a thermometer inside, solves each.
 
 ```yaml
@@ -770,7 +771,7 @@ Badges for the top of a view and for section headings that draw what they show, 
 - **Power** pulses faster the more it draws, reads kW from a kilowatt («2.54 kW») and turns green while it is exported.
 - **Humidity** fills a drop, **a range** in km drives a small car, **current and voltage** draw a wave, and **doors, windows and motion** glow while they are on.
 - **The last 24 hours** are drawn faintly behind the value, with an arrow when it rose or fell in the last hour.
-- **A tap** opens its fullscreen view: the history of 24 hours, 7 or 30 days, with its lowest, highest and average (or, for something that switches, when and how long it was on).
+- **A tap** opens its fullscreen view: the history of 24 hours, 7 or 30 days, with its lowest, highest and average, and how long it was at each value; for a heated tank or room, how many times it warmed up and how fast it cools; for power and energy, the cost by tariff period (or, for something that switches, when and how long it was on).
 
 In a view's badges it is a pill; in a section heading's badges it is drawn inline, like Home Assistant's own.
 
