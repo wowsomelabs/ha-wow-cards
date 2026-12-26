@@ -732,6 +732,7 @@ Your fridge, drawn in 3D as the one at home: a combi, a side by side or one with
 - **It opens when you open it:** the door swings, the light comes on over the food and a breath of cold air falls out. With a sensor on each door, each opens on its own.
 - **It warns** when the door has been open too long, when a thermometer inside stays too warm for an hour, when today it uses clearly more energy than on the last days at the same hour, and when the fridge stops answering.
 - **Express freezing** grows ice crystals over the freezer's door.
+- **What today costs**, next to its energy, when it has a meter and the WOW Cards settings know your electricity price.
 - **The fullscreen view** (tap) changes the temperatures, within the range the appliance allows, and its modes; and tells the last 24 hours, 7 or 30 days: how many times it was opened and when, the longest openings, and, with its power or energy, what it used, what it cost, a day and a year, and how much was peak, standard or off-peak.
 - **It does not pretend.** Many fridges report the temperature they were *set* to, not a measured one, and the card says which it is. Some integrations (SmartThinQ among them) only ask the door every few minutes: openings are not counted then. A contact sensor on the door, or a thermometer inside, solves each.
 

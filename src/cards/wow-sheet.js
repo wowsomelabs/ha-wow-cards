@@ -540,12 +540,13 @@
       if (!n) { host.replaceChildren(E("div", "empty", T(this.lg, "no_data"))); return; }
       const H = sp.h || 190, pl = 46, pr = 10, top = 18, bot = 22, ph = H - top - bot, pw = W - pl - pr;
       const cw = pw / n, bw = Math.max(3, Math.min(cw * 0.62, 28)), mx = Math.max(...sp.cats.map((c) => c.v), 1e-9);
-      const tk = ticks(0, mx, 4, sp.cats.every((c) => Number.isInteger(c.v))), Y = (v) => top + (1 - v / (tk.hi || 1)) * ph, every = Math.ceil(n / Math.max(1, Math.floor(pw / 40)));
+      const tk = ticks(0, mx, 4, sp.cats.every((c) => Number.isInteger(c.v))), Y = (v) => top + (1 - v / (tk.hi || 1)) * ph, every = Math.ceil(sp.cats.filter((c) => c.l !== "").length / Math.max(1, Math.floor(pw / 40)));
+      let nth = 0; // some bars come without a label: only those with one are thinned out
       const { svg, tip } = this._svg(host, W, H);
       this._grid(svg, pl, W, pr, Y, tk, sp.fmt);
       const els = sp.cats.map((c, i) => {
         const x = pl + cw * i + (cw - bw) / 2, y = Y(c.v);
-        if (!(i % every)) stext(svg, { class: "xl", x: f1(x + bw / 2), y: H - 5, "text-anchor": "middle" }, c.l);
+        if (c.l !== "" && !(nth++ % every)) stext(svg, { class: "xl", x: f1(x + bw / 2), y: H - 5, "text-anchor": "middle" }, c.l);
         if (c.parts?.length > 1) { // one piece on top of the other, with its colour
           const g = S("g", { class: "bar", style: `animation-delay:${Math.min(0.9, i * 0.03).toFixed(2)}s` }, svg);
           let a = 0;
