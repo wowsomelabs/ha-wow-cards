@@ -24,7 +24,7 @@
       ph: "Message", ev: "About", e_wet: "A leak", e_smoke: "Smoke", e_carbon_monoxide: "Carbon monoxide", e_gas: "Gas", e_heat: "Heat", e_lost: "A sensor with no battery or connection", e_open: "Left open", e_night: "Opened at night, 23:00 to 7:00",
       after: "Once it has been open for", less: "Fewer minutes", more: "More minutes", loud: "Sound even on silent", loud_d: "Allow critical alerts once in the phone's app",
       act: "And also do this", a_none: "Nothing else", a_valve: "Close the main valve", a_lights: "Turn on the lights", a_run: "Run a script or a scene", pick: "Script or scene", d_valve: "It only closes. Opening the water is always up to you.", d_gas: "With gas it never turns a light on: a spark is dangerous.", d_door: "It never closes by itself, in case someone is under it: the message has the button.",
-      rem: "Remind me if nothing changes", never: "No", every: "Every {n} min", test: "Send a test message", tested: "Sent. If it does not arrive, check the notifications of the Home Assistant app.", saved: "Saved", failed: "It could not be saved. Check the connection and that automations.yaml is included in your configuration.",
+      rem: "Remind me if nothing changes", never: "No", every: "Every {n} min", test: "Send a test message", tested: "Sent. If it does not arrive, check the notifications of the Home Assistant app.", unsent: "Home Assistant could not send it: {m}", saved: "Saved", failed: "It could not be saved. Check the connection and that automations.yaml is included in your configuration.",
       no_phones: "No phone with the Home Assistant app was found. Install it and sign in to get messages.", admin: "Only an administrator of Home Assistant can change this.", stale: "Your sensors have changed since you turned this on.", update: "Update", foot: "It is a normal automation of Home Assistant: you can see, edit or delete it there. It is not an alarm system: it needs Home Assistant and the internet.",
       auto: "{n}: alerts and actions", m_test: "If you can read this, the messages reach this phone.",
       m_water: "Water in {p}", m_smoke: "Smoke in {p}", m_carbon_monoxide: "Carbon monoxide in {p}", m_gas: "Gas in {p}", m_heat: "Too hot in {p}", m_lost: "{p}: the sensor has no battery or connection", m_lost_b: "It would not warn you until it is back.",
@@ -38,7 +38,7 @@
       ph: "Avísame en", ev: "De qué", e_wet: "Fuga de agua", e_smoke: "Humo", e_carbon_monoxide: "Monóxido (CO)", e_gas: "Gas", e_heat: "Calor", e_lost: "Un sensor sin pila o sin conexión", e_open: "Se queda sin cerrar", e_night: "Se abre de noche, de 23:00 a 7:00",
       after: "Cuando lleve sin cerrar", less: "Menos minutos", more: "Más minutos", loud: "Que suene aunque esté en silencio", loud_d: "Hay que permitir los avisos críticos una vez en la app del móvil",
       act: "Y además, haz esto", a_none: "Nada más", a_valve: "Cerrar la llave de paso", a_lights: "Encender las luces", a_run: "Lanzar un script o una escena", pick: "Script o escena", d_valve: "Solo cierra. Abrir el agua lo decides siempre tú.", d_gas: "Con gas nunca enciende luces: una chispa es peligrosa.", d_door: "No se cierra sola, por si hay alguien debajo: el aviso lleva el botón.",
-      rem: "Recordármelo si sigue igual", never: "No", every: "Cada {n} min", test: "Enviar un aviso de prueba", tested: "Enviado. Si no llega, revisa las notificaciones de la app de Home Assistant.", saved: "Guardado", failed: "No se ha podido guardar. Revisa la conexión y que tu configuración incluya automations.yaml.",
+      rem: "Recordármelo si sigue igual", never: "No", every: "Cada {n} min", test: "Enviar un aviso de prueba", tested: "Enviado. Si no llega, revisa las notificaciones de la app de Home Assistant.", unsent: "Home Assistant no ha podido enviarlo: {m}", saved: "Guardado", failed: "No se ha podido guardar. Revisa la conexión y que tu configuración incluya automations.yaml.",
       no_phones: "No hay ningún móvil con la app de Home Assistant. Instálala e inicia sesión para recibir avisos.", admin: "Solo un administrador de Home Assistant puede cambiar esto.", stale: "Tus sensores han cambiado desde que activaste esto.", update: "Actualizar", foot: "Es una automatización normal de Home Assistant: allí se puede ver, editar o borrar. No sustituye a una alarma: necesita Home Assistant e internet.",
       auto: "{n}: avisos y acciones", m_test: "Si lees esto, los avisos llegan bien a este móvil.",
       m_water: "Agua en {p}", m_smoke: "Humo en {p}", m_carbon_monoxide: "Monóxido de carbono en {p}", m_gas: "Gas en {p}", m_heat: "Demasiado calor en {p}", m_lost: "{p}: el sensor no tiene pila o conexión", m_lost_b: "No te avisaría de nada hasta que vuelva.",
@@ -52,7 +52,7 @@
       ph: "Avisa'm a", ev: "De què", e_wet: "Fuita d'aigua", e_smoke: "Fum", e_carbon_monoxide: "Monòxid (CO)", e_gas: "Gas", e_heat: "Calor", e_lost: "Un sensor sense pila o sense connexió", e_open: "Es queda sense tancar", e_night: "S'obre de nit, de 23:00 a 7:00",
       after: "Quan porti sense tancar", less: "Menys minuts", more: "Més minuts", loud: "Que soni encara que estigui en silenci", loud_d: "Cal permetre els avisos crítics un cop a l'app del mòbil",
       act: "I a més, fes això", a_none: "Res més", a_valve: "Tancar la clau de pas", a_lights: "Encendre els llums", a_run: "Llançar un script o una escena", pick: "Script o escena", d_valve: "Només tanca. Obrir l'aigua ho decideixes sempre tu.", d_gas: "Amb gas mai no encén llums: una espurna és perillosa.", d_door: "No es tanca sola, per si hi ha algú a sota: l'avís porta el botó.",
-      rem: "Recorda-m'ho si continua igual", never: "No", every: "Cada {n} min", test: "Enviar un avís de prova", tested: "Enviat. Si no arriba, revisa les notificacions de l'app de Home Assistant.", saved: "Desat", failed: "No s'ha pogut desar. Revisa la connexió i que la teva configuració inclogui automations.yaml.",
+      rem: "Recorda-m'ho si continua igual", never: "No", every: "Cada {n} min", test: "Enviar un avís de prova", tested: "Enviat. Si no arriba, revisa les notificacions de l'app de Home Assistant.", unsent: "Home Assistant no l'ha pogut enviar: {m}", saved: "Desat", failed: "No s'ha pogut desar. Revisa la connexió i que la teva configuració inclogui automations.yaml.",
       no_phones: "No hi ha cap mòbil amb l'app de Home Assistant. Instal·la-la i inicia sessió per rebre avisos.", admin: "Només un administrador de Home Assistant pot canviar això.", stale: "Els teus sensors han canviat des que vas activar això.", update: "Actualitzar", foot: "És una automatització normal de Home Assistant: allà es pot veure, editar o esborrar. No substitueix una alarma: necessita Home Assistant i internet.",
       auto: "{n}: avisos i accions", m_test: "Si llegeixes això, els avisos arriben bé a aquest mòbil.",
       m_water: "Aigua a {p}", m_smoke: "Fum a {p}", m_carbon_monoxide: "Monòxid de carboni a {p}", m_gas: "Gas a {p}", m_heat: "Massa calor a {p}", m_lost: "{p}: el sensor no té pila o connexió", m_lost_b: "No t'avisaria de res fins que torni.",
@@ -66,7 +66,7 @@
       ph: "Nachricht an", ev: "Worüber", e_wet: "Wasserleck", e_smoke: "Rauch", e_carbon_monoxide: "Kohlenmonoxid", e_gas: "Gas", e_heat: "Hitze", e_lost: "Ein Sensor ohne Batterie oder Verbindung", e_open: "Nicht geschlossen", e_night: "Nachts geöffnet, 23:00 bis 7:00",
       after: "Wenn offen seit", less: "Weniger Minuten", more: "Mehr Minuten", loud: "Auch bei Stummschaltung klingeln", loud_d: "Kritische Hinweise einmal in der App des Handys erlauben",
       act: "Und außerdem", a_none: "Nichts weiter", a_valve: "Hauptventil schließen", a_lights: "Licht einschalten", a_run: "Skript oder Szene starten", pick: "Skript oder Szene", d_valve: "Es schließt nur. Das Wasser öffnest immer du.", d_gas: "Bei Gas wird nie Licht eingeschaltet: Ein Funke ist gefährlich.", d_door: "Es schließt nie von selbst, falls jemand darunter steht: Die Nachricht hat den Knopf.",
-      rem: "Erinnern, wenn sich nichts ändert", never: "Nein", every: "Alle {n} min", test: "Testnachricht senden", tested: "Gesendet. Kommt nichts an, prüfe die Mitteilungen der Home-Assistant-App.", saved: "Gespeichert", failed: "Speichern nicht möglich. Prüfe die Verbindung und ob automations.yaml in deiner Konfiguration eingebunden ist.",
+      rem: "Erinnern, wenn sich nichts ändert", never: "Nein", every: "Alle {n} min", test: "Testnachricht senden", tested: "Gesendet. Kommt nichts an, prüfe die Mitteilungen der Home-Assistant-App.", unsent: "Home Assistant konnte sie nicht senden: {m}", saved: "Gespeichert", failed: "Speichern nicht möglich. Prüfe die Verbindung und ob automations.yaml in deiner Konfiguration eingebunden ist.",
       no_phones: "Kein Handy mit der Home-Assistant-App gefunden. Installiere sie und melde dich an, um Nachrichten zu erhalten.", admin: "Nur Administratoren von Home Assistant können das ändern.", stale: "Deine Sensoren haben sich seit dem Einschalten geändert.", update: "Aktualisieren", foot: "Eine normale Automatisierung von Home Assistant: Dort kannst du sie ansehen, ändern oder löschen. Kein Ersatz für eine Alarmanlage: Sie braucht Home Assistant und Internet.",
       auto: "{n}: Meldungen und Aktionen", m_test: "Wenn du das liest, kommen die Nachrichten auf diesem Handy an.",
       m_water: "Wasser: {p}", m_smoke: "Rauch: {p}", m_carbon_monoxide: "Kohlenmonoxid: {p}", m_gas: "Gas: {p}", m_heat: "Zu heiß: {p}", m_lost: "{p}: Sensor ohne Batterie oder Verbindung", m_lost_b: "Bis er zurück ist, warnt er dich nicht.",
@@ -80,7 +80,7 @@
       ph: "Bericht aan", ev: "Waarover", e_wet: "Waterlek", e_smoke: "Rook", e_carbon_monoxide: "Koolmonoxide", e_gas: "Gas", e_heat: "Hitte", e_lost: "Een sensor zonder batterij of verbinding", e_open: "Niet gesloten", e_night: "'s Nachts geopend, 23:00 tot 7:00",
       after: "Als hij open is sinds", less: "Minder minuten", more: "Meer minuten", loud: "Ook geluid in stille modus", loud_d: "Sta kritieke meldingen één keer toe in de app van de telefoon",
       act: "En doe ook dit", a_none: "Verder niets", a_valve: "Hoofdkraan dichtdraaien", a_lights: "Lampen aandoen", a_run: "Script of scène starten", pick: "Script of scène", d_valve: "Hij sluit alleen. Het water openen doe jij altijd zelf.", d_gas: "Bij gas gaat er nooit een lamp aan: een vonk is gevaarlijk.", d_door: "Hij sluit nooit vanzelf, voor het geval er iemand onder staat: het bericht heeft de knop.",
-      rem: "Herinner me als er niets verandert", never: "Nee", every: "Elke {n} min", test: "Testbericht sturen", tested: "Verstuurd. Komt het niet aan, controleer dan de meldingen van de Home Assistant-app.", saved: "Opgeslagen", failed: "Opslaan lukte niet. Controleer de verbinding en of automations.yaml in je configuratie staat.",
+      rem: "Herinner me als er niets verandert", never: "Nee", every: "Elke {n} min", test: "Testbericht sturen", tested: "Verstuurd. Komt het niet aan, controleer dan de meldingen van de Home Assistant-app.", unsent: "Home Assistant kon het niet versturen: {m}", saved: "Opgeslagen", failed: "Opslaan lukte niet. Controleer de verbinding en of automations.yaml in je configuratie staat.",
       no_phones: "Geen telefoon met de Home Assistant-app gevonden. Installeer de app en log in om berichten te krijgen.", admin: "Alleen een beheerder van Home Assistant kan dit wijzigen.", stale: "Je sensoren zijn veranderd sinds je dit aanzette.", update: "Bijwerken", foot: "Het is een gewone automatisering van Home Assistant: daar kun je hem bekijken, aanpassen of verwijderen. Geen alarmsysteem: hij heeft Home Assistant en internet nodig.",
       auto: "{n}: meldingen en acties", m_test: "Als je dit leest, komen de berichten aan op deze telefoon.",
       m_water: "Water: {p}", m_smoke: "Rook: {p}", m_carbon_monoxide: "Koolmonoxide: {p}", m_gas: "Gas: {p}", m_heat: "Te heet: {p}", m_lost: "{p}: sensor zonder batterij of verbinding", m_lost_b: "Tot hij terug is, waarschuwt hij je niet.",
@@ -94,7 +94,7 @@
       ph: "通知到", ev: "提醒内容", e_wet: "漏水", e_smoke: "烟雾", e_carbon_monoxide: "一氧化碳", e_gas: "燃气", e_heat: "高温", e_lost: "传感器没电或离线", e_open: "未关闭", e_night: "夜间打开（23:00 至 7:00）",
       after: "打开时长达到", less: "减少分钟", more: "增加分钟", loud: "静音时也响铃", loud_d: "需在手机应用中允许一次重要提醒",
       act: "同时执行", a_none: "无", a_valve: "关闭总阀", a_lights: "打开灯光", a_run: "运行脚本或场景", pick: "脚本或场景", d_valve: "只会关闭。开水始终由你决定。", d_gas: "检测到燃气时绝不开灯：火花很危险。", d_door: "不会自动关闭，以防下方有人：消息中有按钮。",
-      rem: "情况未变时再次提醒", never: "否", every: "每 {n} 分钟", test: "发送测试消息", tested: "已发送。如未收到，请检查 Home Assistant 应用的通知设置。", saved: "已保存", failed: "无法保存。请检查连接，以及配置中是否包含 automations.yaml。",
+      rem: "情况未变时再次提醒", never: "否", every: "每 {n} 分钟", test: "发送测试消息", tested: "已发送。如未收到，请检查 Home Assistant 应用的通知设置。", unsent: "Home Assistant 无法发送：{m}", saved: "已保存", failed: "无法保存。请检查连接，以及配置中是否包含 automations.yaml。",
       no_phones: "未找到安装了 Home Assistant 应用的手机。请安装并登录以接收消息。", admin: "只有 Home Assistant 管理员可以更改此项。", stale: "启用后你的传感器已发生变化。", update: "更新", foot: "这是普通的 Home Assistant 自动化，可在其中查看、编辑或删除。它不能代替报警系统：需要 Home Assistant 和互联网。",
       auto: "{n}：提醒与动作", m_test: "看到这条消息，说明提醒可以送达此手机。",
       m_water: "漏水：{p}", m_smoke: "烟雾：{p}", m_carbon_monoxide: "一氧化碳：{p}", m_gas: "燃气：{p}", m_heat: "温度过高：{p}", m_lost: "{p}：传感器没电或离线", m_lost_b: "恢复之前它不会提醒你。",
@@ -119,10 +119,14 @@
   /* What the settings were made from: when it changes, the automation has to be made again. */
   const source = (Sp) => key([J([Sp.ids, Object.values(Sp.bat || {}), Sp.valve || null, Sp.close || null, Sp.src || null])]);
 
+  /* Apple refuses a tag of more than 64 bytes, and with it the whole message, so entity ids stay out of it. */
+  const tag = (id) => `wow_${key([id])}`;
   function data(id, o = {}) {
-    const d = { tag: id, group: "wow_cards", icon_url: ICON, url: o.path, clickAction: o.path };
+    const d = { tag: tag(id), group: "wow_cards", icon_url: ICON, url: o.path, clickAction: o.path };
     if (o.actions?.length) d.actions = o.actions;
-    if (o.loud) Object.assign(d, { ttl: 0, priority: "high", channel: "alarm_stream", push: { sound: { name: "default", critical: 1, volume: 1 } } });
+    // Without this, an Android phone that is asleep gets it when it wakes up.
+    if (!o.quiet) Object.assign(d, { ttl: 0, priority: "high" });
+    if (o.loud) Object.assign(d, { channel: "alarm_stream", push: { sound: { name: "default", critical: 1, volume: 1 } } });
     else if (o.quiet) d.push = { "interruption-level": "passive" };
     return d;
   }
@@ -137,14 +141,14 @@
       return b.length > 1 ? [{ parallel: b.map((sequence) => ({ sequence })) }] : b[0] || [];
     };
     const tell = (title, message, o = {}) => [{ action: `notify.${to}`, data: { title, message, data: data(id, { path, ...o, actions: o.actions?.map((x) => (x.uri?.startsWith("tel:") && android(h, to) ? { ...x, uri: `deep-link://${x.uri}` } : x)), loud: o.loud ?? set.loud }) }, continue_on_error: true }];
-    const clear = go([], () => [{ action: `notify.${to}`, data: { message: "clear_notification", data: { tag: id } }, continue_on_error: true }]);
+    const clear = go([], () => [{ action: `notify.${to}`, data: { message: "clear_notification", data: { tag: tag(id) } }, continue_on_error: true }]);
     const btn = (k, title, x) => ({ action: `${K}_${k}`, title, ...x }), uri = (title, u) => ({ action: "URI", title, uri: u });
     const event = (k) => ({ trigger: "event", id: k, event_type: "mobile_app_notification_action", event_data: { action: `${K}_${k.toUpperCase()}` } });
     const by = (k) => ({ condition: "trigger", id: k });
     const run = set.act === "run" && set.run ? [{ ...svc(`${set.run.split(".")[0]}.turn_on`, set.run) }] : [];
     const base = (triggers, cond, choose, main, vars) => ({
       alias: t("auto", { n: clean(Sp.name) }), description: "WOW Cards", mode: Sp.kind === "custom" ? "queued" : "restart", max_exceeded: "silent",
-      variables: { ...vars, wow: { v: 1, ...set, phones, src: source(Sp) } }, triggers, conditions: cond ? [tpl(cond)] : [], actions: [{ choose, default: main }],
+      variables: { ...vars, wow: { v: 2, ...set, phones, src: source(Sp) } }, triggers, conditions: cond ? [tpl(cond)] : [], actions: [{ choose, default: main }],
     });
     // Until something changes, someone answers or it has been said a hundred times.
     const again = (still, say) => (set.remind ? [{ repeat: { while: [tpl("{{ repeat.index <= 100 }}"), tpl(still)], sequence: [{ delay: { minutes: set.remind } }, tpl(still), ...say()] } }] : []);
@@ -243,6 +247,14 @@ div:has(+.alerts)>.panel{min-height:0}
   const ACT = { water: (Sp) => ["none", ...(Sp.valve ? ["valve"] : []), "run"], safety: () => ["none", "lights", "run"], door: () => ["none", "run"], custom: () => [] };
   const REMIND = [0, 2, 5, 30];
 
+  async function refused(h, since) {
+    try {
+      const l = await h.callWS({ type: "system_log/list" });
+      const e = l.find((x) => /mobile_app/.test(`${x.name} ${x.source?.[0]}`) && x.timestamp >= since);
+      return e ? [].concat(e.message).at(-1) : "";
+    } catch (e) { return ""; }
+  }
+
   async function mount(host, card) {
     const Sp0 = card._alertSpec();
     if (!Sp0) return;
@@ -254,17 +266,19 @@ div:has(+.alerts)>.panel{min-height:0}
     if (!h().user?.is_admin) return void box.append(head(), el("p", "", t("admin")));
     const events = EV[kind](Sp0), acts = ACT[kind](Sp0);
     const fresh = () => ({ phones: [...phones], ev: events.filter((x) => x !== "night"), act: "none", run: "", loud: kind === "water" || kind === "safety", remind: { water: 5, safety: 2, door: 30 }[kind] || 0, after: Sp0.after || 10 });
-    let set = fresh(), on = false, exists = false, src = null;
+    let set = fresh(), on = false, exists = false, src = null, ver = 0;
     if (live()) {
       try {
         const c = await h().callApi("GET", path), w = c?.variables?.wow;
-        exists = true; on = live().state !== "off"; src = w ? w.src : null;
-        const old = [...new Set(J(c?.actions || []).match(/mobile_app_\w+/g))];
+        exists = true; on = live().state !== "off"; src = w ? w.src : null; ver = w?.v || 0;
+        const before = [...new Set(J(c?.actions || []).match(/mobile_app_\w+/g))];
         for (const k of Object.keys(set)) if (w && w[k] !== undefined) set[k] = w[k];
-        if (!w) set.phones = old;
+        if (!w) set.phones = before;
       } catch (e) { /* removed meanwhile, or written in YAML: it starts again */ }
     }
     if (!acts.includes(set.act)) set.act = "none";
+    // Made by 1.7.0-beta.8, whose tags could be too long for Apple: made again as it is.
+    const old = exists && on && src !== null && ver < 2;
     let good = JSON.stringify([set, on, exists, src]), timer = 0, busy = Promise.resolve();
     const status = el("p", "", "", { role: "status" });
     const make = () => automation(h(), card._alertSpec() || Sp0, set, t, location.pathname);
@@ -330,8 +344,12 @@ div:has(+.alerts)>.panel{min-height:0}
           b.disabled = !set.phones.some((p) => phones.includes(p));
           b.addEventListener("click", async () => {
             b.disabled = true;
-            const r = await Promise.allSettled(set.phones.filter((p) => phones.includes(p)).map((p) => h().callService("notify", p, { title: Sp0.name, message: t("m_test"), data: data(`${id}_test`, { path: location.pathname, loud: set.loud && kind !== "custom" }) })));
-            b.disabled = false; status.textContent = t(r.some((x) => x.status === "rejected") ? "failed" : "tested");
+            const at = Date.now() / 1000 - 1, r = await Promise.allSettled(set.phones.filter((p) => phones.includes(p)).map((p) => h().callService("notify", p, { title: Sp0.name, message: t("m_test"), data: data(`${id}_test`, { path: location.pathname, loud: set.loud && kind !== "custom" }) })));
+            let bad = r.find((x) => x.status === "rejected")?.reason;
+            bad = bad && (bad.message || bad.body?.message || "?");
+            // Home Assistant takes the message as sent even if Apple or Google refuse it: only its log says so.
+            for (let i = 0; i < 4 && !bad; i++) { await new Promise((ok) => setTimeout(ok, 1000)); bad = await refused(h(), at); }
+            b.disabled = false; status.textContent = bad ? t("unsent", { m: bad }) : t("tested");
           });
           kids.push(b);
         }
@@ -342,6 +360,7 @@ div:has(+.alerts)>.panel{min-height:0}
       if (at) [...box.querySelectorAll("[id]")].find((x) => x.id === at)?.focus({ preventScroll: true });
     }
     draw();
+    if (old) save("");
   }
 
   globalThis.__wowAlerts = { v: 1, mount, key, automation: (card, set) => automation(card._hass, card._alertSpec(), set, (k, v) => WI.t(I18N, card._tl || card._lg, k, v), "/lovelace/0") };
