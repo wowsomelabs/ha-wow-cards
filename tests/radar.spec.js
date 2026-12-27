@@ -100,6 +100,28 @@ test.describe("radar · maintenance", () => {
     await expect(rows(page)).toHaveCount(1);
   });
 
+  test("the offline switch hides the devices offline, and their batteries with them", async ({ page }) => {
+    const extra = [
+      ["sensor.hall_temperature", "unavailable", { friendly_name: "Hall temperature" }, { device_id: "hall" }, 3 * H],
+      ["sensor.hall_battery", "unavailable", { friendly_name: "Hall Battery", device_class: "battery", unit_of_measurement: "%" }, { device_id: "hall", entity_category: "diagnostic" }, 3 * H],
+    ];
+    await house(page, { bats: [12, 80], extra });
+    await expect(card(page).locator(".sm")).toHaveText("1 device offline · 1 low battery");
+    await page.evaluate(() => window.__card.setConfig({ preset: "care", show_unavailable: false }));
+    await expect(card(page).locator(".sm")).toHaveText("1 low battery");
+    await expect(rows(page).locator(".rn")).toHaveText(["Sensor 0"]);
+    await expect(card(page).locator(".big")).toHaveText("1");
+    await expect(card(page).locator(".mute")).toBeHidden();
+    // the editor shows the switch as it really is
+    const form = await page.evaluate(async () => {
+      const ed = document.createElement("radar-wow-editor");
+      ed.hass = window.__card._hass; ed.setConfig({ type: "custom:radar-wow-card", preset: "care" }); document.body.append(ed);
+      await new Promise((ok) => setTimeout(ok, 800));
+      return ed._form.data.show_unavailable;
+    });
+    expect(form).toBe(true);
+  });
+
   test("a card hidden when empty shows up for a battery that does not report", async ({ page }) => {
     await page.evaluate(() => window.__card.setConfig({ preset: "care", hide_when_empty: true }));
     await house(page, { bats: [88] });

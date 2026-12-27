@@ -447,7 +447,7 @@ Finds the sensors by their type: no lists to maintain. When nothing is active it
 | `active_states` | on, open, detected, home… | Active states for `custom` |
 | `undo_seconds` | `5` | Lights: seconds to undo turning one off |
 | `max_items` | `6` | Visible rows |
-| `show_unavailable` | `true` (doors, windows, leaks) | Show offline sensors in grey |
+| `show_unavailable` | `true` (all but `presence` and `lights`) | Show offline sensors in grey; in `care`, the devices offline |
 | `hide_when_empty` | `false` | Hide the card when nothing is active |
 | `invert` | `false` | For sensors that are on at rest |
 | `tap_action` | `fullscreen` | `fullscreen`, `more-info`, `none` |
