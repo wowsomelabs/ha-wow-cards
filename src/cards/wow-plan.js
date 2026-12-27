@@ -5,6 +5,8 @@
  *   boxes(attrs)          a home from the rooms' boxes alone (a map camera's attributes).
  *   decode(attrs, img)    the same with the true shape of each room, read from the map's image: null when
  *                         the image does not look like the rooms it should have.
+ *   trail(attrs, img, h)  where the robot has been on this clean, from the path painted on the live map's image:
+ *                         the cells of the home h it goes through, as [x, y] in millimetres, each after a null.
  *   virtual(rooms)        an invented home with the rooms given ([{ id, name, type }]): it can be drawn,
  *                         but no position of the robot means anything in it.
  *   pack(home) unpack(s)  to keep a copy; load(hass, key) and save(hass, key, home) keep it in Home
@@ -91,17 +93,25 @@
    * floor or wall and its hue; the boxes of the rooms say which room each hue is, and the cells in doubt go to
    * the room next to them, walking on the floor.
    */
-  const decode = (a, img) => {
-    const rs = roomsOf(a), H = rs.length ? frame(a, rs) : null, c = a.calibration_points;
-    if (!H || !Array.isArray(c) || c.length < 3) return null;
+  /* From the robot's millimetres to the pixels of the image. */
+  const lens = (c) => {
+    if (!Array.isArray(c) || c.length < 3) return null;
     const [P, Q, R] = c.map((k) => [k.vacuum.x, k.vacuum.y, k.map.x, k.map.y]), det = (Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1]);
     if (!det) return null;
     const lin = (i) => { const u = Q[i] - P[i], v = R[i] - P[i], m = (u * (R[1] - P[1]) - v * (Q[1] - P[1])) / det, n = (v * (Q[0] - P[0]) - u * (R[0] - P[0])) / det; return (x, y) => P[i] + m * (x - P[0]) + n * (y - P[1]); };
-    const X = lin(2), Y = lin(3), { w, h, g } = H, N = w * h, d = img.data, W = img.width, at = (x, y) => (x < 0 || y < 0 || x >= W || y >= img.height ? -1 : (y * W + x) * 4);
-    // The wall's grey: the one that touches the nothing around the home.
-    const edge = new Uint32Array(256);
+    return [lin(2), lin(3)];
+  };
+  /* The wall's grey: the one that touches the nothing around the home. */
+  const wallOf = (img) => {
+    const edge = new Uint32Array(256), d = img.data, W = img.width, at = (x, y) => (y * W + x) * 4;
     for (let y = 1; y < img.height - 1; y++) for (let x = 1; x < W - 1; x++) { const k = at(x, y); if (d[k + 3] > 250 && Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) < 8 && (!d[k - 1] || !d[k + 7] || !d[k + 3 - W * 4] || !d[k + 3 + W * 4])) edge[d[k]]++; }
-    const grey = edge.indexOf(Math.max(...edge));
+    return edge.indexOf(Math.max(...edge));
+  };
+  const decode = (a, img) => {
+    const rs = roomsOf(a), H = rs.length ? frame(a, rs) : null, eye = H && lens(a.calibration_points);
+    if (!eye) return null;
+    const [X, Y] = eye, { w, h, g } = H, N = w * h, d = img.data, W = img.width, at = (x, y) => (x < 0 || y < 0 || x >= W || y >= img.height ? -1 : (y * W + x) * 4);
+    const grey = wallOf(img);
     const floor = new Uint8Array(N), hue = new Int16Array(N).fill(-1);
     for (let i = 0; i < N; i++) {
       let open = 0, wall = 0, sx = 0, sy = 0, n = 0;
@@ -191,6 +201,37 @@
     }
     H.q = 2;
     return painted ? H : partitions(H);
+  };
+
+  /*
+   * The path is a thin line with no colour: a light grey on the dark maps and white on the light ones, where
+   * the names are white too, so what is around the middle of a room does not count there.
+   */
+  const trail = (a, img, H) => {
+    const eye = lens(a.calibration_points), out = [];
+    if (!eye) return out;
+    const { w, h, g, cell, ox, oy } = H, [X, Y] = eye, d = img.data, dark = wallOf(img) < 120, names = dark ? [] : roomsOf(a);
+    const on = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      if (!g[i]) continue;
+      const mx = ox + (i % w) * cell, my = oy - ((i / w) | 0) * cell;
+      if (names.some((r) => Math.abs(mx - (r.x ?? (r.x0 + r.x1) / 2)) < 600 && Math.abs(my - (r.y ?? (r.y0 + r.y1) / 2)) < 500)) continue;
+      let n = 0;
+      for (let t = 0; t < 64; t++) {
+        const x = mx + ((t % 8) + 0.5) * cell / 8, y = my - ((t >> 3) + 0.5) * cell / 8, k = (Math.floor(Y(x, y)) * img.width + Math.floor(X(x, y))) * 4, hi = Math.max(d[k], d[k + 1], d[k + 2]), lo = Math.min(d[k], d[k + 1], d[k + 2]);
+        if (d[k + 3] > 250 && hi - lo < 10 && (dark ? hi > 185 && hi < 212 : lo > 244)) n++;
+      }
+      on[i] = n > 1;
+    }
+    // Loose specks are letters and icons.
+    const seen = new Uint8Array(w * h);
+    for (let s = 0; s < w * h; s++) {
+      if (!on[s] || seen[s]) continue;
+      const l = [s]; seen[s] = 1;
+      for (let k = 0; k < l.length; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const q = l[k] + j * w + i; if (on[q] && !seen[q]) { seen[q] = 1; l.push(q); } }
+      if (l.length > 9) for (const q of l) out.push(null, [ox + ((q % w) + 0.5) * cell, oy - (((q / w) | 0) + 0.5) * cell]);
+    }
+    return out;
   };
 
   /* A hall with the rooms on both sides, wider the ones that usually are. */
@@ -452,7 +493,8 @@
     /*
      * s: { pos: [x, y, angle] in the robot's millimetres, room: the id where it is, on: the room to light,
      *      dusty: true while there is a clean under way, clean: ids of the rooms done, out: ids of the ones
-     *      left out of it, in grey, no: how to say so, mop, sel: ids chosen,
+     *      left out of it, in grey, no: how to say so,
+     *      trail: { pts: where it has been seen, in order, cells: where the map says it has been, rev }, mop, sel: ids chosen,
      *      ms: how long the way to the new position takes, black }
      */
     state(s) {
@@ -467,7 +509,8 @@
       if (p && was) { const d = ((((p[2] - was[2]) % 360) + 540) % 360) - 180; p[2] = was[2] + d; } // the short way round
       this.pos = p;
       // Dust while there is work to do, and what has been cleaned on top.
-      const out = new Set((s.out || []).map((id) => ids.indexOf(id) + 1)), done = `${s.dusty ? [...(s.clean || [])].sort() : "none"}|${[...out].sort()}`;
+      const out = new Set((s.out || []).map((id) => ids.indexOf(id) + 1)), cell = (q) => this.T.g[(q[1] | 0) * this.T.W + (q[0] | 0)], done = `${s.dusty ? [...(s.clean || [])].sort() : "none"}|${[...out].sort()}|${s.trail?.rev}`;
+      const sweep = (way) => { const x = this.dx; x.lineCap = x.lineJoin = "round"; for (const [w, col, op] of [[3.6, "#000", "destination-out"], [2.6, s.mop ? "#7cc8ff66" : "#ffffff1f", "source-over"]]) { x.globalCompositeOperation = op; x.strokeStyle = col; x.lineWidth = w; x.beginPath(); way(x); x.stroke(); } };
       if (done !== this.done) {
         this.done = done;
         const x = this.dx, c = new Set((s.clean || []).map((id) => ids.indexOf(id) + 1));
@@ -479,10 +522,19 @@
           if (!s.dusty || c.has(v)) return;
           x.fillStyle = "#4a40368c"; x.fillRect(a, b, 1.03, 1.03); if (rnd() < 0.16) { x.fillStyle = rnd() > 0.5 ? "#2b241d99" : "#8c7f6e99"; x.fillRect(a + rnd() * 0.6, b + rnd() * 0.6, 0.45, 0.4); }
         });
+        // Where it has already been, all in one stroke.
+        if (s.dusty && s.trail && H.q) sweep((x) => {
+          let last = null;
+          for (const q of [...s.trail.pts, ...s.trail.cells]) {
+            const p = q && this.T.at(q[0], q[1]), v = p && cell(p);
+            if (!p || out.has(v) || c.has(v)) { last = null; continue; }
+            if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 60) x.moveTo(p[0], p[1] - 0.01);
+            x.lineTo(p[0], p[1]); last = p;
+          }
+        });
       }
-      if (s.dusty && s.work && H.q && p && was && !out.has(this.T.g[(p[1] | 0) * this.T.W + (p[0] | 0)]) && Math.hypot(p[0] - was[0], p[1] - was[1]) < 60) {
-        const x = this.dx, ln = (w, col, op) => { x.globalCompositeOperation = op; x.strokeStyle = col; x.lineWidth = w; x.lineCap = "round"; x.beginPath(); x.moveTo(was[0], was[1]); x.lineTo(p[0], p[1]); x.stroke(); };
-        ln(3.6, "#000", "destination-out"); ln(2.6, s.mop ? "#7cc8ff66" : "#ffffff1f", "source-over");
+      if (s.dusty && s.work && H.q && p && was && !out.has(cell(p)) && Math.hypot(p[0] - was[0], p[1] - was[1]) < 60) {
+        sweep((x) => { x.moveTo(was[0], was[1]); x.lineTo(p[0], p[1]); });
       }
       this.root.classList.toggle("bk", !!s.black);
       this.lb.forEach((b, k) => { if (!b) return; b.classList.toggle("on", s.on === ids[k]); const no = out.has(k + 1); b.classList.toggle("out", no); b.title = this.H.rooms[k].name + (no && s.no ? ` · ${s.no}` : ""); if (no && s.no) b.setAttribute("aria-label", b.title); else b.removeAttribute("aria-label"); if (this.o.pick) b.setAttribute("aria-pressed", String(!!s.sel?.includes(ids[k]))); });
@@ -491,5 +543,5 @@
     destroy() { this._ro.disconnect(); this.root.remove(); }
   }
 
-  globalThis.__wowPlan = { boxes, decode, virtual, pack, unpack, load, save, View, CSS, kindOf };
+  globalThis.__wowPlan = { boxes, decode, trail, virtual, pack, unpack, load, save, View, CSS, kindOf };
 })();

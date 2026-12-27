@@ -225,6 +225,10 @@ ${WP.CSS}`;
 .vc .pt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px}.vc .pt>div{flex:1}.vc .pt small{display:block;font-size:12.5px;opacity:.8}.vc .tr{height:6px;border-radius:6px;margin-top:6px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.vc .tr i{display:block;height:100%;border-radius:6px;background:rgb(var(--k,${TEAL}))}
 .vc .sw{position:relative;flex:none;width:54px;height:32px;min-height:32px;padding:0;border-radius:99px}.vc .sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .2s}.vc .sw::before{content:"";position:absolute;inset:-6px 0}.vc .sw[aria-checked=true]{background:#16a34a}.vc .sw[aria-checked=true]::after{transform:translateX(22px)}`;
 
+  // The clean under way of each robot, for as long as the page is open: another dashboard does not wipe it.
+  const RUN = new Map();
+  let REV = 0;
+
   class VacuumWowCard extends HTMLElement {
     static getConfigElement() { return document.createElement("vacuum-wow-editor"); }
     static getStubConfig(h) { return { entity: Object.keys(h?.states || {}).find((e) => e.startsWith("vacuum.")) || "" }; }
@@ -248,7 +252,7 @@ ${WP.CSS}`;
     getCardSize() { return SIZE[this._config?.layout]?.[1] || 6; }
     getGridOptions() { const s = SIZE[this._config?.layout]; return { columns: s?.[0] || 12, rows: s?.[1] || "auto", min_columns: 3, min_rows: 1 }; }
     connectedCallback() {
-      this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; if (this._visible && this._hass) { this._key = null; this._update(); } });
+      this._io = new IntersectionObserver((en) => { this._visible = en[0].isIntersecting; if (this._visible && this._hass) { this._key = this._pathOf = null; this._update(); } });
       this._io.observe(this);
     }
     disconnectedCallback() { this._io?.disconnect(); clearTimeout(this._backT); }
@@ -314,6 +318,32 @@ ${WP.CSS}`;
       return this._logs;
     }
 
+    async _image(pic) {
+      const im = await createImageBitmap(await (await fetch(this._hass.hassUrl ? this._hass.hassUrl(pic) : pic, { credentials: "same-origin" })).blob()), cv = document.createElement("canvas");
+      cv.width = im.width; cv.height = im.height;
+      const x = cv.getContext("2d", { willReadFrequently: true });
+      x.drawImage(im, 0, 0);
+      return x.getImageData(0, 0, cv.width, cv.height);
+    }
+    /* Where it has been on this clean: what a card has seen and, for the rest, the path on the live map. */
+    _trail(m) {
+      if (!m.busy) { RUN.delete(m.id); return null; }
+      const now = Date.now();
+      let r = RUN.get(m.id);
+      // less floor than before: it is another clean
+      if (!r || now - r.t > 4 * HR || (m.area !== null && m.area < r.area - 1)) { RUN.set(m.id, (r = { pts: [], cells: [], rev: ++REV, area: 0, todo: null })); this._seen = null; }
+      r.t = now; r.area = m.area ?? r.area;
+      if (m.active) r.todo = [...new Set([...(r.todo || []), ...m.active])];
+      const q = r.pts[r.pts.length - 1];
+      if (m.pos && m.work && m.here && (!q || q[0] !== m.pos[0] || q[1] !== m.pos[1])) { r.pts.push([m.pos[0], m.pos[1]]); if (r.pts.length > 6000) r.pts.shift(); }
+      const A = m.S(m.live)?.attributes;
+      if (this._pathOf !== r && this._home?.q && this._src === "live" && m.here && A?.entity_picture && this._visible) {
+        this._pathOf = r;
+        this._image(A.entity_picture).then((im) => { const cells = WP.trail(A, im, this._home); if (cells.length && RUN.get(m.id) === r) { r.cells = cells; r.rev = ++REV; this._key = null; this._update(); } }).catch(() => { /* what has been seen will do */ });
+      }
+      return r;
+    }
+
     /* The home to draw. The copy is replaced when the robot's rooms change, never by an empty map. */
     async _plan(m, force) {
       const A = m.A, B = WP.boxes(A), id = String(A.map_id ?? A.map_index ?? (m.floors.length ? m.map : "0")).replace(/\W/g, "_"), key = `${m.dev || m.id.replace(/\W/g, "_")}_${id}`;
@@ -330,11 +360,7 @@ ${WP.CSS}`;
       try {
         const pic = A.entity_picture;
         if (pic) {
-          const im = await createImageBitmap(await (await fetch(this._hass.hassUrl ? this._hass.hassUrl(pic) : pic, { credentials: "same-origin" })).blob()), cv = document.createElement("canvas");
-          cv.width = im.width; cv.height = im.height;
-          const x = cv.getContext("2d", { willReadFrequently: true });
-          x.drawImage(im, 0, 0);
-          H = WP.decode(A, x.getImageData(0, 0, cv.width, cv.height));
+          H = WP.decode(A, await this._image(pic));
         }
       } catch (e) { /* the rooms' boxes will do */ }
       // The true shape of the same rooms, read another day, is better than their boxes.
@@ -419,6 +445,7 @@ ${WP.CSS}`;
       const src = this._src;
       E.src.hidden = !this._home || src === "live"; E.srct.textContent = src === "saved" ? t("saved", { a: WI.ago(Date.now() - (this._home.at || 0), this._lg) }) : src === "drawn" ? t("drawn") : t("noplan"); E.srcb.textContent = t("reload"); E.srcb.hidden = src !== "saved";
       this._look = { rgb, status, m, dark };
+      this._run = this._trail(m);
       this._visit(m);
       if (!["row", "mini"].includes(L)) {
         const kind = small ? "s" : m.seg ? "t" : "l";
@@ -442,7 +469,7 @@ ${WP.CSS}`;
           this._key = null; this._update();
         }).catch(() => {});
       }
-      if (m.active) this._todo = [...new Set([...(this._todo || []), ...m.active])];
+      this._todo = this._run.todo;
       if (this._in) add(this._in.room, now - this._in.t);
       this._in = m.room !== null && m.work ? { room: m.room, t: now } : null;
     }
@@ -459,7 +486,7 @@ ${WP.CSS}`;
       const now = Date.now(), p = m.here ? m.pos : null, moved = `${p}`;
       if (moved !== this._posKey) { this._ms = this._posAt ? Math.min(4000, now - this._posAt) : 0; this._posAt = now; this._posKey = moved; }
       view.set(this._home, this._config.rotation && this._config.rotation !== "auto" ? +this._config.rotation : "auto");
-      view.state({ pos: this._src === "live" ? p : null, docked: m.docked && m.here, room: m.here ? m.room : null, on: m.busy && m.here ? m.room : null, dusty: m.busy && m.here, work: m.work, ...(m.here ? this._rooms(m) : {}), no: this._t("no"), mop: m.ph === "mop", sel: this._sel, ms: this._config.animations === false || still() ? 0 : this._ms, black: this._config.color === "black" });
+      view.state({ pos: this._src === "live" ? p : null, docked: m.docked && m.here, room: m.here ? m.room : null, on: m.busy && m.here ? m.room : null, dusty: m.busy && m.here, work: m.work, ...(m.here ? this._rooms(m) : {}), no: this._t("no"), trail: this._run, mop: m.ph === "mop", sel: this._sel, ms: this._config.animations === false || still() ? 0 : this._ms, black: this._config.color === "black" });
       view.root.setAttribute("aria-label", this._look.status);
     }
 
