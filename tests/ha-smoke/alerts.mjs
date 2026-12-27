@@ -15,17 +15,17 @@ const context = await browser.newContext({ viewport: { width: 1200, height: 900 
 let failed = 0;
 const check = (name, ok, got) => { if (!ok) failed++; console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `\n    ${JSON.stringify(got)}`}`); };
 /* A page of its own for each card, which only listens to that card's messages. */
-async function open(tag) {
+async function open() {
   const page = await context.newPage();
   await page.goto(`${BASE}/wow-test/wow`);
   await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states?.["sun.sun"] && globalThis.__wowLoader, null, { timeout: 60000 });
   // The cards are loaded; a page without them keeps the clock of this test on time.
   await page.evaluate(() => { history.pushState(null, "", "/profile/general"); window.dispatchEvent(new CustomEvent("location-changed")); });
   await page.waitForTimeout(1500);
-  await page.evaluate(async (mine) => {
+  await page.evaluate(async () => {
     await Promise.all(["water", "safety", "door", "alerts"].map((x) => __wowLoader.load(x)));
-    const hass = () => document.querySelector("home-assistant").hass, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), log = [];
-    await hass().connection.subscribeEvents((e) => e.data.data.tag.startsWith(mine) && log.push(e.data), "wow_lab_message");
+    const hass = () => document.querySelector("home-assistant").hass, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), log = [], mine = new Set();
+    await hass().connection.subscribeEvents((e) => mine.has(e.data.data.tag) && log.push(e.data), "wow_lab_message");
     const PH = ["mobile_app_ana_phone", "mobile_app_kitchen_tablet"], made = [];
     window.T = {
       sleep, log, hass,
@@ -45,7 +45,7 @@ async function open(tag) {
         c.remove();
         const fast = JSON.parse(edit(JSON.stringify(a)).replace(/"minutes":/g, '"seconds":'));
         await hass().callApi("POST", `config/automation/config/${id}`, fast);
-        made.push(id);
+        made.push(id); mine.add(`wow_${__wowAlerts.key([id])}`);
         await sleep(1.5);
         log.length = 0;
         return id.toUpperCase();
@@ -54,12 +54,12 @@ async function open(tag) {
       ana: () => log.filter((x) => x.phone === PH[0]).map((x) => (x.message === "clear_notification" ? "clear" : `${x.title} | ${x.message} | ${(x.data.actions || []).map((y) => y.title).join(",")} | ${x.data.push?.sound?.critical ? "loud" : "soft"}`)),
       both: () => new Set(log.map((x) => x.phone)).size === 2,
     };
-  }, tag);
+  });
   return (f) => page.evaluate(f);
 }
 
 async function water() {
-  const run = await open("wow_alert_water");
+  const run = await open();
   let got = await run(async () => {
     await T.flag("sim_auto_close", false); await T.flag("sim_main_valve_open", true); await T.flag("sim_bathroom_leak", false); await T.flag("sim_kitchen_leak", false);
     const K = await T.make("water-wow-card", {}, { ev: ["wet", "lost"], act: "valve", remind: 8 });
@@ -97,7 +97,7 @@ async function water() {
 }
 
 async function smoke() {
-  const run = await open("wow_alert_safety");
+  const run = await open();
   const got = await run(async () => {
     const ids = ["binary_sensor.kitchen_smoke_detector", "binary_sensor.bathroom_leak_sensor"], lights = () => Object.values(T.hass().states).filter((s) => s.entity_id.startsWith("light.") && s.state === "on").length;
     for (const x of ["kitchen_smoke", "kitchen_gas", "boiler_co"]) await T.flag(`sim_${x}`, false);
@@ -116,7 +116,7 @@ async function smoke() {
 }
 
 async function door() {
-  const run = await open("wow_alert_door");
+  const run = await open();
   const got = await run(async () => {
     const door = "input_boolean.sim_fan";
     await T.flag("sim_fan", false);

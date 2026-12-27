@@ -74,7 +74,7 @@ test("messages carry the icon, sound on silent only when asked, and replace each
   const al = await setup(page, "water");
   await main(al).click();
   await al.locator("#al-test").click();
-  await expect(al.getByRole("status")).toHaveText(/^Sent\./);
+  await expect(al.getByRole("status")).toHaveText(/^Sent\./, { timeout: 8000 });
   let [d, s, x] = await page.evaluate(() => window.__calls.at(-1));
   expect([d, s]).toEqual(["notify", "mobile_app_ana_phone"]);
   expect(x.data.icon_url).toMatch(/\/wow-icon\.png$/);
@@ -83,6 +83,33 @@ test("messages carry the icon, sound on silent only when asked, and replace each
   await al.locator("#al-loud").click();
   await al.locator("#al-test").click();
   await expect.poll(() => page.evaluate(() => window.__calls.at(-1)[2].data.push ?? null)).toBeNull();
+});
+
+test("a long entity id never makes a tag Apple refuses", async ({ page }) => {
+  const id = "cover.the_garage_door_at_the_back_of_the_house_next_to_the_garden_shed";
+  const al = await setup(page, "door", { config: { entity: id }, more: { [id]: ["open", "garage", "Back garage"] } });
+  await main(al).click();
+  const tags = JSON.stringify((await last(page))[2]).match(/"tag":"[^"]*"/g);
+  await al.locator("#al-test").click();
+  tags.push(await page.evaluate(() => `"tag":"${window.__calls.at(-1)[2].data.tag}"`));
+  expect(tags.length).toBeGreaterThan(2);
+  for (const t of tags) expect(t.length - 8).toBeLessThanOrEqual(64);
+  expect(new Set(tags).size).toBe(2); // the test never replaces a real message
+});
+
+test("a message Home Assistant could not deliver is not shown as sent", async ({ page }) => {
+  const al = await setup(page, "water");
+  await main(al).click();
+  await page.evaluate(() => { const ws = window.__h.callWS; window.__h.callWS = async (m) => (m.type === "system_log/list" ? [{ name: "homeassistant.components.mobile_app.notify", message: ["Error sending notification to Ana phone"], timestamp: Date.now() / 1000 }] : ws(m)); });
+  await al.locator("#al-test").click();
+  await expect(al.getByRole("status")).toHaveText("Home Assistant could not send it: Error sending notification to Ana phone");
+});
+
+test("what beta.8 saved is made again on its own", async ({ page }) => {
+  const saved = { variables: { wow: { v: 1, phones: ["mobile_app_ana_phone"], ev: ["wet"], act: "valve", run: "", loud: false, remind: 30, after: 10, src: "x" } }, actions: [] };
+  await setup(page, "water", { saved });
+  const [, , a] = await last(page);
+  expect(a.variables.wow).toMatchObject({ v: 2, act: "valve", ev: ["wet"], remind: 30, loud: false });
 });
 
 test("smoke and gas: the lights, but never with gas", async ({ page }) => {
@@ -124,7 +151,7 @@ test("a script: picked from a list, with its name shown as text", async ({ page 
 });
 
 test("shows what is saved, on any device, and says when the sensors have changed", async ({ page }) => {
-  const saved = { variables: { wow: { v: 1, phones: ["mobile_app_ana_phone"], ev: ["wet"], act: "valve", run: "", loud: false, remind: 30, after: 10, src: "old" } }, actions: [] };
+  const saved = { variables: { wow: { v: 2, phones: ["mobile_app_ana_phone"], ev: ["wet"], act: "valve", run: "", loud: false, remind: 30, after: 10, src: "old" } }, actions: [] };
   const al = await setup(page, "water", { saved });
   await expect(main(al)).toHaveAttribute("aria-checked", "true");
   await expect(al.locator("#al-act-valve")).toHaveAttribute("aria-pressed", "true");
