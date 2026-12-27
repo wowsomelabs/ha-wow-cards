@@ -793,6 +793,7 @@ Your home in 3D, with the robot vacuum going round it and the floor getting clea
 - **Messages on your phone** for the same things, turned on from the fullscreen view: see [Alerts and actions](#alerts-and-actions).
 - **The home is yours.** Walls, floors and furniture come from the robot's own map. A copy is kept in Home Assistant, so the plan is still there when the robot does not give it. Without a map, the card draws a home with the names of your rooms, and says so.
 - **Touch the rooms** on the plan to clean only those (Dreame and Roborock).
+- **What was not cleaned is in grey**: the rooms left out of the clean and, with Dreame, the ones it could not get into, with the reason. Going across a room does not count as cleaning it.
 - **The fullscreen view** (tap) tells the last 7 or 30 days: square metres a day, how long a clean takes, the ones it could not finish, when each room was last cleaned, what is left of each part, with a button to set it back to 100 %, and the buttons of the base.
 
 ```yaml
