@@ -101,6 +101,53 @@ test("the most urgent goes first, and what was dismissed or is fine does not war
   await expect(card(page).locator("ha-card")).not.toHaveClass(/\bal\b/); // it can wait: no alarm
 });
 
+const out = (page) => card(page).locator(".wp .out");
+/* How much of each room's floor is under dust or grey: 0 is clean. */
+const cover = (page) => page.evaluate(() => { const v = window.__card._view, d = v.dx.getImageData(0, 0, v.dust.width, v.dust.height), S = v.S, W = v.T.W, r = {}; v.T.g.forEach((id, i) => { if (!id) return; const x = Math.floor(((i % W) + 0.5) * S), y = Math.floor((((i / W) | 0) + 0.5) * S), a = d.data[(y * d.width + x) * 4 + 3], k = v.H.rooms[id - 1].id; (r[k] ||= [0, 0])[0] += a > 0; r[k][1]++; }); return Object.fromEntries(Object.entries(r).map(([k, [n, t]]) => [k, Math.round(n / t)])); });
+
+test("a room left out of the clean is grey, not clean, also when the robot goes across it", async ({ page }) => {
+  const o = (room, x) => ({ ...WORKING, at: { ...WORKING.at, "vacuum.robo": { started: true, active_segments: [2, 4] }, "sensor.robo_current_room": { room_id: room }, "camera.robo_map": { vacuum_position: { x, y: 1000, a: 0 } } } });
+  await robot(page, o(2, 2600));
+  await expect(out(page)).toHaveText(["Living room", "Hall", "Bathroom", "Study"]);
+  await expect(card(page).getByRole("button", { name: "Hall · Not cleaned" })).toBeVisible();
+  expect(await cover(page)).toEqual({ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 });
+  await robot(page, o(3, 2700)); // across the hall
+  await expect(out(page)).toHaveText(["Living room", "Hall", "Bathroom", "Study"]);
+  // told by the robot: the kitchen is done, and it was asked to skip the bedroom
+  await robot(page, { ...o(4, 5000), at: { ...o(4, 5000).at, "vacuum.robo": { started: true, active_segments: [2, 4], completed_segments: [2], skipped_segments: [4] } } });
+  await expect(out(page)).toHaveText(["Living room", "Hall", "Bedroom", "Bathroom", "Study"]);
+  expect((await cover(page))[2]).toBe(0);
+});
+
+test("washing the mops half way does not forget which rooms it was sent to", async ({ page }) => {
+  await robot(page, { ...WORKING, at: { ...WORKING.at, "vacuum.robo": { started: true, active_segments: [2, 4] } } });
+  await expect(out(page)).toHaveCount(4);
+  await page.evaluate(() => { const h = window.__rb, v = h.states["vacuum.robo"], s = h.states["sensor.robo_state"]; window.__card.hass = window.__rb = { ...h, states: { ...h.states, "sensor.robo_state": { ...s, state: "washing" }, "vacuum.robo": { ...v, state: "docked", attributes: { ...v.attributes, active_segments: null } } } }; });
+  await expect(card(page).locator(".st")).toHaveText("Washing the mops");
+  await expect(out(page)).toHaveCount(4);
+});
+
+test("a room with its door closed on the last clean stays in grey, and the note says why", async ({ page }) => {
+  const log = { "clean 0": { timestamp: Math.round(Date.now() / 1e3 - 7200), cleaning_time: "40 min", cleaned_area: "50 m²", completed: true, blocked_rooms: { 5: "Blocked by door" } } };
+  await robot(page, { s: { "sensor.robo_filter_left": 0 }, at: { "sensor.robo_cleaning_history": log } });
+  await expect(note(page)).toHaveText("It could not get into: Bathroom"); // before the worn parts
+  await expect(out(page)).toHaveText(["Bathroom"]);
+  expect(await cover(page)).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 0 });
+});
+
+test("every room says its name, on a phone too, and no name covers another", async ({ page }) => {
+  for (const width of [340, 520]) {
+    await page.evaluate((w) => { window.__card.style.cssText = `display:block;width:${w}px`; }, width);
+    await robot(page);
+    await expect.poll(() => page.evaluate(() => window.__card._home?.q)).toBe(2);
+    await page.waitForTimeout(150);
+    const r = await card(page).locator(".wp button").evaluateAll((l) => l.map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent, w: q.width, l: q.left, r: q.right, a: q.top, b: q.bottom, c: getComputedStyle(b).color }; }));
+    expect(r).toHaveLength(6);
+    for (const x of r) { expect(x.w).toBeGreaterThan(24); expect(x.c).not.toBe("rgba(0, 0, 0, 0)"); }
+    for (const x of r) for (const y of r) if (x !== y) expect(x.l < y.r && x.r > y.l && x.a < y.b && x.b > y.a, `${x.t} over ${y.t} at ${width}`).toBe(false);
+  }
+});
+
 test("touching rooms on the plan cleans only those", async ({ page }) => {
   await robot(page);
   for (const r of ["Kitchen", "Hall"]) await card(page).locator(".wp").getByRole("button", { name: r }).dispatchEvent("click");

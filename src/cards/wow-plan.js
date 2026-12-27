@@ -265,8 +265,8 @@
   const TX = 46, TZ = -16, TALL = 5.5; // the camera, and the height of the walls in cells
   const CSS = `.wp{position:absolute;inset:0;overflow:hidden;perspective:1100px}.wp .pl{position:absolute;left:50%;top:50%;transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(${TX}deg) rotateZ(${TZ}deg)}
 .wp canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wp .lb{position:absolute;transform-style:preserve-3d;width:0;height:0}
-.wp .lb>*{all:unset;box-sizing:border-box;position:absolute;left:0;top:0;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:650;line-height:20px;padding:0 8px;border-radius:99px;color:#fff;background:#0b1013cc;transform:translate(-50%,-50%) translateZ(calc(var(--u)*9)) rotateZ(${-TZ}deg) rotateX(${-TX}deg)}
-.wp .lb>.dot{width:14px;height:14px;padding:0;overflow:hidden;color:transparent;border:2px solid #fff}.wp button{cursor:pointer}.wp button::after{content:"";position:absolute;inset:-12px -6px}.wp button:focus-visible{outline:2px solid #fff;outline-offset:2px}.wp .lb>.on{background:rgb(var(--rgb));color:#06201c}.wp .lb>[aria-pressed=true]{background:#fff;color:#0f172a}
+.wp .lb>*{all:unset;box-sizing:border-box;position:absolute;left:0;top:0;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:650;line-height:20px;padding:0 8px;border-radius:99px;color:#fff;background:#0b1013cc;transform:translate(-50%,-50%) translateZ(calc(var(--u)*9)) rotateZ(${-TZ}deg) rotateX(${-TX}deg)}
+.wp .lb>.s1{font-size:10px;line-height:17px;padding:0 6px;max-width:84px}.wp .lb>.s2{font-size:10px;line-height:17px;padding:0 5px;max-width:48px}.wp .lb>.out{background:#4b5563e6;color:#e5e7eb}.wp button{cursor:pointer}.wp button::after{content:"";position:absolute;inset:-12px -6px}.wp button:focus-visible{outline:2px solid #fff;outline-offset:2px}.wp .lb>.on{background:rgb(var(--rgb));color:#06201c}.wp .lb>[aria-pressed=true]{background:#fff;color:#0f172a}
 .wp .bot,.wp .dk{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}.wp .bot{transition:transform var(--dur,0s) linear}.wp .bot i,.wp .dk i{position:absolute;display:block}
 .wp .bot i{width:calc(var(--r)*2);height:calc(var(--r)*2);left:calc(var(--r)*-1);top:calc(var(--r)*-1);border-radius:50%;background:var(--b2)}.wp .bot .sh{background:radial-gradient(closest-side,#000a 60%,#0000);width:calc(var(--r)*3);height:calc(var(--r)*3);left:calc(var(--r)*-1.35);top:calc(var(--r)*-1.35)}
 .wp .bot .tp{background:radial-gradient(circle,#0000 60%,#0003 63%,#0000 67%),linear-gradient(120deg,var(--b0),var(--b1))}.wp .bot .tu{width:calc(var(--r)*.8);height:calc(var(--r)*.8);left:calc(var(--r)*-.5);top:calc(var(--r)*-.4);background:var(--t1)}.wp .bot .lid{background:radial-gradient(circle at 40% 35%,var(--t0),var(--t1) 75%)}
@@ -381,7 +381,7 @@
     }
 
     _labels() {
-      const n = this.H.rooms.map(() => [0, 0, 0]), { W, D, g } = this.T, C = [];
+      const n = this.H.rooms.map(() => [0, 0, 0]), { W, D, g } = this.T, C = [], P = [];
       this._each((x, y, v) => { const o = n[v - 1]; o[0] += x; o[1] += y; o[2]++; });
       this.lb = this.H.rooms.map((r, i) => {
         const o = n[i];
@@ -390,6 +390,7 @@
         const m = [o[0] / o[2], o[1] / o[2]]; let best = m, d = Infinity;
         if (g[(m[1] | 0) * W + (m[0] | 0)] !== i + 1) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) if (g[y * W + x] === i + 1 && (x - m[0]) ** 2 + (y - m[1]) ** 2 < d) { d = (x - m[0]) ** 2 + (y - m[1]) ** 2; best = [x, y]; }
         C[i] = [best[0] + 0.5, best[1] + 0.5];
+        P[i] = [];
         if (!this.o.labels || !r.name) return null;
         const w = el("div", "lb", this.pl), b = el(this.o.pick ? "button" : "span", null, w);
         w.style.left = `${(C[i][0] / W) * 100}%`; w.style.top = `${(C[i][1] / D) * 100}%`;
@@ -397,7 +398,10 @@
         if (this.o.pick) { b.type = "button"; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", (e) => { e.stopPropagation(); this.o.pick(r.id); }); }
         return b;
       });
+      // Other places for the name, the nearest to the middle first.
+      this._each((x, y, v) => { if (P[v - 1] && x % 4 === 1 && y % 3 === 1) P[v - 1].push([x + 0.5, y + 0.5]); });
       this.mid = C;
+      this.spots = P.map((p, i) => p && [C[i], ...p.sort((a, b) => Math.hypot(a[0] - C[i][0], a[1] - C[i][1]) - Math.hypot(b[0] - C[i][0], b[1] - C[i][1])).slice(0, 40)]);
     }
 
     _fit() {
@@ -412,13 +416,27 @@
       this._place(0);
       this._thin();
     }
-    /* Names that would cover another one become a dot: the largest rooms keep theirs. */
+    /* Every room says its name. One that would cover another moves inside its room; if it still does not fit,
+       it gets smaller. The small rooms choose first: they have fewer places. */
     _thin() {
-      const size = this.H.rooms.map((_, i) => this.T.g.reduce((n, v) => n + (v === i + 1), 0)), kept = [], out = this.root.getBoundingClientRect();
-      this.lb.map((b, i) => [b, size[i]]).filter(([b]) => b).sort((p, q) => q[1] - p[1]).forEach(([b]) => {
-        b.classList.remove("dot");
-        const r = b.getBoundingClientRect(), hit = r.left < out.left || r.right > out.right || kept.some((k) => r.left < k.right + 2 && r.right > k.left - 2 && r.top < k.bottom + 1 && r.bottom > k.top - 1);
-        b.classList.toggle("dot", hit);
+      const kept = [], out = this.root.getBoundingClientRect(), { W, D } = this.T;
+      this.lb.map((b, i) => [b, this.spots[i]]).filter(([b]) => b).sort((p, q) => p[1].length - q[1].length).forEach(([b, spots]) => {
+        const at = (p) => { const s = b.parentNode.style; s.left = `${(p[0] / W) * 100}%`; s.top = `${(p[1] / D) * 100}%`; };
+        let best = null;
+        for (const size of ["", "s1", "s2"]) {
+          b.classList.remove("s1", "s2"); if (size) b.classList.add(size);
+          for (const p of spots) {
+            at(p);
+            const r = b.getBoundingClientRect();
+            let bad = (Math.max(0, out.left - r.left) + Math.max(0, r.right - out.right)) * r.height;
+            for (const k of kept) bad += Math.max(0, Math.min(r.right, k.right) + 2 - Math.max(r.left, k.left)) * Math.max(0, Math.min(r.bottom, k.bottom) + 1 - Math.max(r.top, k.top));
+            if (!best || bad < best.bad) best = { bad, p };
+            if (!bad) break;
+          }
+          if (!best.bad) break;
+          if (size !== "s2") best = null;
+        }
+        at(best.p);
         kept.push(b.getBoundingClientRect());
       });
     }
@@ -433,7 +451,8 @@
 
     /*
      * s: { pos: [x, y, angle] in the robot's millimetres, room: the id where it is, on: the room to light,
-     *      dusty: true while there is a clean under way, clean: ids of the rooms done, mop, sel: ids chosen,
+     *      dusty: true while there is a clean under way, clean: ids of the rooms done, out: ids of the ones
+     *      left out of it, in grey, no: how to say so, mop, sel: ids chosen,
      *      ms: how long the way to the new position takes, black }
      */
     state(s) {
@@ -448,21 +467,25 @@
       if (p && was) { const d = ((((p[2] - was[2]) % 360) + 540) % 360) - 180; p[2] = was[2] + d; } // the short way round
       this.pos = p;
       // Dust while there is work to do, and what has been cleaned on top.
-      const done = s.dusty ? `${[...(s.clean || [])].sort()}` : "none";
+      const out = new Set((s.out || []).map((id) => ids.indexOf(id) + 1)), done = `${s.dusty ? [...(s.clean || [])].sort() : "none"}|${[...out].sort()}`;
       if (done !== this.done) {
         this.done = done;
         const x = this.dx, c = new Set((s.clean || []).map((id) => ids.indexOf(id) + 1));
         x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, this.T.W, this.T.D);
         let seed = 11;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        if (s.dusty) this._each((a, b, v) => { if (c.has(v)) return; x.fillStyle = "#4a40368c"; x.fillRect(a, b, 1.03, 1.03); if (rnd() < 0.16) { x.fillStyle = rnd() > 0.5 ? "#2b241d99" : "#8c7f6e99"; x.fillRect(a + rnd() * 0.6, b + rnd() * 0.6, 0.45, 0.4); } });
+        this._each((a, b, v) => {
+          if (out.has(v)) { x.fillStyle = "#6b7280d9"; x.fillRect(a, b, 1.03, 1.03); if ((a + b) % 7 < 1) { x.fillStyle = "#9ca3af80"; x.fillRect(a, b, 1.03, 1.03); } return; }
+          if (!s.dusty || c.has(v)) return;
+          x.fillStyle = "#4a40368c"; x.fillRect(a, b, 1.03, 1.03); if (rnd() < 0.16) { x.fillStyle = rnd() > 0.5 ? "#2b241d99" : "#8c7f6e99"; x.fillRect(a + rnd() * 0.6, b + rnd() * 0.6, 0.45, 0.4); }
+        });
       }
-      if (s.dusty && s.work && H.q && p && was && Math.hypot(p[0] - was[0], p[1] - was[1]) < 60) {
+      if (s.dusty && s.work && H.q && p && was && !out.has(this.T.g[(p[1] | 0) * this.T.W + (p[0] | 0)]) && Math.hypot(p[0] - was[0], p[1] - was[1]) < 60) {
         const x = this.dx, ln = (w, col, op) => { x.globalCompositeOperation = op; x.strokeStyle = col; x.lineWidth = w; x.lineCap = "round"; x.beginPath(); x.moveTo(was[0], was[1]); x.lineTo(p[0], p[1]); x.stroke(); };
         ln(3.6, "#000", "destination-out"); ln(2.6, s.mop ? "#7cc8ff66" : "#ffffff1f", "source-over");
       }
       this.root.classList.toggle("bk", !!s.black);
-      this.lb.forEach((b, k) => { if (!b) return; b.classList.toggle("on", s.on === ids[k]); if (this.o.pick) b.setAttribute("aria-pressed", String(!!s.sel?.includes(ids[k]))); });
+      this.lb.forEach((b, k) => { if (!b) return; b.classList.toggle("on", s.on === ids[k]); const no = out.has(k + 1); b.classList.toggle("out", no); b.title = this.H.rooms[k].name + (no && s.no ? ` · ${s.no}` : ""); if (no && s.no) b.setAttribute("aria-label", b.title); else b.removeAttribute("aria-label"); if (this.o.pick) b.setAttribute("aria-pressed", String(!!s.sel?.includes(ids[k]))); });
       this._place(was ? s.ms || 0 : 0);
     }
     destroy() { this._ro.disconnect(); this.root.remove(); }

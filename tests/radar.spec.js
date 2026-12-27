@@ -100,6 +100,21 @@ test.describe("radar · maintenance", () => {
     await expect(rows(page)).toHaveCount(1);
   });
 
+  test("the batteries that do not report open on their own, not with the rest of the list", async ({ page }) => {
+    const quiet = ["a", "b"].map((d) => [`sensor.${d}_battery`, "unknown", { friendly_name: `Quiet ${d} Battery`, device_class: "battery", unit_of_measurement: "%" }, { device_id: d, entity_category: "diagnostic" }, 3 * H]);
+    await house(page, { bats: [5, 6, 7, 8, 9, 10, 11, 12, 13], extra: quiet });
+    const more = card(page).locator(".more:not(.mute)"), mute = card(page).locator(".mute");
+    await expect(rows(page)).toHaveCount(6);
+    await mute.click();
+    await expect(rows(page)).toHaveCount(8);
+    await expect(rows(page).locator(".rn").nth(6)).toHaveText("Quiet a");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await expect(rows(page)).toHaveCount(11);
+    await mute.click();
+    await expect(rows(page)).toHaveCount(9);
+  });
+
   test("the offline switch hides the devices offline, and their batteries with them", async ({ page }) => {
     const extra = [
       ["sensor.hall_temperature", "unavailable", { friendly_name: "Hall temperature" }, { device_id: "hall" }, 3 * H],

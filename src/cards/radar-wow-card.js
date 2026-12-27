@@ -996,7 +996,7 @@ class RadarWowCard extends HTMLElement {
     this._el = { hi: $(".hi"), tt: $(".tt"), sm: $(".sm"), big: $(".big"), hb: $(".hb"), list: $(".list"), more: $(".more"), mute: $(".mute") };
     this._rowsEl = new Map();
     this._el.more.addEventListener("click", () => { this._expanded = !this._expanded; this._update(); });
-    this._el.mute.addEventListener("click", () => { this._muteOpen = !this._muteOpen; this._update(); });
+    this._el.mute.addEventListener("click", () => { this._muteOpen = !this._muteOpen; this._update(); if (this._muteOpen) this._el.list.scrollTop = 1e5; });
     this._el.hb.addEventListener("click", () => (this._bulk && Date.now() < this._bulk.until ? this._undoAll() : this._allOff()));
     this._card.classList.toggle("noanim", this._config.animations === false);
     // Fixed grid height (grid_options.rows): the card fills its slot and the list scrolls inside it
@@ -1259,11 +1259,11 @@ class RadarWowCard extends HTMLElement {
     const max = Math.max(1, num(c.max_items) ?? 6);
     // The batteries that do not report are one quiet line under the list, which opens them.
     const mute = M.mute || [], open = !!mute.length && !!this._muteOpen;
-    const over = M.items.length - max, show = open ? M.items.concat(mute) : this._expanded || over <= 1 ? M.items : M.items.slice(0, max);
+    const over = M.items.length - max, show = (this._expanded || over <= 1 ? M.items : M.items.slice(0, max)).concat(open ? mute : []);
     this._shown = show.length;
     this._list(show);
     if (this._fade) requestAnimationFrame(this._fade);
-    e.more.hidden = over <= 1 || open;
+    e.more.hidden = over <= 1;
     e.mute.hidden = !mute.length;
     if (mute.length) {
       e.mute.classList.toggle("up", open);

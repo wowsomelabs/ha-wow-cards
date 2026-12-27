@@ -26,7 +26,7 @@
       a_dirty: "Empty the dirty water tank|Put it back in place, and it can go on.", a_water: "Fill the clean water tank|It is empty.", a_tank: "The clean water tank is missing|Put it back in the base.", a_bag: "The dust bag is full|Change it for a new one.", a_nobag: "The dust bag is missing|Put one in the base.", a_bin: "Check the dust bin|Close it well, and put it back in the robot.",
       a_stuck: "The robot is stuck|Free it and press Continue.", a_brush: "Something is caught in the brush|Take it out, clean the brush and press Continue.", a_side: "Something is caught in the side brush|Take it out and press Continue.", a_wheel: "A wheel does not turn|Check that nothing is caught in it.", a_filter: "The filter is blocked|Clean it, or change it.", a_mop: "Check the mops|Fit them well, and check that they turn.",
       a_sensors: "Its sensors cannot see|Wipe them with a dry cloth.", a_battery: "It has a battery or charging problem|Check that it sits well on its base.", a_base: "The base needs attention|Check that it is plugged in and clean.", a_other: "The robot needs help|{x}", a_off: "The robot does not answer|Last heard {a}.", a_det: "Little detergent left|Refill it when you can.",
-      a_blocked: "It could not get into: {r}|On the last clean. {w}", w_door: "A closed door.", w_step: "A step too high.", w_thing: "Something in the way.", a_parts: "{n} parts need care|{l}.", a_part: "{l}: clean or change it|Then press Done, in Parts.", resume: "It will go on where it left off.",
+      no: "Not cleaned", a_blocked: "It could not get into: {r}|On the last clean. {w}", w_door: "A closed door.", w_step: "A step too high.", w_thing: "Something in the way.", a_parts: "{n} parts need care|{l}.", a_part: "{l}: clean or change it|Then press Done, in Parts.", resume: "It will go on where it left off.",
       go: "Clean it all", pause: "Pause", cont: "Continue", home: "To its base", clean1: "Clean {r}", cleann: "Clean {n} rooms", failed: "That could not be done. Try again.", battery: "battery", of: "{a} of {b} m²", last: "last clean, {a} m²",
       saved: "Saved plan, {a}", reload: "Refresh", drawn: "Drawn with your rooms", noplan: "The robot gives no plan", pick: "Touch the rooms to clean",
       r_did: "It has cleaned <b>{n} times</b>: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "It has not cleaned in this time. ", r_usual: "A clean usually takes <b>{t}</b>. ", r_oldest: "<b>{r}</b> has gone the longest without a clean: {a}. ", r_stop: { one: "It could not finish <b>once</b>.", other: "It could not finish <b>{n} times</b>." },
@@ -44,7 +44,7 @@
       a_dirty: "Vacía el depósito de agua sucia|Vuelve a ponerlo en su sitio y podrá seguir.", a_water: "Llena el depósito de agua limpia|Se ha quedado vacío.", a_tank: "Falta el depósito de agua limpia|Vuelve a ponerlo en la base.", a_bag: "La bolsa de polvo está llena|Cámbiala por una nueva.", a_nobag: "Falta la bolsa de polvo|Pon una en la base.", a_bin: "Revisa el depósito de polvo|Ciérralo bien y vuelve a ponerlo en el robot.",
       a_stuck: "El robot está atascado|Libéralo y pulsa Seguir.", a_brush: "Hay algo enredado en el cepillo|Quítalo, limpia el cepillo y pulsa Seguir.", a_side: "Hay algo enredado en el cepillo lateral|Quítalo y pulsa Seguir.", a_wheel: "Una rueda no gira|Mira que no tenga nada enganchado.", a_filter: "El filtro está atascado|Límpialo o cámbialo.", a_mop: "Revisa las mopas|Colócalas bien y mira que giren.",
       a_sensors: "Sus sensores no ven bien|Pásales un paño seco.", a_battery: "Tiene un problema de batería o de carga|Mira que esté bien puesto en la base.", a_base: "La base necesita atención|Mira que esté enchufada y limpia.", a_other: "El robot necesita ayuda|{x}", a_off: "El robot no responde|Última señal {a}.", a_det: "Queda poco detergente|Rellénalo cuando puedas.",
-      a_blocked: "No pudo entrar en: {r}|En la última limpieza. {w}", w_door: "Una puerta cerrada.", w_step: "Un escalón demasiado alto.", w_thing: "Había algo en medio.", a_parts: "{n} piezas necesitan cuidado|{l}.", a_part: "{l}: toca limpiar o cambiar|Después pulsa Hecho, en Piezas.", resume: "Seguirá solo donde lo dejó.",
+      no: "Sin limpiar", a_blocked: "No pudo entrar en: {r}|En la última limpieza. {w}", w_door: "Una puerta cerrada.", w_step: "Un escalón demasiado alto.", w_thing: "Había algo en medio.", a_parts: "{n} piezas necesitan cuidado|{l}.", a_part: "{l}: toca limpiar o cambiar|Después pulsa Hecho, en Piezas.", resume: "Seguirá solo donde lo dejó.",
       go: "Limpiar todo", pause: "Pausar", cont: "Seguir", home: "A la base", clean1: "Limpiar {r}", cleann: "Limpiar {n} habitaciones", failed: "No se ha podido hacer. Prueba otra vez.", battery: "batería", of: "{a} de {b} m²", last: "última limpieza, {a} m²",
       saved: "Plano guardado, {a}", reload: "Actualizar", drawn: "Casa dibujada con tus habitaciones", noplan: "El robot no da plano", pick: "Toca las habitaciones que quieras limpiar",
       r_did: "Ha limpiado <b>{n} veces</b>: <b>{a} m²</b> en <b>{t}</b>. ", r_did0: "No ha limpiado en este tiempo. ", r_usual: "Una limpieza suele durar <b>{t}</b>. ", r_oldest: "La que lleva más tiempo sin limpiar es <b>{r}</b>: {a}. ", r_stop: { one: "<b>Una vez</b> no pudo acabar.", other: "<b>{n} veces</b> no pudo acabar." },
@@ -62,7 +62,7 @@
       a_dirty: "Buida el dipòsit d'aigua bruta|Torna'l a posar al seu lloc i podrà continuar.", a_water: "Omple el dipòsit d'aigua neta|S'ha quedat buit.", a_tank: "Falta el dipòsit d'aigua neta|Torna'l a posar a la base.", a_bag: "La bossa de la pols és plena|Canvia-la per una de nova.", a_nobag: "Falta la bossa de la pols|Posa'n una a la base.", a_bin: "Revisa el dipòsit de la pols|Tanca'l bé i torna'l a posar al robot.",
       a_stuck: "El robot està encallat|Allibera'l i prem Continua.", a_brush: "Hi ha alguna cosa enredada al raspall|Treu-la, neteja el raspall i prem Continua.", a_side: "Hi ha alguna cosa enredada al raspall lateral|Treu-la i prem Continua.", a_wheel: "Una roda no gira|Mira que no hi hagi res enganxat.", a_filter: "El filtre està embussat|Neteja'l o canvia'l.", a_mop: "Revisa les mopes|Col·loca-les bé i mira que girin.",
       a_sensors: "Els sensors no hi veuen bé|Passa'ls un drap sec.", a_battery: "Té un problema de bateria o de càrrega|Mira que estigui ben posat a la base.", a_base: "La base necessita atenció|Mira que estigui endollada i neta.", a_other: "El robot necessita ajuda|{x}", a_off: "El robot no respon|Últim senyal {a}.", a_det: "Queda poc detergent|Omple'l quan puguis.",
-      a_blocked: "No va poder entrar a: {r}|A l'última neteja. {w}", w_door: "Una porta tancada.", w_step: "Un graó massa alt.", w_thing: "Hi havia alguna cosa al mig.", a_parts: "{n} peces necessiten cura|{l}.", a_part: "{l}: toca netejar o canviar|Després prem Fet, a Peces.", resume: "Continuarà sol on ho va deixar.",
+      no: "Sense netejar", a_blocked: "No va poder entrar a: {r}|A l'última neteja. {w}", w_door: "Una porta tancada.", w_step: "Un graó massa alt.", w_thing: "Hi havia alguna cosa al mig.", a_parts: "{n} peces necessiten cura|{l}.", a_part: "{l}: toca netejar o canviar|Després prem Fet, a Peces.", resume: "Continuarà sol on ho va deixar.",
       go: "Neteja-ho tot", pause: "Pausa", cont: "Continua", home: "A la base", clean1: "Neteja {r}", cleann: "Neteja {n} habitacions", failed: "No s'ha pogut fer. Torna-ho a provar.", battery: "bateria", of: "{a} de {b} m²", last: "última neteja, {a} m²",
       saved: "Plànol desat, {a}", reload: "Actualitza", drawn: "Casa dibuixada amb les teves habitacions", noplan: "El robot no dona plànol", pick: "Toca les habitacions que vulguis netejar",
       r_did: "Ha netejat <b>{n} vegades</b>: <b>{a} m²</b> en <b>{t}</b>. ", r_did0: "No ha netejat en aquest temps. ", r_usual: "Una neteja sol durar <b>{t}</b>. ", r_oldest: "La que fa més temps que no es neteja és <b>{r}</b>: {a}. ", r_stop: { one: "<b>Una vegada</b> no va poder acabar.", other: "<b>{n} vegades</b> no va poder acabar." },
@@ -80,7 +80,7 @@
       a_dirty: "Schmutzwassertank leeren|Setz ihn wieder ein, dann geht es weiter.", a_water: "Frischwassertank füllen|Er ist leer.", a_tank: "Der Frischwassertank fehlt|Setz ihn wieder in die Station.", a_bag: "Der Staubbeutel ist voll|Tausch ihn gegen einen neuen.", a_nobag: "Der Staubbeutel fehlt|Setz einen in die Station ein.", a_bin: "Staubbehälter prüfen|Schließ ihn gut und setz ihn wieder ein.",
       a_stuck: "Der Roboter steckt fest|Befreie ihn und drücke Weiter.", a_brush: "In der Bürste hängt etwas|Entferne es, reinige die Bürste und drücke Weiter.", a_side: "In der Seitenbürste hängt etwas|Entferne es und drücke Weiter.", a_wheel: "Ein Rad dreht sich nicht|Schau, ob etwas darin hängt.", a_filter: "Der Filter ist verstopft|Reinige oder tausche ihn.", a_mop: "Mopps prüfen|Setz sie richtig ein und schau, ob sie sich drehen.",
       a_sensors: "Die Sensoren sehen schlecht|Wisch sie mit einem trockenen Tuch ab.", a_battery: "Problem mit Akku oder Laden|Schau, ob er richtig in der Station steht.", a_base: "Die Station braucht dich|Schau, ob sie Strom hat und sauber ist.", a_other: "Der Roboter braucht Hilfe|{x}", a_off: "Der Roboter antwortet nicht|Zuletzt gehört {a}.", a_det: "Wenig Reinigungsmittel|Füll es bei Gelegenheit nach.",
-      a_blocked: "Nicht erreicht: {r}|Bei der letzten Reinigung. {w}", w_door: "Eine geschlossene Tür.", w_step: "Eine zu hohe Schwelle.", w_thing: "Etwas stand im Weg.", a_parts: "{n} Teile brauchen Pflege|{l}.", a_part: "{l}: reinigen oder tauschen|Drücke danach Erledigt bei den Teilen.", resume: "Er macht allein dort weiter, wo er war.",
+      no: "Nicht gereinigt", a_blocked: "Nicht erreicht: {r}|Bei der letzten Reinigung. {w}", w_door: "Eine geschlossene Tür.", w_step: "Eine zu hohe Schwelle.", w_thing: "Etwas stand im Weg.", a_parts: "{n} Teile brauchen Pflege|{l}.", a_part: "{l}: reinigen oder tauschen|Drücke danach Erledigt bei den Teilen.", resume: "Er macht allein dort weiter, wo er war.",
       go: "Alles reinigen", pause: "Pause", cont: "Weiter", home: "Zur Station", clean1: "{r} reinigen", cleann: "{n} Räume reinigen", failed: "Das hat nicht geklappt. Versuch es noch einmal.", battery: "Akku", of: "{a} von {b} m²", last: "letzte Reinigung, {a} m²",
       saved: "Gespeicherter Plan, {a}", reload: "Aktualisieren", drawn: "Mit deinen Räumen gezeichnet", noplan: "Der Roboter liefert keinen Plan", pick: "Tippe auf die Räume, die er reinigen soll",
       r_did: "Er hat <b>{n}-mal</b> gereinigt: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "In dieser Zeit hat er nicht gereinigt. ", r_usual: "Eine Reinigung dauert meist <b>{t}</b>. ", r_oldest: "Am längsten nicht gereinigt: <b>{r}</b>, {a}. ", r_stop: { one: "<b>Einmal</b> wurde er nicht fertig.", other: "<b>{n}-mal</b> wurde er nicht fertig." },
@@ -98,7 +98,7 @@
       a_dirty: "Leeg de vuilwatertank|Zet hem terug en hij kan verder.", a_water: "Vul de schoonwatertank|Hij is leeg.", a_tank: "De schoonwatertank ontbreekt|Zet hem terug in het station.", a_bag: "De stofzak is vol|Vervang hem door een nieuwe.", a_nobag: "De stofzak ontbreekt|Doe er een in het station.", a_bin: "Controleer het stofbakje|Sluit het goed en zet het terug in de robot.",
       a_stuck: "De robot zit vast|Maak hem los en druk op Verder.", a_brush: "Er zit iets in de borstel|Haal het eruit, maak de borstel schoon en druk op Verder.", a_side: "Er zit iets in de zijborstel|Haal het eruit en druk op Verder.", a_wheel: "Een wiel draait niet|Kijk of er iets in vastzit.", a_filter: "Het filter is verstopt|Maak het schoon of vervang het.", a_mop: "Controleer de dweilen|Bevestig ze goed en kijk of ze draaien.",
       a_sensors: "De sensoren zien slecht|Veeg ze af met een droge doek.", a_battery: "Probleem met accu of laden|Kijk of hij goed in het station staat.", a_base: "Het station heeft aandacht nodig|Kijk of het stroom heeft en schoon is.", a_other: "De robot heeft hulp nodig|{x}", a_off: "De robot reageert niet|Laatst gehoord {a}.", a_det: "Weinig schoonmaakmiddel|Vul het bij als je kunt.",
-      a_blocked: "Kon niet naar binnen: {r}|Bij de laatste beurt. {w}", w_door: "Een dichte deur.", w_step: "Een te hoge drempel.", w_thing: "Er stond iets in de weg.", a_parts: "{n} onderdelen hebben zorg nodig|{l}.", a_part: "{l}: schoonmaken of vervangen|Druk daarna op Klaar bij Onderdelen.", resume: "Hij gaat vanzelf verder waar hij was.",
+      no: "Niet schoongemaakt", a_blocked: "Kon niet naar binnen: {r}|Bij de laatste beurt. {w}", w_door: "Een dichte deur.", w_step: "Een te hoge drempel.", w_thing: "Er stond iets in de weg.", a_parts: "{n} onderdelen hebben zorg nodig|{l}.", a_part: "{l}: schoonmaken of vervangen|Druk daarna op Klaar bij Onderdelen.", resume: "Hij gaat vanzelf verder waar hij was.",
       go: "Alles schoonmaken", pause: "Pauze", cont: "Verder", home: "Naar station", clean1: "{r} schoonmaken", cleann: "{n} kamers schoonmaken", failed: "Dat lukte niet. Probeer het opnieuw.", battery: "accu", of: "{a} van {b} m²", last: "laatste beurt, {a} m²",
       saved: "Bewaarde plattegrond, {a}", reload: "Vernieuwen", drawn: "Getekend met je kamers", noplan: "De robot geeft geen plattegrond", pick: "Tik op de kamers die schoon moeten",
       r_did: "Hij heeft <b>{n} keer</b> schoongemaakt: <b>{a} m²</b> in <b>{t}</b>. ", r_did0: "Hij heeft in deze tijd niet schoongemaakt. ", r_usual: "Een beurt duurt meestal <b>{t}</b>. ", r_oldest: "Het langst niet schoongemaakt: <b>{r}</b>, {a}. ", r_stop: { one: "<b>Eén keer</b> kwam hij niet klaar.", other: "<b>{n} keer</b> kwam hij niet klaar." },
@@ -116,7 +116,7 @@
       a_dirty: "请倒掉污水箱|放回原位后即可继续。", a_water: "请给清水箱加水|水箱已空。", a_tank: "清水箱未安装|请放回基站。", a_bag: "尘袋已满|请更换新尘袋。", a_nobag: "尘袋未安装|请在基站中装入尘袋。", a_bin: "请检查尘盒|关紧后放回机器人。",
       a_stuck: "机器人被困住了|帮它脱困，然后按继续。", a_brush: "主刷被缠住了|取出异物，清洁主刷，然后按继续。", a_side: "边刷被缠住了|取出异物，然后按继续。", a_wheel: "轮子不转|检查是否有东西卡住。", a_filter: "滤网堵塞|请清洁或更换。", a_mop: "请检查拖布|装好并确认可以转动。",
       a_sensors: "传感器看不清|请用干布擦拭。", a_battery: "电池或充电有问题|检查它是否在基站上放好。", a_base: "基站需要处理|检查是否通电和干净。", a_other: "机器人需要帮助|{x}", a_off: "机器人没有响应|最后一次响应：{a}。", a_det: "清洁剂不足|有空时请补充。",
-      a_blocked: "无法进入：{r}|上次清洁时。{w}", w_door: "门关着。", w_step: "门槛太高。", w_thing: "有东西挡住。", a_parts: "{n} 个部件需要保养|{l}。", a_part: "{l}：需要清洁或更换|完成后在“部件”中按完成。", resume: "它会从中断处自动继续。",
+      no: "未清洁", a_blocked: "无法进入：{r}|上次清洁时。{w}", w_door: "门关着。", w_step: "门槛太高。", w_thing: "有东西挡住。", a_parts: "{n} 个部件需要保养|{l}。", a_part: "{l}：需要清洁或更换|完成后在“部件”中按完成。", resume: "它会从中断处自动继续。",
       go: "全屋清洁", pause: "暂停", cont: "继续", home: "回基站", clean1: "清洁{r}", cleann: "清洁 {n} 个房间", failed: "操作失败，请重试。", battery: "电量", of: "{a} / {b} m²", last: "上次清洁 {a} m²",
       saved: "已保存的地图，{a}", reload: "刷新", drawn: "按你的房间绘制", noplan: "机器人没有提供地图", pick: "点按要清洁的房间",
       r_did: "清洁了 <b>{n} 次</b>：<b>{a} m²</b>，用时 <b>{t}</b>。", r_did0: "这段时间没有清洁。", r_usual: "一次清洁通常需要 <b>{t}</b>。", r_oldest: "最久没有清洁的是 <b>{r}</b>：{a}。", r_stop: { one: "有 <b>1 次</b>未完成。", other: "有 <b>{n} 次</b>未完成。" },
@@ -234,7 +234,7 @@ ${WP.CSS}`;
       this._config = { theme: "auto", ...(c || {}) };
       this._config.animations = WS.anim(this, c || {}); // card > device > home > default
       this._found = null; this._key = null;
-      if (was !== this._config.entity) { this._home = null; this._homeKey = null; this._sel = []; this._seen = null; }
+      if (was !== this._config.entity) { this._home = null; this._homeKey = null; this._sel = []; this._seen = this._todo = null; }
       this._build();
       if (this._hass) this._update();
     }
@@ -297,13 +297,15 @@ ${WP.CSS}`;
         const hit = ASK[k].find(([, re]) => new RegExp(re).test(s));
         if (hit) add(hit[0], hit[0] === "det" ? 1 : halt && k !== "bag" ? 3 : 2, {}, halt && k !== "bag" ? t("resume") : "");
       }
+      const blk = this._blocked(m);
+      if (blk.length) { const w = blk.map((x) => String(x[1])).join(" "); add("blocked", 1, { r: blk.map(([id]) => this._roomName(m, id)).join(", "), w: t(/door/i.test(w) ? "w_door" : /threshold|step/i.test(w) ? "w_step" : "w_thing") }); }
       const due = r.parts.filter((p) => { const v = num(m.V(p.p)) ?? (num(m.V(p.h)) === 0 ? 0 : null); return v !== null && v <= 5; });
       if (due.length) add(due.length > 1 ? "parts" : "part", 1, { n: due.length, l: due.map((p) => t(`k_${p.k}`)).join(", ") });
-      const last = this._log(m)[0], blk = Object.entries(last?.blocked || {});
-      if (blk.length && !m.busy && Date.now() - last.t < 1.5 * DAY) { const w = blk.map((x) => String(x[1])).join(" "); add("blocked", 1, { r: blk.map(([id]) => this._roomName(m, id)).join(", "), w: t(/door/i.test(w) ? "w_door" : /threshold|step/i.test(w) ? "w_step" : "w_thing") }); }
       return out.sort((a, b) => b.lv - a.lv);
     }
     _roomName(m, id) { return m.names.find((x) => String(x.id) === String(id))?.name || this._home?.rooms.find((x) => String(x.id) === String(id))?.name || String(id); }
+    /* The rooms it could not get into on its last clean, with the reason, for a day and a half. */
+    _blocked(m) { const l = this._log(m)[0]; return m.busy || !l || Date.now() - l.t > 1.5 * DAY ? [] : Object.entries(l.blocked || {}); }
     /* The cleans the robot remembers, the newest first. */
     _log(m) {
       const a = m.S(m.r.log)?.attributes;
@@ -384,7 +386,7 @@ ${WP.CSS}`;
       if (!h || !this._card) return;
       const m = this._model();
       if (m && this._visible) this._plan(m);
-      const key = [this._lg, isDark(h, c), c.animations, h.locale?.time_format, this._sel, m && [m.ph, m.name, m.room, m.area, m.prog, m.bat, m.pos, m.map, m.busy, m.active, m.alerts.map((a) => a.b + a.s), m.floors.length, m.S(m.r.log)?.state, ...m.r.parts.map((p) => m.V(p.p))], this._home?.at, this._src].map((x) => JSON.stringify(x)).join("|");
+      const key = [this._lg, isDark(h, c), c.animations, h.locale?.time_format, this._sel, m && [m.ph, m.name, m.room, m.area, m.prog, m.bat, m.pos, m.map, m.busy, m.active, m.at.completed_segments, m.at.skipped_segments, m.alerts.map((a) => a.b + a.s), m.floors.length, m.S(m.r.log)?.state, ...m.r.parts.map((p) => m.V(p.p))], this._home?.at, this._src].map((x) => JSON.stringify(x)).join("|");
       if (key === this._key) return;
       this._key = key;
       if (this._visible || !this._drawn) { this._drawn = true; this._render(m); }
@@ -427,24 +429,37 @@ ${WP.CSS}`;
       this._ctl?.();
       this._sheetView?.refresh();
     }
-    /* The rooms it has been in on this clean: the ones before are the clean ones. */
+    /* How long it has worked in each room on this clean, and the rooms it was sent to: going across one is not cleaning it. */
     _visit(m) {
-      if (!m.busy) { this._seen = null; return; }
+      if (!m.busy) { this._seen = this._todo = this._in = null; return; }
+      const now = Date.now(), add = (id, ms) => this._seen.set(id, (this._seen.get(id) || 0) + ms);
       if (!this._seen) {
-        this._seen = [];
-        const t0 = Date.parse(m.st.last_changed) || Date.now(), id = m.r.room;
-        if (id && this._visible) SHV.hist(this._hass, [id], Math.max(t0 - 10 * MIN, Date.now() - 4 * HR), Date.now()).then((H) => { if (!this._seen) return; const by = new Map([...m.names, ...(this._home?.rooms || [])].map((x) => [x.name, x.id])); this._seen = [...new Set([...(H[id] || []).filter((p) => p.t >= t0 - MIN).map((p) => by.get(p.s)).filter((x) => x !== undefined), ...this._seen])]; this._key = null; this._update(); }).catch(() => {});
+        const seen = (this._seen = new Map()), t0 = Date.parse(m.st.last_changed) || now, id = m.r.room;
+        if (id && this._visible) SHV.hist(this._hass, [id], Math.max(t0 - 10 * MIN, now - 4 * HR), now).then((H) => {
+          if (this._seen !== seen) return;
+          const by = new Map([...m.names, ...(this._home?.rooms || [])].map((x) => [x.name, x.id]));
+          (H[id] || []).forEach((p, i, l) => { const ms = (l[i + 1]?.t ?? now) - Math.max(p.t, t0); if (ms > 0 && by.has(p.s)) add(by.get(p.s), ms); });
+          this._key = null; this._update();
+        }).catch(() => {});
       }
-      if (m.room !== null && m.work && !this._seen.includes(m.room)) this._seen.push(m.room);
+      if (m.active) this._todo = [...new Set([...(this._todo || []), ...m.active])];
+      if (this._in) add(this._in.room, now - this._in.t);
+      this._in = m.room !== null && m.work ? { room: m.room, t: now } : null;
+    }
+    /* The rooms done and the ones left out: not in this clean, skipped, or closed on the last one. */
+    _rooms(m) {
+      const ids = this._home.rooms.map((r) => r.id), has = (l, id) => l.some((x) => String(x) === String(id)), list = (l) => (Array.isArray(l) ? l : []);
+      if (!m.busy) { const no = this._blocked(m).map((x) => x[0]); return { clean: [], out: ids.filter((id) => has(no, id)) }; }
+      const told = list(m.at.completed_segments), skip = list(m.at.skipped_segments), todo = this._todo;
+      const clean = told.length ? told : [...(this._seen || [])].filter(([id, ms]) => ms >= MIN && id !== m.room && (!todo || has(todo, id)) && !has(skip, id)).map((x) => x[0]);
+      return { clean, out: ids.filter((id) => !has(clean, id) && (has(skip, id) || (todo && !has(todo, id)))) };
     }
     _draw(view, m) {
       if (!this._home) return;
       const now = Date.now(), p = m.here ? m.pos : null, moved = `${p}`;
       if (moved !== this._posKey) { this._ms = this._posAt ? Math.min(4000, now - this._posAt) : 0; this._posAt = now; this._posKey = moved; }
-      const done = Array.isArray(m.at.completed_segments) && m.at.completed_segments.length ? m.at.completed_segments : (this._seen || []).filter((x) => x !== m.room);
-      const ids = this._home.rooms.map((r) => r.id), rest = m.active ? ids.filter((x) => !m.active.includes(x)) : [];
       view.set(this._home, this._config.rotation && this._config.rotation !== "auto" ? +this._config.rotation : "auto");
-      view.state({ pos: this._src === "live" ? p : null, docked: m.docked && m.here, room: m.here ? m.room : null, on: m.busy && m.here ? m.room : null, dusty: m.busy && m.here, work: m.work, clean: [...done, ...rest], mop: m.ph === "mop", sel: this._sel, ms: this._config.animations === false || still() ? 0 : this._ms, black: this._config.color === "black" });
+      view.state({ pos: this._src === "live" ? p : null, docked: m.docked && m.here, room: m.here ? m.room : null, on: m.busy && m.here ? m.room : null, dusty: m.busy && m.here, work: m.work, ...(m.here ? this._rooms(m) : {}), no: this._t("no"), mop: m.ph === "mop", sel: this._sel, ms: this._config.animations === false || still() ? 0 : this._ms, black: this._config.color === "black" });
       view.root.setAttribute("aria-label", this._look.status);
     }
 
