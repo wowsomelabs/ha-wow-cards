@@ -148,6 +148,39 @@ test("every room says its name, on a phone too, and no name covers another", asy
   }
 });
 
+/* Whether the dust is gone at a point of the home, in the robot's millimetres. */
+const swept = (page, x, y) => page.evaluate(([x, y]) => { const v = window.__card._view, p = v.T.at(x, y), a = v.dx.getImageData(Math.round(p[0] * v.S), Math.round(p[1] * v.S), 1, 1).data; return a[3] < 100; }, [x, y]);
+/* As Home Assistant does when leaving a dashboard and coming back: the card is another one. */
+const comeBack = (page) => page.evaluate(() => { const old = window.__card, c = document.createElement("vacuum-wow-card"), h = old._hass, cfg = old._config; old.replaceWith(c); window.__card = c; c.setConfig(cfg); c.hass = h; });
+const moving = (x, o = {}) => ({ ...WORKING, ...o, at: { ...WORKING.at, "camera.robo_map": { vacuum_position: { x, y: -1700, a: 0 } }, ...o.at } });
+
+test("its trail is still there after going to another dashboard, until the next clean", async ({ page }) => {
+  const noPath = { calibration_points: null }; // only what the card has seen
+  const at = (x) => { const o = moving(x); o.at["camera.robo_map"] = { ...o.at["camera.robo_map"], ...noPath }; return o; };
+  await robot(page, { ...moving(1500) }); // the shape of the home
+  await expect.poll(() => page.evaluate(() => window.__card._home?.q)).toBe(2);
+  await robot(page, { s: {} }); // it ended: a clean slate
+  await robot(page, at(1500)); await robot(page, at(2500)); await robot(page, at(3500));
+  expect([await swept(page, 2000, -1700), await swept(page, 5000, -1700)]).toEqual([true, false]);
+  await comeBack(page);
+  await expect.poll(() => page.evaluate(() => window.__card._home?.q)).toBe(2);
+  await expect.poll(() => swept(page, 2000, -1700)).toBe(true);
+  expect(await swept(page, 5000, -1700)).toBe(false);
+  // less floor done than before: another clean, with its dust
+  const next = at(3500); next.s = { ...next.s, "sensor.robo_cleaned_area": 1 };
+  await robot(page, next);
+  await expect.poll(() => swept(page, 2000, -1700)).toBe(false);
+});
+
+for (const map of ["dark", "light"]) test(`what it did while nobody looked comes from the path on its ${map} map`, async ({ page }) => {
+  await robot(page, { ...moving(3000), img: map });
+  await expect.poll(() => page.evaluate(() => window.__card._home?.q)).toBe(2);
+  // the path goes along the living room and the kitchen, and not into the bedroom, the bathroom or the study
+  await expect.poll(() => swept(page, -3000, -1500)).toBe(true);
+  expect(await swept(page, 2000, -1200)).toBe(true);
+  expect([await swept(page, 5700, -400), await swept(page, 5700, 2200), await swept(page, -400, 3000)]).toEqual([false, false, false]);
+});
+
 test("touching rooms on the plan cleans only those", async ({ page }) => {
   await robot(page);
   for (const r of ["Kitchen", "Hall"]) await card(page).locator(".wp").getByRole("button", { name: r }).dispatchEvent("click");
