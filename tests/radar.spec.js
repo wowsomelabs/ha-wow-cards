@@ -74,6 +74,41 @@ test.describe("radar · maintenance", () => {
     expect(await page.evaluate(() => window.__calls)).toEqual([["update", "install", { entity_id: "update.zigbee2mqtt" }]]);
   });
 
+  test("batteries that do not report are one quiet line, which opens them", async ({ page }) => {
+    const bat = (id, state, dev, ago = 3 * H) => [id, state, { friendly_name: `${id.split(".")[1].replace(/_battery$/, "").replace(/_/g, " ")} Battery`, device_class: "battery", ...(id.startsWith("sensor.") && { unit_of_measurement: "%" }) }, { entity_category: "diagnostic", device_id: dev, area_id: dev === "a" ? "kitchen" : null }, ago];
+    const temp = (dev, state) => [`sensor.${dev}_temperature`, state, { friendly_name: `${dev} temperature` }, { device_id: dev }, 3 * H];
+    await house(page, { bats: [88], extra: [
+      bat("sensor.fridge_battery", "unknown", "a", 5 * H), temp("a", "4"),
+      bat("sensor.door_battery", "unavailable", "b"), bat("binary_sensor.door_battery", "unknown", "b"), temp("b", "20"),
+      bat("sensor.gone_battery", "unavailable", "c"), temp("c", "unavailable"), // the whole device is offline: said once
+      bat("sensor.new_battery", "unknown", "d", 5 * 60e3), // it may still be starting
+      bat("sensor.twin_battery", "unknown", "e"), bat("binary_sensor.twin_battery", "off", "e"), // told the other way
+    ] });
+    const mute = card(page).locator(".mute");
+    await expect(card(page).locator(".sm")).toHaveText("1 device offline");
+    await expect(rows(page).locator(".rn")).toHaveText(["Device c"]);
+    await expect(mute).toHaveText("2 batteries are not reporting");
+    await expect(mute).toHaveAttribute("aria-expanded", "false");
+    await mute.focus(); await page.keyboard.press("Enter");
+    await expect(rows(page).locator(".rn")).toHaveText(["Device c", "Fridge", "Door"]);
+    await expect(rows(page).nth(1).locator(".rv")).toHaveText("No reading");
+    await expect(rows(page).nth(1).locator(".rs")).toContainText(/^Kitchen · since /);
+    await expect(card(page).locator(".big")).toHaveText("1"); // it is not one more thing to do
+    const a = await new AxeBuilder({ page }).include("radar-wow-card").analyze();
+    expect(a.violations.map((v) => v.id)).toEqual([]);
+    await mute.click();
+    await expect(rows(page)).toHaveCount(1);
+  });
+
+  test("a card hidden when empty shows up for a battery that does not report", async ({ page }) => {
+    await page.evaluate(() => window.__card.setConfig({ preset: "care", hide_when_empty: true }));
+    await house(page, { bats: [88] });
+    await expect(card(page)).toBeHidden();
+    await house(page, { bats: [88, "unknown"] });
+    await expect(card(page).locator(".mute")).toHaveText("1 battery is not reporting");
+    await expect(card(page).locator(".sm")).toHaveText("All good · 1 battery watched, at 88 %");
+  });
+
   test("the threshold is set in the card", async ({ page }) => {
     await page.evaluate(() => window.__card.setConfig({ preset: "care", battery_low: 50 }));
     await house(page, { bats: [45, 80] });

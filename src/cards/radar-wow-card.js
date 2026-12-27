@@ -86,7 +86,7 @@ const RW_I18N = {
     p_care: "Mantenimiento", empty_care: "Todo en orden",
     care_watch: { one: "{empty} · {n} pila vigilada, al {p} %", other: "{empty} · {n} pilas vigiladas, la más baja al {p} %" }, care_bat: { one: "{n} pila baja", other: "{n} pilas bajas" },
     care_off: { one: "{n} aparato sin conexión", other: "{n} aparatos sin conexión" }, care_upd: { one: "{n} actualización", other: "{n} actualizaciones" }, care_prob: { one: "{n} problema", other: "{n} problemas" },
-    care_days: { one: "se acaba en ~{n} día", other: "se acaba en ~{n} días" }, care_low: "Baja", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nueva",
+    care_quiet: { one: "{n} pila no informa", other: "{n} pilas no informan" }, care_none: "Sin dato", care_days: { one: "se acaba en ~{n} día", other: "se acaba en ~{n} días" }, care_low: "Baja", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nueva",
     btn_install: "Instalar", aria_install: "Instalar la actualización de {name}", care_installing: "Instalando…", err_install: "No he podido instalarla. Inténtalo de nuevo.", l_battery_low: "Avisar con la pila por debajo de",
     p_safety: "Seguridad", empty_safety: "Todo en orden", noun_safety: { one: "detector", other: "detectores" }, adj_safety: "avisando", rsub_safety: "{since}", cnt_safety: { one: "{n} aviso", other: "{n} avisos" },
     on_safety: "¡Alarma!", off_safety: "En calma", count_safety: "Avisos", total_safety: "Avisando", ev_safety: "Avisos recientes", ins_safety: "En {range} ha avisado <b>{times}</b>, en total <b>{dur}</b>.", ins_none_safety: "En {range} no ha avisado. Todo en orden.", ins_now_safety: "Ahora lleva {dur} avisando.",
@@ -164,7 +164,7 @@ const RW_I18N = {
     p_care: "Maintenance", empty_care: "All good",
     care_watch: { one: "{empty} · {n} battery watched, at {p} %", other: "{empty} · {n} batteries watched, the lowest at {p} %" }, care_bat: { one: "{n} low battery", other: "{n} low batteries" },
     care_off: { one: "{n} device offline", other: "{n} devices offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} problem", other: "{n} problems" },
-    care_days: { one: "runs out in ~{n} day", other: "runs out in ~{n} days" }, care_low: "Low", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "New",
+    care_quiet: { one: "{n} battery is not reporting", other: "{n} batteries are not reporting" }, care_none: "No reading", care_days: { one: "runs out in ~{n} day", other: "runs out in ~{n} days" }, care_low: "Low", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "New",
     btn_install: "Install", aria_install: "Install the update for {name}", care_installing: "Installing…", err_install: "I couldn't install it. Please try again.", l_battery_low: "Warn when a battery is below",
     p_safety: "Safety", empty_safety: "All safe", noun_safety: { one: "detector", other: "detectors" }, adj_safety: "alerting", rsub_safety: "{since}", cnt_safety: { one: "{n} alert", other: "{n} alerts" },
     on_safety: "Alarm!", off_safety: "Calm", count_safety: "Alerts", total_safety: "Alerting", ev_safety: "Recent alerts", ins_safety: "In {range} it alerted <b>{times}</b>, <b>{dur}</b> in total.", ins_none_safety: "In {range} it hasn't alerted. All safe.", ins_now_safety: "It has been alerting for {dur}.",
@@ -242,7 +242,7 @@ const RW_I18N = {
     p_care: "Manteniment", empty_care: "Tot en ordre",
     care_watch: { one: "{empty} · {n} pila vigilada, al {p} %", other: "{empty} · {n} piles vigilades, la més baixa al {p} %" }, care_bat: { one: "{n} pila baixa", other: "{n} piles baixes" },
     care_off: { one: "{n} aparell sense connexió", other: "{n} aparells sense connexió" }, care_upd: { one: "{n} actualització", other: "{n} actualitzacions" }, care_prob: { one: "{n} problema", other: "{n} problemes" },
-    care_days: { one: "s'acaba en ~{n} dia", other: "s'acaba en ~{n} dies" }, care_low: "Baixa", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nova",
+    care_quiet: { one: "{n} pila no informa", other: "{n} piles no informen" }, care_none: "Sense dada", care_days: { one: "s'acaba en ~{n} dia", other: "s'acaba en ~{n} dies" }, care_low: "Baixa", care_problem: "Problema", care_upd_sub: "{a} → {b}", care_new: "Nova",
     btn_install: "Instal·la", aria_install: "Instal·la l'actualització de {name}", care_installing: "Instal·lant…", err_install: "No l'he pogut instal·lar. Torna-ho a provar.", l_battery_low: "Avisa amb la pila per sota de",
     p_safety: "Seguretat", empty_safety: "Tot en ordre", noun_safety: { one: "detector", other: "detectors" }, adj_safety: "avisant", rsub_safety: "{since}", cnt_safety: { one: "{n} avís", other: "{n} avisos" },
     on_safety: "Alarma!", off_safety: "En calma", count_safety: "Avisos", total_safety: "Avisant", ev_safety: "Avisos recents", ins_safety: "En {range} ha avisat <b>{times}</b>, en total <b>{dur}</b>.", ins_none_safety: "En {range} no ha avisat. Tot en ordre.", ins_now_safety: "Ara fa {dur} que avisa.",
@@ -320,7 +320,7 @@ const RW_I18N = {
     p_care: "Wartung", empty_care: "Alles in Ordnung",
     care_watch: { one: "{empty} · {n} Batterie überwacht, bei {p} %", other: "{empty} · {n} Batterien überwacht, die schwächste bei {p} %" }, care_bat: { one: "{n} Batterie schwach", other: "{n} Batterien schwach" },
     care_off: { one: "{n} Gerät offline", other: "{n} Geräte offline" }, care_upd: { one: "{n} Aktualisierung", other: "{n} Aktualisierungen" }, care_prob: { one: "{n} Problem", other: "{n} Probleme" },
-    care_days: { one: "leer in ~{n} Tag", other: "leer in ~{n} Tagen" }, care_low: "Schwach", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "Neu",
+    care_quiet: { one: "{n} Batterie meldet nichts", other: "{n} Batterien melden nichts" }, care_none: "Kein Wert", care_days: { one: "leer in ~{n} Tag", other: "leer in ~{n} Tagen" }, care_low: "Schwach", care_problem: "Problem", care_upd_sub: "{a} → {b}", care_new: "Neu",
     btn_install: "Installieren", aria_install: "Aktualisierung für {name} installieren", care_installing: "Wird installiert…", err_install: "Installation fehlgeschlagen. Bitte erneut versuchen.", l_battery_low: "Warnen, wenn eine Batterie unter",
     p_safety: "Sicherheit", empty_safety: "Alles sicher", noun_safety: { one: "Melder", other: "Melder" }, adj_safety: "meldet", rsub_safety: "{since}", cnt_safety: { one: "{n} Meldung", other: "{n} Meldungen" },
     on_safety: "Alarm!", off_safety: "Ruhig", count_safety: "Meldungen", total_safety: "Meldend", ev_safety: "Letzte Meldungen", ins_safety: "In {range} hat er <b>{times}</b> gemeldet, insgesamt <b>{dur}</b>.", ins_none_safety: "In {range} keine Meldung. Alles sicher.", ins_now_safety: "Meldet seit {dur}.",
@@ -398,7 +398,7 @@ const RW_I18N = {
     p_care: "Onderhoud", empty_care: "Alles in orde",
     care_watch: { one: "{empty} · {n} batterij bewaakt, op {p} %", other: "{empty} · {n} batterijen bewaakt, de laagste op {p} %" }, care_bat: { one: "{n} batterij bijna leeg", other: "{n} batterijen bijna leeg" },
     care_off: { one: "{n} apparaat offline", other: "{n} apparaten offline" }, care_upd: { one: "{n} update", other: "{n} updates" }, care_prob: { one: "{n} probleem", other: "{n} problemen" },
-    care_days: { one: "leeg over ~{n} dag", other: "leeg over ~{n} dagen" }, care_low: "Laag", care_problem: "Probleem", care_upd_sub: "{a} → {b}", care_new: "Nieuw",
+    care_quiet: { one: "{n} batterij meldt niets", other: "{n} batterijen melden niets" }, care_none: "Geen waarde", care_days: { one: "leeg over ~{n} dag", other: "leeg over ~{n} dagen" }, care_low: "Laag", care_problem: "Probleem", care_upd_sub: "{a} → {b}", care_new: "Nieuw",
     btn_install: "Installeren", aria_install: "Update voor {name} installeren", care_installing: "Bezig met installeren…", err_install: "Installeren is mislukt. Probeer het opnieuw.", l_battery_low: "Waarschuwen als een batterij onder",
     p_safety: "Veiligheid", empty_safety: "Alles veilig", noun_safety: { one: "melder", other: "melders" }, adj_safety: "meldt", rsub_safety: "{since}", cnt_safety: { one: "{n} melding", other: "{n} meldingen" },
     on_safety: "Alarm!", off_safety: "Rustig", count_safety: "Meldingen", total_safety: "Meldend", ev_safety: "Recente meldingen", ins_safety: "In {range} heeft hij <b>{times}</b> gemeld, in totaal <b>{dur}</b>.", ins_none_safety: "In {range} geen melding. Alles veilig.", ins_now_safety: "Meldt al {dur}.",
@@ -476,7 +476,7 @@ const RW_I18N = {
     p_care: "维护", empty_care: "一切正常",
     care_watch: { one: "{empty} · 监控 {n} 块电池，电量 {p}%", other: "{empty} · 监控 {n} 块电池，最低 {p}%" }, care_bat: { one: "{n} 块电池电量低", other: "{n} 块电池电量低" },
     care_off: { one: "{n} 台设备离线", other: "{n} 台设备离线" }, care_upd: { one: "{n} 个更新", other: "{n} 个更新" }, care_prob: { one: "{n} 个问题", other: "{n} 个问题" },
-    care_days: { one: "约 {n} 天后耗尽", other: "约 {n} 天后耗尽" }, care_low: "电量低", care_problem: "问题", care_upd_sub: "{a} → {b}", care_new: "新版本",
+    care_quiet: { one: "{n} 块电池没有上报", other: "{n} 块电池没有上报" }, care_none: "无数据", care_days: { one: "约 {n} 天后耗尽", other: "约 {n} 天后耗尽" }, care_low: "电量低", care_problem: "问题", care_upd_sub: "{a} → {b}", care_new: "新版本",
     btn_install: "安装", aria_install: "安装 {name} 的更新", care_installing: "正在安装…", err_install: "安装失败，请重试。", l_battery_low: "电池低于此值时提醒",
     p_safety: "安全", empty_safety: "一切安全", noun_safety: { one: "探测器", other: "探测器" }, adj_safety: "报警中", rsub_safety: "{since}", cnt_safety: { one: "{n} 条警报", other: "{n} 条警报" },
     on_safety: "报警！", off_safety: "正常", count_safety: "警报", total_safety: "报警时长", ev_safety: "最近警报", ins_safety: "{range}内报警 <b>{times}</b>，共 <b>{dur}</b>。", ins_none_safety: "{range}内没有报警。一切安全。", ins_now_safety: "已报警 {dur}。",
@@ -878,7 +878,7 @@ ha-card.hot{border-color:rgba(var(--rgb),.32)}
 .more:hover{opacity:1}.more:focus-visible{box-shadow:inset 0 0 0 2px var(--acc);opacity:1}
 .more .ico{width:15px;height:15px;transition:transform .25s}
 .more.up .ico{transform:rotate(180deg)}
-.more[hidden]{display:none}
+.more[hidden]{display:none}.mute{min-height:44px;opacity:.8}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .ico .f{fill:currentColor;stroke:none}
 /* light theme */
@@ -923,7 +923,7 @@ class RadarWowCard extends HTMLElement {
     this._config = { max_items: 6, undo_seconds: 5, battery_low: 20, warn_after: P.warn, show_unavailable: P.unav, tap_action: "fullscreen", animations: true, hide_when_empty: false, ...c, preset };
     this._config.animations = globalThis.__wowSettings.anim(this, c); // card > device > home > default
     this._P = P;
-    this._ids = null; this._idsAt = 0; this._expanded = false; this._first = true; this._grace = new Map(); this._bulk = null;
+    this._ids = null; this._idsAt = 0; this._expanded = this._muteOpen = false; this._first = true; this._grace = new Map(); this._bulk = null;
     this._build();
     if (this._hass) this._update(true);
   }
@@ -988,13 +988,15 @@ class RadarWowCard extends HTMLElement {
     <div class="hd"><div class="hi"></div><div class="ht"><div class="tt"></div><div class="sm" aria-live="polite"></div></div><div class="big"></div><button class="hb" hidden></button></div>
     <div class="list" role="list"></div>
     <button class="more" hidden></button>
+    <button class="more mute" hidden><span></span>${ico("chev")}</button>
   </div>
 </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
     this._card = $("ha-card");
-    this._el = { hi: $(".hi"), tt: $(".tt"), sm: $(".sm"), big: $(".big"), hb: $(".hb"), list: $(".list"), more: $(".more") };
+    this._el = { hi: $(".hi"), tt: $(".tt"), sm: $(".sm"), big: $(".big"), hb: $(".hb"), list: $(".list"), more: $(".more"), mute: $(".mute") };
     this._rowsEl = new Map();
     this._el.more.addEventListener("click", () => { this._expanded = !this._expanded; this._update(); });
+    this._el.mute.addEventListener("click", () => { this._muteOpen = !this._muteOpen; this._update(); });
     this._el.hb.addEventListener("click", () => (this._bulk && Date.now() < this._bulk.until ? this._undoAll() : this._allOff()));
     this._card.classList.toggle("noanim", this._config.animations === false);
     // Fixed grid height (grid_options.rows): the card fills its slot and the list scrolls inside it
@@ -1044,16 +1046,19 @@ class RadarWowCard extends HTMLElement {
   /* ---------- care: what needs attention, most urgent first ---------- */
   _careModel() {
     const c = this._config, h = this._hass, T = this._T, lang = this._lang, now = Date.now(), lim = num(c.battery_low) ?? 20;
-    const items = [], bats = [], C = { prob: 0, low: 0, upd: 0, off: (this._off || []).length };
+    const items = [], bats = [], quiet = [], ok = new Set(), C = { prob: 0, low: 0, upd: 0, off: (this._off || []).length };
     const admin = h.user?.is_admin !== false;
     for (const id of this._ids) {
       const st = h.states[id];
-      if (!st || BAD.includes(st.state)) continue;
-      const area = this._areaName(id), name = this._name(id, st), a = st.attributes || {};
+      if (!st) continue;
+      const area = this._areaName(id), name = this._name(id, st), a = st.attributes || {}, dev = h.entities?.[id]?.device_id || id;
       let it = null;
+      const bat = isBatPct(id, st) || (isBin(id) && dcOf(st) === "battery");
+      if (bat && (BAD.includes(st.state) || (!isBin(id) && num(st.state) === null))) { quiet.push({ id, name, area, dev, since: Date.parse(st.last_changed) || now }); continue; }
+      if (BAD.includes(st.state)) continue;
+      if (bat) ok.add(`${dev}|${isBin(id)}`);
       if (isBatPct(id, st)) {
         const v = num(st.state);
-        if (v === null) continue;
         bats.push(v);
         if (v > lim) continue;
         C.low++;
@@ -1079,7 +1084,14 @@ class RadarWowCard extends HTMLElement {
     items.sort((x, y) => x.k - y.k || x.o - y.o);
     items.forEach((it) => { it.aria = `${it.name}: ${it.val}${it.unit ? ` ${it.unit}` : ""}, ${it.sub}`; });
     this._careEta(items.filter((i) => i.bat).map((i) => i.id));
-    return { act: items, unav: [], items, ghosts: 0, lastIdle: null, warn: 0, now, alerts: C.prob, care: { ...C, bats } };
+    // Batteries that say nothing. Not when the whole device is already listed as offline, nor when the same
+    // device tells its battery the other way (a level and a «low» sensor), nor right after a restart.
+    const off = new Set((this._off || []).map((d) => d.dev)), seen = new Set();
+    const mute = quiet.filter((q) => now - q.since >= OFF_AFTER && !off.has(q.dev) && !ok.has(`${q.dev}|${!isBin(q.id)}`))
+      .sort((x, y) => isBin(x.id) - isBin(y.id) || x.since - y.since)
+      .filter((q) => { const twin = isBin(q.id) && seen.has(q.dev); seen.add(q.dev); return !twin; })
+      .map((q) => { const sub = withArea(q.area, fSince(q.since, lang, T)); return { key: q.id, id: q.id, name: q.name, icon: "battery", c: SLATE, val: T("care_none"), bar: null, dim: true, sub, aria: `${q.name}: ${T("care_none")}, ${sub}` }; });
+    return { act: items, unav: [], items, ghosts: 0, lastIdle: null, warn: 0, now, alerts: C.prob, care: { ...C, bats }, mute };
   }
   /* Asks for the last week of each low battery, at most every 6 hours, to say when it runs out. */
   _careEta(ids) {
@@ -1215,7 +1227,7 @@ class RadarWowCard extends HTMLElement {
     card.style.setProperty("--k", { alert: ".85", on: ".5", calm: P.emptyRgb === GREEN ? ".22" : ".08", unav: ".1", missing: ".05" }[kind]);
     card.classList.toggle("hot", kind === "alert" || kind === "on");
     card.classList.toggle("alarm", kind === "alert");
-    card.classList.toggle("calm", !M.items.length);
+    card.classList.toggle("calm", !M.items.length && !M.mute?.length);
     card.classList.toggle("notap", c.tap_action === "none");
     // celebration: the last active item has just turned off or closed
     if (this._kind && (this._kind === "on" || this._kind === "alert") && kind === "calm" && this._anim) {
@@ -1245,18 +1257,26 @@ class RadarWowCard extends HTMLElement {
     if (!showAll) e.hb.classList.remove("busy");
     // list
     const max = Math.max(1, num(c.max_items) ?? 6);
-    const over = M.items.length - max, show = this._expanded || over <= 1 ? M.items : M.items.slice(0, max);
+    // The batteries that do not report are one quiet line under the list, which opens them.
+    const mute = M.mute || [], open = !!mute.length && !!this._muteOpen;
+    const over = M.items.length - max, show = open ? M.items.concat(mute) : this._expanded || over <= 1 ? M.items : M.items.slice(0, max);
     this._shown = show.length;
     this._list(show);
     if (this._fade) requestAnimationFrame(this._fade);
-    e.more.hidden = over <= 1;
+    e.more.hidden = over <= 1 || open;
+    e.mute.hidden = !mute.length;
+    if (mute.length) {
+      e.mute.classList.toggle("up", open);
+      e.mute.firstChild.textContent = T("care_quiet", { n: mute.length });
+      e.mute.setAttribute("aria-expanded", String(open));
+    }
     if (over > 1) {
       e.more.classList.toggle("up", this._expanded);
       e.more.innerHTML = `${esc(this._expanded ? T("less") : T("more_n", { n: over }))}${ico("chev")}`;
       e.more.setAttribute("aria-expanded", String(this._expanded));
     }
     card.setAttribute("aria-label", `${title}. ${S.t}`);
-    this._applyHidden(!M.items.length && !missing);
+    this._applyHidden(!M.items.length && !mute.length && !missing);
     this._first = false;
   }
   _applyHidden(empty) {
