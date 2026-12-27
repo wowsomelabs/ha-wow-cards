@@ -626,7 +626,7 @@ const PRESETS = {
   // what needs attention: low batteries, devices offline, updates and problems. Finds everything by itself.
   care: {
     icon: "wrench", onIcon: "wrench", rgb: "251,191,36", emptyIcon: "check", emptyRgb: GREEN,
-    warn: 0, unav: false, sort: "oldest", care: true,
+    warn: 0, unav: true, sort: "oldest", care: true,
     filter: null, match: (id, st) => isBatPct(id, st) || (isBin(id) && ["battery", "problem"].includes(dcOf(st))) || id.startsWith("update."),
   },
   custom: {
@@ -1046,7 +1046,7 @@ class RadarWowCard extends HTMLElement {
   /* ---------- care: what needs attention, most urgent first ---------- */
   _careModel() {
     const c = this._config, h = this._hass, T = this._T, lang = this._lang, now = Date.now(), lim = num(c.battery_low) ?? 20;
-    const items = [], bats = [], quiet = [], ok = new Set(), C = { prob: 0, low: 0, upd: 0, off: (this._off || []).length };
+    const items = [], bats = [], quiet = [], ok = new Set(), C = { prob: 0, low: 0, upd: 0, off: c.show_unavailable ? (this._off || []).length : 0 };
     const admin = h.user?.is_admin !== false;
     for (const id of this._ids) {
       const st = h.states[id];
@@ -1080,11 +1080,11 @@ class RadarWowCard extends HTMLElement {
       if (!it) continue;
       items.push({ key: id, id, name, bar: null, ...it });
     }
-    for (const d of this._off || []) items.push({ k: 1, o: d.since, key: `dev:${d.dev}`, id: d.id, name: d.name, icon: "off", c: SLATE, val: T("offline"), bar: null, dim: true, sub: withArea(d.area ? h.areas?.[d.area]?.name : this._areaName(d.id), fSince(d.since, lang, T)) });
+    if (C.off) for (const d of this._off) items.push({ k: 1, o: d.since, key: `dev:${d.dev}`, id: d.id, name: d.name, icon: "off", c: SLATE, val: T("offline"), bar: null, dim: true, sub: withArea(d.area ? h.areas?.[d.area]?.name : this._areaName(d.id), fSince(d.since, lang, T)) });
     items.sort((x, y) => x.k - y.k || x.o - y.o);
     items.forEach((it) => { it.aria = `${it.name}: ${it.val}${it.unit ? ` ${it.unit}` : ""}, ${it.sub}`; });
     this._careEta(items.filter((i) => i.bat).map((i) => i.id));
-    // Batteries that say nothing. Not when the whole device is already listed as offline, nor when the same
+    // Batteries that say nothing. Not when the whole device is offline, nor when the same
     // device tells its battery the other way (a level and a «low» sensor), nor right after a restart.
     const off = new Set((this._off || []).map((d) => d.dev)), seen = new Set();
     const mute = quiet.filter((q) => now - q.since >= OFF_AFTER && !off.has(q.dev) && !ok.has(`${q.dev}|${!isBin(q.id)}`))
@@ -1957,7 +1957,7 @@ function edSchema(p, T, lg) {
       { name: "hide_when_empty", selector: { boolean: {} } },
       { name: "show_unavailable", selector: { boolean: {} } },
       P.bin || p === "custom" ? { name: "invert", selector: { boolean: {} } } : null,
-      { name: "tap_action", selector: S_SEL([["fullscreen", T("o_fs")], ["more-info", T("o_mi")], ["none", T("o_none")]]) },
+      { name: "tap_action", selector: S_SEL([["fullscreen", T(P.care ? "o_mi" : "o_fs")], P.care ? null : ["more-info", T("o_mi")], ["none", T("o_none")]].filter(Boolean)) },
       { name: "theme", selector: S_SEL([["auto", T("o_theme_auto")], ["light", T("o_light")], ["dark", T("o_dark")]]) },
       { name: "animations", selector: globalThis.__wowSettings.animSel(lg) },
       { name: "language", selector: S_SEL([["auto", T("o_lang_auto")], ...RW_WI.LANGS.map((l) => [l, RW_WI.NAMES[l]])]) },
